@@ -38,7 +38,10 @@ test('methodLabel: unknown, null and undefined do not throw', () => {
 test('confidenceLabel', () => {
   assert.equal(confidenceLabel('EXACT_ID'), 'Exact');
   assert.equal(confidenceLabel('HIGH'), 'High');
-  assert.equal(confidenceLabel('MEDIUM'), 'MEDIUM');
+  assert.equal(confidenceLabel('MEDIUM'), 'Medium');
+  assert.equal(confidenceLabel('LOW'), 'Low');
+  assert.equal(confidenceLabel('CONFLICT'), 'Sources disagree');
+  assert.equal(confidenceLabel('SOMETHING_NEW'), 'SOMETHING_NEW');
   assert.equal(confidenceLabel(null), '');
   assert.equal(confidenceLabel(undefined), '');
 });

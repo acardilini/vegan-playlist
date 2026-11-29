@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STANCE_OPTIONS, stanceLabel, storyStatus, evidenceDomain, visibleEvidence } from './storyText.js';
+import { STANCE_OPTIONS, stanceLabel, storyStatus, storyPending, evidenceDomain, visibleEvidence } from './storyText.js';
 
 test('the stance options are the six values in the curator order, each with a label', () => {
   assert.deepEqual(STANCE_OPTIONS.map((o) => o.value), ['EXPLICIT_VEGAN_BAND', 'VEGAN_MEMBERS', 'VEGETARIAN_OR_ANIMAL_RIGHTS', 'THEMATIC_OR_SINGLE_SONG', 'SEARCHED_UNVERIFIED', 'NOT_SEARCHED']);
@@ -17,6 +17,14 @@ test('stanceLabel names a value, says Not set for none, and passes an unknown va
 });
 
 const full = { bio: 'A band', vegan_advocacy_notes: 'Notes', no_advocacy_notes_needed: false, vegan_stance: 'EXPLICIT_VEGAN_BAND' };
+
+test('storyPending counts the suggestions still waiting on a blank field (Accept all does not finish an artist while any remain)', () => {
+  assert.equal(storyPending({}, { bio: 'x', advocacy_notes: 'y', stance: 'VEGAN_MEMBERS' }), 3);
+  assert.equal(storyPending(full, { bio: 'x', advocacy_notes: 'y', stance: 'VEGAN_MEMBERS' }), 0);
+  assert.equal(storyPending({ ...full, bio: '' }, { bio: 'x', advocacy_notes: null, stance: null }), 1);
+  assert.equal(storyPending({}, undefined), 0);
+  assert.equal(storyPending(undefined, null), 0);
+});
 
 test('storyStatus counts only suggestions for fields that are still blank', () => {
   assert.deepEqual(storyStatus({ ...full, bio: null }, { bio: 'x', advocacy_notes: null, stance: 'VEGAN_MEMBERS' }), { label: '1 to review', tone: 'todo' });
