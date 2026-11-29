@@ -51,11 +51,13 @@ export function sourceHealth(sources, { catalogueSongs }) {
   return pills;
 }
 
-// The one-line reviewed prompt, only after a complete, error-free read.
+// The one-line reviewed message, only after a complete, error-free read: a prompt to mark (nothing new, not yet reviewed), a
+// warning to reopen (new songs since it was reviewed), or a quiet confirmation (reviewed and nothing new).
 export function stripMessage({ readOk, reviewed, counts }) {
   if (!readOk || !counts) return null;
   if (!reviewed && counts.new === 0) return { tone: 'info', text: 'Nothing new left.', action: 'mark' };
   if (reviewed && counts.new > 0) return { tone: 'warn', text: `${counts.new} new since you marked this reviewed.`, action: 'unmark' };
+  if (reviewed) return { tone: 'ok', text: 'Catalogue reviewed, nothing new.', action: null };
   return null;
 }
 

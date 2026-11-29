@@ -87,7 +87,7 @@ test('stripMessage: only after a complete read, and only for the two reviewed-st
   assert.deepEqual(stripMessage({ readOk: true, reviewed: false, counts: { new: 0 } }), { tone: 'info', text: 'Nothing new left.', action: 'mark' });
   assert.deepEqual(stripMessage({ readOk: true, reviewed: true, counts: { new: 3 } }), { tone: 'warn', text: '3 new since you marked this reviewed.', action: 'unmark' });
   assert.equal(stripMessage({ readOk: false, reviewed: false, counts: { new: 0 } }), null);
-  assert.equal(stripMessage({ readOk: true, reviewed: true, counts: { new: 0 } }), null);
+  assert.deepEqual(stripMessage({ readOk: true, reviewed: true, counts: { new: 0 } }), { tone: 'ok', text: 'Catalogue reviewed, nothing new.', action: null });
   assert.equal(stripMessage({ readOk: true, reviewed: false, counts: { new: 2 } }), null);
   assert.equal(stripMessage({ readOk: true, reviewed: false, counts: null }), null);
 });

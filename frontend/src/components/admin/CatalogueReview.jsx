@@ -38,14 +38,17 @@ function CatalogueReview({ artistId, identity, onNeedIdentity, onAdded, reviewed
   const needIdentity = useRef(onNeedIdentity);
   useEffect(() => { needIdentity.current = onNeedIdentity; });
 
-  const load = useCallback(async (fresh) => {
+  // fresh: ask the server to re-read every source (slow, and MusicBrainz rate-limits back-to-back reads). keepView: keep the
+  // table on screen while reading and keep the choices that are still new; a fresh read always does, and so does the read
+  // after an apply (the apply's own fresh read is cached for five minutes, and what is held now comes from the database).
+  const load = useCallback(async (fresh, keepView = fresh) => {
     const my = ++seq.current;
-    setError(''); setLoading(true); setData(d => (fresh ? d : null));
+    setError(''); setLoading(true); setData(d => (keepView ? d : null));
     try {
       const d = await api(`/api/admin/band-check/bands/${artistId}${fresh ? '?fresh=1' : ''}`);
       if (my === seq.current) {
         setData(d);
-        if (fresh) { // keep choices that are still new songs; drop ones that vanished or are now held
+        if (keepView) { // keep choices that are still new songs; drop ones that vanished or are now held
           const stillNew = new Set(d.releases.flatMap(r => r.songs).filter(s => s.state === 'new').map(s => s.key));
           setChoice(c => new Map([...c].filter(([k]) => stillNew.has(k))));
           const listed = new Set(d.releases.flatMap(r => r.songs).map(s => s.key));
@@ -152,8 +155,14 @@ function CatalogueReview({ artistId, identity, onNeedIdentity, onAdded, reviewed
       lyr.reset(); // the applied songs are now held and have their lyrics; a stale run must not label them
       focusResult.current = true;
       onAdded?.();
-      await load(true);
-    } catch (e) { setError(e.message); } finally { setAdding(false); }
+      await load(false, true);
+    } catch (e) {
+      // A source that could not be read aborts the add. Re-read from the cache (a failed source is never cached, so it is
+      // read again and its pill shows why), and keep the add's own message on screen.
+      const message = e.message;
+      await load(false, true);
+      setError((current) => current || message);
+    } finally { setAdding(false); }
   };
 
   const health = sourceHealth(data.sources, { catalogueSongs: data.artist.songs || 0 });
@@ -188,9 +197,11 @@ function CatalogueReview({ artistId, identity, onNeedIdentity, onAdded, reviewed
         {message && (
           <div className={`cat-message is-${message.tone}`}>
             <span>{message.text}</span>
-            <button className="cat-link" disabled={markSaving} onClick={() => toggleReviewed(message.action === 'mark')}>
-              {message.action === 'mark' ? 'Mark catalogue reviewed' : 'Back to Needs catalogue check'}
-            </button>
+            {message.action && (
+              <button className="cat-link" disabled={markSaving} onClick={() => toggleReviewed(message.action === 'mark')}>
+                {message.action === 'mark' ? 'Mark catalogue reviewed' : 'Back to Needs catalogue check'}
+              </button>
+            )}
           </div>
         )}
         {markError && <div className="admin-message error">{markError}</div>}

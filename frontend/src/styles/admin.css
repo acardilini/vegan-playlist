@@ -439,6 +439,7 @@ a.band-chip:hover { text-decoration: underline; }
 .cat-pill-btn:hover { background: var(--bg-surface-raised); }
 .cat-message { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 0.85rem; padding: var(--space-1) var(--space-3); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); }
 .cat-message.is-warn { border-color: var(--accent-ember-60); }
+.cat-message.is-ok { border-color: var(--accent-moss-60); color: var(--text-secondary); }
 .cat-link { font: inherit; font-size: 0.78rem; padding: 0 2px; border: 0; background: none; color: var(--text-secondary); cursor: pointer; text-decoration: underline; }
 .cat-link:hover:not(:disabled), .cat-link:focus-visible { color: var(--text-primary); }
 .cat-link:disabled { opacity: 0.5; cursor: not-allowed; }
