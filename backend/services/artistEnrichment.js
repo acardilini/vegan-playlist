@@ -6,6 +6,7 @@
 const { coded } = require('./bandCheck/errors');
 const { normalizeBandcampOrigin } = require('./bandCheck/bandcamp');
 const { getFacts, nameKey, SOURCE_NAMES, saveFacts, addMember, updateMember } = require('./artistFacts');
+const { STANCES, update: updateArtist } = require('./artists');
 
 const QUEUES = [
   { key: 'enr-review', label: 'To review' },
@@ -106,6 +107,42 @@ function cleanHints(raw) {
     out.push({ name: m.name.trim(), url, confidence: HINT_CONFIDENCE.has(m.vegan_confidence) ? m.vegan_confidence : null });
   }
   return out;
+}
+
+// ---- Story (bio, advocacy notes, stance, evidence): read-only suggestions; the curator's click writes them (acceptStory) ----
+const MAX_EVIDENCE = 20, CLAIM_MAX = 400, SNIPPET_MAX = 600;
+const clip = (v, n) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
+// The staged evidence as [{url, claim, snippet}]: snippet rows first, then any bare url. Only real http(s) sources (a staged
+// link can be a search placeholder), deduplicated, text trimmed, at most MAX_EVIDENCE rows. Never throws on malformed input.
+function cleanEvidence(snippets, urls) {
+  const out = [], seen = new Set();
+  const add = (rawUrl, claim, snippet) => {
+    const url = httpUrl(rawUrl);
+    if (!url || /placeholder/i.test(url) || seen.has(url) || out.length >= MAX_EVIDENCE) return;
+    seen.add(url);
+    out.push({ url, claim: clip(claim, CLAIM_MAX), snippet: clip(snippet, SNIPPET_MAX) });
+  };
+  if (Array.isArray(snippets)) for (const s of snippets) if (s && typeof s === 'object') add(s.url, s.claim, s.snippet);
+  if (Array.isArray(urls)) for (const u of urls) add(u, null, null);
+  return out;
+}
+
+const STANCE_SET = new Set(STANCES);
+const trimmed = (v) => (typeof v === 'string' ? v.trim() : '');
+// The story block of getReview. A staged text or stance is offered only when it is non-empty and differs from what is
+// stored (so the page shows a "Suggested by the analysis" block only when there is something to take); a staged stance
+// outside the six (the table also holds UNVERIFIED) or NOT_SEARCHED is no suggestion. Evidence is always returned.
+function buildStory(proposal, stored) {
+  const offer = (staged, current) => { const s = trimmed(staged); return s && s !== trimmed(current) ? s : null; };
+  const staged = proposal.artist_vegan_stance;
+  const stance = typeof staged === 'string' && STANCE_SET.has(staged) && staged !== 'NOT_SEARCHED' && staged !== stored.vegan_stance ? staged : null;
+  return {
+    bio: offer(proposal.proposed_bio, stored.bio),
+    advocacy_notes: offer(proposal.proposed_vegan_notes, stored.vegan_advocacy_notes),
+    stance,
+    stance_confidence: stance && typeof proposal.advocacy_confidence === 'string' ? proposal.advocacy_confidence : null,
+    evidence: cleanEvidence(proposal.evidence_snippets, proposal.evidence_urls),
+  };
 }
 
 const FIELDS = [
@@ -283,12 +320,13 @@ const PROPOSAL_COLS = `proposed_musicbrainz_id, mbid_match_method, mbid_confiden
   proposed_disbanded_year, disbanded_source, disbanded_confidence, proposed_first_release_year, first_release_source,
   first_release_confidence, proposed_last_release_year, last_release_source,
   last_release_confidence, proposed_bandcamp_url, proposed_members,
+  proposed_bio, proposed_vegan_notes, artist_vegan_stance, advocacy_confidence, evidence_snippets, evidence_urls,
   field_conflicts->'l4c2_resolution'->>'status' AS l4c2_status`;
 
 async function getReview(db, artistId) {
-  const artist = (await db.query(`SELECT id, musicbrainz_id, bandcamp_url FROM artists WHERE id = $1`, [artistId])).rows[0];
+  const artist = (await db.query(`SELECT id, musicbrainz_id, bandcamp_url, bio, vegan_advocacy_notes, vegan_stance FROM artists WHERE id = $1`, [artistId])).rows[0];
   if (!artist) throw coded('NOT_FOUND', 'Artist not found');
-  // Explicit columns only: the Layer 4 / website / Wikidata / Wikipedia columns of the proposals table are never read.
+  // Explicit columns only: the website / Wikidata / Wikipedia / raw Bandcamp columns of the proposals table are never read.
   const proposal = (await db.query(`SELECT ${PROPOSAL_COLS} FROM artist_enrichment_proposals WHERE artist_id = $1`, [artistId])).rows[0];
   const review = (await db.query(`SELECT match_decision, matched_mbid, finished_at FROM artist_enrichment_review WHERE artist_id = $1`, [artistId])).rows[0] || null;
   // An artist with no staged proposal can still be marked done, so its finished_at is returned too.
@@ -316,6 +354,7 @@ async function getReview(db, artistId) {
     fields: buildFields(proposal, stored, state),
     members: buildMembers(proposedMembers, facts.members, state),
     vegan_hints: cleanHints(proposal.proposed_members),
+    story: buildStory(proposal, artist),
     warnings: buildWarnings({ proposal, stored, catalogue, proposedMembers, sharedWith: shared, wrongId }),
   };
 }
@@ -429,6 +468,20 @@ async function acceptMember(db, artistId, name) {
   return getReview(db, artistId);
 }
 
+// Story field -> the artists.update patch column. A Map, so an inherited name like 'constructor' is not a field.
+const STORY_COLUMN = new Map([['bio', 'bio'], ['advocacy_notes', 'vegan_advocacy_notes'], ['stance', 'vegan_stance']]);
+
+// Takes ONE staged story value on the curator's click. The client names only the field; the server re-reads the staged
+// value and writes that through artists.update (the single writer), replacing a different stored value. Never part of acceptAll.
+async function acceptStory(db, artistId, field) {
+  if (typeof field !== 'string' || !STORY_COLUMN.has(field)) throw coded('BAD_INPUT', 'Unknown story field');
+  const r = await reviewWithProposal(db, artistId);
+  const value = r.story[field];
+  if (value === null || value === undefined) throw coded('NOT_FOUND', 'Nothing proposed for that field');
+  await updateArtist(db, artistId, { [STORY_COLUMN.get(field)]: value });
+  return getReview(db, artistId);
+}
+
 const failMessage = (e) => (e && OUR_CODES.has(e.code) && typeof e.message === 'string' ? e.message : 'Could not save this change');
 
 async function acceptAll(db, artistId) {
@@ -479,5 +532,5 @@ async function finish(db, artistId, finished) {
   return getReview(db, artistId);
 }
 
-module.exports = { QUEUES, counts, list, getReview, matchState, isLocked, buildWarnings,
-  decideMatch, acceptField, acceptMember, acceptAll, finish };
+module.exports = { QUEUES, counts, list, getReview, cleanEvidence, buildStory, matchState, isLocked, buildWarnings,
+  decideMatch, acceptField, acceptMember, acceptStory, acceptAll, finish };

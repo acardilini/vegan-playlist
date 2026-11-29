@@ -40,6 +40,7 @@ const ROUTES = (id) => [
   ['PUT', `/artists/${id}/enrichment/match`, { decision: 'approve' }],
   ['POST', `/artists/${id}/enrichment/accept`, { field: 'country' }],
   ['POST', `/artists/${id}/enrichment/accept-all`, {}],
+  ['POST', `/artists/${id}/enrichment/accept-story`, { field: 'bio' }],
   ['PUT', `/artists/${id}/enrichment/finish`, { finished: true }],
 ];
 
@@ -146,4 +147,16 @@ test('routes/admin.js requires the service but never names the tables', () => {
   assert.match(src, /require\('\.\.\/services\/artistEnrichment'\)/);
   assert.ok(!/artist_enrichment_proposals/.test(src));
   assert.ok(!/artist_enrichment_review/.test(src));
+});
+
+test('accept-story: a field that is not text is 400, a staged bio is written on request, an unknown artist is 404', async () => {
+  await pool.query(`UPDATE artist_enrichment_proposals SET proposed_bio = 'ZZZENT staged bio' WHERE artist_id = $1`, [lockedId]);
+  assert.equal((await call('POST', `/artists/${lockedId}/enrichment/accept-story`, {})).status, 400);
+  assert.equal((await call('POST', `/artists/${lockedId}/enrichment/accept-story`, { field: 7 })).status, 400);
+  assert.equal((await call('POST', `/artists/${lockedId}/enrichment/accept-story`, { field: 'website' })).status, 400);
+  const ok = await call('POST', `/artists/${lockedId}/enrichment/accept-story`, { field: 'bio' });
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).story.bio, null);
+  assert.equal((await pool.query(`SELECT bio FROM artists WHERE id = $1`, [lockedId])).rows[0].bio, 'ZZZENT staged bio');
+  assert.equal((await call('POST', '/artists/999999999/enrichment/accept-story', { field: 'bio' })).status, 404);
 });

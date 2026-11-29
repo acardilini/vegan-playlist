@@ -357,11 +357,12 @@ test('search is literal: a name containing % does not act as a wildcard', async 
   assert.deepEqual(r.rows.map((x) => x.id), [und]); assert.equal(r.total, 1);
 });
 
-// Global constraint: Layer 4 fields (bio, vegan stance, evidence), website urls, Wikidata ids and Wikipedia extracts are
-// neither read nor stored. Scan the service source so a later edit cannot quietly start selecting them.
-const EXCLUDED_PROPOSAL_COLS = ['proposed_bio', 'bio_source', 'proposed_vegan_notes', 'artist_vegan_stance', 'propose_no_advocacy_notes',
-  'advocacy_confidence', 'evidence_urls', 'evidence_snippets', 'proposed_wikidata_qid', 'proposed_website_url', 'wikipedia_url',
-  'wikipedia_extract', 'bandcamp_bio_raw', 'bandcamp_location_raw'];
+// Global constraint: website urls, Wikidata ids, Wikipedia extracts, raw Bandcamp text, the bio source and the no-notes
+// suggestion are neither read nor stored. The six story columns (bio, notes, stance, confidence, evidence) are read by
+// design since the Story slice (spec section 3, relaxed read rule). Scan the service source so a later edit cannot
+// quietly start selecting more.
+const EXCLUDED_PROPOSAL_COLS = ['bio_source', 'propose_no_advocacy_notes', 'proposed_wikidata_qid', 'proposed_website_url',
+  'wikipedia_url', 'wikipedia_extract', 'bandcamp_bio_raw', 'bandcamp_location_raw'];
 function proposalReadViolations(src) {
   const bad = [];
   if (/SELECT\s+\*/i.test(src)) bad.push('SELECT *');
@@ -369,7 +370,7 @@ function proposalReadViolations(src) {
   for (const c of EXCLUDED_PROPOSAL_COLS) if (new RegExp(`\\b${c}\\b`, 'i').test(src)) bad.push(c);
   return bad;
 }
-test('the service never selects * nor names an excluded proposals column (bio, stance, evidence, website, Wikidata, Wikipedia)', () => {
+test('the service never selects * nor names an excluded proposals column (bio source, website, Wikidata, Wikipedia, raw Bandcamp text)', () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../services/artistEnrichment.js'), 'utf8');
   assert.deepEqual(proposalReadViolations(src), []);
   // the scan itself catches the patterns it is meant to catch

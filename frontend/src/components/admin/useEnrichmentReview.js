@@ -56,6 +56,10 @@ export default function useEnrichmentReview(artist, { onIdentitySaved, onChanged
     () => api(`${base}/accept`, { method: 'POST', body: { field: f.field } }), { identity: f.field === 'bandcamp_url' }), [act, base]);
   const acceptMember = useCallback((m) => act(
     () => api(`${base}/accept`, { method: 'POST', body: { member: m.name } })), [act, base]);
+  // Takes one staged Story value (field: 'bio' | 'advocacy_notes' | 'stance'); the server writes what it reads. identity: true
+  // reloads the artist, which re-seeds the text boxes with the saved value.
+  const acceptStory = useCallback((field) => act(
+    () => api(`${base}/accept-story`, { method: 'POST', body: { field } }), { identity: true, scope: 'story' }), [act, base]);
   // Tells the Artists queue rail to refetch its counts (it is not mounted while the workbench is open; this covers it being so).
   const finishCall = useCallback(async (finished) => {
     const r = await api(`${base}/finish`, { method: 'PUT', body: { finished } });
@@ -64,5 +68,5 @@ export default function useEnrichmentReview(artist, { onIdentitySaved, onChanged
   }, [base]);
   const finish = useCallback((finished) => act(() => finishCall(finished), { scope: 'footer' }), [act, finishCall]);
 
-  return { base, review, error, errorScope, setError, busy, load, act, decide, acceptField, acceptMember, finishCall, finish };
+  return { base, review, error, errorScope, setError, busy, load, act, decide, acceptField, acceptMember, acceptStory, finishCall, finish };
 }

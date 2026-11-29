@@ -68,7 +68,7 @@ async function list(db, { queue = 'all', q = '', limit = 50, offset = 0 } = {}) 
 
 async function get(db, id) {
   const a = (await db.query(`
-    SELECT a.id, a.name, a.bio, a.vegan_advocacy_notes, a.no_advocacy_notes_needed, a.website_url, a.genres,
+    SELECT a.id, a.name, a.bio, a.vegan_advocacy_notes, a.no_advocacy_notes_needed, a.vegan_stance, a.website_url, a.genres,
            a.spotify_id, a.bandcamp_url, a.musicbrainz_id,
            a.discography_reviewed, a.discography_reviewed_date, a.discography_review_notes,
            (SELECT COUNT(DISTINCT sa.song_id)::int FROM song_artists sa WHERE sa.artist_id = a.id) AS songs,
@@ -78,6 +78,10 @@ async function get(db, id) {
   if (!a) throw coded('NOT_FOUND', 'Artist not found');
   return a;
 }
+
+// The analysis project's six stance values (migration 031's CHECK lists the same). A Set, so 'constructor' is not a member.
+const STANCES = ['EXPLICIT_VEGAN_BAND', 'VEGAN_MEMBERS', 'VEGETARIAN_OR_ANIMAL_RIGHTS', 'THEMATIC_OR_SINGLE_SONG', 'SEARCHED_UNVERIFIED', 'NOT_SEARCHED'];
+const STANCE_SET = new Set(STANCES);
 
 const isHttp = (v) => { try { return /^https?:$/.test(new URL(v).protocol); } catch { return false; } };
 
@@ -97,6 +101,10 @@ async function update(db, id, patch = {}) {
   if (patch.no_advocacy_notes_needed !== undefined) {
     if (typeof patch.no_advocacy_notes_needed !== 'boolean') throw coded('BAD_INPUT', 'no_advocacy_notes_needed must be true or false');
     set('no_advocacy_notes_needed', patch.no_advocacy_notes_needed);
+  }
+  if (patch.vegan_stance !== undefined) {
+    if (patch.vegan_stance !== null && !(typeof patch.vegan_stance === 'string' && STANCE_SET.has(patch.vegan_stance))) throw coded('BAD_INPUT', 'vegan_stance must be one of the allowed values');
+    set('vegan_stance', patch.vegan_stance);
   }
   if (patch.website_url !== undefined) {
     const v = patch.website_url === null ? '' : String(patch.website_url).trim();
@@ -121,4 +129,4 @@ async function update(db, id, patch = {}) {
   return get(db, id);
 }
 
-module.exports = { QUEUES, counts, list, get, update };
+module.exports = { QUEUES, STANCES, counts, list, get, update };

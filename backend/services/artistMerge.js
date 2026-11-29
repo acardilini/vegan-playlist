@@ -10,7 +10,7 @@ const { nameKey } = require('./artistFacts');
 // has one; a differing pair is a conflict and the keeper's value wins. `discography_review_notes` is concatenated by the
 // merge, so it is neither a fill nor a conflict; the flags, images and Spotify counts are the keeper's and are not listed.
 const FIELDS = Object.freeze([
-  'bio', 'vegan_advocacy_notes', 'website_url', 'genres', 'country', 'formed_year', 'disbanded_year',
+  'bio', 'vegan_advocacy_notes', 'vegan_stance', 'website_url', 'genres', 'country', 'formed_year', 'disbanded_year',
   'first_release_year', 'last_release_year', 'thread_claims',
 ]);
 // The source column that travels with a fact field.

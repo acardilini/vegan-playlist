@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useLocation, useNavigate, Link } from 'react-router-dom';
 import { adminFetch } from '../../api/adminApi';
-import ArtistDetailsPanel from './ArtistDetailsPanel';
 import BasicsSection from './BasicsSection';
+import StorySection from './StorySection';
 import IdentitySection from './IdentitySection';
 import MergeDialog from './MergeDialog';
 import CatalogueReview from './CatalogueReview';
@@ -114,10 +114,7 @@ function WorkbenchBody({ artist, save, onIdentitySaved, goNext, go, idx, navStat
             {/* Keyed on the artist only (the body is), so a Skip survives an identity change; the hooks re-read when the stored ids change. */}
             <BasicsSection artist={artist} enr={enr} save={save} refreshKey={factsKey} onIdentitySaved={identitySaved}
               onChanged={factsChanged} onNeedIdentity={needIdentity} />
-            <div className="aw-todo">Story is being rebuilt; the panel below stays until then.</div>
-            <div className="aw-stack">
-              <ArtistDetailsPanel artist={artist} save={save} />
-            </div>
+            <StorySection artist={artist} enr={enr} save={save} />
             {enr.review && (
               <div className="aw-footer">
                 {enr.error && enr.errorScope === 'footer' && <div className="admin-message error">{enr.error}</div>}
