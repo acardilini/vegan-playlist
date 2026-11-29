@@ -74,12 +74,12 @@ function MembersTable({ artist, rows, fx, enr, onSkip }) {
               <button className="adm-x aw-m-x" aria-label={`Remove ${m.name}`} onClick={() => remove(m)}>✕</button>
               {errors.has(m.id) && <div className="adm-sub enr-warn">{errors.get(m.id)}</div>}
               {c && (
-                <div className="adm-sub">
-                  {memberChangeText(c, m.role)}{' '}
+                <div className="aw-prop">
+                  <span className="aw-prop-text">{memberChangeText(c, m.role)}</span>
                   {c.locked
                     ? <span className="band-meta">Approve the match first</span>
-                    : <button className="btn btn-primary btn-sm" disabled={enr.busy} onClick={() => enr.acceptMember(c)}>Accept</button>}{' '}
-                  <button className="btn btn-ghost btn-sm" onClick={() => onSkip(`member:${c.name}`)}>Skip</button>
+                    : <button className="aw-accept" disabled={enr.busy} onClick={() => enr.acceptMember(c)}>Accept</button>}
+                  <button className="aw-skip" onClick={() => onSkip(`member:${c.name}`)}>Skip</button>
                 </div>
               )}
             </li>
@@ -87,16 +87,15 @@ function MembersTable({ artist, rows, fx, enr, onSkip }) {
         })}
         {rows.proposed.map((p) => (
           <li key={`p:${p.name}`} className="adm-row adm-wrap">
-            <span className="aw-m-name">{p.name}</span><span className="aw-m-role">{p.role ? <>{p.role} </> : null}<span className="adm-pill">proposed</span></span>
+            <span className="aw-m-name">{p.name} <span className="adm-pill">proposed</span></span><span className="aw-m-role aw-m-proposed" title={p.role || undefined}>{p.role || ''}</span>
             <span className="aw-m-cur band-meta">{p.is_current ? 'current' : 'former'}</span><span className="aw-m-vegan" />
             <span className="aw-m-src">{p.source}</span>
-            <span className="aw-m-x" />
-            <div className="adm-sub">
+            <span className="aw-m-act">
               {p.locked
                 ? <span className="band-meta">Approve the match first</span>
-                : <button className="btn btn-primary btn-sm" disabled={enr.busy} onClick={() => enr.acceptMember(p)}>Accept</button>}{' '}
-              <button className="btn btn-ghost btn-sm" onClick={() => onSkip(`member:${p.name}`)}>Skip</button>
-            </div>
+                : <button className="aw-accept" disabled={enr.busy} onClick={() => enr.acceptMember(p)}>Accept</button>}
+              <button className="aw-skip" onClick={() => onSkip(`member:${p.name}`)}>Skip</button>
+            </span>
           </li>
         ))}
         <li className="adm-row adm-wrap">

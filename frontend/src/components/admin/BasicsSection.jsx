@@ -85,19 +85,21 @@ function BasicsSection({ artist, enr, save, refreshKey, onIdentitySaved, onChang
                   </div>
                   {r.warnings.map((w, i) => <div key={i} className="adm-sub enr-warn">{w}</div>)}
                   {r.proposal && (
-                    <div className="adm-sub">
-                      Proposed: <strong>{String(r.proposal.proposed)}</strong>{' · '}
-                      <SourceText source={r.proposal.source} link={r.proposal.link} artist={artist} />
-                      {r.proposal.confidence && ` · ${confidenceLabel(r.proposal.confidence)}`}{' '}
+                    <div className="aw-prop">
+                      <span className="aw-prop-text">
+                        Proposed: <strong>{String(r.proposal.proposed)}</strong>{' · '}
+                        <SourceText source={r.proposal.source} link={r.proposal.link} artist={artist} />
+                        {r.proposal.confidence && ` · ${confidenceLabel(r.proposal.confidence)}`}
+                      </span>
                       {r.proposal.locked
                         ? <span className="band-meta">Approve the match first</span>
-                        : <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => accept(() => acceptField(reviewField(r.key)))}>Accept</button>}{' '}
-                      <button className="btn btn-ghost btn-sm" onClick={() => skip(`field:${r.key}`)}>Skip</button>
+                        : <button className="aw-accept" disabled={busy} onClick={() => accept(() => acceptField(reviewField(r.key)))}>Accept</button>}
+                      <button className="aw-skip" onClick={() => skip(`field:${r.key}`)}>Skip</button>
                     </div>
                   )}
                 </li>
               ))}
-              <li className="adm-row adm-wrap">
+              <li className="adm-row adm-wrap aw-genres">
                 <span className="adm-col-label">Genres</span>
                 <AutoText inline label="Genres (comma-separated)" placeholder="comma-separated" initial={(artist.genres || []).join(', ')}
                   onSave={(v) => save({ genres: v.split(',').map((g) => g.trim()).filter(Boolean) })} />
@@ -115,7 +117,7 @@ function BasicsSection({ artist, enr, save, refreshKey, onIdentitySaved, onChang
             )}
             {canAcceptAll(review, skipped) && (
               <div className="adm-actions">
-                <button className="btn btn-primary btn-sm" disabled={busy} onClick={acceptAll}>Accept all shown</button>
+                <button className="aw-accept is-solid" disabled={busy} onClick={acceptAll}>Accept all shown</button>
               </div>
             )}
           </>
