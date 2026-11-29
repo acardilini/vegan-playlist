@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { memberKey, FACT_FIELDS, sourceKeyFor, factRows, memberRows, canAcceptAll, basicsStatus } from './basicsModel.js';
+import { memberKey, FACT_FIELDS, sourceKeyFor, factRows, memberRows, memberChangeText, canAcceptAll, basicsStatus } from './basicsModel.js';
 
 const facts = (o = {}) => ({
   country: null, country_source: null, formed_year: null, formed_source: null, disbanded_year: null, disbanded_source: null,
@@ -103,4 +103,19 @@ test('basicsStatus: rows to review, not started, done', () => {
   assert.deepEqual(basicsStatus(stored, { has_proposal: false, finished_at: null }, none), { label: 'done', tone: 'ok' });
   assert.deepEqual(basicsStatus(facts({ members: [{ id: 1, name: 'A' }] }), null, none), { label: 'done', tone: 'ok' });
   assert.deepEqual(basicsStatus(null, null, none), { label: 'not started', tone: 'todo' });
+});
+
+test('memberRows carries the staged role on a change and on a proposed member', () => {
+  const f = facts({ members: [{ id: 1, name: 'Ann', role: null, is_current: true, vegan: false, source: 'x' }] });
+  const rv = review({ members: [memRow('Ann', { change: 'role', role: 'bass' }), memRow('Newbie', { role: 'keys' }), memRow('Plain')] });
+  const { stored, proposed } = memberRows(f, rv, none);
+  assert.deepEqual([stored[0].change.kind, stored[0].change.role], ['role', 'bass']);
+  assert.deepEqual(proposed.map((m) => [m.name, m.role]), [['Newbie', 'keys'], ['Plain', null]]);
+});
+
+test('memberChangeText says what accepting does: a status, a role, or a status plus a role that fills an empty one', () => {
+  assert.equal(memberChangeText({ kind: 'status', is_current: false, source: 'MusicBrainz', role: null }, null), 'Proposed: former (MusicBrainz)');
+  assert.equal(memberChangeText({ kind: 'role', is_current: true, source: 'MusicBrainz', role: 'bass' }, null), 'Proposed role: bass (MusicBrainz)');
+  assert.equal(memberChangeText({ kind: 'status', is_current: true, source: 'MusicBrainz', role: 'bass' }, null), 'Proposed: current, role bass (MusicBrainz)');
+  assert.equal(memberChangeText({ kind: 'status', is_current: true, source: 'MusicBrainz', role: 'bass' }, 'drums'), 'Proposed: current (MusicBrainz)'); // a typed role is never replaced
 });

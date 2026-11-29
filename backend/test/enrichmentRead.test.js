@@ -122,7 +122,7 @@ test('members: new, status change, and an identical member omitted; malformed en
   ] });
   const r = await svc.getReview(pool, id);
   assert.deepEqual(r.members.map((m) => [m.name, m.change]), [['ann ex', 'status'], ['Cleo New', 'new']]);
-  assert.deepEqual(r.members[0].existing, { id: kept, is_current: true, vegan: true });
+  assert.deepEqual(r.members[0].existing, { id: kept, is_current: true, vegan: true, role: null });
   assert.equal(r.members[1].existing, null);
   for (const m of r.members) assert.ok(!('vegan' in m), 'proposed vegan flag must not pass through');
   assert.equal(r.members[1].source, 'Gemini Web Search');

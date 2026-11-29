@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { sourceLink } from '../../utils/factSources';
+import { memberChangeText } from '../../utils/basicsModel';
 
 const confidenceTip = (c) => (c ? `Staged evidence, ${c.toLowerCase()} confidence` : 'Staged evidence');
 
@@ -74,7 +75,7 @@ function MembersTable({ artist, rows, fx, enr, onSkip }) {
               {errors.has(m.id) && <div className="adm-sub enr-warn">{errors.get(m.id)}</div>}
               {c && (
                 <div className="adm-sub">
-                  Proposed: {c.is_current ? 'current' : 'former'} ({c.source}){' '}
+                  {memberChangeText(c, m.role)}{' '}
                   {c.locked
                     ? <span className="band-meta">Approve the match first</span>
                     : <button className="btn btn-primary btn-sm" disabled={enr.busy} onClick={() => enr.acceptMember(c)}>Accept</button>}{' '}
@@ -86,7 +87,7 @@ function MembersTable({ artist, rows, fx, enr, onSkip }) {
         })}
         {rows.proposed.map((p) => (
           <li key={`p:${p.name}`} className="adm-row adm-wrap">
-            <span className="aw-m-name">{p.name}</span><span className="aw-m-role"><span className="adm-pill">proposed</span></span>
+            <span className="aw-m-name">{p.name}</span><span className="aw-m-role">{p.role ? <>{p.role} </> : null}<span className="adm-pill">proposed</span></span>
             <span className="aw-m-cur band-meta">{p.is_current ? 'current' : 'former'}</span><span className="aw-m-vegan" />
             <span className="aw-m-src">{p.source}</span>
             <span className="aw-m-x" />

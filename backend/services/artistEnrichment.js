@@ -82,7 +82,8 @@ function cleanMembers(raw) {
     const k = nameKey(m.name);
     if (seen.has(k)) continue;
     seen.add(k);
-    out.push({ name: m.name.trim(), is_current: m.is_current, source: m.source }); // the proposed vegan flag never passes through
+    const role = typeof m.role === 'string' && m.role.trim() && m.role.trim().length <= 80 ? m.role.trim() : null; // same limit as artist_members.role
+    out.push({ name: m.name.trim(), is_current: m.is_current, source: m.source, role }); // the proposed vegan flag never passes through
   }
   return out;
 }
@@ -179,17 +180,18 @@ function buildFields(proposal, stored, state) {
   return out;
 }
 
-// Same rule as artistFacts.proposeFromMusicBrainz: new names and status changes only, never a delete.
+// Same rule as artistFacts.proposeFromMusicBrainz: new names, status changes and a role for a member with none, never a delete
+// and never a replacement of a role that is already stored.
 function buildMembers(proposedMembers, storedMembers, state) {
   const byKey = new Map(storedMembers.map((m) => [nameKey(m.name), m]));
   const out = [];
   for (const m of proposedMembers) {
     const have = byKey.get(nameKey(m.name));
-    const base = { name: m.name, is_current: m.is_current, source: m.source };
+    const base = { name: m.name, is_current: m.is_current, source: m.source, role: m.role || null };
+    const existing = have ? { id: have.id, is_current: have.is_current, vegan: have.vegan, role: have.role || null } : null;
     if (!have) out.push({ ...base, change: 'new', existing: null, locked: isLocked(m.source, state) });
-    else if (have.is_current !== m.is_current) {
-      out.push({ ...base, change: 'status', existing: { id: have.id, is_current: have.is_current, vegan: have.vegan }, locked: isLocked(m.source, state) });
-    }
+    else if (have.is_current !== m.is_current) out.push({ ...base, change: 'status', existing, locked: isLocked(m.source, state) });
+    else if (m.role && !have.role) out.push({ ...base, change: 'role', existing, locked: isLocked(m.source, state) });
   }
   return out;
 }
@@ -205,7 +207,7 @@ const okSource = (col) => `p.${col} IN (${SRC_LIST})`;
 const bcOrigin = (expr) => `lower(substring(${expr} from '^https?://([^/?#]+)'))`;
 
 // "Has something to review", in SQL. This is an APPROXIMATION of what getReview shows (e.g. it does not trim text,
-// it treats any http(s) host as a Bandcamp origin and it only counts brand-new member names, not status changes), so
+// it treats any http(s) host as a Bandcamp origin and it counts brand-new member names and roles for stored members with none, not status changes), so
 // an artist in the queue can occasionally open to "nothing to review". The queue errs on the side of showing.
 const HAS_SOMETHING = `(
   (p.proposed_musicbrainz_id IS NOT NULL AND p.proposed_musicbrainz_id IS DISTINCT FROM a.musicbrainz_id)
@@ -218,6 +220,10 @@ const HAS_SOMETHING = `(
   OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p.proposed_members) = 'array' THEN p.proposed_members ELSE '[]'::jsonb END) m
              WHERE jsonb_typeof(m) = 'object' AND COALESCE(btrim(m->>'name'), '') <> ''
                AND NOT EXISTS (SELECT 1 FROM artist_members am WHERE am.artist_id = a.id AND lower(am.name) = lower(btrim(m->>'name'))))
+  OR EXISTS (SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(p.proposed_members) = 'array' THEN p.proposed_members ELSE '[]'::jsonb END) m
+             JOIN artist_members am ON am.artist_id = a.id AND lower(am.name) = lower(btrim(m->>'name'))
+             WHERE jsonb_typeof(m) = 'object' AND jsonb_typeof(m->'role') = 'string' AND btrim(m->>'role') <> '' AND length(btrim(m->>'role')) <= 80
+               AND COALESCE(btrim(am.role), '') = '')
 )`;
 const BASE = `(r.finished_at IS NULL AND ${HAS_SOMETHING})`;
 // The analysis project's second-pass verdict (field_conflicts.l4c2_resolution.status, status only, never its free text)
@@ -440,8 +446,13 @@ async function applyField(db, artistId, row) {
 }
 async function applyMember(db, artistId, row) {
   if (row.locked) throw coded('CONFLICT', 'Approve the match first');
-  if (row.change === 'new') await addMember(db, artistId, { name: row.name, is_current: row.is_current, vegan: false, source: row.source });
-  else await updateMember(db, artistId, row.existing.id, { is_current: row.is_current }); // vegan and source untouched
+  if (row.change === 'new') await addMember(db, artistId, { name: row.name, role: row.role || null, is_current: row.is_current, vegan: false, source: row.source });
+  else if (row.change === 'role') await updateMember(db, artistId, row.existing.id, { role: row.role }); // only ever fills an empty role
+  else {
+    const patch = { is_current: row.is_current }; // vegan and source untouched
+    if (row.role && !row.existing.role) patch.role = row.role;
+    await updateMember(db, artistId, row.existing.id, patch);
+  }
 }
 
 async function acceptField(db, artistId, field) {
