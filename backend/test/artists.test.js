@@ -135,3 +135,31 @@ test('update rejects bad input without writing, and a missing artist is NOT_FOUN
   assert.equal((await svc.get(pool, id)).name, 'ZZZART guard');
   await assert.rejects(() => svc.update(pool, 2147483000, { bio: 'x' }), { code: 'NOT_FOUND' });
 });
+
+test('update stores a vegan stance, null clears it, and get returns it', async () => {
+  const id = await mk('ZZZART stance');
+  assert.equal((await svc.get(pool, id)).vegan_stance, null);
+  assert.equal((await svc.update(pool, id, { vegan_stance: 'VEGAN_MEMBERS' })).vegan_stance, 'VEGAN_MEMBERS');
+  assert.equal((await svc.get(pool, id)).vegan_stance, 'VEGAN_MEMBERS');
+  assert.equal((await svc.update(pool, id, { vegan_stance: null })).vegan_stance, null);
+  assert.deepEqual(svc.STANCES.slice().sort(), ['EXPLICIT_VEGAN_BAND', 'NOT_SEARCHED', 'SEARCHED_UNVERIFIED', 'THEMATIC_OR_SINGLE_SONG', 'VEGAN_MEMBERS', 'VEGETARIAN_OR_ANIMAL_RIGHTS']);
+});
+
+test('update rejects a stance outside the six and leaves the stored one alone', async () => {
+  const id = await mk('ZZZART stance bad');
+  await svc.update(pool, id, { vegan_stance: 'EXPLICIT_VEGAN_BAND' });
+  for (const bad of ['UNVERIFIED', 'explicit_vegan_band', '', 7, {}, 'constructor']) {
+    await assert.rejects(() => svc.update(pool, id, { vegan_stance: bad }), { code: 'BAD_INPUT' }, String(bad));
+  }
+  assert.equal((await svc.get(pool, id)).vegan_stance, 'EXPLICIT_VEGAN_BAND');
+});
+
+test('the database itself refuses a stance outside the six', async () => {
+  const id = await mk('ZZZART stance check');
+  await assert.rejects(() => pool.query(`UPDATE artists SET vegan_stance = 'UNVERIFIED' WHERE id = $1`, [id]), { code: '23514' });
+});
+
+test('the public site never reads vegan_stance', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../routes/spotify.js'), 'utf8');
+  assert.equal(/vegan_stance/.test(src), false);
+});
