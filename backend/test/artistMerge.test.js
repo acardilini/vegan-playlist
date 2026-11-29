@@ -169,3 +169,20 @@ test('itself, a missing artist and a missing hash are rejected', async () => {
   await assert.rejects(svc.merge(pool, k, l, ''), coded('BAD_INPUT'));
   assert.ok(await row(l));
 });
+
+test('vegan_stance: a blank keeper stance is filled from the loser and appears in the preview fills', async () => {
+  const k = await mk('KST1');
+  const l = await mk('LST1', { vegan_stance: 'EXPLICIT_VEGAN_BAND' });
+  const pv = await svc.preview(pool, k, l);
+  assert.ok(pv.fills.includes('vegan_stance') || pv.fills.some((f) => (f.field || f) === 'vegan_stance'));
+  await doMerge(k, l);
+  assert.equal((await row(k)).vegan_stance, 'EXPLICIT_VEGAN_BAND');
+});
+test('vegan_stance: when both differ the keeper\'s stance is kept and reported as a conflict', async () => {
+  const k = await mk('KST2', { vegan_stance: 'VEGAN_MEMBERS' });
+  const l = await mk('LST2', { vegan_stance: 'EXPLICIT_VEGAN_BAND' });
+  const pv = await svc.preview(pool, k, l);
+  assert.ok(JSON.stringify(pv.conflicts).includes('vegan_stance'));
+  await doMerge(k, l);
+  assert.equal((await row(k)).vegan_stance, 'VEGAN_MEMBERS');
+});

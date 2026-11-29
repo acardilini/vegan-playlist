@@ -18,9 +18,13 @@ test('stanceLabel names a value, says Not set for none, and passes an unknown va
 
 const full = { bio: 'A band', vegan_advocacy_notes: 'Notes', no_advocacy_notes_needed: false, vegan_stance: 'EXPLICIT_VEGAN_BAND' };
 
-test('storyStatus counts the suggestions to review first', () => {
-  assert.deepEqual(storyStatus(full, { bio: 'x', advocacy_notes: null, stance: 'VEGAN_MEMBERS' }), { label: '2 to review', tone: 'todo' });
+test('storyStatus counts only suggestions for fields that are still blank', () => {
+  assert.deepEqual(storyStatus({ ...full, bio: null }, { bio: 'x', advocacy_notes: null, stance: 'VEGAN_MEMBERS' }), { label: '1 to review', tone: 'todo' });
   assert.deepEqual(storyStatus({}, { bio: 'x', advocacy_notes: 'y', stance: 'VEGAN_MEMBERS' }), { label: '3 to review', tone: 'todo' });
+});
+
+test('storyStatus: a suggestion that differs from a field the curator already filled does not block done', () => {
+  assert.deepEqual(storyStatus(full, { bio: 'x', advocacy_notes: 'y', stance: 'VEGAN_MEMBERS' }), { label: 'done', tone: 'ok' });
 });
 
 test('storyStatus: done when summary, stance and (notes or none-needed) are set; not started when nothing is; else in progress', () => {

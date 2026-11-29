@@ -22,7 +22,11 @@ const isSet = (v) => typeof v === 'string' && v.trim() !== '';
 // The Story section's status pill. `story` is the review's story block (undefined when the artist has no proposal).
 export function storyStatus(artist, story) {
   const a = artist || {};
-  const pending = story ? [story.bio, story.advocacy_notes, story.stance].filter((v) => v !== null && v !== undefined).length : 0;
+  // A suggestion is still to review only while the curator's own field is blank; a filled field is the curator's call.
+  const open = (suggestion, stored) => suggestion !== null && suggestion !== undefined && !isSet(stored);
+  const pending = story
+    ? [open(story.bio, a.bio), open(story.advocacy_notes, a.vegan_advocacy_notes), open(story.stance, a.vegan_stance)].filter(Boolean).length
+    : 0;
   if (pending > 0) return { label: `${pending} to review`, tone: 'todo' };
   const notesDone = isSet(a.vegan_advocacy_notes) || !!a.no_advocacy_notes_needed;
   if (isSet(a.bio) && isSet(a.vegan_stance) && notesDone) return { label: 'done', tone: 'ok' };
