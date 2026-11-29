@@ -65,6 +65,23 @@ function readItems(html) {
   return out;
 }
 
+// The one label-page decision, shared by fetchCatalogue and probePage so they cannot disagree: a page whose releases carry
+// more than one distinct credit is a label page; `mine` is what the band's catalogue read keeps (credited to the band, or
+// with no credit given). On a label page, `others` counts the releases credited to someone else (biggest first) and
+// noMatch is true when nothing at all is credited to the band.
+function classifyItems(items, artistName) {
+  const key = nameKey(artistName);
+  const distinct = new Set(items.map(i => nameKey(i.artist)).filter(Boolean));
+  const credited = (i) => !i.artist || creditedTo(i.artist, key);
+  const isLabel = !!key && distinct.size > 1;
+  const mine = isLabel ? items.filter(credited) : items;
+  if (!isLabel) return { key, isLabel, mine, others: [], noMatch: false };
+  const counts = new Map();
+  for (const i of items) if (!credited(i)) counts.set(i.artist, (counts.get(i.artist) || 0) + 1);
+  const others = [...counts].map(([artist, count]) => ({ artist, count })).sort((a, b) => b.count - a.count || a.artist.localeCompare(b.artist));
+  return { key, isLabel, mine, others, noMatch: !items.some(i => i.artist && creditedTo(i.artist, key)) };
+}
+
 function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTimeout(r, ms)), gapMs = 250 }) {
   const REDIRECTS = new Set([301, 302, 303, 307, 308]);
   const MAX_HOPS = 3;
@@ -128,18 +145,11 @@ function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTime
     // page's own list so the other bands' release pages are never fetched (and never use up the cap). A release the page
     // gives no credit for is kept, never hidden.
     const items = readItems(music.text);
-    const key = nameKey(artistName);
-    const distinct = new Set(items.map(i => nameKey(i.artist)).filter(Boolean));
-    const credited = (i) => !i.artist || creditedTo(i.artist, key);
-    const isLabel = !!key && distinct.size > 1;
-    const mine = isLabel ? items.filter(credited) : items;
+    const { key, isLabel, mine, others, noMatch } = classifyItems(items, artistName);
     let label;
     if (isLabel) {
-      const counts = new Map();
-      for (const i of items) if (!credited(i)) counts.set(i.artist, (counts.get(i.artist) || 0) + 1);
-      const credits = [...counts].map(([artist, count]) => ({ artist, count })).sort((a, b) => b.count - a.count || a.artist.localeCompare(b.artist));
       // noMatch: a label page with nothing credited to this band reads nothing (its other bands' songs must not land in New)
-      label = { artist: artistName, hidden: items.length - mine.length, credits, noMatch: !items.some(i => i.artist && creditedTo(i.artist, key)) };
+      label = { artist: artistName, hidden: items.length - mine.length, credits: others, noMatch };
     }
     if (label && label.noMatch) return { source: 'bandcamp', releases: [], truncated: false, label };
     const allPaths = mine.map(i => i.path);
@@ -168,6 +178,23 @@ function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTime
     return label ? { source: 'bandcamp', releases, truncated, label } : { source: 'bandcamp', releases, truncated };
   }
 
+  // One request, no release pages: is this address a record label's page, and how much of it is this band's? Feeds the
+  // identity row's note. { label: null } for a band's own page (or a single-release band); otherwise
+  // { label: { total, mine, noMatch, others: [{ artist, count }] (top 3 by count) } }. `mine` is what a catalogue read
+  // would keep (credited to the band, or uncredited), the same rule as fetchCatalogue.
+  async function probePage(originInput, { artistName } = {}) {
+    const origin = normalizeBandcampOrigin(originInput);
+    if (!origin) throw coded('NOT_FOUND');
+    const music = await getPage(origin + '/music');
+    let final = null;
+    try { final = new URL(music.url); } catch { /* keep null */ }
+    if (final && /^\/(album|track)\//.test(final.pathname)) return { label: null };
+    const items = readItems(music.text);
+    const c = classifyItems(items, artistName);
+    if (!c.isLabel) return { label: null };
+    return { label: { total: items.length, mine: c.mine.length, noMatch: c.noMatch, others: c.others.slice(0, 3) } };
+  }
+
   // One song page -> its title, credited artist and the artist's own lyrics (null when absent or blank).
   async function fetchTrack(url) {
     if (!normalizeBandcampOrigin(url)) throw coded('NOT_FOUND');
@@ -179,7 +206,7 @@ function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTime
     return { title: ldObj.name || null, artist: credit, lyrics };
   }
 
-  return { source: 'bandcamp', fetchCatalogue, fetchTrack };
+  return { source: 'bandcamp', fetchCatalogue, fetchTrack, probePage };
 }
 
 module.exports = { normalizeBandcampOrigin, createBandcampAdapter };
