@@ -1633,6 +1633,14 @@ router.post('/artists/:id/enrichment/accept', async (req, res) => {
     res.json(hasField ? await artistEnrichment.acceptField(pool, artistId(req), field) : await artistEnrichment.acceptMember(pool, artistId(req), member));
   } catch (e) { artistError(res, e, 'accept the proposal'); }
 });
+// Takes one staged Story value (bio, advocacy notes or stance) on the curator's click; the client names only the field.
+router.post('/artists/:id/enrichment/accept-story', async (req, res) => {
+  try {
+    const { field } = req.body || {};
+    if (typeof field !== 'string') return res.status(400).json({ error: 'BAD_INPUT', message: 'field must be text' });
+    res.json(await artistEnrichment.acceptStory(pool, artistId(req), field));
+  } catch (e) { artistError(res, e, 'accept the story suggestion'); }
+});
 router.post('/artists/:id/enrichment/accept-all', async (req, res) => {
   try { res.json(await artistEnrichment.acceptAll(pool, artistId(req))); }
   catch (e) { artistError(res, e, 'accept all proposals'); }

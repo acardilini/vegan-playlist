@@ -6,7 +6,7 @@
 const { coded } = require('./bandCheck/errors');
 const { normalizeBandcampOrigin } = require('./bandCheck/bandcamp');
 const { getFacts, nameKey, SOURCE_NAMES, saveFacts, addMember, updateMember } = require('./artistFacts');
-const { STANCES } = require('./artists');
+const { STANCES, update: updateArtist } = require('./artists');
 
 const QUEUES = [
   { key: 'enr-review', label: 'To review' },
@@ -468,6 +468,20 @@ async function acceptMember(db, artistId, name) {
   return getReview(db, artistId);
 }
 
+// Story field -> the artists.update patch column. A Map, so an inherited name like 'constructor' is not a field.
+const STORY_COLUMN = new Map([['bio', 'bio'], ['advocacy_notes', 'vegan_advocacy_notes'], ['stance', 'vegan_stance']]);
+
+// Takes ONE staged story value on the curator's click. The client names only the field; the server re-reads the staged
+// value and writes that through artists.update (the single writer), replacing a different stored value. Never part of acceptAll.
+async function acceptStory(db, artistId, field) {
+  if (typeof field !== 'string' || !STORY_COLUMN.has(field)) throw coded('BAD_INPUT', 'Unknown story field');
+  const r = await reviewWithProposal(db, artistId);
+  const value = r.story[field];
+  if (value === null || value === undefined) throw coded('NOT_FOUND', 'Nothing proposed for that field');
+  await updateArtist(db, artistId, { [STORY_COLUMN.get(field)]: value });
+  return getReview(db, artistId);
+}
+
 const failMessage = (e) => (e && OUR_CODES.has(e.code) && typeof e.message === 'string' ? e.message : 'Could not save this change');
 
 async function acceptAll(db, artistId) {
@@ -519,4 +533,4 @@ async function finish(db, artistId, finished) {
 }
 
 module.exports = { QUEUES, counts, list, getReview, cleanEvidence, buildStory, matchState, isLocked, buildWarnings,
-  decideMatch, acceptField, acceptMember, acceptAll, finish };
+  decideMatch, acceptField, acceptMember, acceptStory, acceptAll, finish };
