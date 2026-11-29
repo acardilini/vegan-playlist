@@ -29,10 +29,12 @@ export function newSongs(releases) {
 }
 
 // One pill per source that has something to say. A source that could not be read is an error; a partial read is a warning;
-// a source that shares no songs with anything else it could be compared with is a clickable warning (wrong band?).
-export function sourceHealth(sources, { otherSongs, catalogueSongs }) {
+// a source that shares no songs with anything else it could be compared with is a clickable warning (wrong band?): the
+// catalogue, or ANOTHER source that was read and has songs (never the source itself).
+export function sourceHealth(sources, { catalogueSongs }) {
   const pills = [];
   for (const [source, st] of Object.entries(sources || {})) {
+    const otherSongs = Object.entries(sources).some(([o, os]) => o !== source && os.status === 'ok' && os.songs > 0);
     const name = sourceName(source);
     if (st.status !== 'ok') {
       pills.push({ key: `${source}:err`, source, tone: 'error', text: `${name}: ${st.message || 'could not be read this time'}`, clickable: false });
@@ -63,3 +65,6 @@ export function countsLine(counts) {
 }
 
 export const applyLabel = (p, r) => `Apply: process ${p} · reject ${r}`;
+
+// Where else a song is listed (shown under its title), or ''.
+export const alsoOnText = (song) => (song && Array.isArray(song.also_on) && song.also_on.length ? `also on ${song.also_on.join(', ')}` : '');

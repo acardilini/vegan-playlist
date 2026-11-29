@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, SOURCES, SOURCE_LABEL } from './bandCheckApi';
 import { useBandcampLyricsRun } from './useBandcampLyricsRun';
 import { RunProgress } from './BandcampLyricsResults';
-import { songRows, newSongs as allNewSongs, sourceHealth, stripMessage, countsLine, applyLabel } from '../../utils/catalogueModel';
+import { songRows, newSongs as allNewSongs, sourceHealth, stripMessage, countsLine, applyLabel, alsoOnText } from '../../utils/catalogueModel';
 
 function stateChip(match) {
   if (match.status === 'rejected') return 'rejected';
@@ -156,11 +156,7 @@ function CatalogueReview({ artistId, identity, onNeedIdentity, onAdded, reviewed
     } catch (e) { setError(e.message); } finally { setAdding(false); }
   };
 
-  const otherSongs = (s) => Object.entries(data.sources).some(([o, os]) => o !== s && os.status === 'ok' && os.songs > 0);
-  const health = sourceHealth(data.sources, {
-    otherSongs: Object.keys(data.sources).some(otherSongs),
-    catalogueSongs: data.artist.songs || 0,
-  });
+  const health = sourceHealth(data.sources, { catalogueSongs: data.artist.songs || 0 });
   const bandcampLabel = data.sources.bandcamp && data.sources.bandcamp.status === 'ok' ? data.sources.bandcamp.label : null;
   const noIdentity = SOURCES.every(s => !(identity || {})[s]);
   // reviewed prompts only on a real read: counts exist and there is something listed
@@ -263,6 +259,7 @@ function CatalogueReview({ artistId, identity, onNeedIdentity, onAdded, reviewed
                     </span>
                     <span className="cat-c-song">
                       <strong>{s.title}</strong>
+                      {alsoOnText(s) && <div className="band-meta">{alsoOnText(s)}</div>}
                     </span>
                     {view === 'new' && <><span className="cat-c-release" title={row.releaseName}>{row.releaseName}</span><span className="cat-c-year">{row.year}</span></>}
                     <span className="cat-c-found">

@@ -446,8 +446,8 @@ a.band-chip:hover { text-decoration: underline; }
 .cat-switch { display: inline-flex; border: 1px solid var(--border-hairline); border-radius: var(--radius-pill); overflow: hidden; }
 .cat-seg { font: inherit; font-size: 0.78rem; padding: 2px var(--space-3); border: 0; background: none; color: var(--text-secondary); cursor: pointer; }
 .cat-seg.is-on { background: var(--bg-surface-raised); color: var(--text-primary); font-weight: 600; }
-.cat-table { --cat-cols: 3.2rem 3.2rem minmax(0, 1fr) minmax(0, 8rem) 2.8rem minmax(0, 11rem) minmax(0, 8.5rem); }
-.cat-table.is-all { --cat-cols: 3.2rem 3.2rem minmax(0, 1fr) minmax(0, 11rem) minmax(0, 8.5rem); }
+.cat-table { --cat-cols: 3.2rem 3.2rem minmax(10rem, 1fr) minmax(0, 8rem) 2.8rem minmax(0, 11rem) minmax(0, 8.5rem); }
+.cat-table.is-all { --cat-cols: 3.2rem 3.2rem minmax(10rem, 1fr) minmax(0, 11rem) minmax(0, 8.5rem); }
 .cat-table .adm-head, .cat-table .cat-song { display: grid; grid-template-columns: var(--cat-cols); align-items: center; gap: var(--space-2); }
 .cat-c-choice { text-align: center; }
 .cat-c-song { min-width: 0; overflow-wrap: anywhere; }
@@ -462,7 +462,7 @@ a.band-chip:hover { text-decoration: underline; }
 .cat-apply .admin-message { margin-bottom: var(--space-2); }
 .cat-table { container-type: inline-size; }
 /* Narrow (a phone, or a narrow window): the header goes, and each song stacks its release, sources and lyrics under its title. */
-@container (max-width: 38rem) {
+@container (max-width: 48rem) {
   .cat-table .adm-head { display: none; }
   .cat-table .cat-song { grid-template-columns: 3.2rem 3.2rem minmax(0, 1fr); }
   .cat-c-release, .cat-c-found, .cat-c-lyrics { grid-column: 3 / -1; }

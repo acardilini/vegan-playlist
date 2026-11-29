@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { songRows, newSongs, sourceHealth, stripMessage, countsLine, applyLabel } from './catalogueModel.js';
+import { songRows, newSongs, sourceHealth, stripMessage, countsLine, applyLabel, alsoOnText } from './catalogueModel.js';
 
 const song = (key, state = 'new', extra = {}) => ({ key, title: key, state, also_on: [], sources: {}, match: null, ...extra });
 const releases = [
@@ -34,7 +34,7 @@ test('sourceHealth: a failed source is an error with its message (or a default),
     spotify: { status: 'ok', songs: 10, overlap: 4 },
     bandcamp: { status: 'error', message: 'Bandcamp was unreachable' },
     musicbrainz: { status: 'error' },
-  }, { otherSongs: true, catalogueSongs: 3 });
+  }, { catalogueSongs: 3 });
   assert.deepEqual(pills.map((p) => [p.source, p.tone, p.text, p.clickable]), [
     ['bandcamp', 'error', 'Bandcamp: Bandcamp was unreachable', false],
     ['musicbrainz', 'error', 'MusicBrainz: could not be read this time', false],
@@ -46,7 +46,7 @@ test('sourceHealth: partial reads name their limit', () => {
     bandcamp: { status: 'ok', truncated: true, songs: 5, overlap: 2 },
     musicbrainz: { status: 'ok', truncated: true, songs: 5, overlap: 2 },
     spotify: { status: 'ok', truncated: true, songs: 5, overlap: 2 },
-  }, { otherSongs: true, catalogueSongs: 1 });
+  }, { catalogueSongs: 1 });
   assert.deepEqual(pills.map((p) => [p.source, p.tone, p.text]), [
     ['bandcamp', 'warn', 'Bandcamp: partial (first 40 releases)'],
     ['musicbrainz', 'warn', 'MusicBrainz: partial (first 1,000 recordings)'],
@@ -56,12 +56,25 @@ test('sourceHealth: partial reads name their limit', () => {
 
 test('sourceHealth: a source sharing nothing is a clickable warning only when something else could be compared', () => {
   const src = { bandcamp: { status: 'ok', songs: 5, overlap: 0 } };
-  const [p] = sourceHealth(src, { otherSongs: false, catalogueSongs: 2 });
+  const [p] = sourceHealth(src, { catalogueSongs: 2 }); // the catalogue has songs to compare with
   assert.deepEqual([p.source, p.tone, p.clickable], ['bandcamp', 'warn', true]);
   assert.match(p.text, /Bandcamp shares no songs.*right band/);
-  assert.equal(sourceHealth(src, { otherSongs: true, catalogueSongs: 0 }).length, 1);
-  assert.deepEqual(sourceHealth(src, { otherSongs: false, catalogueSongs: 0 }), []);
-  assert.deepEqual(sourceHealth({ bandcamp: { status: 'ok', songs: 0, overlap: 0 } }, { otherSongs: true, catalogueSongs: 9 }), []);
+  assert.equal(sourceHealth({ ...src, spotify: { status: 'ok', songs: 3, overlap: 0 } }, { catalogueSongs: 0 }).length, 2); // another source has songs
+  assert.deepEqual(sourceHealth(src, { catalogueSongs: 0 }), []); // nothing to compare with
+  assert.deepEqual(sourceHealth({ bandcamp: { status: 'ok', songs: 0, overlap: 0 } }, { catalogueSongs: 9 }), []);
+});
+
+test('sourceHealth: a source is never compared with itself, and a failed or empty other source is nothing to compare with', () => {
+  const lone = { spotify: { status: 'ok', songs: 12, overlap: 0 }, musicbrainz: { status: 'ok', songs: 0, overlap: 0 } };
+  assert.deepEqual(sourceHealth(lone, { catalogueSongs: 0 }), []); // a freshly promoted lead: no catalogue, no other source with songs
+  const failed = { spotify: { status: 'ok', songs: 12, overlap: 0 }, bandcamp: { status: 'error', message: 'down', songs: 9 } };
+  assert.deepEqual(sourceHealth(failed, { catalogueSongs: 0 }).map((p) => p.source), ['bandcamp']);
+});
+
+test('alsoOnText names where else a song is listed, or nothing', () => {
+  assert.equal(alsoOnText({ also_on: ['Album B', 'Single C'] }), 'also on Album B, Single C');
+  assert.equal(alsoOnText({ also_on: [] }), '');
+  assert.equal(alsoOnText({}), '');
 });
 
 test('sourceHealth: a failed source with truncated or zero overlap flags is still only the error', () => {
