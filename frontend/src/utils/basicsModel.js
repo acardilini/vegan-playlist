@@ -67,11 +67,19 @@ export function memberRows(facts, review, skipped) {
       return {
         ...m,
         hint: h ? { url: h.url, confidence: h.confidence || null } : null,
-        change: c ? { kind: c.change, is_current: c.is_current, source: c.source, locked: !!c.locked, name: c.name } : null,
+        change: c ? { kind: c.change, is_current: c.is_current, source: c.source, locked: !!c.locked, name: c.name, role: c.role || null } : null,
       };
     }),
-    proposed: live.filter((m) => m.change === 'new').map((m) => ({ name: m.name, is_current: m.is_current, source: m.source, locked: !!m.locked })),
+    proposed: live.filter((m) => m.change === 'new').map((m) => ({ name: m.name, is_current: m.is_current, source: m.source, role: m.role || null, locked: !!m.locked })),
   };
+}
+
+// What accepting a proposed change to a stored member does. A role is only ever filled into an empty one, so a status
+// change mentions the role only when the stored member has none.
+export function memberChangeText(change, storedRole) {
+  if (change.kind === 'role') return `Proposed role: ${change.role} (${change.source})`;
+  const role = change.role && !storedRole ? `, role ${change.role}` : '';
+  return `Proposed: ${change.is_current ? 'current' : 'former'}${role} (${change.source})`;
 }
 
 // Accept all shown is FILL-ONLY: it needs an unlocked row with no warning of its own and an empty stored value (the Bandcamp
