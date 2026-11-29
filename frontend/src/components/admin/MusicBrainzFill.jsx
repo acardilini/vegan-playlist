@@ -53,8 +53,8 @@ function MusicBrainzFill({ artist, fx, onNeedIdentity }) {
               <span className="adm-col-label">{LABELS.get(p.field) || p.field}</span>
               <span className="adm-col-name">{p.current !== null && <><s>{String(p.current)}</s>{' → '}</>}<strong>{String(p.proposed)}</strong></span>
               <span className="aw-source-actions">
-                <button className="btn btn-primary btn-sm" onClick={() => acceptField(p)}>Accept</button>
-                <button className="btn btn-ghost btn-sm" onClick={() => dropField(p.field)}>Skip</button>
+                <button className="aw-accept" onClick={() => acceptField(p)}>Accept</button>
+                <button className="aw-skip" onClick={() => dropField(p.field)}>Skip</button>
               </span>
             </li>
           ))}
@@ -63,8 +63,8 @@ function MusicBrainzFill({ artist, fx, onNeedIdentity }) {
               <span className="adm-col-label">Member</span>
               <span className="adm-col-name"><strong>{m.name}</strong> ({MEMBER_CHANGE.get(m.change)}, {m.is_current ? 'current' : 'former'}{m.role ? `, ${m.role}` : ''})</span>
               <span className="aw-source-actions">
-                <button className="btn btn-primary btn-sm" onClick={() => acceptMember(m)}>Accept</button>
-                <button className="btn btn-ghost btn-sm" onClick={() => dropMember(m.name)}>Skip</button>
+                <button className="aw-accept" onClick={() => acceptMember(m)}>Accept</button>
+                <button className="aw-skip" onClick={() => dropMember(m.name)}>Skip</button>
               </span>
             </li>
           ))}

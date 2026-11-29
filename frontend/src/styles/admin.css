@@ -428,7 +428,23 @@ a.band-chip:hover { text-decoration: underline; }
 .aw-story { display: flex; flex-direction: column; gap: var(--space-2); }
 .aw-story .wb-field { margin-bottom: 0; }
 .aw-nonotes { display: flex; }
-.aw-suggest { border: 1px dashed var(--border-hairline); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); margin-bottom: var(--space-2); display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); font-size: 0.85rem; }
+.aw-suggest { border: 1px dashed var(--border-hairline); border-radius: var(--radius-md); padding: var(--space-1) var(--space-3) var(--space-2); margin-bottom: var(--space-2); max-width: 46rem; display: flex; flex-direction: column; align-items: stretch; gap: var(--space-1); font-size: 0.85rem; }
+.aw-suggest-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); font-size: 0.75rem; }
+/* Proposals from the analysis: one quiet line (text, then a small Accept and a text-style Skip) instead of full-size buttons. */
+.aw-prop { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 2px 0 var(--space-1); padding: 1px 0 1px var(--space-2); border-left: 2px solid var(--accent-ember-60); font-size: 0.75rem; color: var(--text-secondary); }
+.aw-prop-text { min-width: 0; overflow-wrap: anywhere; }
+.aw-accept { flex: none; font: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1.4; padding: 0 var(--space-2); border: 1px solid var(--accent-ember-60); border-radius: var(--radius-pill); background: transparent; color: var(--accent-ember-60); cursor: pointer; }
+.aw-accept:hover:not(:disabled), .aw-accept:focus-visible { background: var(--accent-ember-60); color: var(--text-on-accent); }
+.aw-accept.is-solid { background: var(--accent-ember-60); color: var(--text-on-accent); padding: 1px var(--space-3); }
+.aw-accept:disabled { opacity: 0.45; cursor: not-allowed; }
+.aw-skip { flex: none; font: inherit; font-size: 0.72rem; padding: 0 2px; border: 0; background: none; color: var(--text-muted); cursor: pointer; text-decoration: underline; }
+.aw-skip:hover, .aw-skip:focus-visible { color: var(--text-primary); }
+.aw-m-act { flex: none; display: flex; align-items: center; gap: var(--space-2); margin-left: auto; }
+.aw-m-proposed { font-style: italic; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Reading width: a paragraph box and a one-word box do not need the whole section. */
+.aw-story .wb-field { max-width: 46rem; }
+.aw-basics .adm-col-field { flex: 0 1 14rem; }
+.aw-basics .aw-genres .adm-col-field { flex: 0 1 28rem; }
 .aw-suggest-text { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--text-secondary); }
 .aw-stance .input { max-width: 22rem; }
 .aw-evidence-site { flex: none; font-size: 0.8rem; }

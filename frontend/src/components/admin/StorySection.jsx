@@ -10,9 +10,11 @@ const isBlank = (v) => typeof v !== 'string' || v.trim() === '';
 function Suggestion({ children, replace, busy, onTake }) {
   return (
     <div className="aw-suggest">
-      <div className="band-meta">Suggested by the analysis</div>
+      <div className="aw-suggest-head">
+        <span className="band-meta">Suggested by the analysis</span>
+        <button className="aw-accept" disabled={busy} onClick={onTake}>{replace ? 'Replace with this' : 'Use this'}</button>
+      </div>
       <div className="aw-suggest-text">{children}</div>
-      <button className="btn btn-secondary btn-sm" disabled={busy} onClick={onTake}>{replace ? 'Replace with this' : 'Use this'}</button>
     </div>
   );
 }
@@ -74,11 +76,13 @@ function StorySection({ artist, enr, save }) {
         {stanceError && <div className="admin-message error">{stanceError}</div>}
         {story && story.stance && (
           <div className="aw-suggest">
-            <div className="band-meta">Suggested by the analysis</div>
+            <div className="aw-suggest-head">
+              <span className="band-meta">Suggested by the analysis</span>
+              <button className="aw-accept" disabled={enr.busy} onClick={() => take('stance')}>Confirm</button>
+            </div>
             <div className="aw-suggest-text">
               {stanceLabel(story.stance)}{story.stance_confidence && <span className="band-meta"> · {confidenceLabel(story.stance_confidence)} confidence</span>}
             </div>
-            <button className="btn btn-secondary btn-sm" disabled={enr.busy} onClick={() => take('stance')}>Confirm</button>
           </div>
         )}
 
