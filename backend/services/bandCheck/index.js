@@ -57,6 +57,29 @@ async function loadArtist(db, artistId) {
 
 function identityOf(a) { return { spotify: a.spotify_id || null, bandcamp: a.bandcamp_url || null, musicbrainz: a.musicbrainz_id || null }; }
 
+// Is this Bandcamp address a record label's page, and how much of it is this band's? One /music request, cached 5
+// minutes per address + band name. Any failure (or an adapter without a probe) is null: the note is a hint, never a blocker.
+const probeCache = new Map();
+async function probeBandcamp(adapters, origin, artistName) {
+  const bc = adapters && adapters.bandcamp;
+  if (!bc || typeof bc.probePage !== 'function') return null;
+  const ck = `${origin}|${artistName}`;
+  const hit = probeCache.get(ck);
+  if (hit && Date.now() - hit.at < CACHE_MS) return hit.label;
+  try {
+    const label = (await bc.probePage(origin, { artistName })).label;
+    probeCache.set(ck, { at: Date.now(), label });
+    return label;
+  } catch { return null; }
+}
+
+// The label note for the band's SAVED Bandcamp address ({ label: null } when none is saved, it is the band's own page, or it could not be read).
+async function bandcampPage(db, artistId, { adapters } = {}) {
+  const artist = await loadArtist(db, artistId);
+  if (!artist.bandcamp_url) return { label: null };
+  return { label: await probeBandcamp(adapters || defaultAdapters(), artist.bandcamp_url, artist.name) };
+}
+
 async function identifyCandidates(db, artistId, source, { query, adapters } = {}) {
   if (!SOURCES.includes(source)) throw coded('BAD_INPUT', 'Unknown source');
   const artist = await loadArtist(db, artistId);
@@ -78,7 +101,10 @@ async function identifyCandidates(db, artistId, source, { query, adapters } = {}
       if (o && !out.has(o)) out.set(o, { value: o, label: o, detail: 'from MusicBrainz', url: o });
     } catch { /* MusicBrainz being down must not hide the other candidates */ }
   }
-  return [...out.values()];
+  // Tell the curator which candidates are a label's page (the band's own releases are matched on the BAND's name, not the search text)
+  const list = [...out.values()];
+  for (const c of list) { const label = await probeBandcamp(adapters, c.value, artist.name); if (label) c.page = { label }; }
+  return list;
 }
 
 async function saveIdentity(db, artistId, source, value) {
@@ -121,7 +147,7 @@ const CACHE_MS = 5 * 60 * 1000;
 const MAX_ADD = 100;
 const cache = new Map(); // `${artistId}:${source}:${value}` -> { at, catalogue }
 let adding = false;
-function _resetForTests() { cache.clear(); adding = false; }
+function _resetForTests() { cache.clear(); probeCache.clear(); adding = false; }
 
 async function readSource(adapter, artistId, source, value, { fresh, now, artistName }) {
   const key = `${artistId}:${source}:${value}`;
@@ -322,6 +348,6 @@ async function addSelected(db, artistId, keys, { adapters, rejectKeys, lyrics } 
 }
 
 module.exports = {
-  SOURCES, defaultAdapters, listBands, identifyCandidates, saveIdentity, loadArtist, identityOf,
+  SOURCES, defaultAdapters, listBands, identifyCandidates, bandcampPage, saveIdentity, loadArtist, identityOf,
   checkBand, catalogueForLyrics, addSelected, _resetForTests,
 };

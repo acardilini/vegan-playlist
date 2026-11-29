@@ -390,6 +390,9 @@ a.band-chip:hover { text-decoration: underline; }
 .aw-source { list-style: none; }
 .aw-source-actions { display: flex; flex: none; justify-content: flex-end; gap: var(--space-1); min-width: 13rem; }
 .aw-source-body { flex: 1 0 100%; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) 0 var(--space-2) 6.9rem; font-size: 0.8rem; }
+.aw-label-note { flex: 1 0 100%; padding: 0 0 var(--space-1) 6.9rem; font-size: 0.8rem; color: var(--text-secondary); }
+.band-cand-text .aw-label-note { padding: 0; margin-top: 2px; }
+.aw-label-note.is-warn { color: var(--accent-ember-60); }
 .aw-match { padding: var(--space-2) 0 var(--space-2) 6.9rem; display: flex; flex-direction: column; gap: var(--space-1); font-size: 0.85rem; }
 
 /* Artist workbench: header, banner, tabs, footer */

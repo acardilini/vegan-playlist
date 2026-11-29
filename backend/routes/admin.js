@@ -1429,6 +1429,12 @@ router.get('/band-check/bands/:id/candidates', async (req, res) => {
   } catch (e) { bandCheckError(res, e, 'find candidates'); }
 });
 
+// The label note for the band's saved Bandcamp address: { label: null } or { label: { total, mine, noMatch, others } }
+router.get('/band-check/bands/:id/bandcamp-page', async (req, res) => {
+  try { res.json(await bandCheck.bandcampPage(pool, bandId(req), { adapters: bandAdapters })); }
+  catch (e) { bandCheckError(res, e, 'read the Bandcamp page'); }
+});
+
 router.put('/band-check/bands/:id/identity', async (req, res) => {
   try {
     const { source, value } = req.body || {};

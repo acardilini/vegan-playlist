@@ -308,3 +308,30 @@ test('on a label page a release with no credit in the list is checked on its own
   assert.equal(cat.label.hidden, 2);
   assert.deepEqual(cat.label.credits, [{ artist: 'Other Band', count: 1 }, { artist: 'Rage', count: 1 }]);
 });
+
+// ---- probePage: the identity row's label note (one /music request, no release pages) ----
+test('probePage says a label page is one, and how much of it is the band\'s, with a single request', async () => {
+  const { a, urls } = labelFor(LABEL);
+  const r = await a.probePage(ORIGIN, { artistName: 'Wolves of Dusk' });
+  assert.deepEqual(r, { label: { total: 5, mine: 2, noMatch: false, others: [{ artist: 'Other Band', count: 2 }, { artist: 'Third Act', count: 1 }] } });
+  assert.deepEqual(urls, [ORIGIN + '/music']);
+});
+
+test('probePage flags a label page with nothing credited to the band, and lists at most three other credits', async () => {
+  const list = [['A', 'a1'], ['A', 'a2'], ['B', 'b1'], ['C', 'c1'], ['D', 'd1']];
+  const r = await labelFor(list).a.probePage(ORIGIN, { artistName: 'Nobody At All' });
+  assert.equal(r.label.noMatch, true);
+  assert.equal(r.label.mine, 0);
+  assert.equal(r.label.others.length, 3);
+});
+
+test('probePage gives no label for a band\'s own page, a single-release redirect, or when no band name is known', async () => {
+  assert.deepEqual(await labelFor([['Bloodmouth', 'a1'], ['Bloodmouth', 'a2']]).a.probePage(ORIGIN, { artistName: 'Bloodmouth' }), { label: null });
+  assert.deepEqual(await labelFor(LABEL).a.probePage(ORIGIN, {}), { label: null });
+});
+
+test('probePage rejects a non-Bandcamp address and surfaces a failed read as a coded error', async () => {
+  const { a } = adapterFor({});
+  await assert.rejects(a.probePage('https://example.com'), (e) => e.code === 'NOT_FOUND');
+  await assert.rejects(a.probePage(ORIGIN, { artistName: 'X' }), (e) => e.code === 'NOT_FOUND'); // the fake answers 404
+});

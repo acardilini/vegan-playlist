@@ -95,6 +95,37 @@ test('identifyCandidates: spotify/musicbrainz delegate with the band name by def
   ]);
 });
 
+test('identifyCandidates annotates a Bandcamp candidate that is a label page; bandcampPage reads the saved address', async () => {
+  svc._resetForTests();
+  const a = await mkArtist('ZZZBANDSVC Label Band');
+  await mkSong(a, 'ZZZBANDSVC l1', { bandcamp_url: 'https://zzzbandsvclabel.bandcamp.com/album/x' });
+  const probes = [];
+  const label = { total: 41, mine: 3, noMatch: false, others: [{ artist: 'Other', count: 9 }] };
+  const adapters = {
+    musicbrainz: { bandcampLink: async () => null },
+    bandcamp: { probePage: async (origin, opts) => { probes.push([origin, opts.artistName]); return { label }; } },
+  };
+  const bc = await svc.identifyCandidates(pool, a, 'bandcamp', { adapters });
+  assert.deepEqual(bc.map(c => c.page), [{ label }]);
+  assert.deepEqual(probes, [['https://zzzbandsvclabel.bandcamp.com', 'ZZZBANDSVC Label Band']]); // the BAND's name, not the search text
+  assert.deepEqual(await svc.bandcampPage(pool, a, { adapters }), { label: null }); // nothing saved yet
+  await svc.saveIdentity(pool, a, 'bandcamp', 'https://zzzbandsvclabel.bandcamp.com');
+  assert.deepEqual(await svc.bandcampPage(pool, a, { adapters }), { label });
+  assert.equal(probes.length, 1); // answered from the 5-minute cache
+});
+
+test('a failing probe never hides a candidate or breaks the note', async () => {
+  svc._resetForTests();
+  const a = await mkArtist('ZZZBANDSVC Probe Fail');
+  await mkSong(a, 'ZZZBANDSVC p1', { bandcamp_url: 'https://zzzbandsvcfail.bandcamp.com/album/x' });
+  const adapters = { musicbrainz: { bandcampLink: async () => null }, bandcamp: { probePage: async () => { throw new Error('boom'); } } };
+  const bc = await svc.identifyCandidates(pool, a, 'bandcamp', { adapters });
+  assert.deepEqual(bc.map(c => [c.value, c.page]), [['https://zzzbandsvcfail.bandcamp.com', undefined]]);
+  await svc.saveIdentity(pool, a, 'bandcamp', 'https://zzzbandsvcfail.bandcamp.com');
+  assert.deepEqual(await svc.bandcampPage(pool, a, { adapters }), { label: null });
+  await assert.rejects(svc.bandcampPage(pool, 2147483646, { adapters }), (e) => e.code === 'NOT_FOUND');
+});
+
 // ---- Task 7: checkBand / addSelected ----
 const SPBAND = 'ZZZBANDSVCmmmmmmmmmmmm';
 function spTrack(id, title) { return { title, id, url: 'https://open.spotify.com/track/' + id, mapped: {

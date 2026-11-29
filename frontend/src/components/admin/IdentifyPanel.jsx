@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { api, SOURCES, SOURCE_LABEL } from './bandCheckApi';
 import { parseMusicBrainzId } from '../../utils/musicbrainzId';
 import { methodLabel, confidenceLabel } from '../../utils/enrichmentText';
+import { labelNote, bandcampSearchUrl } from '../../utils/bandcampLabelNote';
 
 function openLink(src, value) {
   if (src === 'spotify') return `https://open.spotify.com/artist/${value}`;
@@ -54,6 +55,19 @@ function IdentifyPanel({ artistId, name, identity, initialOpen, onSaved, renderA
       .catch(() => {});
   }, [open, artistId]);
 
+  // The label note for the SAVED Bandcamp address (one /music read, server-cached). A failed or empty read shows nothing; a changed address drops the old note first.
+  const [bcPage, setBcPage] = useState(null);
+  const pageSeq = useRef(0);
+  useEffect(() => {
+    const my = ++pageSeq.current;
+    setBcPage(null);
+    if (!identity.bandcamp) return;
+    api(`/api/admin/band-check/bands/${artistId}/bandcamp-page`)
+      .then((r) => { if (my === pageSeq.current) setBcPage(r && r.label ? r.label : null); })
+      .catch(() => {});
+  }, [artistId, identity.bandcamp]);
+  const savedNote = identity.bandcamp ? labelNote(bcPage, name) : null;
+
   const shown = open && cands && cands.source === open ? cands.list : null;
   const proposedId = open === 'musicbrainz' && proposal && proposal.proposed_mbid !== identity.musicbrainz ? proposal : null;
 
@@ -92,9 +106,15 @@ function IdentifyPanel({ artistId, name, identity, initialOpen, onSaved, renderA
                 <span className={`adm-pill ${saved ? 'is-ok' : 'is-todo'}`}>{saved ? 'saved' : 'not set'}</span>
                 <span className="aw-source-actions">
                   {saved && <a className="btn btn-ghost btn-sm" href={openLink(s, saved)} target="_blank" rel="noreferrer">Open ↗</a>}
+                  {s === 'bandcamp' && <a className="btn btn-ghost btn-sm" href={bandcampSearchUrl(name)} target="_blank" rel="noreferrer">Search Bandcamp ↗</a>}
                   {saved && s !== 'spotify' && <button className="btn btn-ghost btn-sm" disabled={busy} onClick={() => clear(s)}>Clear</button>}
                   <button className="btn btn-ghost btn-sm" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : s)}>{isOpen ? 'Close' : saved ? 'Change' : 'Find'}</button>
                 </span>
+                {s === 'bandcamp' && savedNote && (
+                  <div className={`aw-label-note${savedNote.kind === 'warn' ? ' is-warn' : ''}`}>
+                    {savedNote.text}{savedNote.others && <span className="band-muted"> Other credits: {savedNote.others}.</span>}
+                  </div>
+                )}
                 {isOpen && (
                   <div className="aw-source-body">
                     {s !== 'bandcamp' && (
@@ -114,12 +134,17 @@ function IdentifyPanel({ artistId, name, identity, initialOpen, onSaved, renderA
                     )}
                     {shown === null ? <div className="band-muted">Searching…</div>
                       : shown.length === 0 && s !== 'bandcamp' ? <div className="band-muted">No matches.</div>
-                      : shown.map(c => (
+                      : shown.map(c => {
+                        const note = c.page ? labelNote(c.page.label, name) : null;
+                        return (
                         <div key={c.value} className="band-cand">
-                          <div className="band-cand-text"><strong>{c.label}</strong> <span className="band-muted">{c.detail}</span>{c.url && <> <a href={c.url} target="_blank" rel="noreferrer">open</a></>}</div>
+                          <div className="band-cand-text"><strong>{c.label}</strong> <span className="band-muted">{c.detail}</span>{c.url && <> <a href={c.url} target="_blank" rel="noreferrer">open</a></>}
+                            {note && <div className={`aw-label-note${note.kind === 'warn' ? ' is-warn' : ''}`}>{note.text}{note.others && <span className="band-muted"> Other credits: {note.others}.</span>}</div>}
+                          </div>
                           <button className="btn btn-secondary btn-sm" disabled={busy || saved === c.value} onClick={() => save(c.value, cands.source)}>{saved === c.value ? 'Chosen' : 'Choose'}</button>
                         </div>
-                      ))}
+                        );
+                      })}
                     {s === 'musicbrainz' && (
                       <form className="band-paste" onSubmit={e => { e.preventDefault(); saveMusicBrainzPaste(); }}>
                         <span className="band-muted">Or paste a MusicBrainz link or id:</span>
