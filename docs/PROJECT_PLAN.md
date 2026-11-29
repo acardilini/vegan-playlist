@@ -467,9 +467,17 @@ pages** (item 6), which is now where it belongs. Backend 121/121. Spec:
 **Goal:** Ship it, cheaply, from GitHub.
 **Exit criteria:** Live deployment; secrets managed; DB hosted; documented deploy process.
 
-- ☐ **Session 5.1 — Environment & security.** Externalise config/secrets; input validation
+- ◐ **Session 5.1 — Environment & security.** Externalise config/secrets; input validation
   and basic hardening on public + admin endpoints; admin access control. _Smoke test: run
-  locally from env config; confirm secrets not committed._
+  locally from env config; confirm secrets not committed._ **Designed and planned 2026-11-29,
+  not started; the curator's NEXT IMMEDIATE TASK.** Approach A (admin stays on the curator's PC,
+  never hosted; the live site is a lyric-free snapshot). Three parts, each its own branch and
+  "Merge" gate: **A** close the public holes, **B** server-side admin login + `ENABLE_ADMIN`,
+  **C** the data boundary (restricted DB role, public smoke, snapshot tooling). Spec
+  [`specs/2026-11-29-security-hardening-design.md`](./superpowers/specs/2026-11-29-security-hardening-design.md),
+  plan [`plans/2026-11-29-security-hardening.md`](./superpowers/plans/2026-11-29-security-hardening.md).
+  Session 5.2 inherits the deferred list in the design (CSP, CORS origins, proxy, bring-back of
+  live submissions).
 - ☐ **Session 5.2 — Deploy pipeline & DB hosting.** Choose final platform; add deploy config
   (e.g. `render.yaml`); provision hosted Postgres; migrate data. _Smoke test: deploy a branch
   and load the live site._ **Watch out:** `frontend/src/pages/about/*.jsx` imports
