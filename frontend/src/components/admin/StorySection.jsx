@@ -7,7 +7,7 @@ import { STANCE_OPTIONS, stanceLabel, storyStatus } from '../../utils/storyText'
 const isBlank = (v) => typeof v !== 'string' || v.trim() === '';
 
 // "Suggested by the analysis": the staged text, read-only, with one explicit button. Nothing here ever fills a box by itself.
-function Suggestion({ children, replace, busy, onTake }) {
+function Suggestion({ children, replace, busy, onTake, warning }) {
   return (
     <div className="aw-suggest">
       <div className="aw-suggest-head">
@@ -15,6 +15,7 @@ function Suggestion({ children, replace, busy, onTake }) {
         <button className="aw-accept" disabled={busy} onClick={onTake}>{replace ? 'Replace with this' : 'Use this'}</button>
       </div>
       <div className="aw-suggest-text">{children}</div>
+      {warning && <div className="enr-warn">{warning}</div>}
     </div>
   );
 }
@@ -53,7 +54,8 @@ function StorySection({ artist, enr, save }) {
 
         <AutoText label="Short summary" initial={artist.bio} multiline rows={5} onSave={(v) => save({ bio: v })} />
         {story && story.bio && (
-          <Suggestion replace={!isBlank(artist.bio)} busy={enr.busy} onTake={() => take('bio')}>{story.bio}</Suggestion>
+          <Suggestion replace={!isBlank(artist.bio)} busy={enr.busy} onTake={() => take('bio')}
+            warning={story.bio_ungrounded ? 'The analysis could not tie this summary to a source. Check it before using it.' : null}>{story.bio}</Suggestion>
         )}
 
         <AutoText label="Advocacy notes" initial={artist.vegan_advocacy_notes} multiline rows={4} onSave={(v) => save({ vegan_advocacy_notes: v })} />

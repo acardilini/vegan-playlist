@@ -43,8 +43,18 @@ function matchState(proposal, review, storedMbid) {
 // A fact from MusicBrainz or Wikidata rides on the match: it stays locked until the match is trusted.
 const isLocked = (source, state) => LOCKABLE.has(source) && state !== 'pretrusted' && state !== 'approved';
 
+// proposal.conflict_fields = the keys of field_conflicts other than the second-pass verdict, read in SQL so no candidate text
+// leaves the database.
 function buildWarnings({ proposal, stored, catalogue, proposedMembers, sharedWith, wrongId = false }) {
   const w = [];
+  // A fact whose sources disagree is never filled in bulk (a warned row is skipped by Accept all); the per-row Accept stays.
+  const flagged = new Set(Array.isArray(proposal.conflict_fields) ? proposal.conflict_fields : []);
+  for (const { field, prefix } of FIELDS) {
+    if (proposal[`proposed_${field}`] == null) continue;
+    if (flagged.has(field) || proposal[`${prefix}_confidence`] === 'CONFLICT') {
+      w.push({ field, text: 'The analysis found sources that disagree about this fact. Check it before accepting.' });
+    }
+  }
   const last = proposal.proposed_last_release_year, disb = proposal.proposed_disbanded_year, formed = proposal.proposed_formed_year;
   if (last != null && catalogue.last_year != null && last < catalogue.last_year) {
     w.push({ field: 'last_release_year', text: `Proposed last release ${last} is earlier than the catalogue's latest album (${catalogue.last_year})` });
@@ -143,6 +153,8 @@ function buildStory(proposal, stored) {
     stance,
     stance_confidence: stance && typeof proposal.advocacy_confidence === 'string' ? proposal.advocacy_confidence : null,
     evidence: cleanEvidence(proposal.evidence_snippets, proposal.evidence_urls),
+    // The analysis could not tie the offered summary to a source (bio_grounded = false; unknown is not flagged).
+    bio_ungrounded: !!offer(proposal.proposed_bio, stored.bio) && proposal.bio_grounded === false,
   };
 }
 
@@ -327,7 +339,9 @@ const PROPOSAL_COLS = `proposed_musicbrainz_id, mbid_match_method, mbid_confiden
   first_release_confidence, proposed_last_release_year, last_release_source,
   last_release_confidence, proposed_bandcamp_url, proposed_members,
   proposed_bio, proposed_vegan_notes, artist_vegan_stance, advocacy_confidence, evidence_snippets, evidence_urls,
-  field_conflicts->'l4c2_resolution'->>'status' AS l4c2_status`;
+  bio_grounded, field_conflicts->'l4c2_resolution'->>'status' AS l4c2_status,
+  CASE WHEN jsonb_typeof(field_conflicts) = 'object'
+       THEN ARRAY(SELECT k FROM jsonb_object_keys(field_conflicts) k WHERE k <> 'l4c2_resolution') ELSE '{}'::text[] END AS conflict_fields`;
 
 async function getReview(db, artistId) {
   const artist = (await db.query(`SELECT id, musicbrainz_id, bandcamp_url, bio, vegan_advocacy_notes, vegan_stance FROM artists WHERE id = $1`, [artistId])).rows[0];
@@ -529,7 +543,8 @@ async function acceptAll(db, artistId) {
     const label = memberLabel(row.name);
     if (locked(row)) { skipped.push({ field: label, reason: 'locked' }); continue; }
     if (warned.has('members')) { skipped.push({ field: label, reason: 'warning' }); continue; }
-    if (row.change !== 'new') { skipped.push({ field: label, reason: 'replace' }); continue; }
+    // Fill-only: a new member, or a role for a stored member that has none; never a status change.
+    if (row.change !== 'new' && row.change !== 'role') { skipped.push({ field: label, reason: 'replace' }); continue; }
     try { await applyMember(db, artistId, row); applied.push(label); }
     catch (e) { skipped.push({ field: label, reason: 'failed', message: failMessage(e) }); }
   }

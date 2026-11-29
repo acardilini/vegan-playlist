@@ -6,7 +6,7 @@ const METHODS = new Map([
   ['MB_TITLE_VERIFIED', 'Matched by title, needs your check'],
   ['EXISTING', 'Already saved'],
 ]);
-const CONFIDENCE = new Map([['EXACT_ID', 'Exact'], ['HIGH', 'High']]);
+const CONFIDENCE = new Map([['EXACT_ID', 'Exact'], ['HIGH', 'High'], ['MEDIUM', 'Medium'], ['LOW', 'Low'], ['CONFLICT', 'Sources disagree']]);
 const FIELDS = new Map([
   ['country', 'Country'],
   ['formed_year', 'Formed (year)'],

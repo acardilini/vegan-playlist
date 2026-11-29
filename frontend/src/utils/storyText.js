@@ -19,14 +19,20 @@ export function stanceLabel(value) {
 
 const isSet = (v) => typeof v === 'string' && v.trim() !== '';
 
-// The Story section's status pill. `story` is the review's story block (undefined when the artist has no proposal).
-export function storyStatus(artist, story) {
+// How many Story suggestions still wait on a blank field. A suggestion is still to review only while the curator's own field
+// is blank; a filled field is the curator's call. `story` is the review's story block (undefined without a proposal).
+export function storyPending(artist, story) {
   const a = artist || {};
-  // A suggestion is still to review only while the curator's own field is blank; a filled field is the curator's call.
   const open = (suggestion, stored) => suggestion !== null && suggestion !== undefined && !isSet(stored);
-  const pending = story
+  return story
     ? [open(story.bio, a.bio), open(story.advocacy_notes, a.vegan_advocacy_notes), open(story.stance, a.vegan_stance)].filter(Boolean).length
     : 0;
+}
+
+// The Story section's status pill.
+export function storyStatus(artist, story) {
+  const a = artist || {};
+  const pending = storyPending(a, story);
   if (pending > 0) return { label: `${pending} to review`, tone: 'todo' };
   const notesDone = isSet(a.vegan_advocacy_notes) || !!a.no_advocacy_notes_needed;
   if (isSet(a.bio) && isSet(a.vegan_stance) && notesDone) return { label: 'done', tone: 'ok' };

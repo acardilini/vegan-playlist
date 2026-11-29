@@ -61,15 +61,19 @@ test('acceptMember: a status change also fills an empty role, but never replaces
   assert.deepEqual([m[1].name, m[1].role, m[1].is_current], ['Typed', 'drums', false]);
 });
 
-test('acceptAll adds new members with their role and leaves a role-only change for the per-row Accept', async () => {
+test('acceptAll adds new members with their role and fills an empty role, but leaves a status change and a typed role alone', async () => {
   const id = await mkArtist('ZZZENO All');
-  await pool.query(`INSERT INTO artist_members (artist_id, name, is_current, vegan, source) VALUES ($1,'Stored',true,false,'Added by curator')`, [id]);
-  await mkProposal(id, [mem('Fresh', { role: 'keys' }), mem('Stored', { role: 'bass' })]);
+  await pool.query(`INSERT INTO artist_members (artist_id, name, role, is_current, vegan, source) VALUES
+    ($1,'Stored',NULL,true,false,'Added by curator'), ($1,'Typed','drums',true,false,'Added by curator'), ($1,'Moved',NULL,true,false,'Added by curator')`, [id]);
+  await mkProposal(id, [mem('Fresh', { role: 'keys' }), mem('Stored', { role: 'bass' }), mem('Typed', { role: 'vocals' }), mem('Moved', { is_current: false, role: 'guitar' })]);
   const r = await svc.acceptAll(pool, id);
   const m = await membersOf(id);
   assert.equal(m.find((x) => x.name === 'Fresh').role, 'keys');
-  assert.equal(m.find((x) => x.name === 'Stored').role, null);
-  assert.ok(r.skipped.some((s) => /Stored/.test(s.field) && s.reason === 'replace'));
+  assert.equal(m.find((x) => x.name === 'Stored').role, 'bass');
+  assert.equal(m.find((x) => x.name === 'Typed').role, 'drums');
+  assert.deepEqual([m.find((x) => x.name === 'Moved').role, m.find((x) => x.name === 'Moved').is_current], [null, true]);
+  assert.ok(r.applied.includes('member:Stored'));
+  assert.ok(r.skipped.some((s) => /Moved/.test(s.field) && s.reason === 'replace'));
 });
 
 test('queue: an artist whose only pending update is filling an empty role is in the review queue; a filled role is not', async () => {

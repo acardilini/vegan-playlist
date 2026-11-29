@@ -7,6 +7,7 @@ import { AutoText } from './SavedField';
 import { sourceLink } from '../../utils/factSources';
 import { confidenceLabel, fieldLabel, acceptedSummary } from '../../utils/enrichmentText';
 import { factRows, memberRows, canAcceptAll, basicsStatus } from '../../utils/basicsModel';
+import { storyPending } from '../../utils/storyText';
 
 // A name for a row Accept all left alone: 'match', 'member:<name>' or a field key. A row locked because the match was
 // rejected says so (it stays locked whatever the curator does here).
@@ -49,8 +50,11 @@ function BasicsSection({ artist, enr, save, refreshKey, onIdentitySaved, onChang
       // Section 1 and the Catalogue re-read the identity now, so they are right even if finishing below fails.
       if (identity && onIdentitySaved) await onIdentitySaved();
       if (!mounted.current) return res.review;
-      if (res.skipped.length === 0) return finishCall(true);
-      setNeedCheck(res.skipped.map((s) => skipLabel(s, res.review.match.state)));
+      // The artist is marked reviewed only when nothing was left alone AND no Story suggestion is still waiting (section 3).
+      const left = res.skipped.map((s) => skipLabel(s, res.review.match.state));
+      if (storyPending(artist, res.review.story) > 0) left.push('Story suggestions (section 3)');
+      if (left.length === 0) return finishCall(true);
+      setNeedCheck(left);
       return res.review;
     });
   };
