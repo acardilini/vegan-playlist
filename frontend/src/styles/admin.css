@@ -451,5 +451,48 @@ a.band-chip:hover { text-decoration: underline; }
 .aw-evidence-claim { min-width: 0; overflow-wrap: anywhere; font-size: 0.8rem; }
 .aw-evidence-quote { padding-left: 0; color: var(--text-muted); overflow-wrap: anywhere; }
 .aw-sub-head { font-size: 0.85rem; margin: var(--space-3) 0 var(--space-1); color: var(--text-secondary); }
+/* Catalogue tab (slice 4): a status strip, a New | All switch over one table, and a pinned Apply bar. */
+.cat-strip { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
+.cat-strip-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.cat-title { margin: 0; font-size: 0.95rem; }
+.cat-counts { font-size: 0.8rem; color: var(--text-secondary); }
+.cat-strip-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-left: auto; }
+.adm-pill.is-warn { color: var(--accent-ember-60); border-color: var(--accent-ember-60); }
+.adm-pill.is-error { color: var(--color-danger); border-color: var(--color-danger); }
+.cat-pill-btn { background: none; font: inherit; font-size: 0.7rem; cursor: pointer; }
+.cat-pill-btn:hover { background: var(--bg-surface-raised); }
+.cat-message { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); font-size: 0.85rem; padding: var(--space-1) var(--space-3); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); }
+.cat-message.is-warn { border-color: var(--accent-ember-60); }
+.cat-link { font: inherit; font-size: 0.78rem; padding: 0 2px; border: 0; background: none; color: var(--text-secondary); cursor: pointer; text-decoration: underline; }
+.cat-link:hover:not(:disabled), .cat-link:focus-visible { color: var(--text-primary); }
+.cat-link:disabled { opacity: 0.5; cursor: not-allowed; }
+.cat-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-bottom: var(--space-2); }
+.cat-switch { display: inline-flex; border: 1px solid var(--border-hairline); border-radius: var(--radius-pill); overflow: hidden; }
+.cat-seg { font: inherit; font-size: 0.78rem; padding: 2px var(--space-3); border: 0; background: none; color: var(--text-secondary); cursor: pointer; }
+.cat-seg.is-on { background: var(--bg-surface-raised); color: var(--text-primary); font-weight: 600; }
+.cat-table { --cat-cols: 3.2rem 3.2rem minmax(0, 1fr) minmax(0, 8rem) 2.8rem minmax(0, 11rem) minmax(0, 8.5rem); }
+.cat-table.is-all { --cat-cols: 3.2rem 3.2rem minmax(0, 1fr) minmax(0, 11rem) minmax(0, 8.5rem); }
+.cat-table .adm-head, .cat-table .cat-song { display: grid; grid-template-columns: var(--cat-cols); align-items: center; gap: var(--space-2); }
+.cat-c-choice { text-align: center; }
+.cat-c-song { min-width: 0; overflow-wrap: anywhere; }
+.cat-c-release { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-secondary); }
+.cat-c-year { color: var(--text-secondary); }
+.cat-c-found, .cat-c-lyrics { min-width: 0; }
+.cat-release { flex-wrap: wrap; background: var(--bg-surface-raised); margin-top: var(--space-2); padding-left: var(--space-2); }
+.cat-release-name { font-weight: 600; }
+.cat-release-actions { display: inline-flex; gap: var(--space-2); margin-left: auto; }
+.cat-sub { grid-column: 1 / -1; padding-left: 0; }
+.cat-apply { position: sticky; bottom: 0; padding: var(--space-3) 0; background: var(--bg-canvas); border-top: 1px solid var(--border-hairline); margin-top: var(--space-3); }
+.cat-apply .admin-message { margin-bottom: var(--space-2); }
+.cat-table { container-type: inline-size; }
+/* Narrow (a phone, or a narrow window): the header goes, and each song stacks its release, sources and lyrics under its title. */
+@container (max-width: 38rem) {
+  .cat-table .adm-head { display: none; }
+  .cat-table .cat-song { grid-template-columns: 3.2rem 3.2rem minmax(0, 1fr); }
+  .cat-c-release, .cat-c-found, .cat-c-lyrics { grid-column: 3 / -1; }
+  .cat-c-year { display: none; }
+}
+@media (max-width: 600px) { .cat-strip-actions { margin-left: 0; } }
+
 .aw-members { container-type: inline-size; }
 @container (max-width: 36rem) { .aw-members .adm-head { display: none; } .aw-m-name { flex: 1 1 100%; } .aw-m-role { flex: 1 1 8rem; } }

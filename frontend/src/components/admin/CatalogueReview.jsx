@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, SOURCES, SOURCE_LABEL } from './bandCheckApi';
 import { useBandcampLyricsRun } from './useBandcampLyricsRun';
 import { RunProgress } from './BandcampLyricsResults';
-
-const PARTIAL = { bandcamp: 'first 40 releases', musicbrainz: 'first 1,000 recordings' };
+import { songRows, newSongs as allNewSongs, sourceHealth, stripMessage, countsLine, applyLabel } from '../../utils/catalogueModel';
 
 function stateChip(match) {
   if (match.status === 'rejected') return 'rejected';
@@ -12,11 +11,13 @@ function stateChip(match) {
   return match.published ? 'live' : 'not live';
 }
 
-// choice: song key -> 'process' | 'reject'. Untouched songs are left alone.
+// The artist workbench's Catalogue tab: a status strip (source health, counts, Refresh, Fetch lyrics, reviewed mark), a
+// New | All switch over one table, and a pinned Apply bar. choice: song key -> 'process' | 'reject'. Untouched songs are left alone.
 function CatalogueReview({ artistId, identity, onNeedIdentity, onAdded, reviewed, onReviewedChange, refreshKey }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false); // a read is in flight (a fresh read of a slow source can take several seconds)
+  const [view, setView] = useState('new');
   const [choice, setChoice] = useState(() => new Map());
   const [result, setResult] = useState('');
   const [added, setAdded] = useState(0);
@@ -78,25 +79,9 @@ function CatalogueReview({ artistId, identity, onNeedIdentity, onAdded, reviewed
     if (!res || !res.ok) setMarkError((res && res.error) || 'Save failed');
   };
 
-  const toolbar = (
-    <div className="queue-toolbar band-toolbar">
-      <h2>Catalogue</h2>
-      {data && <button className="btn btn-secondary btn-sm" disabled={loading} onClick={() => { setResult(''); load(true); }}>{loading ? 'Reading…' : 'Refresh'}</button>}
-      {data && (
-        <button className="btn btn-secondary btn-sm" disabled={markSaving} onClick={() => toggleReviewed(!reviewed)}>
-          {reviewed ? 'Clear reviewed mark' : 'Mark catalogue reviewed'}
-        </button>
-      )}
-      {markError && <span className="admin-message error">{markError}</span>}
-      {data && (identity || {}).bandcamp && (
-        <button className="btn btn-secondary btn-sm" disabled={lyr.state.phase === 'running'} onClick={() => lyr.start('catalogue', artistId)}>Fetch lyrics</button>
-      )}
-      {data && !(identity || {}).bandcamp && <span className="band-meta">Set a Bandcamp link under Links to fetch lyrics</span>}
-    </div>
-  );
+  if (data === null) return <div className="cat"><div className="queue-empty">Reading the sources…</div></div>;
 
-  if (data === null) return <div>{toolbar}<div className="queue-empty">Reading the sources…</div></div>;
-  const newSongs = data.releases.flatMap(r => r.songs).filter(s => s.state === 'new');
+  const newList = allNewSongs(data.releases);
   const processKeys = [...choice].filter(([, v]) => v === 'process').map(([k]) => k);
   const rejectKeys = [...choice].filter(([, v]) => v === 'reject').map(([k]) => k);
   const P = processKeys.length, R = rejectKeys.length;
@@ -136,7 +121,7 @@ function CatalogueReview({ artistId, identity, onNeedIdentity, onAdded, reviewed
     const chip = text ? <span className="band-chip lyr-ok">lyrics pasted</span>
       : found ? <span className="band-chip lyr-ok">lyrics found</span>
       : <span className="band-chip">no lyrics found</span>;
-    const button = <button className="btn btn-ghost btn-sm" onClick={() => toggleRow(s.key)}>{open ? 'Hide' : (found && !text ? 'Read' : 'Add lyrics')}</button>;
+    const button = <button className="cat-link" onClick={() => toggleRow(s.key)}>{open ? 'Hide' : (found && !text ? 'Read' : 'Add lyrics')}</button>;
     const panel = open && (
       <div className="lyr-panel">
         {found && !text && <pre className="bcl-lyrics" tabIndex={0}>{res.lyrics}</pre>}
@@ -144,7 +129,7 @@ function CatalogueReview({ artistId, identity, onNeedIdentity, onAdded, reviewed
           <textarea className="input" rows={5} aria-label={`Lyrics for ${s.title}`} placeholder="Paste lyrics here" value={pasted.get(s.key) || ''}
             onChange={e => setPastedText(s.key, e.target.value)} />
         )}
-        {held && (found || text) && <button className="btn btn-primary btn-sm" onClick={() => saveHeld(s)}>Save lyrics</button>}
+        {held && (found || text) && <button className="aw-accept is-solid" onClick={() => saveHeld(s)}>Save lyrics</button>}
         {rowError.get(s.key) && <span className="modal-result">{rowError.get(s.key)}</span>}
       </div>
     );
@@ -171,103 +156,134 @@ function CatalogueReview({ artistId, identity, onNeedIdentity, onAdded, reviewed
     } catch (e) { setError(e.message); } finally { setAdding(false); }
   };
 
-  // notes only for sources that say something: could not be read, partial, or shares nothing with the rest
-  const notes = Object.entries(data.sources).flatMap(([s, st]) => {
-    const out = [];
-    if (st.status === 'ok' && st.label) out.push({ key: `${s}:label`, kind: 'label', label: st.label });
-    if (st.status !== 'ok') out.push({ key: `${s}:err`, kind: 'error', text: `${SOURCE_LABEL[s]}: ${st.message || 'could not be read this time'}` });
-    else if (st.truncated) out.push({ key: `${s}:partial`, kind: 'partial', text: `${SOURCE_LABEL[s]}: partial${PARTIAL[s] ? ` (${PARTIAL[s]})` : ''}` });
-    const otherSongs = Object.entries(data.sources).some(([o, os]) => o !== s && os.status === 'ok' && os.songs > 0);
-    if (st.status === 'ok' && st.songs > 0 && st.overlap === 0 && (otherSongs || data.artist.songs > 0)) {
-      out.push({ key: `${s}:suspect`, kind: 'warn', source: s, text: `${SOURCE_LABEL[s]} shares no songs with the other sources or the catalogue - check it is the right band` });
-    }
-    return out;
+  const otherSongs = (s) => Object.entries(data.sources).some(([o, os]) => o !== s && os.status === 'ok' && os.songs > 0);
+  const health = sourceHealth(data.sources, {
+    otherSongs: Object.keys(data.sources).some(otherSongs),
+    catalogueSongs: data.artist.songs || 0,
   });
-
+  const bandcampLabel = data.sources.bandcamp && data.sources.bandcamp.status === 'ok' ? data.sources.bandcamp.label : null;
   const noIdentity = SOURCES.every(s => !(identity || {})[s]);
   // reviewed prompts only on a real read: counts exist and there is something listed
   const readOk = !error && !!data.counts && data.releases.length > 0 && Object.values(data.sources).every(s => s.status === 'ok');
+  const message = stripMessage({ readOk, reviewed, counts: data.counts });
+  const rows = songRows(data.releases, view);
+  const line = countsLine(data.counts);
+  const hasBandcamp = !!(identity || {}).bandcamp;
 
   return (
-    <div>
-      {toolbar}
-      {error && <div className="admin-message error">{error}</div>}
-      {loading && <div className="band-meta" role="status">Reading the sources… this can take several seconds.</div>}
-      <RunProgress state={lyr.state} />
-      {lyr.state.phase === 'error' && <div className="admin-message error">{lyr.state.message}</div>}
-      {(data.counts || newSongs.length > 0) && (
-        <div className="band-counts">
-          {data.counts && (
-            <div className="band-counts-list band-meta">
-              <span>{data.counts.new} new</span><span>{data.counts.in_catalogue} held</span><span>{data.counts.rejected} rejected</span><span>{data.counts.single_source} on one source only</span>
-            </div>
-          )}
-          {newSongs.length > 0 && (
-            <>
-              <button className="btn btn-ghost btn-sm" onClick={() => setMany(newSongs, 'process')}>Process all new ({newSongs.length})</button>
-              <button className="btn btn-ghost btn-sm" onClick={() => setMany(newSongs, 'reject')}>Reject all new ({newSongs.length})</button>
-            </>
-          )}
+    <div className="cat">
+      <div className="cat-strip">
+        <div className="cat-strip-row">
+          <h2 className="cat-title">Catalogue</h2>
+          {health.map(p => (p.clickable
+            ? <button key={p.key} className={`adm-pill is-${p.tone} cat-pill-btn`} onClick={() => onNeedIdentity(p.source)} title="Open this source's link">{p.text}</button>
+            : <span key={p.key} className={`adm-pill is-${p.tone}`}>{p.text}</span>))}
+          {line && <span className="cat-counts">{line}</span>}
+          <span className="cat-strip-actions">
+            <button className="btn btn-secondary btn-sm" disabled={loading} onClick={() => { setResult(''); load(true); }}>{loading ? 'Reading…' : 'Refresh'}</button>
+            {hasBandcamp
+              ? <button className="btn btn-secondary btn-sm" disabled={lyr.state.phase === 'running'} onClick={() => lyr.start('catalogue', artistId)}>Fetch lyrics</button>
+              : <span className="band-meta">Set a Bandcamp link under Links to fetch lyrics</span>}
+            <button className="btn btn-secondary btn-sm" disabled={markSaving} onClick={() => toggleReviewed(!reviewed)}>
+              {reviewed ? 'Clear reviewed mark' : 'Mark catalogue reviewed'}
+            </button>
+          </span>
         </div>
-      )}
-      {readOk && !reviewed && data.counts.new === 0 && (
-        <div className="band-note">
-          <span>Nothing new left.</span>{' '}
-          <button className="btn btn-secondary btn-sm" disabled={markSaving} onClick={() => toggleReviewed(true)}>Mark catalogue reviewed</button>
-        </div>
-      )}
-      {readOk && reviewed && data.counts.new > 0 && (
-        <div className="band-note warn">
-          <span>{data.counts.new} new since you marked this reviewed.</span>{' '}
-          <button className="btn btn-secondary btn-sm" disabled={markSaving} onClick={() => toggleReviewed(false)}>Back to Needs catalogue check</button>
-        </div>
-      )}
-      {notes.map(n => (n.kind === 'label'
-        ? <LabelNote key={n.key} label={n.label} />
-        : n.source
-        ? <button key={n.key} className={`band-note ${n.kind} band-note-btn`} onClick={() => onNeedIdentity(n.source)}>{n.text}</button>
-        : <div key={n.key} className={`band-note ${n.kind}`}>{n.text}</div>))}
+        {message && (
+          <div className={`cat-message is-${message.tone}`}>
+            <span>{message.text}</span>
+            <button className="cat-link" disabled={markSaving} onClick={() => toggleReviewed(message.action === 'mark')}>
+              {message.action === 'mark' ? 'Mark catalogue reviewed' : 'Back to Needs catalogue check'}
+            </button>
+          </div>
+        )}
+        {markError && <div className="admin-message error">{markError}</div>}
+        {error && <div className="admin-message error">{error}</div>}
+        {loading && <div className="band-meta" role="status">Reading the sources… this can take several seconds.</div>}
+        <RunProgress state={lyr.state} />
+        {lyr.state.phase === 'error' && <div className="admin-message error">{lyr.state.message}</div>}
+        {bandcampLabel && <LabelNote label={bandcampLabel} />}
+      </div>
+
       {noIdentity && data.releases.length === 0 && <div className="queue-empty">Set at least one source under Links, then Refresh.</div>}
-      {data.releases.map((rel, i) => (
-        <section key={`${rel.source}:${rel.name}:${rel.release_date}:${i}`} className="band-release">
-          <div className="band-release-head">
-            <div><h3>{rel.name}</h3> <span className="band-meta">{rel.album_type || ''} {rel.release_date ? `· ${rel.release_date.slice(0, 4)}` : ''}</span></div>
-            {rel.songs.some(s => s.state === 'new') && (
-              <div>
-                <button className="btn btn-ghost btn-sm" onClick={() => setMany(rel.songs, 'process')}>Process all new</button>
-                <button className="btn btn-ghost btn-sm" onClick={() => setMany(rel.songs, 'reject')}>Reject all new</button>
-              </div>
+
+      {data.releases.length > 0 && (
+        <>
+          <div className="cat-bar">
+            <span className="cat-switch" role="group" aria-label="Songs to show">
+              <button className={`cat-seg${view === 'new' ? ' is-on' : ''}`} aria-pressed={view === 'new'} onClick={() => setView('new')}>New ({newList.length})</button>
+              <button className={`cat-seg${view === 'all' ? ' is-on' : ''}`} aria-pressed={view === 'all'} onClick={() => setView('all')}>All</button>
+            </span>
+            {newList.length > 0 && (
+              <>
+                <button className="cat-link" onClick={() => setMany(newList, 'process')}>Process all new ({newList.length})</button>
+                <button className="cat-link" onClick={() => setMany(newList, 'reject')}>Reject all new ({newList.length})</button>
+              </>
             )}
           </div>
-          {rel.songs.map(s => { const lb = lyricsBits(s); return (
-            <div key={s.key} className={`inbox-row ${s.state === 'in_catalogue' ? 'band-held' : ''}`}>
-              <div className="band-song">
-                {s.state === 'new'
-                  ? (
-                    <span className="band-choice">
-                      <label><input type="checkbox" aria-label={`Process ${s.title}`} checked={choice.get(s.key) === 'process'} onChange={() => setOne(s.key, 'process')} /> Process</label>
-                      <label><input type="checkbox" aria-label={`Reject ${s.title}`} checked={choice.get(s.key) === 'reject'} onChange={() => setOne(s.key, 'reject')} /> Reject</label>
-                    </span>
-                  )
-                  : <span className="band-check" aria-hidden="true" />}
-                <strong>{s.title}</strong>
-                {s.also_on.length > 0 && <span className="band-meta"> · also on {s.also_on.join(', ')}</span>}
-                {lb && lb.chip}
-              </div>
-              <div className="band-meta">
-                {Object.keys(s.sources).map(src => (s.sources[src].url
-                  ? <a key={src} className="band-chip" href={s.sources[src].url} target="_blank" rel="noreferrer">{SOURCE_LABEL[src]}</a>
-                  : <span key={src} className="band-chip">{SOURCE_LABEL[src]}</span>))}
-                {s.state === 'new' && Object.keys(s.sources).length === 1 && <span className="band-chip warn">one source only</span>}
-                {s.match && <Link className="band-chip" to={`/admin/song/${s.match.song_id}`} title={s.match.matched_by === 'title' ? 'matched by title' : undefined}>{stateChip(s.match)}</Link>}
-              </div>
-              {lb && lb.panel}
+
+          {rows.length === 0 ? (
+            <div className="queue-empty">
+              Nothing new to add.{' '}
+              <button className="cat-link" onClick={() => setView('all')}>Show the whole catalogue</button>
             </div>
-          ); })}
-        </section>
-      ))}
+          ) : (
+            <ul className={`adm-list cat-table${view === 'all' ? ' is-all' : ''}`}>
+              <li className="adm-head">
+                <span className="cat-c-choice">Process</span><span className="cat-c-choice">Reject</span>
+                <span className="cat-c-song">Song</span>
+                {view === 'new' && <><span className="cat-c-release">Release</span><span className="cat-c-year">Year</span></>}
+                <span className="cat-c-found">Found on</span><span className="cat-c-lyrics">Lyrics</span>
+              </li>
+              {rows.map((row, i) => {
+                if (row.kind === 'release') {
+                  return (
+                    <li key={`r:${i}`} className="adm-row cat-release">
+                      <span className="cat-release-name">{row.name}</span>
+                      <span className="band-meta">{[row.albumType, row.year].filter(Boolean).join(' · ')}</span>
+                      {row.hasNew && (
+                        <span className="cat-release-actions">
+                          <button className="cat-link" onClick={() => setMany(row.songs, 'process')}>Process all new</button>
+                          <button className="cat-link" onClick={() => setMany(row.songs, 'reject')}>Reject all new</button>
+                        </span>
+                      )}
+                    </li>
+                  );
+                }
+                const s = row.song;
+                const lb = lyricsBits(s);
+                const isNew = s.state === 'new';
+                return (
+                  <li key={s.key} className={`adm-row cat-song${isNew ? '' : ' band-held'}`}>
+                    <span className="cat-c-choice">
+                      {isNew && <input type="checkbox" aria-label={`Process ${s.title}`} checked={choice.get(s.key) === 'process'} onChange={() => setOne(s.key, 'process')} />}
+                    </span>
+                    <span className="cat-c-choice">
+                      {isNew && <input type="checkbox" aria-label={`Reject ${s.title}`} checked={choice.get(s.key) === 'reject'} onChange={() => setOne(s.key, 'reject')} />}
+                    </span>
+                    <span className="cat-c-song">
+                      <strong>{s.title}</strong>
+                    </span>
+                    {view === 'new' && <><span className="cat-c-release" title={row.releaseName}>{row.releaseName}</span><span className="cat-c-year">{row.year}</span></>}
+                    <span className="cat-c-found">
+                      {Object.keys(s.sources).map(src => (s.sources[src].url
+                        ? <a key={src} className="band-chip" href={s.sources[src].url} target="_blank" rel="noreferrer">{SOURCE_LABEL[src]}</a>
+                        : <span key={src} className="band-chip">{SOURCE_LABEL[src]}</span>))}
+                      {isNew && Object.keys(s.sources).length === 1 && <span className="band-chip warn">one source only</span>}
+                      {s.match && <Link className="band-chip" to={`/admin/song/${s.match.song_id}`} title={s.match.matched_by === 'title' ? 'matched by title' : undefined}>{stateChip(s.match)}</Link>}
+                    </span>
+                    <span className="cat-c-lyrics">{lb && lb.chip}</span>
+                    {lb && lb.panel && <div className="adm-sub cat-sub">{lb.panel}</div>}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      )}
+
       {(P + R > 0 || result) && (
-        <div className="band-footer">
+        <div className="cat-apply">
           {result && (
             <div ref={resultRef} tabIndex={-1} role="status" className="admin-message success">
               {result}{added > 0 && <> <Link to="/admin/songs?queue=to-process">Open To be processed</Link></>}
@@ -275,7 +291,7 @@ function CatalogueReview({ artistId, identity, onNeedIdentity, onAdded, reviewed
           )}
           {P + R > 0 && (
             <button className="btn btn-primary" disabled={adding} onClick={apply}>
-              {adding ? 'Applying…' : `Apply: process ${P} · reject ${R}`}
+              {adding ? 'Applying…' : applyLabel(P, R)}
             </button>
           )}
         </div>

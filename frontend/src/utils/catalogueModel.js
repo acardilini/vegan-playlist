@@ -14,7 +14,7 @@ export function songRows(releases, view) {
     const year = yearOf(rel.release_date);
     if (view === 'all') {
       if (!rel.songs.length) continue;
-      rows.push({ kind: 'release', name: rel.name, albumType: rel.album_type || '', year, hasNew: rel.songs.some((s) => s.state === 'new') });
+      rows.push({ kind: 'release', name: rel.name, albumType: rel.album_type || '', year, hasNew: rel.songs.some((s) => s.state === 'new'), songs: rel.songs });
       for (const song of rel.songs) rows.push({ kind: 'song', song, releaseName: rel.name, year });
     } else {
       for (const song of rel.songs) if (song.state === 'new') rows.push({ kind: 'song', song, releaseName: rel.name, year });

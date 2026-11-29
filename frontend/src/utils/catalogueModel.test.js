@@ -19,7 +19,7 @@ test('songRows New: only new songs, flat, each with its release name and year (b
 test('songRows All: a release row precedes its songs, and a release with no songs is skipped', () => {
   const rows = songRows(releases, 'all');
   assert.deepEqual(rows.map((r) => (r.kind === 'release' ? `R:${r.name}` : r.song.key)), ['R:Album A', 'a1', 'a2', 'R:Held only', 'h1', 'R:Undated', 'u1']);
-  assert.deepEqual(rows[0], { kind: 'release', name: 'Album A', albumType: 'album', year: '2019', hasNew: true });
+  assert.deepEqual(rows[0], { kind: 'release', name: 'Album A', albumType: 'album', year: '2019', hasNew: true, songs: releases[0].songs });
   assert.equal(rows[3].hasNew, false);
   assert.equal(rows[5].albumType, '');
 });
