@@ -306,7 +306,7 @@ Run before ending every working session:
   Songs and Bulk Categorization). Song intake lives in the Staging tab
   (Add candidates); Spotify sync (Pull / Push / Refresh, with its five lists under Songs > Spotify sync) lives in the Dashboard
   card; queue rows carry an `origin` tag ("From Spotify" / "From submit form"); Duplicate Manager is
-  data-quality only. **Two shared presentation primitives:** `FilterSection` — every
+  data-quality only (`DuplicateManager.jsx`, Data quality > Find duplicates: the scan is `services/duplicates.js` `loadSongs`, which **skips rejected songs** and returns status/published/lyrics/analysis/video flags; every song in a group has its own **Reject** button, reusing `POST /api/admin/songs/:id/reject`, so nothing is deleted and **Re-include** in the song workbench undoes it; display helpers in `utils/duplicateModel.js`; its Spotify Issues tab still deletes permanently, with a confirm). **Two shared presentation primitives:** `FilterSection` — every
   browse-sidebar group is one, so they all collapse identically; it nests, which is how the
   five theme dimensions, six metadata components and eight audio dimensions read as the
   same unit. `ScalarFacetGroups` is generic over `{key: {heading, options}}` and renders both
