@@ -37,6 +37,6 @@ The curator can't choose which song in a duplicate group to remove: the oldest i
 
 ## Left to the builder / my calls (correct any)
 - Spotify Issues tab gets the same table styling and keeps its permanent-delete button and confirm; its checks are untouched.
-- No confirm and no undo button on Reject (my call: Re-include already exists; an undo would have to remember the song's earlier status).
+- No confirm and no undo button on Reject (my call: Re-include already exists; an undo would have to remember the song's earlier status). **Amended after the final review:** a Live song does get a confirm, because Reject unpublishes it and Re-include does not publish it again; the success message says so.
 - The per-row control is a small text button "Reject" in a fixed column rather than an ✕, since it is not a delete (my call).
 - Exact pill wording and column widths.

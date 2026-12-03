@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { adminFetch } from '../api/adminApi';
-import { statusPill, yesNo, rejectedMessage, rejectFailureMessage, formatAdded } from '../utils/duplicateModel';
+import { statusPill, yesNo, rejectedMessage, rejectFailureMessage, formatAdded, needsRejectConfirm, rejectConfirmText } from '../utils/duplicateModel';
 
 // Data-quality tab: duplicate detection + Spotify validation. Song intake (sync) lives in the Staging tab.
 // Duplicates are dealt with by REJECTING a song (reversible, keeps its lyrics/analysis/videos/Spotify id);
@@ -61,6 +61,7 @@ function DuplicateManager() {
 
   const reject = async (song) => {
     if (busyId !== null) return;
+    if (needsRejectConfirm(song) && !window.confirm(rejectConfirmText(song))) return;
     setBusyId(song.id); setMessage(''); setError('');
     try {
       const res = await adminFetch(`/api/admin/songs/${song.id}/reject`, { method: 'POST', body: {} });
@@ -149,6 +150,7 @@ function DuplicateManager() {
               <span className="dm-col-narrow">Lyrics</span>
               <span className="dm-col-narrow">Analysis</span>
               <span className="dm-col-narrow">Videos</span>
+              <span className="dm-col-narrow">Spotify</span>
               <span className="dm-col-added">Added</span>
               <span className="dm-col-act" />
             </li>
@@ -167,6 +169,7 @@ function DuplicateManager() {
                   <span className="dm-col-narrow">{yesNo(song.has_lyrics)}</span>
                   <span className="dm-col-narrow">{yesNo(song.has_analysis)}</span>
                   <span className="dm-col-narrow">{song.video_count}</span>
+                  <span className="dm-col-narrow">{yesNo(song.has_spotify_id)}</span>
                   <span className="dm-col-added">{formatAdded(song.created_at)}</span>
                   <span className="dm-col-act">
                     <button type="button" className="btn btn-secondary btn-sm" aria-label={`Reject ${label}`}

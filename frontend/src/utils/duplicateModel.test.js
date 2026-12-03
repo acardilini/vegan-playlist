@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { statusPill, yesNo, rejectedMessage, rejectFailureMessage, formatAdded } from './duplicateModel.js';
+import { statusPill, yesNo, rejectedMessage, rejectFailureMessage, formatAdded, needsRejectConfirm, rejectConfirmText } from './duplicateModel.js';
 
 test('a live song (included and published) is a green Live pill', () => {
   assert.deepEqual(statusPill({ status: 'included', published: true }), { label: 'Live', tone: 'ok' });
@@ -22,8 +22,26 @@ test('yesNo shows Yes for true and a dash for false', () => {
 
 test('rejectedMessage names the song and says how to bring it back', () => {
   assert.equal(
-    rejectedMessage({ title: 'Hurt' }),
-    'Rejected "Hurt". To bring it back, open it in Songs and use Re-include.');
+    rejectedMessage({ title: 'Hurt', status: 'pending', published: false }),
+    'Rejected "Hurt". To bring it back, open it in Songs > All songs and use Re-include.');
+});
+
+test('rejectedMessage for a live song also says it must be published again after Re-include', () => {
+  assert.equal(
+    rejectedMessage({ title: 'Hurt', status: 'included', published: true }),
+    'Rejected "Hurt". To bring it back, open it in Songs > All songs and use Re-include. It was live, so publish it again afterwards.');
+});
+
+test('only a live song needs a confirm before it is rejected (rejecting unpublishes it)', () => {
+  assert.equal(needsRejectConfirm({ status: 'included', published: true }), true);
+  assert.equal(needsRejectConfirm({ status: 'included', published: false }), false);
+  assert.equal(needsRejectConfirm({ status: 'pending', published: false }), false);
+});
+
+test('rejectConfirmText names the song and says it comes off the site now and must be published again', () => {
+  assert.equal(
+    rejectConfirmText({ title: 'Hurt' }),
+    'Reject "Hurt"? It is live, so it comes off the site now. Re-include brings it back, but you will have to publish it again.');
 });
 
 test('rejectFailureMessage: a 404 means the song is gone and the list is refreshing', () => {
