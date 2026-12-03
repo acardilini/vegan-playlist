@@ -2,6 +2,31 @@
 // title AND the normalised artist both match — the same conservative rule the
 // 1.2/1.3 dedup used, so different bands sharing a song title are not flagged.
 
+const { HAS_LYRICS_SQL } = require('./curation');
+const { hasAnalysisExists } = require('./analysis');
+
+// Every song the scan looks at, with the flags the curator judges a duplicate by. Rejected songs are
+// skipped (rejecting is how a duplicate is dealt with, so a rejected one must not be flagged again).
+// Existence flags only: no lyric text leaves the database.
+async function loadSongs(db) {
+  const r = await db.query(`
+    SELECT s.id, s.title, s.status, s.published, s.created_at, s.popularity,
+           string_agg(a.name, ', ' ORDER BY a.name) AS artists,
+           al.name AS album_name,
+           s.spotify_id IS NOT NULL AS has_spotify_id,
+           ${HAS_LYRICS_SQL} AS has_lyrics,
+           ${hasAnalysisExists('s')} AS has_analysis,
+           (SELECT COUNT(*)::int FROM youtube_videos yv WHERE yv.song_id = s.id) AS video_count
+    FROM songs s
+    LEFT JOIN song_artists sa ON s.id = sa.song_id
+    LEFT JOIN artists a ON sa.artist_id = a.id
+    LEFT JOIN albums al ON s.album_id = al.id
+    WHERE s.status IS DISTINCT FROM 'rejected'
+    GROUP BY s.id, al.name
+    ORDER BY s.title, s.created_at`);
+  return r.rows;
+}
+
 function normalizeText(text) {
   if (!text) return '';
   return text.toLowerCase().replace(/[^\w\s]/g, '').replace(/\s+/g, ' ').trim();
@@ -55,7 +80,6 @@ function findDuplicateGroups(songs, dismissedKeys = new Set()) {
         groupId: groups.length + 1,
         songs: dupes,
         confidence: dupes.length > 2 ? 'high' : 'medium',
-        recommendedAction: `Keep "${dupes[0].title}" by ${dupes[0].artists} (oldest/most popular)`,
       });
     }
     processed.add(songs[i].id);
@@ -63,4 +87,4 @@ function findDuplicateGroups(songs, dismissedKeys = new Set()) {
   return groups;
 }
 
-module.exports = { normalizeText, titlesMatch, artistsMatch, isDuplicatePair, findDuplicateGroups, pairKey };
+module.exports = { loadSongs, normalizeText, titlesMatch, artistsMatch, isDuplicatePair, findDuplicateGroups, pairKey };

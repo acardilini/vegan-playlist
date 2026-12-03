@@ -11,7 +11,7 @@ const inbox = require('../services/inbox');
 const junkLyrics = require('../services/junkLyrics');
 const youtubeSearch = require('../services/youtubeSearch');
 const videos = require('../services/videos');
-const { findDuplicateGroups } = require('../services/duplicates');
+const { findDuplicateGroups, loadSongs } = require('../services/duplicates');
 const { getDismissedPairKeys, dismissGroup } = require('../services/duplicateDismissals');
 const spotifyPush = require('../services/spotifyPush');
 const bandCheck = require('../services/bandCheck');
@@ -1158,28 +1158,11 @@ router.get('/duplicate-songs', async (req, res) => {
   try {
     console.log('Detecting duplicate songs...');
     
-    // Get all songs with basic info
-    const songsResult = await pool.query(`
-      SELECT 
-        s.id,
-        s.title,
-        s.spotify_id,
-        s.duration_ms,
-        s.popularity,
-        s.data_source,
-        s.created_at,
-        string_agg(a.name, ', ' ORDER BY a.name) as artists,
-        al.name as album_name
-      FROM songs s
-      LEFT JOIN song_artists sa ON s.id = sa.song_id
-      LEFT JOIN artists a ON sa.artist_id = a.id
-      LEFT JOIN albums al ON s.album_id = al.id
-      GROUP BY s.id, s.title, s.spotify_id, s.duration_ms, s.popularity, s.data_source, s.created_at, al.name
-      ORDER BY s.title, s.created_at
-    `);
-    
+    // Every non-rejected song with its lyrics/analysis/video flags (services/duplicates.js)
+    const songs = await loadSongs(pool);
+
     const dismissed = await getDismissedPairKeys(pool);
-    const duplicateGroups = findDuplicateGroups(songsResult.rows, dismissed);
+    const duplicateGroups = findDuplicateGroups(songs, dismissed);
 
     console.log(`Found ${duplicateGroups.length} potential duplicate groups`);
 
@@ -1187,7 +1170,7 @@ router.get('/duplicate-songs', async (req, res) => {
       success: true,
       duplicateGroups,
       summary: {
-        totalSongs: songsResult.rows.length,
+        totalSongs: songs.length,
         duplicateGroups: duplicateGroups.length,
         songsInDuplicates: duplicateGroups.reduce((sum, group) => sum + group.songs.length, 0)
       }

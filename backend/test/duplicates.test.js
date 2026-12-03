@@ -27,6 +27,16 @@ test('findDuplicateGroups groups only title+artist matches', () => {
   assert.equal(groups[0].songs[0].id, 3); // oldest first
 });
 
+test('findDuplicateGroups carries no recommendedAction', () => {
+  const songs = [
+    { id: 20, title: 'Hurt', artists: 'Johnny Cash', created_at: '2020-01-01', popularity: 50 },
+    { id: 21, title: 'Hurt (Live)', artists: 'Johnny Cash', created_at: '2021-01-01', popularity: 40 },
+  ];
+  const groups = findDuplicateGroups(songs);
+  assert.equal(groups.length, 1);
+  assert.equal('recommendedAction' in groups[0], false);
+});
+
 test('a dismissed pair is not grouped even when title+artist match', () => {
   const songs = [
     { id: 10, title: 'Hurt', artists: 'Johnny Cash', created_at: '2020-01-01', popularity: 50 },
