@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { adminFetch } from '../api/adminApi';
 import { statusPill, yesNo, rejectedMessage, rejectFailureMessage, formatAdded, needsRejectConfirm, rejectConfirmText } from '../utils/duplicateModel';
 
@@ -7,7 +7,9 @@ import { statusPill, yesNo, rejectedMessage, rejectFailureMessage, formatAdded, 
 // Duplicates are dealt with by REJECTING a song (reversible, keeps its lyrics/analysis/videos/Spotify id);
 // the scan skips rejected songs. The Spotify Issues tab still deletes permanently, with a confirm.
 function DuplicateManager() {
-  const [activeTab, setActiveTab] = useState('duplicates');
+  // The tab lives in the URL (?tab=spotify-validation) so the workbench's back button can return to the same tab.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') === 'spotify-validation' ? 'spotify-validation' : 'duplicates';
   const [duplicateGroups, setDuplicateGroups] = useState([]);
   const [dupSummary, setDupSummary] = useState(null);
   const [suspiciousSongs, setSuspiciousSongs] = useState([]);
@@ -56,7 +58,10 @@ function DuplicateManager() {
     else loadSpotifyValidation();
   }, [activeTab, loadDuplicates, loadSpotifyValidation]);
 
-  const switchTab = (tab) => { setMessage(''); setError(''); setActiveTab(tab); };
+  const switchTab = (tab) => {
+    setMessage(''); setError('');
+    setSearchParams(tab === 'spotify-validation' ? { tab } : {}, { replace: true });
+  };
 
   const rescan = () => { setMessage(''); setError(''); loadDuplicates(); };
 
@@ -161,7 +166,8 @@ function DuplicateManager() {
               return (
                 <li key={song.id} className="adm-row">
                   <span className="adm-col-name" title={`${label}${song.album_name ? ` · ${song.album_name}` : ''}`}>
-                    <Link to={`/admin/song/${song.id}`} title="Open this song in the workbench"><strong>{song.title}</strong></Link>
+                    <Link to={`/admin/song/${song.id}`} state={{ backTo: '/admin/data-quality', backLabel: 'Back to Duplicate songs' }}
+                      title="Open this song in the workbench"><strong>{song.title}</strong></Link>
                     <span className="dm-sub"> by {song.artists || 'unknown artist'}{song.album_name ? ` · ${song.album_name}` : ''}</span>
                   </span>
                   <span className="dm-col-status">
@@ -211,7 +217,8 @@ function DuplicateManager() {
           {suspiciousSongs.map((song) => (
             <li key={song.id} className="adm-row">
               <span className="adm-col-name" title={`${song.title} by ${song.artists}${song.album_name ? ` · ${song.album_name}` : ''}`}>
-                <strong>{song.title}</strong>
+                <Link to={`/admin/song/${song.id}`} state={{ backTo: '/admin/data-quality?tab=spotify-validation', backLabel: 'Back to Spotify issues' }}
+                  title="Open this song in the workbench"><strong>{song.title}</strong></Link>
                 <span className="dm-sub"> by {song.artists}{song.album_name ? ` · ${song.album_name}` : ''}</span>
               </span>
               <span className="dm-col-narrow">{song.popularity}</span>
