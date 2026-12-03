@@ -473,3 +473,20 @@ a.band-chip:hover { text-decoration: underline; }
 
 .aw-members { container-type: inline-size; }
 @container (max-width: 36rem) { .aw-members .adm-head { display: none; } .aw-m-name { flex: 1 1 100%; } .aw-m-role { flex: 1 1 8rem; } }
+
+/* Duplicate songs / Spotify issues (Data quality). Rows use the shared .adm-* table classes. */
+.dm-tabs { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); }
+.dm-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-2); }
+.dm-title { font-size: 1rem; margin: 0; }
+.dm-group { margin-bottom: var(--space-3); }
+.dm-group-head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.dm-group-title { font-size: 0.9rem; margin: 0; }
+.dm-dismiss { margin-left: auto; }
+.dm-sub { color: var(--text-muted); font-size: 0.8rem; }
+.dm-col-status { flex: none; width: 5.4rem; }
+.dm-col-narrow { flex: none; width: 4.4rem; text-align: center; }
+.dm-col-added { flex: none; width: 5.8rem; font-size: 0.8rem; color: var(--text-secondary); }
+.dm-col-act { flex: none; width: 4.6rem; text-align: right; }
+.dm-col-issues { flex: none; width: 13rem; display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.dm-col-link { flex: none; width: 7.4rem; font-size: 0.8rem; }
+.dm-error { color: var(--color-danger); }
