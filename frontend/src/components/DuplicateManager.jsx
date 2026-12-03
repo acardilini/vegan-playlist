@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { Link } from 'react-router-dom';
 import { adminFetch } from '../api/adminApi';
 import { statusPill, yesNo, rejectedMessage, rejectFailureMessage, formatAdded, needsRejectConfirm, rejectConfirmText } from '../utils/duplicateModel';
 
@@ -160,7 +161,7 @@ function DuplicateManager() {
               return (
                 <li key={song.id} className="adm-row">
                   <span className="adm-col-name" title={`${label}${song.album_name ? ` · ${song.album_name}` : ''}`}>
-                    <strong>{song.title}</strong>
+                    <Link to={`/admin/song/${song.id}`} title="Open this song in the workbench"><strong>{song.title}</strong></Link>
                     <span className="dm-sub"> by {song.artists || 'unknown artist'}{song.album_name ? ` · ${song.album_name}` : ''}</span>
                   </span>
                   <span className="dm-col-status">
