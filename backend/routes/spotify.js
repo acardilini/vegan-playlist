@@ -8,6 +8,7 @@ const codebook = require('../services/metadataCodebook');
 const acousticCodebook = require('../services/acousticCodebook');
 const audioAnalysis = require('../services/audioAnalysis');
 const platformLinks = require('../services/platformLinks');
+const { parseId, clampPaging } = require('../utils/params');
 const router = express.Router();
 
 // Live site stats (homepage)
@@ -119,16 +120,15 @@ router.get('/songs/featured', async (req, res) => {
   } catch (error) {
     console.error('Error fetching enhanced featured songs:', error);
     res.status(500).json({ 
-      error: 'Failed to fetch enhanced featured songs',
-      details: error.message 
-    });
+      error: 'Failed to fetch enhanced featured songs' });
   }
 });
 
 // Get single song by ID
 router.get('/songs/:id', async (req, res) => {
   try {
-    const songId = req.params.id;
+    const songId = parseId(req.params.id);
+    if (songId === null) return res.status(400).json({ error: 'Invalid song id' });
     
     const result = await pool.query(`
       SELECT 
@@ -193,10 +193,9 @@ router.get('/search', async (req, res) => {
     console.log('🔍 Search endpoint hit with query:', req.query);
     const {
       q,
-      page = 1,
-      limit = 20,
       sort_by = 'popularity'
     } = req.query;
+    const { page, limit, offset } = clampPaging(req.query);
 
     const bw = browse.buildWhere(req.query, { startIndex: 1 });
     const whereConditions = [`s.status = 'included' AND s.published = true`, ...bw.where];
@@ -217,8 +216,7 @@ router.get('/search', async (req, res) => {
     const orderBy = browse.buildOrderBy(sort_by, req.query.dir);
 
     // Pagination
-    const offset = (parseInt(page) - 1) * parseInt(limit);
-    queryParams.push(parseInt(limit), offset);
+    queryParams.push(limit, offset);
 
     const searchQuery = `
       SELECT
@@ -268,10 +266,10 @@ router.get('/search', async (req, res) => {
     res.json({
       songs: audioAnalysis.attachMood(result.rows),
       pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
+        page,
+        limit,
         total,
-        pages: Math.ceil(total / parseInt(limit))
+        pages: Math.ceil(total / limit)
       },
       filters_applied: {
         query: q || null,
@@ -282,7 +280,7 @@ router.get('/search', async (req, res) => {
     });
   } catch (error) {
     console.error('Error in advanced search:', error);
-    res.status(500).json({ error: 'Failed to search songs', details: error.message });
+    res.status(500).json({ error: 'Failed to search songs' });
   }
 });
 
@@ -347,7 +345,7 @@ router.get('/filter-options', async (req, res) => {
     });
   } catch (error) {
     console.error('Error fetching filter options:', error);
-    res.status(500).json({ error: 'Failed to fetch filter options', details: error.message });
+    res.status(500).json({ error: 'Failed to fetch filter options' });
   }
 });
 
@@ -445,7 +443,7 @@ router.get('/browse-facets', async (req, res) => {
     });
   } catch (error) {
     console.error('Error in browse-facets:', error);
-    res.status(500).json({ error: 'Failed to load browse facets', details: error.message });
+    res.status(500).json({ error: 'Failed to load browse facets' });
   }
 });
 
@@ -491,7 +489,7 @@ router.get('/artist-filter-options', async (req, res) => {
   } catch (error) {
     console.error('Error fetching artist filter options:', error);
     console.error('Error stack:', error.stack);
-    res.status(500).json({ error: 'Failed to fetch artist filter options', details: error.message });
+    res.status(500).json({ error: 'Failed to fetch artist filter options' });
   }
 });
 
@@ -509,11 +507,10 @@ router.get('/artists/search', async (req, res) => {
       max_popularity,
       year_from,
       year_to,
-      page = 1,
-      limit = 20,
       sort_by = 'song_count',
       name_only
     } = req.query;
+    const { page, limit, offset } = clampPaging(req.query);
 
     let whereConditions = [];
     let queryParams = [];
@@ -636,8 +633,7 @@ router.get('/artists/search', async (req, res) => {
     }
 
     // Pagination
-    const offset = (parseInt(page) - 1) * parseInt(limit);
-    queryParams.push(parseInt(limit), offset);
+    queryParams.push(limit, offset);
 
     const searchQuery = `
       SELECT 
@@ -682,10 +678,10 @@ router.get('/artists/search', async (req, res) => {
     res.json({
       artists: result.rows,
       pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
+        page,
+        limit,
         total,
-        pages: Math.ceil(total / parseInt(limit))
+        pages: Math.ceil(total / limit)
       },
       filters_applied: {
         query: query || null,
@@ -701,14 +697,15 @@ router.get('/artists/search', async (req, res) => {
     });
   } catch (error) {
     console.error('Error in artist search:', error);
-    res.status(500).json({ error: 'Failed to search artists', details: error.message });
+    res.status(500).json({ error: 'Failed to search artists' });
   }
 });
 
 // Get individual artist with their songs
 router.get('/artists/:id', async (req, res) => {
   try {
-    const artistId = req.params.id;
+    const artistId = parseId(req.params.id);
+    if (artistId === null) return res.status(400).json({ error: 'Invalid artist id' });
     
     // Get artist details
     const artistResult = await pool.query(`

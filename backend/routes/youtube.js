@@ -1,11 +1,13 @@
 const express = require('express');
 const pool = require('../database/db');
+const { parseId } = require('../utils/params');
 const router = express.Router();
 
 // Get YouTube videos for a specific song
 router.get('/songs/:songId/videos', async (req, res) => {
   try {
-    const songId = parseInt(req.params.songId);
+    const songId = parseId(req.params.songId);
+    if (songId === null) return res.status(400).json({ success: false, error: 'Invalid song id' });
     
     const result = await pool.query(`
       SELECT 
@@ -40,7 +42,8 @@ router.get('/songs/:songId/videos', async (req, res) => {
 // Get primary YouTube video for a specific song
 router.get('/songs/:songId/video/primary', async (req, res) => {
   try {
-    const songId = parseInt(req.params.songId);
+    const songId = parseId(req.params.songId);
+    if (songId === null) return res.status(400).json({ success: false, error: 'Invalid song id' });
     
     const result = await pool.query(`
       SELECT 

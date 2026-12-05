@@ -2,14 +2,13 @@ const express = require('express');
 const pool = require('../database/db');
 const genres_svc = require('../services/genres');
 const audioAnalysis = require('../services/audioAnalysis');
+const { parseId, clampPaging } = require('../utils/params');
 const router = express.Router();
 
 // Get all playlists
 router.get('/', async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 20;
-    const offset = (page - 1) * limit;
+    const { page, limit, offset } = clampPaging(req.query);
     
     const result = await pool.query(`
       SELECT
@@ -58,7 +57,8 @@ router.get('/', async (req, res) => {
 // Get single playlist with songs
 router.get('/:id', async (req, res) => {
   try {
-    const playlistId = parseInt(req.params.id);
+    const playlistId = parseId(req.params.id);
+    if (playlistId === null) return res.status(400).json({ error: 'Invalid playlist id' });
     
     // Get playlist info
     const playlistResult = await pool.query(`
