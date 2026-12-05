@@ -4,6 +4,7 @@ import useWordsData from './useWordsData';
 import WordsDock from './WordsDock';
 import WordsDrawer from './WordsDrawer';
 import useWordsCanvas, { WORDS_FONT } from './useWordsCanvas';
+import WordsA11yMirror from './WordsA11yMirror';
 import { activeCounts, matchingSongSet, matchingSongs, statusParts } from '../../utils/wordsModel';
 import { PAGE, parseWordsSearchParams, serializeWordsQuery } from '../../utils/wordsUrlState';
 import { cloudWidthFor, drawerWidthFor, layoutWords } from '../../utils/wordsLayout';
@@ -63,6 +64,7 @@ function ExploreWords() {
   // ---- the cloud: layout from the active counts, drawn by the canvas hook ----
   const canvasRef = useRef(null);
   const [hoverWord, setHoverWord] = useState(null);
+  const [focusWord, setFocusWord] = useState(null);
   const [fontsTick, setFontsTick] = useState(0);
   useEffect(() => {
     // Text is measured for the layout, so measure again once the web font has loaded.
@@ -144,7 +146,7 @@ function ExploreWords() {
   }, [drawerOpen, update]);
 
   useWordsCanvas({
-    canvasRef, size, layout, index, selected, highlightWord: null, focusRing: false, onToggleWord, onHoverWord: setHoverWord,
+    canvasRef, size, layout, index, selected, highlightWord: focusWord, focusRing: !!focusWord, onToggleWord, onHoverWord: setHoverWord,
   });
 
   const narrow = size.w > 0 && size.w < 820;
@@ -163,13 +165,21 @@ function ExploreWords() {
     caption = `${words} across ${plural(songCount, 'song', 'songs')}`;
   }
 
-  const highlight = index && hoverWord ? index.wordByKey.get(hoverWord) : null;
+  const highlight = index && (hoverWord || focusWord) ? index.wordByKey.get(hoverWord || focusWord) : null;
   const whisper = index ? statusParts({
     highlight,
     selected,
     matchCount: matchSet ? matchSet.size : data.meta.totalSongs,
     activeCount: highlight && counts ? counts.get(highlight.w) || 0 : 0,
   }) : null;
+
+  // Spoken after each selection change (derived, so it changes exactly when the selection does).
+  let live = null;
+  if (index && matchSet) {
+    live = selected.length === 0
+      ? ''
+      : matchSet.size === 0 ? `No songs match ${selected.join(' + ')}` : `${plural(matchSet.size, 'song', 'songs')} match ${selected.join(' + ')}`;
+  } else if (index) live = '';
 
   let body = null;
   if (status === 'loading') body = <p className="ew-message">Loading the words…</p>;
@@ -190,6 +200,10 @@ function ExploreWords() {
         </div>
       )}
       {body}
+      {live != null && <div className="visually-hidden" role="status" aria-live="polite">{live}</div>}
+      {index && counts && data.words.length > 0 && (
+        <WordsA11yMirror types={index.types} words={index.words} selected={selected} counts={counts} onToggleWord={onToggleWord} onFocusWord={setFocusWord} />
+      )}
       {index && data.words.length > 0 && (
         <>
           <WordsDock
