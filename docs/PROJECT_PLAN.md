@@ -534,6 +534,14 @@ Items intentionally deferred until needed (from the PRD and the Session 0.1
   answers could use the analysis fields and summaries but must never expose lyrics), hosting and per-query cost (the curator
   rejects paid APIs), and guardrails against invented songs.
 
+- **Site-wide accessibility review (curator, 2026-12-05).** Review the whole public site so it is usable by people with
+  vision impairment: machine-readable (semantic landmarks and headings, real buttons and links, labelled controls, text
+  alternatives, canvas/chart content with a non-visual equivalent) and WCAG 2.2 AA compliant (contrast against the dark
+  tokens, visible focus, keyboard-only paths, reduced motion, zoom/reflow, live regions). Session 3.3 did a first pass
+  (aria-labels, one `<h1>`); this is a full audit. Needs its own brainstorm and an automated + screen-reader pass. Known
+  starting points: the Explore map and Data charts are canvas/SVG; Explore > Words ships with a hidden-button mirror of the
+  canvas (the pattern to reuse).
+
 ### Deferred
 
 - **Genre handoff from the analysis project - deferred parts (2026-11-20).** The taxonomy fix, `genre_hierarchy.json` and
