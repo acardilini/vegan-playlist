@@ -73,7 +73,7 @@ function SongSubmissionForm() {
     setMessage(null);
     
     try {
-      const response = await fetch('http://localhost:5000/api/submissions/submit', {
+      const response = await fetch('/api/submissions/submit', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

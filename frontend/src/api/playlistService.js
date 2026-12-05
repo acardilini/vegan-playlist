@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:5000/api/playlists';
+const API_BASE = '/api/playlists';
 
 export const playlistService = {
   // Get all playlists

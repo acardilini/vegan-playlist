@@ -1,4 +1,4 @@
-const API_BASE = 'http://localhost:5000/api/spotify';
+const API_BASE = '/api/spotify';
 
 export const spotifyService = {
   // Get featured songs for homepage
