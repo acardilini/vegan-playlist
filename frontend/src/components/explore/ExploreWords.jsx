@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import useWordsData from './useWordsData';
-import { activeCounts, matchingSongSet } from '../../utils/wordsModel';
-import { parseWordsSearchParams, serializeWordsQuery } from '../../utils/wordsUrlState';
+import WordsDock from './WordsDock';
+import WordsDrawer from './WordsDrawer';
+import { activeCounts, matchingSongSet, matchingSongs } from '../../utils/wordsModel';
+import { PAGE, parseWordsSearchParams, serializeWordsQuery } from '../../utils/wordsUrlState';
 import { cloudWidthFor, drawerWidthFor } from '../../utils/wordsLayout';
+import { loadScroll, saveScroll, scrollKey } from '../../utils/wordsScroll';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -34,7 +37,8 @@ function useWordsUrlState(index) {
 
 function ExploreWords() {
   const { status, data, index } = useWordsData();
-  const { selected, drawerOpen } = useWordsUrlState(index);
+  const { selected, drawerOpen, drawerSort, update, search, pathname } = useWordsUrlState(index);
+  const navType = useNavigationType();
 
   const stageRef = useRef(null);
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -53,10 +57,73 @@ function ExploreWords() {
 
   const matchSet = useMemo(() => (index ? matchingSongSet(selected, index) : null), [index, selected]);
   const counts = useMemo(() => (index ? activeCounts(index, selected, matchSet) : null), [index, selected, matchSet]);
+  const songs = useMemo(() => (index ? matchingSongs(index, selected, drawerSort) : []), [index, selected, drawerSort]);
 
+  // ---- the drawer's list: paging, scroll saving and restoring after a trip to a song page ----
+  const listRef = useRef(null);
+  const titleRef = useRef(null);
+  const toggleRef = useRef(null);
+  // Restore only when arriving by Back/Forward (POP) with the drawer open; any other visit starts at the top.
+  const restore = useRef(null);
+  const restoreChecked = useRef(false);
+  if (!restoreChecked.current) {
+    restoreChecked.current = true;
+    if (navType === 'POP' && drawerOpen) restore.current = loadScroll(window.sessionStorage, scrollKey(pathname, search));
+  }
+  const [limit, setLimit] = useState(() => (restore.current ? restore.current.limit : PAGE));
+  const saveTimer = useRef(null);
+
+  const saveNow = useCallback(() => {
+    const el = listRef.current;
+    if (el) saveScroll(window.sessionStorage, scrollKey(pathname, search), { top: el.scrollTop, limit });
+  }, [pathname, search, limit]);
+  const onListScroll = useCallback(() => {
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(saveNow, 150);
+  }, [saveNow]);
+  useEffect(() => () => clearTimeout(saveTimer.current), []);
+
+  // Once the list has rendered at the saved length AND the stage has been measured (before that the drawer
+  // has no width, the cards are laid out absurdly tall, and the browser would clamp the offset), put the
+  // scroll position back, once.
+  const measured = size.w > 0;
+  useEffect(() => {
+    if (!index || !measured || !restore.current || !listRef.current) return;
+    listRef.current.scrollTop = restore.current.top;
+    restore.current = null;
+  }, [index, measured]);
+
+  const resetList = useCallback(() => {
+    setLimit(PAGE);
+    if (listRef.current) listRef.current.scrollTop = 0;
+  }, []);
+
+  const onToggleWord = useCallback((word) => {
+    resetList();
+    update({ selected: selected.includes(word) ? selected.filter(w => w !== word) : [...selected, word] });
+  }, [resetList, update, selected]);
+  const onClear = useCallback(() => { resetList(); update({ selected: [] }); }, [resetList, update]);
+  const onSort = useCallback((drawerSortNext) => { resetList(); update({ drawerSort: drawerSortNext }); }, [resetList, update]);
+
+  // ---- drawer open/close with focus: opening focuses the drawer title, closing returns to the dock opener ----
+  const prevOpen = useRef(drawerOpen);
+  useEffect(() => {
+    if (prevOpen.current === drawerOpen) return;
+    prevOpen.current = drawerOpen;
+    (drawerOpen ? titleRef.current : toggleRef.current)?.focus();
+  }, [drawerOpen]);
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') update({ drawerOpen: false }); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [drawerOpen, update]);
+
+  const narrow = size.w > 0 && size.w < 820;
   const cloudW = cloudWidthFor(size.w, drawerOpen);
-  const drawerCssW = size.w < 820 ? size.w : drawerWidthFor(size.w);
-  const stageStyle = { '--cloud-cx': `${Math.round(cloudW * 0.5)}px`, '--drawer-w': `${drawerCssW}px` };
+  const drawerCssW = narrow ? size.w : drawerWidthFor(size.w);
+  // Until the stage is measured the stylesheet defaults stand (a 0px drawer would lay its cards out far too tall).
+  const stageStyle = size.w > 0 ? { '--cloud-cx': `${Math.round(cloudW * 0.5)}px`, '--drawer-w': `${drawerCssW}px` } : undefined;
 
   let caption = '';
   if (index && counts) {
@@ -74,6 +141,37 @@ function ExploreWords() {
     <div className="explore-words-stage" ref={stageRef} style={stageStyle}>
       {caption && <div className="ew-caption">{caption}</div>}
       {body}
+      {index && data.words.length > 0 && (
+        <>
+          <WordsDock
+            selected={selected}
+            count={songs.length}
+            hidden={drawerOpen}
+            toggleRef={toggleRef}
+            onToggleWord={onToggleWord}
+            onClear={onClear}
+            onOpen={() => update({ drawerOpen: true })}
+          />
+          <WordsDrawer
+            open={drawerOpen}
+            narrow={narrow}
+            songs={songs}
+            selected={selected}
+            index={index}
+            sort={drawerSort}
+            limit={limit}
+            listRef={listRef}
+            titleRef={titleRef}
+            onSort={onSort}
+            onMore={() => setLimit(l => l + PAGE)}
+            onToggleWord={onToggleWord}
+            onClear={onClear}
+            onClose={() => update({ drawerOpen: false })}
+            onListScroll={onListScroll}
+            onSongClick={saveNow}
+          />
+        </>
+      )}
     </div>
   );
 }
