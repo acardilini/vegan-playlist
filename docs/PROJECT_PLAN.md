@@ -534,6 +534,7 @@ Items intentionally deferred until needed (from the PRD and the Session 0.1
   answers could use the analysis fields and summaries but must never expose lyrics), hosting and per-query cost (the curator
   rejects paid APIs), and guardrails against invented songs.
 
+- ◐ **Explore > Words tab (2026-12-05)** - built on `session-explore-words` (handoff `docs/MAIN_PROJECT_EXPLORE_WORDS_HANDOFF.md`); awaiting the curator's smoke, then merge and the production `GRANT SELECT ON word_cloud_words, song_word_cloud`.
 - **Site-wide accessibility review (curator, 2026-12-05).** Review the whole public site so it is usable by people with
   vision impairment: machine-readable (semantic landmarks and headings, real buttons and links, labelled controls, text
   alternatives, canvas/chart content with a non-visual equivalent) and WCAG 2.2 AA compliant (contrast against the dark
