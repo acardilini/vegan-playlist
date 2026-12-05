@@ -45,11 +45,6 @@ function WordsA11yMirror({ types, words, selected, counts, onToggleWord, onFocus
       buttons.current.get(list[next].w)?.focus();
       return;
     }
-    if (e.key === 'Enter' || e.key === ' ') {
-      e.preventDefault();
-      wantFocus.current = islands.indexOf(island);
-      onToggleWord(list[i].w);
-    }
   };
 
   return (
@@ -70,7 +65,7 @@ function WordsA11yMirror({ types, words, selected, counts, onToggleWord, onFocus
                     onFocus={() => { setStops(s => (s[island.key] === w.w ? s : { ...s, [island.key]: w.w })); onFocusWord(w.w); }}
                     onBlur={() => onFocusWord(null)}
                     onKeyDown={(e) => onKeyDown(e, island, i)}
-                    onClick={(e) => { if (e.detail === 0) return; onToggleWord(w.w); }}
+                    onClick={() => { wantFocus.current = islands.indexOf(island); onToggleWord(w.w); }}
                   >
                     {label(w.w, counts.get(w.w) || 0, hasSelection)}
                   </button>
