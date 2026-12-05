@@ -160,3 +160,15 @@ test('informational: unplaced words at smaller stages', () => {
     assert.ok(Number.isInteger(res.unplaced));
   }
 });
+
+test('no word sits inside ANY island heading box, including a neighbour\'s flank heading (narrow stages are cramped)', () => {
+  for (const [stageW, stageH] of [[390, 640], [600, 700], [768, 800], [1440, 900]]) {
+    const res = run({ stageW, stageH });
+    for (const [word, t] of res.targets) {
+      for (const s of res.sectors) {
+        const inBox = Math.abs(t.x - s.headBoxCx) < t.w / 2 + 95 && Math.abs(t.y - s.headY) < t.h / 2 + 20;
+        assert.ok(!inBox, `${word} at ${stageW}x${stageH} overlaps the ${s.key} heading`);
+      }
+    }
+  }
+});

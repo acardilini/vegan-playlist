@@ -277,3 +277,8 @@
 @media (prefers-reduced-motion: reduce) {
   .ew-whisper { transition: none; }
 }
+
+/* On a phone the dock already shows the selection and the song count, and the hint is about pointers. */
+@media (max-width: 819px) {
+  .ew-whisper { display: none; }
+}

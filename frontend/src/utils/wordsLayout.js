@@ -63,7 +63,15 @@ export function computeSectors({ cloudW, stageH, types }) {
   });
 }
 
-export function isValidInSector(x, y, w, h, sector, { cloudW, stageH }, fenceRatio = 0.95) {
+// True when the word's box touches none of the islands' heading boxes.
+function clearOfHeadings(x, y, w, h, sectors) {
+  for (const s of sectors) {
+    if (Math.abs(x - s.headBoxCx) < (w * 0.5 + 95) && Math.abs(y - s.headY) < (h * 0.5 + 20)) return false;
+  }
+  return true;
+}
+
+export function isValidInSector(x, y, w, h, sector, { cloudW, stageH, sectors }, fenceRatio = 0.95) {
   const safeTop = 48;
   const safeBottom = stageH - 72;
   if (x - w * 0.5 < 18 || x + w * 0.5 > cloudW - 18) return false;
@@ -81,8 +89,8 @@ export function isValidInSector(x, y, w, h, sector, { cloudW, stageH }, fenceRat
   const dTheta = wrapAngle(Math.atan2(ny, nx) - sector.ang);
   if (Math.abs(dTheta) > sector.sectorHalf * fenceRatio) return false;
 
-  // 3. clear of the group heading label box
-  if (Math.abs(x - sector.headBoxCx) < (w * 0.5 + 95) && Math.abs(y - sector.headY) < (h * 0.5 + 20)) return false;
+  // 3. clear of every group heading label box (on a narrow stage a neighbour's flank heading reaches into this wedge)
+  if (!clearOfHeadings(x, y, w, h, sectors || [sector])) return false;
   return true;
 }
 
@@ -166,10 +174,10 @@ export function placeWords(candidates, sectors, dims, intraPad = 3.5, crossPad =
         const ex = (px - sector.cx) / sector.eyeRx;
         const ey = (py - sector.cy) / sector.eyeRy;
         if (Math.hypot(ex, ey) < 1.0) continue;
+        if (!clearOfHeadings(px, py, cand.w, cand.h, sectors)) continue;
         const nx = (px - sector.cx) / Math.max(1, sector.rMaxX);
         const ny = (py - sector.cy) / Math.max(1, sector.rMaxY);
         if (Math.abs(wrapAngle(Math.atan2(ny, nx) - sector.ang)) > sector.sectorHalf * 1.04) continue;
-        if (Math.abs(px - sector.headBoxCx) < (cand.w * 0.5 + 95) && Math.abs(py - sector.headY) < (cand.h * 0.5 + 20)) continue;
         if (!collides(px, py, cand.w, cand.h, cand.tIdx, 1, 1)) {
           chosenX = px; chosenY = py; found = true;
           break;
@@ -205,8 +213,8 @@ function capGroup(sub, n, selected) {
 export function layoutWords({ words, types, stageW, stageH, drawerOpen, selected, measure }) {
   const cloudW = cloudWidthFor(stageW, drawerOpen);
   const h = Math.max(300, finite(stageH));
-  const dims = { cloudW, stageH: h };
   const sectors = computeSectors({ cloudW, stageH: h, types });
+  const dims = { cloudW, stageH: h, sectors };
   const typeIdx = new Map(types.map((t, i) => [t.key, i]));
   const hasSel = selected.size > 0;
   const vpScale = Math.min(1.0, Math.sqrt((cloudW * h) / (1440 * 900)));
