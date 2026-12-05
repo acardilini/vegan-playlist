@@ -14,6 +14,9 @@ function ExplorePage() {
           <NavLink to="/explore/data" className={({ isActive }) => `explore-tab ${isActive ? 'active' : ''}`}>
             Data
           </NavLink>
+          <NavLink to="/explore/words" className={({ isActive }) => `explore-tab ${isActive ? 'active' : ''}`}>
+            Words
+          </NavLink>
         </nav>
       </header>
       <Outlet />

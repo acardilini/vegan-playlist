@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Spatial Islands Archipelago — The Vegan Playlist</title>
+<style>
+  :root {
+    --bg-deep: #12100e;
+    --bg-glow: #1f1b17;
+    --text-main: #f5f0e8;
+    --text-soft: rgba(245, 240, 232, 0.76);
+    --text-dim: rgba(245, 240, 232, 0.42);
+    --glass: rgba(22, 19, 16, 0.78);
+    --hairline: rgba(245, 240, 232, 0.13);
+    --accent: #e88c5a;
+    --font-display: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    width: 100%; height: 100%;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 50%, var(--bg-glow) 0%, var(--bg-deep) 76%);
+    color: var(--text-main);
+    font-family: var(--font-display);
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  canvas#stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .top-title {
+    position: fixed;
+    top: 13px;
+    left: var(--cloud-cx, 50%);
+    transform: translateX(-50%);
+    z-index: 15;
+    pointer-events: none;
+    text-align: center;
+    opacity: 0.78;
+    transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .top-title span {
+    font-size: 0.73rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+
+  /* Quiet bottom hover whisper centered under the active cloud */
+  .bottom-dock {
+    position: fixed;
+    bottom: 14px;
+    left: var(--cloud-cx, 50%);
+    transform: translateX(-50%);
+    z-index: 20;
+    max-width: calc(100vw - 32px);
+    pointer-events: none;
+    transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .status-pill {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 7px 15px;
+    border-radius: 999px;
+    background: var(--glass);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--hairline);
+    font-size: 0.79rem;
+    color: var(--text-soft);
+    pointer-events: auto;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  }
+  .sel-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(245, 240, 232, 0.14);
+    color: var(--text-main);
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid rgba(245, 240, 232, 0.24);
+  }
+  .sel-chip:hover { background: rgba(245, 240, 232, 0.24); }
+  .action-link {
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 0.77rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 6px;
+  }
+  .action-link:hover { text-decoration: underline; }
+  .mono {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-main);
+  }
+
+  /* Unified Bottom-Right Controls + Drawer Trigger (when drawer is closed) */
+  .closed-drawer-dock {
+    position: fixed;
+    bottom: 14px;
+    right: 16px;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 6px 8px 6px 12px;
+    border-radius: 999px;
+    background: rgba(24, 20, 17, 0.90);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(232, 140, 90, 0.36);
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.54);
+    max-width: calc(100vw - 32px);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  .closed-drawer-dock.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateX(18px);
+  }
+  .dock-chips {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .drawer-open-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(232, 140, 90, 0.55);
+    background: rgba(232, 140, 90, 0.18);
+    color: #fffaf2;
+    font-family: var(--font-display);
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+  .drawer-open-btn:hover {
+    background: rgba(232, 140, 90, 0.30);
+    border-color: var(--accent);
+  }
+
+  /* Docked Full-Height Right Drawer (cloud shifts smoothly left so nothing is covered) */
+  .songs-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--drawer-w, 380px);
+    max-width: 100vw;
+    z-index: 40;
+    background: rgba(18, 15, 13, 0.94);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-left: 1px solid var(--hairline);
+    box-shadow: -12px 0 42px rgba(0, 0, 0, 0.52);
+    display: flex;
+    flex-direction: column;
+    transform: translateX(100%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .songs-drawer.open {
+    transform: translateX(0);
+    pointer-events: auto;
+  }
+  .drawer-head {
+    padding: 16px 16px 12px;
+    border-bottom: 1px solid var(--hairline);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .drawer-head-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .drawer-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 0;
+  }
+  .drawer-close {
+    border: 1px solid var(--hairline);
+    background: rgba(245, 240, 232, 0.05);
+    color: var(--text-soft);
+    padding: 4px 11px;
+    border-radius: 999px;
+    font-family: var(--font-display);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .drawer-close:hover {
+    color: var(--text-main);
+    border-color: rgba(245, 240, 232, 0.32);
+  }
+  .drawer-selection-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(245, 240, 232, 0.04);
+    border: 1px solid rgba(245, 240, 232, 0.09);
+  }
+  .drawer-selection-empty {
+    font-size: 0.76rem;
+    color: var(--text-dim);
+  }
+  .drawer-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .drawer-sub {
+    font-size: 0.75rem;
+    color: var(--text-dim);
+  }
+  select.drawer-sort {
+    background: rgba(245, 240, 232, 0.06);
+    color: var(--text-main);
+    border: 1px solid var(--hairline);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    outline: none;
+    cursor: pointer;
+  }
+  select.drawer-sort option {
+    background: #1a1714;
+    color: var(--text-main);
+  }
+  .drawer-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .song-card {
+    background: rgba(245, 240, 232, 0.035);
+    border: 1px solid rgba(245, 240, 232, 0.09);
+    border-radius: 10px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .song-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .song-card-title {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--text-main);
+  }
+  .song-card-year {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .song-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--text-soft);
+  }
+  .song-tag {
+    font-size: 0.68rem;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(245, 240, 232, 0.07);
+    color: var(--text-soft);
+  }
+  .song-card-summary {
+    font-size: 0.77rem;
+    color: var(--text-soft);
+    line-height: 1.42;
+    margin: 3px 0 0;
+  }
+  .song-card-words {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .card-word-btn {
+    border: 1px solid rgba(245, 240, 232, 0.12);
+    background: transparent;
+    color: var(--text-dim);
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    padding: 1px 7px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .card-word-btn:hover {
+    color: var(--text-main);
+    border-color: rgba(245, 240, 232, 0.30);
+  }
+  .card-word-btn.sel {
+    border-color: var(--accent);
+    color: #fffaf2;
+    background: rgba(232, 140, 90, 0.18);
+  }
+  .load-more-btn {
+    border: 1px solid var(--hairline);
+    background: rgba(245, 240, 232, 0.06);
+    color: var(--text-main);
+    font-family: var(--font-display);
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .load-more-btn:hover { border-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+
+<div class="top-title">
+  <span id="top-caption"></span>
+</div>
+
+<div class="bottom-dock">
+  <div class="status-pill" id="status-pill"></div>
+</div>
+
+<div class="closed-drawer-dock" id="closed-drawer-dock">
+  <div class="dock-chips" id="dock-chips"></div>
+  <button type="button" class="drawer-open-btn" id="drawer-toggle" aria-expanded="false" aria-controls="songs-drawer">
+    <span>‹ Songs</span>
+    <span class="mono" id="drawer-toggle-count">0</span>
+  </button>
+</div>
+
+<aside class="songs-drawer" id="songs-drawer" aria-label="Matching songs" aria-hidden="true">
+  <div class="drawer-head">
+    <div class="drawer-head-top">
+      <h2 class="drawer-title" id="drawer-count-title">0 songs</h2>
+      <button type="button" class="drawer-close" id="drawer-close" aria-label="Hide songs drawer">Hide ›</button>
+    </div>
+    <div class="drawer-selection-row" id="drawer-selection-row"></div>
+    <div class="drawer-controls">
+      <span class="drawer-sub" id="drawer-sub-line">All curated-lyric tracks</span>
+      <select id="drawer-sort" class="drawer-sort" aria-label="Sort matching songs">
+        <option value="relevance">Most relevant</option>
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+        <option value="title">Title A–Z</option>
+      </select>
+    </div>
+  </div>
+  <div class="drawer-list" id="drawer-list"></div>
+</aside>
+
+<script>
+const PAYLOAD = __PAYLOAD_JSON__;
+
+(function () {
+  const canvas = document.getElementById("stage");
+  const ctx = canvas.getContext("2d");
+
+  const TYPES = PAYLOAD.types;
+  const TYPE_BY_KEY = Object.fromEntries(TYPES.map((t, i) => [t.key, { ...t, index: i }]));
+  const SONGS = PAYLOAD.songs || [];
+  const WORDS = PAYLOAD.words.map((w) => {
+    const hitMap = new Map();
+    const counts = w.songCounts || [];
+    w.songIds.forEach((id, i) => hitMap.set(id, counts[i] || 1));
+    return {
+      ...w,
+      songSet: new Set(w.songIds),
+      hitMap,
+      x: 0, y: 0, txTarget: 0, tyTarget: 0,
+      fontSize: 13, targetSize: 13,
+      alpha: 0.75, targetAlpha: 0.75,
+      drawW: 36, drawH: 16,
+      visible: true,
+      activeCount: w.songs,
+    };
+  });
+  const WORD_BY_KEY = Object.fromEntries(WORDS.map((w) => [w.w, w]));
+
+  const state = {
+    selected: [],
+    hoveredWord: null,
+    focusedIslandIdx: -1,
+    mouseX: -9999,
+    mouseY: -9999,
+    mouseActive: false,
+    vw: window.innerWidth,
+    vh: window.innerHeight,
+    dpr: Math.min(window.devicePixelRatio || 1, 2),
+    t: 0,
+    sectors: [],
+    sectorHeadingAlphas: TYPES.map(() => 0.8),
+    drawerOpen: false,
+    drawerWidth: 0,
+    drawerSort: "relevance",
+    drawerLimit: 35,
+  };
+
+  function getDrawerWidthForViewport() {
+    if (!state.drawerOpen || state.vw < 820) return 0;
+    return Math.min(375, Math.max(300, Math.round(state.vw * 0.26)));
+  }
+
+  function getCloudWidth() {
+    return Math.max(320, state.vw - state.drawerWidth);
+  }
+
+  function wrapAngle(a) {
+    while (a > Math.PI) a -= Math.PI * 2;
+    while (a < -Math.PI) a += Math.PI * 2;
+    return a;
+  }
+
+  function measureTextBox(text, fontSize, weight) {
+    ctx.font = `${weight} ${fontSize}px Manrope, "Segoe UI", system-ui, sans-serif`;
+    const m = ctx.measureText(text);
+    return { w: m.width + 7, h: fontSize * 1.12 + 4 };
+  }
+
+  // Compute 8 conical/wedge sectors fanning from an open center eye within active cloud width
+  function computeIslandSectors() {
+    const cloudW = getCloudWidth();
+    const safeTop = 44;
+    const safeBottom = state.vh - 68;
+    const cx = cloudW * 0.5;
+    const cy = (safeTop + safeBottom) * 0.5;
+    const rMaxX = Math.max(210, cloudW * 0.44);
+    const rMaxY = Math.max(180, (safeBottom - safeTop) * 0.455);
+
+    const sectorStep = (Math.PI * 2) / TYPES.length;
+    const sectorHalf = sectorStep * 0.5; // pi/8 = 0.3927 rad
+    const halfAngle = sectorHalf * 0.88;
+
+    return TYPES.map((td, idx) => {
+      const ang = idx * sectorStep - Math.PI * 0.5;
+      const cosA = Math.cos(ang);
+      const sinA = Math.sin(ang);
+
+      const bellyU = 0.60;
+      const bellyX = cx + cosA * rMaxX * bellyU;
+      const bellyY = cy + sinA * rMaxY * bellyU;
+
+      // Anchor left/right headings cleanly in upper-outer flank margins so horizontal words never touch them
+      let headX = Math.max(94, Math.min(cloudW - 94, cx + cosA * rMaxX * 1.04));
+      let headY = Math.max(safeTop - 2, Math.min(safeBottom - 2, cy + sinA * rMaxY * 1.04));
+      let headAlign = "center";
+      let headBoxCx = headX;
+      if (idx === 6) {
+        headX = 18;
+        headY = cy - rMaxY * 0.34;
+        headAlign = "left";
+        headBoxCx = 100;
+      } else if (idx === 2) {
+        headX = cloudW - 18;
+        headY = cy - rMaxY * 0.34;
+        headAlign = "right";
+        headBoxCx = cloudW - 100;
+      }
+
+      return {
+        idx,
+        key: td.key,
+        label: td.label,
+        color: td.color,
+        ang,
+        sectorHalf,
+        halfAngle,
+        cx,
+        cy,
+        rMaxX,
+        rMaxY,
+        eyeRx: rMaxX * 0.21,
+        eyeRy: rMaxY * 0.22,
+        bellyX,
+        bellyY,
+        headX,
+        headY,
+        headAlign,
+        headBoxCx,
+        activeWordsCount: 0,
+      };
+    });
+  }
+
+  function isValidInSector(x, y, w, h, sector, fenceRatio = 0.95) {
+    const cloudW = getCloudWidth();
+    const safeTop = 48;
+    const safeBottom = state.vh - 72;
+    const safeLeft = 18;
+    const safeRight = cloudW - 18;
+
+    if (x - w * 0.5 < safeLeft || x + w * 0.5 > safeRight) return false;
+    if (y - h * 0.5 < safeTop || y + h * 0.5 > safeBottom) return false;
+
+    // 1. Open center breathing ellipse
+    const ex = (x - sector.cx) / sector.eyeRx;
+    const ey = (y - sector.cy) / sector.eyeRy;
+    if (Math.hypot(ex, ey) < 1.0) return false;
+
+    // 2. Angular fence keeping words inside their own group wedge (unlocking diagonal corners up to nr <= 1.24)
+    const nx = (x - sector.cx) / Math.max(1, sector.rMaxX);
+    const ny = (y - sector.cy) / Math.max(1, sector.rMaxY);
+    const nr = Math.hypot(nx, ny);
+    if (nr > 1.24) return false;
+    const dTheta = wrapAngle(Math.atan2(ny, nx) - sector.ang);
+    if (Math.abs(dTheta) > sector.sectorHalf * fenceRatio) return false;
+
+    // 3. Clear the group heading label box
+    if (Math.abs(x - sector.headBoxCx) < (w * 0.5 + 95) && Math.abs(y - sector.headY) < (h * 0.5 + 20)) {
+      return false;
+    }
+    return true;
+  }
+
+  // Synonym-anchored spiral + polar-grid fallback placer: guarantees zero collisions inside each wedge
+  function placeWordsInArchipelago(candidates, sectors, intraPad = 3.5, crossPad = 2) {
+    const placed = [];
+    candidates.sort((a, b) => (b.ref.activeCount - a.ref.activeCount) || (b.w - a.w));
+
+    function collides(px, py, w, h, tIdx, iPad, cPad) {
+      for (let k = 0; k < placed.length; k++) {
+        const o = placed[k];
+        const pad = (o.tIdx === tIdx) ? iPad : cPad;
+        if (Math.abs(px - o.x) < (w + o.w) * 0.5 + pad &&
+            Math.abs(py - o.y) < (h + o.h) * 0.5 + pad) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    for (const cand of candidates) {
+      const sector = sectors[cand.tIdx];
+      let chosenX = cand.x;
+      let chosenY = cand.y;
+      let found = false;
+
+      // Phase 1: tight spiral around the word's synonym-clustered ideal point
+      for (const [iPad, cPad, fenceR] of [[intraPad, crossPad, 0.94], [1.5, 1, 0.97]]) {
+        for (let step = 0; step < 1200; step++) {
+          const ang = step * 0.45;
+          const rad = step === 0 ? 0 : 3.8 * Math.sqrt(step);
+          const px = cand.x + Math.cos(ang) * rad;
+          const py = cand.y + Math.sin(ang) * rad;
+          if (!isValidInSector(px, py, cand.w, cand.h, sector, fenceR)) continue;
+          if (!collides(px, py, cand.w, cand.h, cand.tIdx, iPad, cPad)) {
+            chosenX = px;
+            chosenY = py;
+            found = true;
+            break;
+          }
+        }
+        if (found) break;
+      }
+
+      // Phase 2: exhaustive polar scan across the entire wedge (including diagonal corners up to r=1.22)
+      if (!found) {
+        const slots = [];
+        for (let r = 0.23; r <= 1.24; r += 0.022) {
+          const arcSteps = Math.max(7, Math.round(r * 22));
+          for (let s = -arcSteps; s <= arcSteps; s++) {
+            const dt = (s / arcSteps) * sector.sectorHalf * 0.98;
+            const px = sector.cx + Math.cos(sector.ang + dt) * sector.rMaxX * r;
+            const py = sector.cy + Math.sin(sector.ang + dt) * sector.rMaxY * r;
+            if (!isValidInSector(px, py, cand.w, cand.h, sector, 0.99)) continue;
+            slots.push({ x: px, y: py, d2: (px - cand.x) ** 2 + (py - cand.y) ** 2 });
+          }
+        }
+        slots.sort((a, b) => a.d2 - b.d2);
+        for (const [iPad, cPad] of [[1.5, 1], [0, 0]]) {
+          for (const sl of slots) {
+            if (!collides(sl.x, sl.y, cand.w, cand.h, cand.tIdx, iPad, cPad)) {
+              chosenX = sl.x;
+              chosenY = sl.y;
+              found = true;
+              break;
+            }
+          }
+          if (found) break;
+        }
+      }
+
+      // Phase 3: fine outward spiral from wedge belly across the whole wedge so 100% of words find a non-overlapping spot
+      if (!found) {
+        const cloudW = getCloudWidth();
+        const bx = sector.bellyX;
+        const by = sector.bellyY;
+        for (let step = 0; step < 5000; step++) {
+          const ang = step * 0.38;
+          const rad = 3.8 * Math.sqrt(step);
+          const px = bx + Math.cos(ang) * rad;
+          const py = by + Math.sin(ang) * rad;
+          if (px - cand.w * 0.5 < 16 || px + cand.w * 0.5 > cloudW - 16) continue;
+          if (py - cand.h * 0.5 < 46 || py + cand.h * 0.5 > state.vh - 70) continue;
+          const ex = (px - sector.cx) / sector.eyeRx;
+          const ey = (py - sector.cy) / sector.eyeRy;
+          if (Math.hypot(ex, ey) < 1.0) continue;
+          const nx = (px - sector.cx) / Math.max(1, sector.rMaxX);
+          const ny = (py - sector.cy) / Math.max(1, sector.rMaxY);
+          const dTheta = wrapAngle(Math.atan2(ny, nx) - sector.ang);
+          if (Math.abs(dTheta) > sector.sectorHalf * 1.04) continue;
+          if (Math.abs(px - sector.headBoxCx) < (cand.w * 0.5 + 95) && Math.abs(py - sector.headY) < (cand.h * 0.5 + 20)) continue;
+          if (!collides(px, py, cand.w, cand.h, cand.tIdx, 1, 1)) {
+            chosenX = px;
+            chosenY = py;
+            found = true;
+            break;
+          }
+        }
+      }
+
+      cand.x = chosenX;
+      cand.y = chosenY;
+      placed.push(cand);
+    }
+    return placed;
+  }
+
+  function matchingSongSet() {
+    if (state.selected.length === 0) return null;
+    let cur = new Set(WORD_BY_KEY[state.selected[0]].songIds);
+    for (let i = 1; i < state.selected.length; i++) {
+      const nextSet = WORD_BY_KEY[state.selected[i]].songSet;
+      cur = new Set([...cur].filter((id) => nextSet.has(id)));
+    }
+    return cur;
+  }
+
+  function recomputeWordStates() {
+    state.drawerWidth = getDrawerWidthForViewport();
+    const cloudW = getCloudWidth();
+    const cssDrawerW = state.vw < 820 ? state.vw : Math.min(375, Math.max(300, Math.round(state.vw * 0.26)));
+    document.documentElement.style.setProperty("--cloud-cx", `${Math.round(cloudW * 0.5)}px`);
+    document.documentElement.style.setProperty("--drawer-w", `${cssDrawerW}px`);
+
+    state.sectors = computeIslandSectors();
+    const matchSet = matchingSongSet();
+    const selSet = new Set(state.selected);
+    const hasSel = state.selected.length > 0;
+
+    for (const w of WORDS) {
+      if (!matchSet) {
+        w.activeCount = w.songs;
+      } else if (selSet.has(w.w)) {
+        w.activeCount = matchSet.size;
+      } else {
+        let cnt = 0;
+        for (const id of w.songIds) {
+          if (matchSet.has(id)) cnt++;
+        }
+        w.activeCount = cnt;
+      }
+    }
+
+    const activePool = WORDS.filter((w) => w.activeCount > 0);
+    const byType = TYPES.map((td) => activePool.filter((w) => w.type === td.key));
+    const allPacked = [];
+
+    for (let tIdx = 0; tIdx < TYPES.length; tIdx++) {
+      const sector = state.sectors[tIdx];
+      const sub = byType[tIdx];
+      sector.activeWordsCount = sub.length;
+
+      const subMax = Math.max(1, ...sub.map((w) => w.activeCount));
+      const vpScale = Math.min(1.0, Math.sqrt((cloudW * state.vh) / (1440 * 900)));
+      const densityScale = (sub.length <= 10 ? 1.25 : (sub.length <= 24 ? 1.10 : 1.0)) * Math.max(0.72, vpScale);
+
+      const candidatesForType = [];
+      for (const w of WORDS) {
+        if (w.type !== TYPES[tIdx].key) continue;
+        if (w.activeCount === 0) {
+          w.visible = false;
+          w.targetAlpha = 0;
+          continue;
+        }
+        w.visible = true;
+        const isSel = selSet.has(w.w);
+        const ratio = Math.pow(w.activeCount / subMax, 0.50);
+        const minFont = sub.length > 52 ? 9 : (sub.length > 42 ? 9.5 : 10.5);
+        const maxBoost = sub.length > 52 ? 11 : (sub.length > 42 ? 12 : 13.5);
+        w.targetSize = Math.round((minFont + ratio * maxBoost) * densityScale);
+        w.targetAlpha = isSel ? 1.0 : (0.58 + 0.38 * ratio);
+
+        // Conical radial stretch keeping center eye clearly open (rMin = 0.24) & biasing outward where wedge is wide
+        const uNorm = Math.pow((w.ty + 1) * 0.5, 0.72);
+        const rMin = hasSel ? 0.25 : 0.24;
+        const rMax = hasSel ? Math.max(0.55, Math.min(0.88, Math.sqrt(sub.length / 40) * 0.88)) : 0.90;
+        const u = rMin + uNorm * (rMax - rMin);
+
+        const fan = 0.52 + 0.44 * u;
+        const theta = sector.ang + w.tx * sector.halfAngle * fan;
+
+        const m = measureTextBox(w.w, w.targetSize, (isSel || w.targetSize >= 20) ? 700 : 600);
+        candidatesForType.push({
+          ref: w,
+          tIdx,
+          x: sector.cx + Math.cos(theta) * sector.rMaxX * u,
+          y: sector.cy + Math.sin(theta) * sector.rMaxY * u,
+          w: m.w,
+          h: m.h,
+        });
+      }
+      allPacked.push(...candidatesForType);
+    }
+
+    if (allPacked.length > 0) {
+      const placed = placeWordsInArchipelago(allPacked, state.sectors, hasSel ? 7 : 5, hasSel ? 4 : 3);
+      for (const p of placed) {
+        p.ref.txTarget = p.x;
+        p.ref.tyTarget = p.y;
+        p.ref.drawW = p.w;
+        p.ref.drawH = p.h;
+      }
+    }
+
+    if (state.t === 0) {
+      for (const w of WORDS) {
+        const s = state.sectors[TYPE_BY_KEY[w.type].index];
+        w.x = w.txTarget || s.bellyX;
+        w.y = w.tyTarget || s.bellyY;
+        w.fontSize = w.targetSize;
+        w.alpha = w.targetAlpha;
+      }
+    }
+
+    document.getElementById("top-caption").textContent =
+      `Spatial Islands · ${activePool.length} of ${WORDS.length} literal words across ${matchSet ? matchSet.size : PAYLOAD.totalSongs} songs`;
+
+    document.getElementById("drawer-toggle-count").textContent = String(matchSet ? matchSet.size : SONGS.length);
+    renderSelectionChips(document.getElementById("dock-chips"), false);
+    renderSelectionChips(document.getElementById("drawer-selection-row"), true);
+    renderStatusPill(matchSet);
+    renderDrawer(matchSet);
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function renderSelectionChips(container, showEmptyHint) {
+    if (!container) return;
+    container.innerHTML = "";
+    if (state.selected.length === 0) {
+      if (showEmptyHint) {
+        const hint = document.createElement("span");
+        hint.className = "drawer-selection-empty";
+        hint.textContent = "Click words in the cloud to filter matching songs";
+        container.appendChild(hint);
+      }
+      return;
+    }
+
+    state.selected.forEach((wordStr, idx) => {
+      if (idx > 0) {
+        const plus = document.createElement("span");
+        plus.style.color = "var(--text-dim)";
+        plus.textContent = "+";
+        container.appendChild(plus);
+      }
+      const chip = document.createElement("button");
+      chip.type = "button";
+      chip.className = "sel-chip";
+      chip.innerHTML = `<span>${escapeHtml(wordStr)}</span><span style="opacity:0.65">×</span>`;
+      chip.addEventListener("click", () => {
+        state.selected = state.selected.filter((x) => x !== wordStr);
+        state.drawerLimit = 35;
+        recomputeWordStates();
+      });
+      container.appendChild(chip);
+    });
+
+    const clr = document.createElement("button");
+    clr.type = "button";
+    clr.className = "action-link";
+    clr.textContent = "Clear";
+    clr.addEventListener("click", () => {
+      state.selected = [];
+      state.drawerLimit = 35;
+      recomputeWordStates();
+    });
+    container.appendChild(clr);
+  }
+
+  function toggleDrawer(forceOpen) {
+    state.drawerOpen = typeof forceOpen === "boolean" ? forceOpen : !state.drawerOpen;
+    const drawer = document.getElementById("songs-drawer");
+    const dock = document.getElementById("closed-drawer-dock");
+    const btn = document.getElementById("drawer-toggle");
+    drawer.classList.toggle("open", state.drawerOpen);
+    drawer.setAttribute("aria-hidden", String(!state.drawerOpen));
+    dock.classList.toggle("hidden", state.drawerOpen);
+    btn.setAttribute("aria-expanded", String(state.drawerOpen));
+    recomputeWordStates();
+  }
+
+  function songRelevanceScore(song) {
+    if (state.selected.length === 0) return (song.ws || []).length;
+    let total = 0;
+    for (const wStr of state.selected) {
+      const wObj = WORD_BY_KEY[wStr];
+      if (wObj) total += wObj.hitMap.get(song.id) || 0;
+    }
+    return total;
+  }
+
+  function renderDrawer(matchSet) {
+    const matched = matchSet ? SONGS.filter((s) => matchSet.has(s.id)) : [...SONGS];
+    matched.sort((a, b) => {
+      if (state.drawerSort === "newest") return (b.y || 0) - (a.y || 0) || a.t.localeCompare(b.t);
+      if (state.drawerSort === "oldest") return (a.y || 9999) - (b.y || 9999) || a.t.localeCompare(b.t);
+      if (state.drawerSort === "title") return a.t.localeCompare(b.t);
+      return songRelevanceScore(b) - songRelevanceScore(a) || (b.y || 0) - (a.y || 0);
+    });
+
+    document.getElementById("drawer-count-title").textContent =
+      `${matched.length} song${matched.length === 1 ? "" : "s"}`;
+    document.getElementById("drawer-sub-line").textContent = state.selected.length
+      ? `Containing: ${state.selected.join(" + ")}`
+      : `All curated-lyric tracks`;
+
+    const listEl = document.getElementById("drawer-list");
+    if (!state.drawerOpen) return;
+
+    listEl.innerHTML = "";
+    if (matched.length === 0) {
+      listEl.innerHTML = `<div class="drawer-sub" style="padding:20px 6px;text-align:center;">No songs match all selected words.</div>`;
+      return;
+    }
+
+    const selSet = new Set(state.selected);
+    const slice = matched.slice(0, state.drawerLimit);
+    slice.forEach((s) => {
+      const card = document.createElement("article");
+      card.className = "song-card";
+
+      const orderedWords = [
+        ...state.selected,
+        ...(s.ws || []).filter((w) => !selSet.has(w)),
+      ].slice(0, 7);
+
+      const wordsHtml = orderedWords.map((wStr) => {
+        const isSel = selSet.has(wStr);
+        return `<button type="button" class="card-word-btn${isSel ? " sel" : ""}" data-w="${escapeHtml(wStr)}">${escapeHtml(wStr)}</button>`;
+      }).join("");
+
+      card.innerHTML = `
+        <div class="song-card-top">
+          <span class="song-card-title">${escapeHtml(s.t)}</span>
+          <span class="song-card-year">${s.y || "—"}</span>
+        </div>
+        <div class="song-card-meta">
+          <span>${escapeHtml(s.a)}</span>
+          ${s.g ? `<span class="song-tag">${escapeHtml(s.g)}</span>` : ""}
+          ${s.tr ? `<span class="song-tag">Translated${s.lang ? " · " + escapeHtml(s.lang) : ""}</span>` : (s.lang ? `<span class="song-tag">${escapeHtml(s.lang)}</span>` : "")}
+        </div>
+        ${s.s ? `<p class="song-card-summary">${escapeHtml(s.s)}</p>` : ""}
+        ${wordsHtml ? `<div class="song-card-words">${wordsHtml}</div>` : ""}
+      `;
+
+      card.querySelectorAll(".card-word-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const wStr = btn.dataset.w;
+          if (selSet.has(wStr)) {
+            state.selected = state.selected.filter((x) => x !== wStr);
+          } else {
+            state.selected = [...state.selected, wStr];
+          }
+          state.drawerLimit = 35;
+          recomputeWordStates();
+        });
+      });
+      listEl.appendChild(card);
+    });
+
+    if (matched.length > state.drawerLimit) {
+      const moreBtn = document.createElement("button");
+      moreBtn.type = "button";
+      moreBtn.className = "load-more-btn";
+      moreBtn.textContent = `Show more (${matched.length - state.drawerLimit} remaining)`;
+      moreBtn.addEventListener("click", () => {
+        state.drawerLimit += 35;
+        renderDrawer(matchSet);
+      });
+      listEl.appendChild(moreBtn);
+    }
+  }
+
+  function renderStatusPill(matchSet) {
+    const pill = document.getElementById("status-pill");
+    const hw = state.hoveredWord;
+
+    if (hw) {
+      const synText = hw.syns && hw.syns.length ? ` · linked: ${hw.syns.slice(0, 5).join(", ")}` : "";
+      if (state.selected.length > 0 && !state.selected.includes(hw.w)) {
+        pill.innerHTML = `<strong>${escapeHtml(hw.w)}</strong> <span class="mono">+ ${hw.activeCount} shared</span><span style="color:var(--text-dim)">${escapeHtml(synText)}</span>`;
+      } else {
+        pill.innerHTML = `<strong>${escapeHtml(hw.w)}</strong> <span class="mono">${hw.songs} song${hw.songs === 1 ? "" : "s"}</span><span style="color:var(--text-dim)">${escapeHtml(synText)}</span>`;
+      }
+      return;
+    }
+
+    if (state.selected.length > 0) {
+      const sCount = matchSet ? matchSet.size : PAYLOAD.totalSongs;
+      pill.innerHTML = `<span class="mono">${sCount} song${sCount === 1 ? "" : "s"}</span> matching · click another word to narrow further`;
+    } else {
+      pill.innerHTML = `Move across the archipelago to lift each group · click words to combine`;
+    }
+  }
+
+  function resize() {
+    state.vw = window.innerWidth;
+    state.vh = window.innerHeight;
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(state.vw * state.dpr);
+    canvas.height = Math.floor(state.vh * state.dpr);
+    recomputeWordStates();
+  }
+
+  function frame() {
+    state.t += 0.016;
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+    ctx.clearRect(0, 0, state.vw, state.vh);
+
+    const selSet = new Set(state.selected);
+    const refS = state.sectors[0];
+
+    // Subtle radial sector guide lines & open center breathing ring
+    if (refS) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(245, 240, 232, 0.035)";
+      ctx.lineWidth = 1;
+      const step = (Math.PI * 2) / TYPES.length;
+      for (let i = 0; i < TYPES.length; i++) {
+        const divAng = (i - 0.5) * step - Math.PI * 0.5;
+        ctx.beginPath();
+        ctx.moveTo(refS.cx + Math.cos(divAng) * refS.eyeRx * 0.96, refS.cy + Math.sin(divAng) * refS.eyeRy * 0.96);
+        ctx.lineTo(refS.cx + Math.cos(divAng) * refS.rMaxX * 0.90, refS.cy + Math.sin(divAng) * refS.rMaxY * 0.90);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.ellipse(refS.cx, refS.cy, refS.eyeRx * 0.92, refS.eyeRy * 0.92, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Polar-angle detection of focused island sector (leaves open center eye neutral)
+    let focusedIdx = -1;
+    if (state.mouseActive && refS) {
+      const ex = (state.mouseX - refS.cx) / Math.max(1, refS.eyeRx);
+      const ey = (state.mouseY - refS.cy) / Math.max(1, refS.eyeRy);
+      const nx = (state.mouseX - refS.cx) / Math.max(1, refS.rMaxX);
+      const ny = (state.mouseY - refS.cy) / Math.max(1, refS.rMaxY);
+      if (Math.hypot(ex, ey) > 0.78 && Math.hypot(nx, ny) < 1.15) {
+        let ang = Math.atan2(ny, nx) + Math.PI * 0.5;
+        if (ang < 0) ang += Math.PI * 2;
+        const step = (Math.PI * 2) / TYPES.length;
+        const idx = Math.round(ang / step) % TYPES.length;
+        if (state.sectors[idx] && state.sectors[idx].activeWordsCount > 0) {
+          focusedIdx = idx;
+        }
+      }
+    }
+    state.focusedIslandIdx = focusedIdx;
+
+    const renderList = [];
+    for (const w of WORDS) {
+      if (!w.visible && w.alpha < 0.01) continue;
+      const tIdx = TYPE_BY_KEY[w.type].index;
+      const sector = state.sectors[tIdx];
+      const isFocIsland = focusedIdx === tIdx;
+      const isSel = selSet.has(w.w);
+
+      const driftX = Math.sin(state.t * 0.55 + w.id * 0.7) * 1.8;
+      const driftY = Math.cos(state.t * 0.48 + w.id * 1.1) * 1.8;
+
+      let aimX = w.txTarget;
+      let aimY = w.tyTarget;
+      let aimSize = w.targetSize;
+      let aimAlpha = w.targetAlpha;
+
+      if (focusedIdx !== -1) {
+        if (isFocIsland) {
+          aimX = sector.bellyX + (w.txTarget - sector.bellyX) * 1.04;
+          aimY = sector.bellyY + (w.tyTarget - sector.bellyY) * 1.04;
+          aimSize += 2.0;
+          aimAlpha = Math.min(1.0, w.targetAlpha + 0.22);
+        } else if (!isSel) {
+          aimAlpha = w.targetAlpha * 0.48;
+        }
+      }
+
+      let repX = 0, repY = 0;
+      if (state.mouseActive && isFocIsland) {
+        const dx = w.x - state.mouseX;
+        const dy = w.y - state.mouseY;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 95 && dist > 1) {
+          const push = (1 - dist / 95) * 8;
+          repX = (dx / dist) * push;
+          repY = (dy / dist) * push;
+        }
+      }
+
+      w.x += (aimX + driftX + repX - w.x) * 0.13;
+      w.y += (aimY + driftY + repY - w.y) * 0.13;
+      w.fontSize += (aimSize - w.fontSize) * 0.14;
+      w.alpha += (aimAlpha - w.alpha) * 0.15;
+
+      const scaleF = w.fontSize / Math.max(1, w.targetSize);
+      w.liveW = w.drawW * scaleF;
+      w.liveH = w.drawH * scaleF;
+
+      if (w.alpha > 0.015) renderList.push({ w, tIdx });
+    }
+
+    let hit = null;
+    if (state.mouseActive) {
+      let bestScore = -1;
+      for (const { w, tIdx } of renderList) {
+        if (w.alpha < 0.14) continue;
+        const hw = Math.max((w.liveW || w.drawW) * 0.52, 12);
+        const hh = Math.max((w.liveH || w.drawH) * 0.55, 9);
+        if (Math.abs(state.mouseX - w.x) <= hw && Math.abs(state.mouseY - w.y) <= hh) {
+          const focusBonus = (tIdx === focusedIdx) ? 1000 : 0;
+          const score = focusBonus + w.alpha * 10 + w.fontSize;
+          if (score > bestScore) {
+            bestScore = score;
+            hit = w;
+          }
+        }
+      }
+    }
+    if (hit !== state.hoveredWord) {
+      state.hoveredWord = hit;
+      canvas.style.cursor = hit ? "pointer" : "default";
+      renderStatusPill(matchingSongSet());
+    }
+
+    const drawSectorHeading = (sector, isFoc) => {
+      const isEmpty = sector.activeWordsCount === 0;
+      const targetHeadAlpha = isEmpty ? 0.18 : (focusedIdx === -1 ? 0.84 : (isFoc ? 1.0 : 0.36));
+      state.sectorHeadingAlphas[sector.idx] += (targetHeadAlpha - state.sectorHeadingAlphas[sector.idx]) * 0.14;
+
+      ctx.save();
+      ctx.globalAlpha = state.sectorHeadingAlphas[sector.idx];
+      ctx.textAlign = sector.headAlign || "center";
+      ctx.textBaseline = "middle";
+      ctx.font = `700 11px Manrope, "Segoe UI", system-ui, sans-serif`;
+      ctx.fillStyle = sector.color;
+      ctx.fillText(sector.label.toUpperCase(), sector.headX, sector.headY);
+      ctx.restore();
+    };
+
+    const hoveredSynSet = state.hoveredWord ? new Set(state.hoveredWord.syns || []) : null;
+
+    const drawWord = (w) => {
+      const isSelected = selSet.has(w.w);
+      const isHovered = state.hoveredWord === w;
+      const isSyn = hoveredSynSet && hoveredSynSet.has(w.w);
+      const col = TYPE_BY_KEY[w.type].color;
+
+      let finalAlpha = w.alpha;
+      if (state.hoveredWord && !isHovered && !isSyn && !isSelected) {
+        finalAlpha *= 0.50;
+      } else if (isSyn || isHovered || isSelected) {
+        finalAlpha = 1.0;
+      }
+
+      const weight = (isSelected || isHovered || w.fontSize >= 20) ? 700 : 600;
+      ctx.font = `${weight} ${w.fontSize.toFixed(1)}px Manrope, "Segoe UI", system-ui, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+
+      ctx.save();
+      ctx.globalAlpha = finalAlpha;
+      if (isSelected || isHovered) {
+        ctx.shadowColor = col;
+        ctx.shadowBlur = isSelected ? 16 : 12;
+        ctx.fillStyle = "#fffaf2";
+      } else if (isSyn) {
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = col;
+      } else {
+        ctx.fillStyle = col;
+      }
+      ctx.fillText(w.w, w.x, w.y);
+      ctx.restore();
+    };
+
+    for (const sector of state.sectors) {
+      if (sector.idx !== focusedIdx) drawSectorHeading(sector, false);
+    }
+    for (const { w, tIdx } of renderList) {
+      if (tIdx !== focusedIdx) drawWord(w);
+    }
+
+    if (state.hoveredWord && state.hoveredWord.syns && state.hoveredWord.syns.length > 0) {
+      const hw = state.hoveredWord;
+      const col = TYPE_BY_KEY[hw.type].color;
+      ctx.save();
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1;
+      for (const synStr of hw.syns) {
+        const sw = WORD_BY_KEY[synStr];
+        if (!sw || !sw.visible || sw.alpha < 0.08) continue;
+        ctx.globalAlpha = 0.36;
+        ctx.beginPath();
+        ctx.moveTo(hw.x, hw.y);
+        ctx.quadraticCurveTo((hw.x + sw.x) * 0.5, (hw.y + sw.y) * 0.5 - 16, sw.x, sw.y);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (focusedIdx !== -1) {
+      const focSector = state.sectors[focusedIdx];
+      if (focSector && focSector.activeWordsCount > 0) {
+        const rad = Math.min(focSector.rMaxX, focSector.rMaxY) * 0.72;
+        const darkPad = ctx.createRadialGradient(focSector.bellyX, focSector.bellyY, rad * 0.18, focSector.bellyX, focSector.bellyY, rad);
+        darkPad.addColorStop(0, "rgba(18, 16, 14, 0.58)");
+        darkPad.addColorStop(1, "rgba(18, 16, 14, 0)");
+        ctx.fillStyle = darkPad;
+        ctx.beginPath();
+        ctx.arc(focSector.bellyX, focSector.bellyY, rad, 0, Math.PI * 2);
+        ctx.fill();
+
+        const glow = ctx.createRadialGradient(focSector.bellyX, focSector.bellyY, 8, focSector.bellyX, focSector.bellyY, rad);
+        glow.addColorStop(0, focSector.color + "1e");
+        glow.addColorStop(1, focSector.color + "00");
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(focSector.bellyX, focSector.bellyY, rad, 0, Math.PI * 2);
+        ctx.fill();
+
+        drawSectorHeading(focSector, true);
+        for (const { w, tIdx } of renderList) {
+          if (tIdx === focusedIdx) drawWord(w);
+        }
+      }
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  // Expose layout snapshot & drawer toggle for quantitative verification tests
+  window.__AUDIT_LAYOUT__ = function () {
+    const refS = state.sectors[0];
+    return {
+      vw: state.vw,
+      vh: state.vh,
+      cloudW: getCloudWidth(),
+      drawerOpen: state.drawerOpen,
+      drawerWidth: state.drawerWidth,
+      eyeRx: refS.eyeRx,
+      eyeRy: refS.eyeRy,
+      sectors: state.sectors.map((s) => ({
+        idx: s.idx, key: s.key, label: s.label, ang: s.ang, sectorHalf: s.sectorHalf,
+        headX: s.headX, headY: s.headY, activeWordsCount: s.activeWordsCount,
+      })),
+      words: WORDS.filter((w) => w.visible).map((w) => {
+        const s = state.sectors[TYPE_BY_KEY[w.type].index];
+        const nx = (w.txTarget - s.cx) / s.rMaxX;
+        const ny = (w.tyTarget - s.cy) / s.rMaxY;
+        const ex = (w.txTarget - s.cx) / s.eyeRx;
+        const ey = (w.tyTarget - s.cy) / s.eyeRy;
+        return {
+          w: w.w,
+          type: w.type,
+          tIdx: s.idx,
+          x: w.txTarget,
+          y: w.tyTarget,
+          drawW: w.drawW,
+          drawH: w.drawH,
+          eyeDist: Math.hypot(ex, ey),
+          normR: Math.hypot(nx, ny),
+          dTheta: wrapAngle(Math.atan2(ny, nx) - s.ang),
+          sectorHalf: s.sectorHalf,
+        };
+      }),
+    };
+  };
+  window.__TOGGLE_DRAWER__ = toggleDrawer;
+
+  canvas.addEventListener("mousemove", (e) => {
+    state.mouseX = e.clientX;
+    state.mouseY = e.clientY;
+    state.mouseActive = true;
+  });
+  canvas.addEventListener("mouseleave", () => {
+    state.mouseActive = false;
+    state.hoveredWord = null;
+    renderStatusPill(matchingSongSet());
+  });
+  canvas.addEventListener("click", () => {
+    if (!state.hoveredWord) return;
+    const wStr = state.hoveredWord.w;
+    if (state.selected.includes(wStr)) {
+      state.selected = state.selected.filter((x) => x !== wStr);
+    } else {
+      state.selected = [...state.selected, wStr];
+    }
+    state.drawerLimit = 35;
+    recomputeWordStates();
+  });
+  document.getElementById("drawer-toggle").addEventListener("click", () => toggleDrawer());
+  document.getElementById("drawer-close").addEventListener("click", () => toggleDrawer(false));
+  document.getElementById("drawer-sort").addEventListener("change", (e) => {
+    state.drawerSort = e.target.value;
+    renderDrawer(matchingSongSet());
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && state.drawerOpen) toggleDrawer(false);
+  });
+  window.addEventListener("resize", resize);
+
+  resize();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

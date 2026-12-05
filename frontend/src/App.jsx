@@ -1,5 +1,6 @@
 import './App.css'
 import './styles/components.css' // design system — must come after App.css to win the cascade
+import './styles/explore-words.css'
 import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
 import NavigationMenu from './components/NavigationMenu';
 import HomePage from './pages/HomePage';
@@ -22,6 +23,7 @@ import OverTimeTab from './components/explore/data/OverTimeTab';
 import ArgumentsTab from './components/explore/data/ArgumentsTab';
 import ExplorePage from './pages/ExplorePage';
 import ExploreMap from './components/explore/ExploreMap';
+import ExploreWords from './components/explore/ExploreWords';
 import './styles/admin.css';
 import AdminLayout from './components/admin/AdminLayout';
 import Dashboard from './components/admin/Dashboard';
@@ -56,6 +58,7 @@ function App() {
           <Route path="/submit" element={<SongSubmissionForm />} />
           <Route path="/explore" element={<ExplorePage />}>
             <Route index element={<ExploreMap />} />
+            <Route path="words" element={<ExploreWords />} />
             <Route path="data" element={<DataPage />}>
               <Route index element={<Navigate to="stories" replace />} />
               <Route path="stories" element={<StoriesIndex />} />

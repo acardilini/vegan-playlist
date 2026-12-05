@@ -1,10 +1,11 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { spotifyService } from '../api/spotifyService';
 import YouTubeEmbed from '../components/YouTubeEmbed';
 import LyricalAnalysis from '../components/LyricalAnalysis';
 import SimilarSongs from '../components/SimilarSongs';
 import { listenLinks } from '../utils/platformLinks';
+import { backLabel, canGoBack } from '../utils/backNav';
 
 // Label for the artist's own link (stored in bandcamp_url, which holds a Bandcamp OR a website URL).
 function ownSiteLabel(url) {
@@ -32,6 +33,9 @@ function videoLabels(videos) {
 function SongDetailPage() {
   const { songId } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  // Back goes where the visitor came from (e.g. the exact Words cloud and drawer); a direct visit goes home.
+  const goBack = () => (canGoBack(location.key) ? navigate(-1) : navigate('/'));
   const [song, setSong] = useState(null);
   const [youtubeVideos, setYoutubeVideos] = useState([]);
   const [selectedVideoId, setSelectedVideoId] = useState(null);
@@ -107,7 +111,7 @@ function SongDetailPage() {
       <div className="song-detail-container error">
         <h2>Song not found</h2>
         <p>{error || 'The song you\'re looking for doesn\'t exist.'}</p>
-        <button className="back-button" onClick={() => navigate(-1)}>
+        <button className="back-button" onClick={goBack}>
           ← Go back
         </button>
       </div>
@@ -130,8 +134,8 @@ function SongDetailPage() {
   return (
     <div className="song-detail-container">
       <div className="song-detail-header">
-        <button className="back-button" onClick={() => navigate(-1)}>
-          ← Back
+        <button className="back-button" onClick={goBack}>
+          ← {backLabel(location.state) || 'Back'}
         </button>
         <button
           className="share-button"

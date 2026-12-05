@@ -1,0 +1,284 @@
+/* Explore > Words: the Spatial Islands stage. Surface colours come from the site tokens; the island colours come
+   from the lexicon file (data) and are applied by the canvas, not here. */
+
+.explore-words-stage {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 230px); /* until the page measures where the stage starts (ExploreWords sets the real height) */
+  min-height: 480px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at 50% 50%, var(--bg-surface) 0%, var(--bg-canvas) 76%);
+  color: var(--text-primary);
+  /* set from ExploreWords: the centre of the cloud and the drawer width, so the caption and the whisper
+     follow the cloud when the drawer opens */
+  --cloud-cx: 50%;
+  --drawer-w: 380px;
+}
+
+.ew-caption {
+  position: absolute;
+  top: 13px;
+  left: var(--cloud-cx);
+  transform: translateX(-50%);
+  z-index: 15;
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 0.73rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--text-muted);
+  opacity: 0.9;
+  transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ew-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ew-caption { transition: none; }
+}
+
+/* ---- selection chips (dock and drawer head) ---- */
+.ew-plus { color: var(--text-muted); }
+.ew-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface-raised);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ew-chip:hover { background: var(--border-hairline); }
+.ew-chip-x { opacity: 0.65; }
+.ew-action {
+  border: 0;
+  background: transparent;
+  color: var(--accent-ember-60);
+  font: inherit;
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.ew-action:hover { text-decoration: underline; }
+.ew-mono { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.74rem; }
+
+/* ---- the closed-drawer dock, bottom right ---- */
+.ew-dock {
+  position: absolute;
+  right: 16px;
+  bottom: 14px;
+  z-index: 30;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  padding: 6px 8px 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-canvas) 90%, transparent);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--accent-ember-40);
+  box-shadow: 0 10px 32px rgb(0 0 0 / 0.54);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.ew-dock.is-hidden { opacity: 0; pointer-events: none; transform: translateX(18px); }
+.ew-dock-chips { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ew-drawer-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--accent-ember-50);
+  background: var(--accent-ember-40);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ew-drawer-open:hover { border-color: var(--accent-ember-60); }
+
+/* ---- the songs drawer, docked on the right of the stage; the cloud shifts left to make room ---- */
+.ew-drawer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--drawer-w);
+  max-width: 100%;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  background: color-mix(in srgb, var(--bg-canvas) 94%, transparent);
+  backdrop-filter: blur(18px);
+  border-left: 1px solid var(--border-hairline);
+  box-shadow: -12px 0 42px rgb(0 0 0 / 0.52);
+  transform: translateX(100%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+.ew-drawer.is-open { transform: translateX(0); pointer-events: auto; }
+.ew-drawer.is-narrow { position: fixed; inset: 0; width: auto; border-left: 0; }
+.ew-drawer-head {
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ew-drawer-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ew-drawer-title { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.ew-drawer-title:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--focus-ring); border-radius: 4px; }
+.ew-drawer-close {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  padding: 4px 11px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ew-drawer-close:hover { color: var(--text-primary); border-color: var(--border-strong); }
+.ew-selrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+}
+.ew-hint, .ew-sub { font-size: 0.76rem; color: var(--text-muted); }
+.ew-drawer-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ew-sort {
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+.ew-drawer-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.ew-empty { padding: 20px 6px; text-align: center; margin: 0; }
+.ew-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ew-card-link { display: flex; flex-direction: column; gap: 4px; color: inherit; text-decoration: none; }
+.ew-card-link:hover .ew-card-title { text-decoration: underline; }
+.ew-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ew-card-title { font-weight: 700; font-size: 0.9rem; color: var(--text-primary); }
+.ew-card-year { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.72rem; color: var(--text-muted); white-space: nowrap; }
+.ew-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.78rem; color: var(--text-secondary); }
+.ew-tag { font-size: 0.68rem; padding: 1px 7px; border-radius: 999px; background: var(--bg-surface-raised); color: var(--text-secondary); }
+.ew-card-summary { font-size: 0.77rem; color: var(--text-secondary); line-height: 1.42; margin-top: 3px; }
+.ew-card-words { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.ew-card-word {
+  border: 1px solid var(--border-hairline);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.7rem;
+  padding: 1px 7px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.ew-card-word:hover { color: var(--text-primary); border-color: var(--border-strong); }
+.ew-card-word.sel { border-color: var(--accent-ember-60); color: var(--text-primary); background: var(--accent-ember-40); }
+.ew-more {
+  border: 1px solid var(--border-hairline);
+  background: var(--bg-surface-raised);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ew-more:hover { border-color: var(--accent-ember-60); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ew-dock, .ew-drawer { transition: none; }
+}
+
+/* ---- the canvas and the whisper under the cloud ---- */
+.explore-words-stage { user-select: none; }
+.ew-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+}
+.ew-whisper {
+  position: absolute;
+  bottom: 14px;
+  left: var(--cloud-cx);
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: calc(100% - 32px);
+  pointer-events: none;
+  transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ew-whisper-pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-canvas) 78%, transparent);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-hairline);
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+}
+.ew-dim { color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) {
+  .ew-whisper { transition: none; }
+}
+
+/* On a phone the dock already shows the selection and the song count, and the hint is about pointers. */
+@media (max-width: 819px) {
+  .ew-whisper { display: none; }
+}

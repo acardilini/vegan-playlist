@@ -52,7 +52,7 @@ test('the admin curation service is the one place that reads it, and only behind
 
 // The Explore > Data payload is public: it must carry no lyric/transcript text and no audio samples.
 test('the dataset service and its route never reference lyric text, transcripts or audio samples', () => {
-  for (const f of ['services/dataset.js', 'routes/analytics.js', 'services/stories.js', 'routes/stories.js']) {
+  for (const f of ['services/dataset.js', 'services/words.js', 'routes/analytics.js', 'services/stories.js', 'routes/stories.js']) {
     const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     for (const word of ['song_lyrics', 'translation', 'song_audio_transcripts', 'audio_samples']) {
       assert.ok(!src.includes(word), `${f} must not reference ${word}`);
