@@ -25,9 +25,6 @@ const playlistCrosscheck = require('../services/playlistCrosscheck');
 const bandcampLyrics = require('../services/bandcampLyrics');
 const platformLinks = require('../services/platformLinks');
 const { defaultAuth: spotifyAuth } = require('../services/spotifyAuth');
-const multer = require('multer');
-const csv = require('csv-parser');
-const fs = require('fs');
 const router = express.Router();
 
 // Admin authentication middleware
@@ -44,9 +41,6 @@ const authenticateAdmin = (req, res, next) => {
 
 // Apply admin authentication to all routes
 router.use(authenticateAdmin);
-
-// Configure multer for file uploads
-const upload = multer({ dest: 'uploads/' });
 
 // ==================== Songs / curation ====================
 
@@ -554,101 +548,9 @@ router.put('/songs/:id/categorize', async (req, res) => {
   }
 });
 
-// Bulk upload CSV endpoint
-router.post('/bulk-upload', upload.single('csv'), async (req, res) => {
-  let filePath = null;
-  
-  try {
-    if (!req.file) {
-      return res.status(400).json({ error: 'No CSV file uploaded' });
-    }
-
-    filePath = req.file.path;
-    const results = [];
-    const errors = [];
-    let processed = 0;
-    let updated = 0;
-
-    // Parse CSV file
-    await new Promise((resolve, reject) => {
-      fs.createReadStream(filePath)
-        .pipe(csv())
-        .on('data', (data) => results.push(data))
-        .on('end', resolve)
-        .on('error', reject);
-    });
-
-    console.log(`Processing ${results.length} rows from CSV`);
-
-    // Process each row
-    for (const row of results) {
-      processed++;
-      
-      try {
-        const songId = parseInt(row.ID || row.id);
-        
-        if (!songId || isNaN(songId)) {
-          errors.push(`Row ${processed}: Invalid or missing song ID`);
-          continue;
-        }
-
-        // Update song in database
-        const updateResult = await pool.query(`
-          UPDATE songs
-          SET
-            updated_at = CURRENT_TIMESTAMP
-          WHERE id = $1
-        `, [
-          songId
-        ]);
-
-        if (updateResult.rowCount > 0) {
-          updated++;
-        } else {
-          errors.push(`Row ${processed}: Song ID ${songId} not found`);
-        }
-
-      } catch (rowError) {
-        console.error(`Error processing row ${processed}:`, rowError);
-        errors.push(`Row ${processed}: ${rowError.message}`);
-      }
-    }
-
-    // Clean up uploaded file
-    if (filePath) {
-      fs.unlinkSync(filePath);
-    }
-
-    res.json({
-      success: true,
-      processed,
-      updated,
-      errors: errors.length,
-      errorDetails: errors.slice(0, 10) // Return first 10 errors
-    });
-
-  } catch (error) {
-    console.error('Bulk upload error:', error);
-    
-    // Clean up uploaded file on error
-    if (filePath && fs.existsSync(filePath)) {
-      fs.unlinkSync(filePath);
-    }
-    
-    res.status(500).json({ 
-      error: 'Failed to process CSV upload', 
-      details: error.message 
-    });
-  }
-});
-
 // Update single song endpoint (for individual edits)
 router.put('/update-song/:id', async (req, res) => {
   try {
-    console.log('=== UPDATE-SONG ENDPOINT HIT ===');
-    console.log('PUT /update-song/:id called with params:', req.params);
-    console.log('Request body:', req.body);
-    
     const songId = parseInt(req.params.id);
     
     // If only featured is being updated, do a simpler query
