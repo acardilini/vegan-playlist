@@ -3,9 +3,10 @@ import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import useWordsData from './useWordsData';
 import WordsDock from './WordsDock';
 import WordsDrawer from './WordsDrawer';
-import { activeCounts, matchingSongSet, matchingSongs } from '../../utils/wordsModel';
+import useWordsCanvas, { WORDS_FONT } from './useWordsCanvas';
+import { activeCounts, matchingSongSet, matchingSongs, statusParts } from '../../utils/wordsModel';
 import { PAGE, parseWordsSearchParams, serializeWordsQuery } from '../../utils/wordsUrlState';
-import { cloudWidthFor, drawerWidthFor } from '../../utils/wordsLayout';
+import { cloudWidthFor, drawerWidthFor, layoutWords } from '../../utils/wordsLayout';
 import { loadScroll, saveScroll, scrollKey } from '../../utils/wordsScroll';
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
@@ -58,6 +59,29 @@ function ExploreWords() {
   const matchSet = useMemo(() => (index ? matchingSongSet(selected, index) : null), [index, selected]);
   const counts = useMemo(() => (index ? activeCounts(index, selected, matchSet) : null), [index, selected, matchSet]);
   const songs = useMemo(() => (index ? matchingSongs(index, selected, drawerSort) : []), [index, selected, drawerSort]);
+
+  // ---- the cloud: layout from the active counts, drawn by the canvas hook ----
+  const canvasRef = useRef(null);
+  const [hoverWord, setHoverWord] = useState(null);
+  const [fontsTick, setFontsTick] = useState(0);
+  useEffect(() => {
+    // Text is measured for the layout, so measure again once the web font has loaded.
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => setFontsTick(n => n + 1));
+  }, []);
+  const measure = useMemo(() => {
+    const c = document.createElement('canvas').getContext('2d');
+    return (text, fontSize, weight) => {
+      c.font = `${weight} ${fontSize}px ${WORDS_FONT}`;
+      return { w: c.measureText(text).width + 7, h: fontSize * 1.12 + 4 };
+    };
+  }, []);
+  const layout = useMemo(() => {
+    if (!index || !counts || size.w <= 0 || size.h <= 0) return null;
+    const words = index.words.map(w => ({ w: w.w, type: w.type, tx: w.tx, ty: w.ty, activeCount: counts.get(w.w) || 0 }));
+    return layoutWords({ words, types: index.types, stageW: size.w, stageH: size.h, drawerOpen, selected: new Set(selected), measure });
+    // fontsTick forces a re-measure when the font arrives
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, counts, size.w, size.h, drawerOpen, selected, measure, fontsTick]);
 
   // ---- the drawer's list: paging, scroll saving and restoring after a trip to a song page ----
   const listRef = useRef(null);
@@ -119,6 +143,10 @@ function ExploreWords() {
     return () => window.removeEventListener('keydown', onKey);
   }, [drawerOpen, update]);
 
+  useWordsCanvas({
+    canvasRef, size, layout, index, selected, highlightWord: null, focusRing: false, onToggleWord, onHoverWord: setHoverWord,
+  });
+
   const narrow = size.w > 0 && size.w < 820;
   const cloudW = cloudWidthFor(size.w, drawerOpen);
   const drawerCssW = narrow ? size.w : drawerWidthFor(size.w);
@@ -127,10 +155,21 @@ function ExploreWords() {
 
   let caption = '';
   if (index && counts) {
-    const visibleWords = [...counts.values()].filter(n => n > 0).length;
+    const activeWords = [...counts.values()].filter(n => n > 0).length;
     const songCount = matchSet ? matchSet.size : data.meta.totalSongs;
-    caption = `${plural(visibleWords, 'word', 'words')} across ${plural(songCount, 'song', 'songs')}`;
+    const shown = layout ? layout.targets.size : activeWords;
+    // On a narrow screen the cloud keeps only each island's most-used words; say so.
+    const words = layout && layout.capPerIsland ? `${shown} of ${activeWords} words` : plural(activeWords, 'word', 'words');
+    caption = `${words} across ${plural(songCount, 'song', 'songs')}`;
   }
+
+  const highlight = index && hoverWord ? index.wordByKey.get(hoverWord) : null;
+  const whisper = index ? statusParts({
+    highlight,
+    selected,
+    matchCount: matchSet ? matchSet.size : data.meta.totalSongs,
+    activeCount: highlight && counts ? counts.get(highlight.w) || 0 : 0,
+  }) : null;
 
   let body = null;
   if (status === 'loading') body = <p className="ew-message">Loading the words…</p>;
@@ -139,7 +178,17 @@ function ExploreWords() {
 
   return (
     <div className="explore-words-stage" ref={stageRef} style={stageStyle}>
+      <canvas className="ew-canvas" ref={canvasRef} aria-hidden="true" />
       {caption && <div className="ew-caption">{caption}</div>}
+      {whisper && data.words.length > 0 && (
+        <div className="ew-whisper">
+          <div className="ew-whisper-pill">
+            {whisper.lead && (highlight ? <strong>{whisper.lead}</strong> : <span>{whisper.lead}</span>)}
+            {whisper.mono && <span className="ew-mono">{whisper.mono}</span>}
+            {whisper.tail && <span className="ew-dim">{whisper.tail}</span>}
+          </div>
+        </div>
+      )}
       {body}
       {index && data.words.length > 0 && (
         <>

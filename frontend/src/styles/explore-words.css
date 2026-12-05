@@ -237,3 +237,43 @@
 @media (prefers-reduced-motion: reduce) {
   .ew-dock, .ew-drawer { transition: none; }
 }
+
+/* ---- the canvas and the whisper under the cloud ---- */
+.explore-words-stage { user-select: none; }
+.ew-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+}
+.ew-whisper {
+  position: absolute;
+  bottom: 14px;
+  left: var(--cloud-cx);
+  transform: translateX(-50%);
+  z-index: 20;
+  max-width: calc(100% - 32px);
+  pointer-events: none;
+  transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ew-whisper-pill {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--bg-canvas) 78%, transparent);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--border-hairline);
+  font-size: 0.79rem;
+  color: var(--text-secondary);
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+}
+.ew-dim { color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) {
+  .ew-whisper { transition: none; }
+}
