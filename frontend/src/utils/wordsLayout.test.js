@@ -128,6 +128,31 @@ test('a crowded stage steps the font scale down, and fellThrough marks exactly t
   assert.equal(run().fontScale, 1, 'a roomy stage keeps the full font');
 });
 
+test('below 820px the least-used words are dropped island by island until everything fits', () => {
+  const res = run({ stageW: 390, stageH: 720 });
+  assert.equal(res.unplaced, 0);
+  assert.ok(Number.isInteger(res.capPerIsland) && res.capPerIsland >= 3, 'a per-island cap was applied');
+  assert.ok(res.targets.size < live.words.length);
+  assert.ok(res.targets.size <= res.capPerIsland * live.types.length);
+  // the survivors are each island's most-used words
+  const kept = [...res.targets.keys()];
+  for (const key of LIVE_TYPES) {
+    const ofType = live.words.filter((w) => w.type === key).sort((a, b) => b.activeCount - a.activeCount);
+    const shown = ofType.filter((w) => res.targets.has(w.w));
+    assert.ok(shown.length <= res.capPerIsland);
+    if (shown.length) assert.ok(shown.every((w) => w.activeCount >= ofType[shown.length - 1].activeCount));
+  }
+  assert.ok(kept.length > 0);
+});
+
+test('a selected word is kept even when it is below the cap, and wide stages are never capped', () => {
+  const low = live.words.filter((w) => w.type === 'ANIMALS').sort((a, b) => a.activeCount - b.activeCount)[0];
+  const res = run({ stageW: 390, stageH: 720, selected: new Set([low.w]) });
+  assert.ok(res.targets.has(low.w));
+  assert.equal(run().capPerIsland, null);
+  assert.equal(run({ stageW: 1024, stageH: 640 }).capPerIsland, null);
+});
+
 test('informational: unplaced words at smaller stages', () => {
   for (const [w, h] of [[1024, 640], [390, 640]]) {
     const res = run({ stageW: w, stageH: h });

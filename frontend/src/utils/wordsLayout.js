@@ -189,7 +189,18 @@ export function placeWords(candidates, sectors, dims, intraPad = 3.5, crossPad =
 // Only words with activeCount > 0 get a target: { x, y, size, alpha, w, h, tIdx, fellThrough }.
 // When some words do not fit, the whole font scale steps down (1, 0.94, 0.88) and the best attempt wins, so a
 // growing vocabulary or a smaller stage degrades gracefully; `fontScale` reports which one was used.
+// Below NARROW_STAGE px (phones) the cloud cannot hold the whole vocabulary, so if words still do not fit each
+// island keeps only its most-used words (selected words always stay), the largest cap that fits with nothing
+// overlapping; `capPerIsland` reports it (null when every active word is shown).
 const FONT_SCALES = [1, 0.94, 0.88];
+const NARROW_STAGE = 820;
+const CAPS = [Infinity, 60, 48, 40, 32, 24, 20, 16, 12, 10, 8, 6, 5, 4, 3]; // largest first; Infinity = no cap
+
+function capGroup(sub, n, selected) {
+  const ranked = [...sub].sort((a, b) => (b.activeCount - a.activeCount) || (a.w < b.w ? -1 : a.w > b.w ? 1 : 0));
+  const keep = new Set(ranked.slice(0, n).map(w => w.w));
+  return sub.filter(w => keep.has(w.w) || selected.has(w.w));
+}
 
 export function layoutWords({ words, types, stageW, stageH, drawerOpen, selected, measure }) {
   const cloudW = cloudWidthFor(stageW, drawerOpen);
@@ -205,12 +216,11 @@ export function layoutWords({ words, types, stageW, stageH, drawerOpen, selected
     const i = typeIdx.get(w.type);
     if (i !== undefined && w.activeCount > 0) byType[i].push(w);
   }
-  byType.forEach((sub, tIdx) => { sectors[tIdx].activeWordsCount = sub.length; });
 
-  function attempt(scale) {
+  function attempt(scale, groups) {
     const candidates = [];
     const meta = new Map();
-    byType.forEach((sub, tIdx) => {
+    groups.forEach((sub, tIdx) => {
       const sector = sectors[tIdx];
       const subMax = Math.max(1, ...sub.map(w => w.activeCount));
       const densityScale = (sub.length <= 10 ? 1.25 : (sub.length <= 24 ? 1.10 : 1.0)) * Math.max(0.72, vpScale);
@@ -244,18 +254,44 @@ export function layoutWords({ words, types, stageW, stageH, drawerOpen, selected
     return { placed, unplaced, meta };
   }
 
-  let best = null;
-  let fontScale = 1;
-  for (const scale of FONT_SCALES) {
-    const r = attempt(scale);
-    if (!best || r.unplaced < best.unplaced) { best = r; fontScale = scale; }
-    if (best.unplaced === 0) break;
+  // The best font scale for one set of words (stops at the first scale where everything fits).
+  function bestScale(groups) {
+    let best = null;
+    let fontScale = 1;
+    for (const scale of FONT_SCALES) {
+      const r = attempt(scale, groups);
+      if (!best || r.unplaced < best.unplaced) { best = r; fontScale = scale; }
+      if (best.unplaced === 0) break;
+    }
+    return { best, fontScale };
   }
 
+  const groupsFor = (n) => (n === Infinity ? byType : byType.map(sub => capGroup(sub, n, selected)));
+  let groups = byType;
+  let result;
+  let capPerIsland = null;
+  if (Math.max(0, finite(stageW)) >= NARROW_STAGE) {
+    result = bestScale(groups);
+  } else {
+    // Binary search for the largest cap that fits with nothing overlapping (more words never fit better).
+    let lo = 0;
+    let hi = CAPS.length - 1;
+    let found = -1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const g = groupsFor(CAPS[mid]);
+      const r = bestScale(g);
+      if (r.best.unplaced === 0) { found = mid; groups = g; result = r; hi = mid - 1; } else { lo = mid + 1; }
+    }
+    if (found < 0) { found = CAPS.length - 1; groups = groupsFor(CAPS[found]); result = bestScale(groups); }
+    capPerIsland = CAPS[found] === Infinity ? null : CAPS[found];
+  }
+  groups.forEach((sub, i) => { sectors[i].activeWordsCount = sub.length; });
+
   const targets = new Map();
-  for (const p of best.placed) {
-    const { size, alpha } = best.meta.get(p.word);
+  for (const p of result.best.placed) {
+    const { size, alpha } = result.best.meta.get(p.word);
     targets.set(p.word, { x: p.x, y: p.y, size, alpha, w: p.w, h: p.h, tIdx: p.tIdx, fellThrough: !!p.fellThrough });
   }
-  return { cloudW, sectors, targets, unplaced: best.unplaced, fontScale };
+  return { cloudW, sectors, targets, unplaced: result.best.unplaced, fontScale: result.fontScale, capPerIsland };
 }
