@@ -1,0 +1,261 @@
+// Explore > Words geometry: the approved Spatial Islands layout, ported from docs/explore_words_islands_template.html
+// (sectors lines 475-537, fence 539-567, placer 569-671, targets 683-768). Pure: text measurement is injected, there
+// is no DOM, and nothing reads window. Islands are generic over the number of types, so a lexicon with 5 or 9 types
+// lays out too; the left/right outer-flank headings are chosen by angle, not by index.
+
+const finite = (n, fallback = 0) => (Number.isFinite(n) ? n : fallback);
+
+// The desktop drawer width; below 820 the drawer is a full-screen sheet and does not shift the cloud.
+export function drawerWidthFor(stageW) {
+  const w = finite(stageW);
+  return w < 820 ? 0 : Math.min(375, Math.max(300, Math.round(w * 0.26)));
+}
+
+export function cloudWidthFor(stageW, drawerOpen) {
+  const w = Math.max(0, finite(stageW));
+  return Math.max(320, w - (drawerOpen ? drawerWidthFor(w) : 0));
+}
+
+function wrapAngle(a) {
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
+// One wedge per type, clockwise from the top, fanning out from an open centre ellipse.
+export function computeSectors({ cloudW, stageH, types }) {
+  const safeTop = 44;
+  const safeBottom = stageH - 68;
+  const cx = cloudW * 0.5;
+  const cy = (safeTop + safeBottom) * 0.5;
+  const rMaxX = Math.max(210, cloudW * 0.44);
+  const rMaxY = Math.max(180, (safeBottom - safeTop) * 0.455);
+
+  const sectorStep = (Math.PI * 2) / Math.max(1, types.length);
+  const sectorHalf = sectorStep * 0.5;
+  const halfAngle = sectorHalf * 0.88;
+
+  return types.map((td, idx) => {
+    const ang = idx * sectorStep - Math.PI * 0.5;
+    const cosA = Math.cos(ang);
+    const sinA = Math.sin(ang);
+    const bellyU = 0.60;
+
+    let headX = Math.max(94, Math.min(cloudW - 94, cx + cosA * rMaxX * 1.04));
+    let headY = Math.max(safeTop - 2, Math.min(safeBottom - 2, cy + sinA * rMaxY * 1.04));
+    let headAlign = 'center';
+    let headBoxCx = headX;
+    // Left/right islands: headings sit in the outer flank margins so horizontal words never touch them.
+    if (cosA < -0.9) {
+      headX = 18; headY = cy - rMaxY * 0.34; headAlign = 'left'; headBoxCx = 100;
+    } else if (cosA > 0.9) {
+      headX = cloudW - 18; headY = cy - rMaxY * 0.34; headAlign = 'right'; headBoxCx = cloudW - 100;
+    }
+
+    return {
+      idx, key: td.key, label: td.label, color: td.color,
+      ang, sectorHalf, halfAngle, cx, cy, rMaxX, rMaxY,
+      eyeRx: rMaxX * 0.21, eyeRy: rMaxY * 0.22,
+      bellyX: cx + cosA * rMaxX * bellyU, bellyY: cy + sinA * rMaxY * bellyU,
+      headX, headY, headAlign, headBoxCx,
+      activeWordsCount: 0,
+    };
+  });
+}
+
+export function isValidInSector(x, y, w, h, sector, { cloudW, stageH }, fenceRatio = 0.95) {
+  const safeTop = 48;
+  const safeBottom = stageH - 72;
+  if (x - w * 0.5 < 18 || x + w * 0.5 > cloudW - 18) return false;
+  if (y - h * 0.5 < safeTop || y + h * 0.5 > safeBottom) return false;
+
+  // 1. the open centre
+  const ex = (x - sector.cx) / sector.eyeRx;
+  const ey = (y - sector.cy) / sector.eyeRy;
+  if (Math.hypot(ex, ey) < 1.0) return false;
+
+  // 2. the angular fence that keeps a word inside its own wedge (diagonal corners allowed to nr <= 1.24)
+  const nx = (x - sector.cx) / Math.max(1, sector.rMaxX);
+  const ny = (y - sector.cy) / Math.max(1, sector.rMaxY);
+  if (Math.hypot(nx, ny) > 1.24) return false;
+  const dTheta = wrapAngle(Math.atan2(ny, nx) - sector.ang);
+  if (Math.abs(dTheta) > sector.sectorHalf * fenceRatio) return false;
+
+  // 3. clear of the group heading label box
+  if (Math.abs(x - sector.headBoxCx) < (w * 0.5 + 95) && Math.abs(y - sector.headY) < (h * 0.5 + 20)) return false;
+  return true;
+}
+
+// Three phases so every word finds a spot: a tight spiral around its synonym-clustered ideal point, a polar scan
+// of the whole wedge, then a wide outward spiral from the wedge belly. Words that fall through all three keep their
+// ideal point (they may overlap) and are counted in `unplaced`.
+// candidates: { word, tIdx, x, y, w, h, activeCount }
+export function placeWords(candidates, sectors, dims, intraPad = 3.5, crossPad = 2) {
+  const { cloudW, stageH } = dims;
+  const placed = [];
+  let unplaced = 0;
+  candidates.sort((a, b) => (b.activeCount - a.activeCount) || (b.w - a.w));
+
+  function collides(px, py, w, h, tIdx, iPad, cPad) {
+    for (let k = 0; k < placed.length; k++) {
+      const o = placed[k];
+      const pad = o.tIdx === tIdx ? iPad : cPad;
+      if (Math.abs(px - o.x) < (w + o.w) * 0.5 + pad && Math.abs(py - o.y) < (h + o.h) * 0.5 + pad) return true;
+    }
+    return false;
+  }
+
+  for (const cand of candidates) {
+    const sector = sectors[cand.tIdx];
+    let chosenX = cand.x;
+    let chosenY = cand.y;
+    let found = false;
+
+    // Phase 1
+    for (const [iPad, cPad, fenceR] of [[intraPad, crossPad, 0.94], [1.5, 1, 0.97]]) {
+      for (let step = 0; step < 1200; step++) {
+        const a = step * 0.45;
+        const rad = step === 0 ? 0 : 3.8 * Math.sqrt(step);
+        const px = cand.x + Math.cos(a) * rad;
+        const py = cand.y + Math.sin(a) * rad;
+        if (!isValidInSector(px, py, cand.w, cand.h, sector, dims, fenceR)) continue;
+        if (!collides(px, py, cand.w, cand.h, cand.tIdx, iPad, cPad)) {
+          chosenX = px; chosenY = py; found = true;
+          break;
+        }
+      }
+      if (found) break;
+    }
+
+    // Phase 2
+    if (!found) {
+      const slots = [];
+      for (let r = 0.23; r <= 1.24; r += 0.022) {
+        const arcSteps = Math.max(7, Math.round(r * 22));
+        for (let s = -arcSteps; s <= arcSteps; s++) {
+          const dt = (s / arcSteps) * sector.sectorHalf * 0.98;
+          const px = sector.cx + Math.cos(sector.ang + dt) * sector.rMaxX * r;
+          const py = sector.cy + Math.sin(sector.ang + dt) * sector.rMaxY * r;
+          if (!isValidInSector(px, py, cand.w, cand.h, sector, dims, 0.99)) continue;
+          slots.push({ x: px, y: py, d2: (px - cand.x) ** 2 + (py - cand.y) ** 2 });
+        }
+      }
+      slots.sort((a, b) => a.d2 - b.d2);
+      for (const [iPad, cPad] of [[1.5, 1], [0, 0]]) {
+        for (const sl of slots) {
+          if (!collides(sl.x, sl.y, cand.w, cand.h, cand.tIdx, iPad, cPad)) {
+            chosenX = sl.x; chosenY = sl.y; found = true;
+            break;
+          }
+        }
+        if (found) break;
+      }
+    }
+
+    // Phase 3
+    if (!found) {
+      const bx = sector.bellyX;
+      const by = sector.bellyY;
+      for (let step = 0; step < 5000; step++) {
+        const a = step * 0.38;
+        const rad = 3.8 * Math.sqrt(step);
+        const px = bx + Math.cos(a) * rad;
+        const py = by + Math.sin(a) * rad;
+        if (px - cand.w * 0.5 < 16 || px + cand.w * 0.5 > cloudW - 16) continue;
+        if (py - cand.h * 0.5 < 46 || py + cand.h * 0.5 > stageH - 70) continue;
+        const ex = (px - sector.cx) / sector.eyeRx;
+        const ey = (py - sector.cy) / sector.eyeRy;
+        if (Math.hypot(ex, ey) < 1.0) continue;
+        const nx = (px - sector.cx) / Math.max(1, sector.rMaxX);
+        const ny = (py - sector.cy) / Math.max(1, sector.rMaxY);
+        if (Math.abs(wrapAngle(Math.atan2(ny, nx) - sector.ang)) > sector.sectorHalf * 1.04) continue;
+        if (Math.abs(px - sector.headBoxCx) < (cand.w * 0.5 + 95) && Math.abs(py - sector.headY) < (cand.h * 0.5 + 20)) continue;
+        if (!collides(px, py, cand.w, cand.h, cand.tIdx, 1, 1)) {
+          chosenX = px; chosenY = py; found = true;
+          break;
+        }
+      }
+    }
+
+    if (!found) { unplaced++; cand.fellThrough = true; }
+    cand.x = chosenX;
+    cand.y = chosenY;
+    placed.push(cand);
+  }
+  return { placed, unplaced };
+}
+
+// words: { w, type, tx, ty, activeCount }[]; selected: Set<string>; measure(text, size, weight) -> { w, h }.
+// Only words with activeCount > 0 get a target: { x, y, size, alpha, w, h, tIdx, fellThrough }.
+// When some words do not fit, the whole font scale steps down (1, 0.94, 0.88) and the best attempt wins, so a
+// growing vocabulary or a smaller stage degrades gracefully; `fontScale` reports which one was used.
+const FONT_SCALES = [1, 0.94, 0.88];
+
+export function layoutWords({ words, types, stageW, stageH, drawerOpen, selected, measure }) {
+  const cloudW = cloudWidthFor(stageW, drawerOpen);
+  const h = Math.max(300, finite(stageH));
+  const dims = { cloudW, stageH: h };
+  const sectors = computeSectors({ cloudW, stageH: h, types });
+  const typeIdx = new Map(types.map((t, i) => [t.key, i]));
+  const hasSel = selected.size > 0;
+  const vpScale = Math.min(1.0, Math.sqrt((cloudW * h) / (1440 * 900)));
+
+  const byType = types.map(() => []);
+  for (const w of words) {
+    const i = typeIdx.get(w.type);
+    if (i !== undefined && w.activeCount > 0) byType[i].push(w);
+  }
+  byType.forEach((sub, tIdx) => { sectors[tIdx].activeWordsCount = sub.length; });
+
+  function attempt(scale) {
+    const candidates = [];
+    const meta = new Map();
+    byType.forEach((sub, tIdx) => {
+      const sector = sectors[tIdx];
+      const subMax = Math.max(1, ...sub.map(w => w.activeCount));
+      const densityScale = (sub.length <= 10 ? 1.25 : (sub.length <= 24 ? 1.10 : 1.0)) * Math.max(0.72, vpScale);
+      const minFont = sub.length > 52 ? 9 : (sub.length > 42 ? 9.5 : 10.5);
+      const maxBoost = sub.length > 52 ? 11 : (sub.length > 42 ? 12 : 13.5);
+      const rMin = hasSel ? 0.25 : 0.24;
+      const rMax = hasSel ? Math.max(0.55, Math.min(0.88, Math.sqrt(sub.length / 40) * 0.88)) : 0.90;
+
+      for (const w of sub) {
+        const isSel = selected.has(w.w);
+        const ratio = Math.pow(w.activeCount / subMax, 0.50);
+        const size = Math.round((minFont + ratio * maxBoost) * densityScale * scale);
+        const alpha = isSel ? 1.0 : (0.58 + 0.38 * ratio);
+
+        const uNorm = Math.pow(Math.min(1, Math.max(0, (finite(w.ty) + 1) * 0.5)), 0.72);
+        const u = rMin + uNorm * (rMax - rMin);
+        const fan = 0.52 + 0.44 * u;
+        const theta = sector.ang + finite(w.tx) * sector.halfAngle * fan;
+        const m = measure(w.w, size, (isSel || size >= 20) ? 700 : 600);
+        candidates.push({
+          word: w.w, tIdx, activeCount: w.activeCount, w: m.w, h: m.h,
+          x: sector.cx + Math.cos(theta) * sector.rMaxX * u,
+          y: sector.cy + Math.sin(theta) * sector.rMaxY * u,
+        });
+        meta.set(w.w, { size, alpha });
+      }
+    });
+    const { placed, unplaced } = candidates.length
+      ? placeWords(candidates, sectors, dims, hasSel ? 7 : 5, hasSel ? 4 : 3)
+      : { placed: [], unplaced: 0 };
+    return { placed, unplaced, meta };
+  }
+
+  let best = null;
+  let fontScale = 1;
+  for (const scale of FONT_SCALES) {
+    const r = attempt(scale);
+    if (!best || r.unplaced < best.unplaced) { best = r; fontScale = scale; }
+    if (best.unplaced === 0) break;
+  }
+
+  const targets = new Map();
+  for (const p of best.placed) {
+    const { size, alpha } = best.meta.get(p.word);
+    targets.set(p.word, { x: p.x, y: p.y, size, alpha, w: p.w, h: p.h, tIdx: p.tIdx, fellThrough: !!p.fellThrough });
+  }
+  return { cloudW, sectors, targets, unplaced: best.unplaced, fontScale };
+}
