@@ -4,8 +4,8 @@
 .explore-words-stage {
   position: relative;
   width: 100%;
-  height: calc(100vh - 150px);
-  min-height: 620px;
+  height: calc(100vh - 230px); /* until the page measures where the stage starts (ExploreWords sets the real height) */
+  min-height: 480px;
   overflow: hidden;
   border-radius: var(--radius-lg);
   background: radial-gradient(ellipse at 50% 50%, var(--bg-surface) 0%, var(--bg-canvas) 76%);

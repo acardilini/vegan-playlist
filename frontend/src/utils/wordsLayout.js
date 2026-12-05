@@ -98,17 +98,39 @@ export function isValidInSector(x, y, w, h, sector, { cloudW, stageH, sectors },
 // of the whole wedge, then a wide outward spiral from the wedge belly. Words that fall through all three keep their
 // ideal point (they may overlap) and are counted in `unplaced`.
 // candidates: { word, tIdx, x, y, w, h, activeCount }
-export function placeWords(candidates, sectors, dims, intraPad = 3.5, crossPad = 2) {
+// failFast: stop at the first word that does not fit (the caller only needs to know this attempt failed).
+export function placeWords(candidates, sectors, dims, intraPad = 3.5, crossPad = 2, { failFast = false } = {}) {
   const { cloudW, stageH } = dims;
   const placed = [];
   let unplaced = 0;
+  // A coarse grid of the placed boxes so an overlap test looks at a handful of neighbours, not every word.
+  // Each box is stored in every cell it touches, widened by PAD_MAX (the largest padding used below).
+  const CELL = 48;
+  const PAD_MAX = 8;
+  const grid = new Map();
+  const cellKey = (cx, cy) => cx * 4096 + cy;
+  const addToGrid = (o) => {
+    const x0 = Math.floor((o.x - o.w / 2 - PAD_MAX) / CELL); const x1 = Math.floor((o.x + o.w / 2 + PAD_MAX) / CELL);
+    const y0 = Math.floor((o.y - o.h / 2 - PAD_MAX) / CELL); const y1 = Math.floor((o.y + o.h / 2 + PAD_MAX) / CELL);
+    for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) {
+      const k = cellKey(cx, cy);
+      const list = grid.get(k);
+      if (list) list.push(o); else grid.set(k, [o]);
+    }
+  };
   candidates.sort((a, b) => (b.activeCount - a.activeCount) || (b.w - a.w));
 
   function collides(px, py, w, h, tIdx, iPad, cPad) {
-    for (let k = 0; k < placed.length; k++) {
-      const o = placed[k];
-      const pad = o.tIdx === tIdx ? iPad : cPad;
-      if (Math.abs(px - o.x) < (w + o.w) * 0.5 + pad && Math.abs(py - o.y) < (h + o.h) * 0.5 + pad) return true;
+    const x0 = Math.floor((px - w / 2) / CELL); const x1 = Math.floor((px + w / 2) / CELL);
+    const y0 = Math.floor((py - h / 2) / CELL); const y1 = Math.floor((py + h / 2) / CELL);
+    for (let cx = x0; cx <= x1; cx++) for (let cy = y0; cy <= y1; cy++) {
+      const list = grid.get(cellKey(cx, cy));
+      if (!list) continue;
+      for (let k = 0; k < list.length; k++) {
+        const o = list[k];
+        const pad = o.tIdx === tIdx ? iPad : cPad;
+        if (Math.abs(px - o.x) < (w + o.w) * 0.5 + pad && Math.abs(py - o.y) < (h + o.h) * 0.5 + pad) return true;
+      }
     }
     return false;
   }
@@ -126,8 +148,9 @@ export function placeWords(candidates, sectors, dims, intraPad = 3.5, crossPad =
         const rad = step === 0 ? 0 : 3.8 * Math.sqrt(step);
         const px = cand.x + Math.cos(a) * rad;
         const py = cand.y + Math.sin(a) * rad;
-        if (!isValidInSector(px, py, cand.w, cand.h, sector, dims, fenceR)) continue;
-        if (!collides(px, py, cand.w, cand.h, cand.tIdx, iPad, cPad)) {
+        // the grid lookup is cheaper than the wedge maths, and a crowded spot fails it most often
+        if (collides(px, py, cand.w, cand.h, cand.tIdx, iPad, cPad)) continue;
+        if (isValidInSector(px, py, cand.w, cand.h, sector, dims, fenceR)) {
           chosenX = px; chosenY = py; found = true;
           break;
         }
@@ -189,6 +212,8 @@ export function placeWords(candidates, sectors, dims, intraPad = 3.5, crossPad =
     cand.x = chosenX;
     cand.y = chosenY;
     placed.push(cand);
+    addToGrid(cand);
+    if (failFast && unplaced > 0) break;
   }
   return { placed, unplaced };
 }
@@ -225,7 +250,7 @@ export function layoutWords({ words, types, stageW, stageH, drawerOpen, selected
     if (i !== undefined && w.activeCount > 0) byType[i].push(w);
   }
 
-  function attempt(scale, groups) {
+  function attempt(scale, groups, failFast) {
     const candidates = [];
     const meta = new Map();
     groups.forEach((sub, tIdx) => {
@@ -257,20 +282,22 @@ export function layoutWords({ words, types, stageW, stageH, drawerOpen, selected
       }
     });
     const { placed, unplaced } = candidates.length
-      ? placeWords(candidates, sectors, dims, hasSel ? 7 : 5, hasSel ? 4 : 3)
+      ? placeWords(candidates, sectors, dims, hasSel ? 7 : 5, hasSel ? 4 : 3, { failFast })
       : { placed: [], unplaced: 0 };
     return { placed, unplaced, meta };
   }
 
-  // The best font scale for one set of words (stops at the first scale where everything fits).
-  function bestScale(groups) {
+  // The first font scale where everything fits. A scale that does not fit is abandoned at its first unplaced word
+  // (that is the slow part); only when `full` is set does the smallest scale run to the end, so the caller gets a
+  // complete layout with its overflowing words marked even when nothing fits.
+  function bestScale(groups, full) {
     let best = null;
     let fontScale = 1;
-    for (const scale of FONT_SCALES) {
-      const r = attempt(scale, groups);
-      if (!best || r.unplaced < best.unplaced) { best = r; fontScale = scale; }
-      if (best.unplaced === 0) break;
-    }
+    FONT_SCALES.forEach((scale, i) => {
+      if (best && best.unplaced === 0) return;
+      best = attempt(scale, groups, !(full && i === FONT_SCALES.length - 1));
+      fontScale = scale;
+    });
     return { best, fontScale };
   }
 
@@ -279,7 +306,7 @@ export function layoutWords({ words, types, stageW, stageH, drawerOpen, selected
   let result;
   let capPerIsland = null;
   if (Math.max(0, finite(stageW)) >= NARROW_STAGE) {
-    result = bestScale(groups);
+    result = bestScale(groups, true);
   } else {
     // Binary search for the largest cap that fits with nothing overlapping (more words never fit better).
     let lo = 0;
@@ -288,10 +315,10 @@ export function layoutWords({ words, types, stageW, stageH, drawerOpen, selected
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
       const g = groupsFor(CAPS[mid]);
-      const r = bestScale(g);
+      const r = bestScale(g, false);
       if (r.best.unplaced === 0) { found = mid; groups = g; result = r; hi = mid - 1; } else { lo = mid + 1; }
     }
-    if (found < 0) { found = CAPS.length - 1; groups = groupsFor(CAPS[found]); result = bestScale(groups); }
+    if (found < 0) { found = CAPS.length - 1; groups = groupsFor(CAPS[found]); result = bestScale(groups, true); }
     capPerIsland = CAPS[found] === Infinity ? null : CAPS[found];
   }
   groups.forEach((sub, i) => { sectors[i].activeWordsCount = sub.length; });

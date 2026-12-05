@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawerWidthFor, cloudWidthFor, computeSectors, layoutWords } from './wordsLayout.js';
+import { drawerWidthFor, cloudWidthFor, computeSectors, layoutWords, placeWords } from './wordsLayout.js';
 
 const measure = (t, size) => ({ w: t.length * size * 0.55 + 7, h: size * 1.12 + 4 });
 
@@ -171,4 +171,16 @@ test('no word sits inside ANY island heading box, including a neighbour\'s flank
       }
     }
   }
+});
+
+test('placeWords with failFast stops at the first word that does not fit; without it every word is attempted', () => {
+  const dims = { cloudW: 500, stageH: 500 };
+  const sectors = computeSectors({ ...dims, types: live.types.slice(0, 2) });
+  const mk = () => Array.from({ length: 40 }, (_, i) => ({ word: 'w' + i, tIdx: 0, x: sectors[0].cx, y: sectors[0].cy - 100, w: 160, h: 40, activeCount: 40 - i }));
+  const quick = placeWords(mk(), sectors, dims, 5, 3, { failFast: true });
+  assert.equal(quick.unplaced, 1, 'stops after the first unplaced word');
+  assert.ok(quick.placed.length < 40, 'did not go on to place the rest');
+  const full = placeWords(mk(), sectors, dims, 5, 3);
+  assert.equal(full.placed.length, 40);
+  assert.ok(full.unplaced > 1, 'the full run counts every word that does not fit');
 });
