@@ -1,0 +1,48 @@
+/* Explore > Words: the Spatial Islands stage. Surface colours come from the site tokens; the island colours come
+   from the lexicon file (data) and are applied by the canvas, not here. */
+
+.explore-words-stage {
+  position: relative;
+  width: 100%;
+  height: calc(100vh - 150px);
+  min-height: 620px;
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+  background: radial-gradient(ellipse at 50% 50%, var(--bg-surface) 0%, var(--bg-canvas) 76%);
+  color: var(--text-primary);
+  /* set from ExploreWords: the centre of the cloud and the drawer width, so the caption and the whisper
+     follow the cloud when the drawer opens */
+  --cloud-cx: 50%;
+  --drawer-w: 380px;
+}
+
+.ew-caption {
+  position: absolute;
+  top: 13px;
+  left: var(--cloud-cx);
+  transform: translateX(-50%);
+  z-index: 15;
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 0.73rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--text-muted);
+  opacity: 0.9;
+  transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ew-message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ew-caption { transition: none; }
+}
