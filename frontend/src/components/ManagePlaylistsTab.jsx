@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
 import { adminFetch } from '../api/adminApi';
 
-// Admin Manage Playlists tab. Uses the public /api/playlists API — the old
-// admin-only playlist endpoints were dead code, deleted in Session 2.2.
+// Admin Manage Playlists tab. Lists through the public read-only /api/playlists API and deletes through
+// DELETE /api/admin/playlists/:id (the public write routes were removed in the security hardening).
 function ManagePlaylistsTab() {
   const [playlists, setPlaylists] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -36,7 +36,7 @@ function ManagePlaylistsTab() {
 
     try {
       setLoading(true);
-      const response = await adminFetch(`/api/playlists/${playlistId}`, { method: 'DELETE' });
+      const response = await adminFetch(`/api/admin/playlists/${playlistId}`, { method: 'DELETE' });
       const result = await response.json();
 
       if (response.ok) {

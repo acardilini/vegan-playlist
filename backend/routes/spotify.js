@@ -1,5 +1,4 @@
 const express = require('express');
-const SpotifyWebApi = require('spotify-web-api-node');
 const pool = require('../database/db');
 const analysis = require('../services/analysis');
 const artistFacts = require('../services/artistFacts');
@@ -10,91 +9,6 @@ const acousticCodebook = require('../services/acousticCodebook');
 const audioAnalysis = require('../services/audioAnalysis');
 const platformLinks = require('../services/platformLinks');
 const router = express.Router();
-
-// Initialize Spotify API
-const spotifyApi = new SpotifyWebApi({
-  clientId: process.env.SPOTIFY_CLIENT_ID,
-  clientSecret: process.env.SPOTIFY_CLIENT_SECRET,
-});
-
-// Get access token (for public playlists, we don't need user auth)
-const getAccessToken = async () => {
-  try {
-    const data = await spotifyApi.clientCredentialsGrant();
-    spotifyApi.setAccessToken(data.body['access_token']);
-    return data.body['access_token'];
-  } catch (error) {
-    console.error('Error getting access token:', error);
-    throw error;
-  }
-};
-
-// Get playlist tracks
-router.get('/playlist/:playlistId', async (req, res) => {
-  try {
-    await getAccessToken();
-    const { playlistId } = req.params;
-    
-    // Get playlist info
-    const playlistData = await spotifyApi.getPlaylist(playlistId);
-    
-    // Get all tracks (handle pagination)
-    let allTracks = [];
-    let offset = 0;
-    const limit = 50;
-    
-    while (true) {
-      const tracksData = await spotifyApi.getPlaylistTracks(playlistId, {
-        offset: offset,
-        limit: limit,
-        fields: 'items(track(id,name,artists,album,duration_ms,popularity,external_urls,preview_url)),next'
-      });
-      
-      allTracks = allTracks.concat(tracksData.body.items);
-      
-      if (!tracksData.body.next) break;
-      offset += limit;
-    }
-    
-    // Format the data
-    const formattedTracks = allTracks.map(item => {
-      const track = item.track;
-      return {
-        spotifyId: track.id,
-        title: track.name,
-        artists: track.artists.map(artist => ({
-          id: artist.id,
-          name: artist.name,
-          spotifyUrl: artist.external_urls?.spotify
-        })),
-        album: {
-          id: track.album.id,
-          name: track.album.name,
-          releaseDate: track.album.release_date,
-          images: track.album.images
-        },
-        duration: track.duration_ms,
-        popularity: track.popularity,
-        spotifyUrl: track.external_urls?.spotify,
-        previewUrl: track.preview_url
-      };
-    });
-    
-    res.json({
-      playlist: {
-        id: playlistData.body.id,
-        name: playlistData.body.name,
-        description: playlistData.body.description,
-        trackCount: playlistData.body.tracks.total
-      },
-      tracks: formattedTracks
-    });
-    
-  } catch (error) {
-    console.error('Error fetching playlist:', error);
-    res.status(500).json({ error: 'Failed to fetch playlist data' });
-  }
-});
 
 // Live site stats (homepage)
 router.get('/db-stats', async (req, res) => {

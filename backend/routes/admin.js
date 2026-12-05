@@ -4,6 +4,7 @@
 const express = require('express');
 const pool = require('../database/db');
 const { getParentGenres, getAllSubgenres, getParentGenre } = require('../utils/genreMapping');
+const { parseId } = require('../utils/params');
 const staging = require('../services/staging');
 const curation = require('../services/curation');
 const spotifyFill = require('../services/spotifyFill');
@@ -1650,6 +1651,21 @@ router.post('/artists/:id/merge', async (req, res) => {
     if (typeof hash !== 'string' || !hash) return res.status(400).json({ error: 'BAD_INPUT', message: 'hash must come from the merge preview' });
     res.json(await artistMerge.merge(pool, keeper, artistId(req), hash));
   } catch (e) { artistError(res, e, 'merge the artists'); }
+});
+
+// ==================== Playlists ====================
+// The public playlist routes are read-only; deleting a playlist is an admin action (the Manage Playlists tab).
+router.delete('/playlists/:id', async (req, res) => {
+  const id = parseId(req.params.id);
+  if (id === null) return res.status(400).json({ error: 'Invalid playlist id' });
+  try {
+    const result = await pool.query('DELETE FROM playlists WHERE id = $1 RETURNING id', [id]);
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Playlist not found' });
+    res.json({ message: 'Playlist deleted successfully' });
+  } catch (error) {
+    console.error('Error deleting playlist:', error.code || 'error');
+    res.status(500).json({ error: 'Failed to delete playlist' });
+  }
 });
 
 // ==================== Leads ====================

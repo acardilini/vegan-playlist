@@ -23,37 +23,5 @@ export const playlistService = {
       console.error('Error fetching playlist:', error);
       throw error;
     }
-  },
-
-  // Update playlist
-  updatePlaylist: async (id, playlistData) => {
-    try {
-      const response = await fetch(`${API_BASE}/${id}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(playlistData)
-      });
-      if (!response.ok) throw new Error('Failed to update playlist');
-      return await response.json();
-    } catch (error) {
-      console.error('Error updating playlist:', error);
-      throw error;
-    }
-  },
-
-  // Delete playlist
-  deletePlaylist: async (id) => {
-    try {
-      const response = await fetch(`${API_BASE}/${id}`, {
-        method: 'DELETE'
-      });
-      if (!response.ok) throw new Error('Failed to delete playlist');
-      return await response.json();
-    } catch (error) {
-      console.error('Error deleting playlist:', error);
-      throw error;
-    }
   }
 };
