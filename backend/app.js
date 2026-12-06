@@ -13,10 +13,10 @@ function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-va
   return res.status(500).json({ error: 'Server error' });
 }
 
+// How many proxies sit in front of the server (so the rate limits see each visitor's real address). Only a
+// positive whole number: `true` would trust whatever X-Forwarded-For a visitor sends and let them dodge every limit.
 function trustProxySetting(v) {
-  if (v === undefined || v === '') return null;
-  if (v === 'true') return true;
-  return /^[0-9]+$/.test(v) ? Number(v) : null;
+  return typeof v === 'string' && /^[1-9][0-9]*$/.test(v) ? Number(v) : null;
 }
 
 function corsMiddleware(list) {
@@ -40,7 +40,8 @@ function createApp({ admin = true, limits = {} } = {}) {
 
   // The admin API can carry pasted lyrics for up to 100 songs, so it keeps 5 MB; everything else is 100 KB.
   // body-parser skips a body that is already parsed, so the admin parser must come first.
-  app.use('/api/admin', express.json({ limit: '5mb' }));
+  // Only mounted when the admin is: on a public server nothing under /api/admin may parse a large body.
+  if (admin) app.use('/api/admin', express.json({ limit: '5mb' }));
   app.use(express.json({ limit: '100kb' }));
 
   const { general, submit, login } = makeLimiters(limits);
@@ -51,7 +52,8 @@ function createApp({ admin = true, limits = {} } = {}) {
 
   // Public data routers: limited per IP. The admin and Spotify-sign-in routes are not counted.
   app.post('/api/submissions/submit', submit);
-  if (admin) app.post('/api/admin/login', login); // counts failed sign-ins only; the route itself is in routes/admin.js
+  // Failed sign-ins and wrong X-Admin-Password headers, on the admin routes and the Spotify sign-in routes (one shared count).
+  if (admin) { app.use('/api/admin', login); app.use('/api/spotify-auth', login); }
   app.use('/api/spotify', general, require('./routes/spotify'));
   if (admin) app.use('/api/admin', require('./routes/admin'));
   app.use('/api/playlists', general, require('./routes/playlists'));
@@ -67,4 +69,4 @@ function createApp({ admin = true, limits = {} } = {}) {
   return app;
 }
 
-module.exports = { createApp, errorHandler };
+module.exports = { createApp, errorHandler, trustProxySetting };

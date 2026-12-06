@@ -78,7 +78,7 @@ async function main() {
     // column the restricted role cannot read fails the whole query, so each kind must be exercised here.
     '/api/spotify/search?q=a&limit=5',
     '/api/spotify/search?q=50%25&limit=5',
-    '/api/spotify/search?limit=5&sort_by=title&sort_dir=asc&year_from=1990&tempo_from=60',
+    '/api/spotify/search?limit=5&sort_by=title&dir=asc&year_from=1990&tempo_from=60',
     '/api/spotify/browse-facets?q=a',
     '/api/spotify/filter-options',
     '/api/spotify/browse-facets',
