@@ -471,8 +471,9 @@ pages** (item 6), which is now where it belongs. Backend 121/121. Spec:
   and basic hardening on public + admin endpoints; admin access control. _Smoke test: run
   locally from env config; confirm secrets not committed._ **Designed and planned 2026-11-29;
   Part A MERGED 2026-12-06 (`864fc46`); Part B MERGED 2026-12-06 after the
-  curator's rotation and smoke; Part C BUILT on `session-security-c-data-boundary` (awaiting the role creation,
-  `npm run smoke:public` and "Merge"). Remaining for Phase 5.2: hosting, CSP, the snapshot load method.** Approach A (admin stays on the curator's PC,
+  curator's rotation and smoke; Part C MERGED 2026-12-06 after the
+  curator's role creation and a passing `npm run smoke:public`. The security prerequisites are done; remaining for Phase 5.2: hosting,
+  CSP, the snapshot load method, and (later, separate project) public suggestions.** Approach A (admin stays on the curator's PC,
   never hosted; the live site is a lyric-free snapshot). Three parts, each its own branch and
   "Merge" gate: **A** close the public holes, **B** server-side admin login + `ENABLE_ADMIN`,
   **C** the data boundary (restricted DB role, public smoke, snapshot tooling). Spec
