@@ -22,7 +22,7 @@ Approaches considered and set aside: (B) host the admin behind a login, (C) host
 - **On the PC, the site and the admin share one database.** The public pages read the same local PostgreSQL the admin writes to, so a save in the admin shows on the local site straight away (the dataset payload is cached for 60 seconds, so Explore > Data can lag by up to a minute; a refresh is enough).
 - **The hosted site is a separate copy, a snapshot.** It has its own database. Nothing the admin does changes it until the curator **publishes a snapshot**: dump the public tables from the local database (lyric and private tables excluded), load them into the hosted database, and (for frontend changes) deploy the new build. Between publishes the live site is frozen at the last snapshot. This is the intended model.
 - The snapshot procedure is written down in `docs/PUBLISH_SNAPSHOT.md` (Part C) with two small scripts that print the exact dump command and check the copy has no lyrics. Building the hosting itself (platform, deploy pipeline) stays Phase 5.2.
-- **Open item, deferred to Phase 5.2:** song suggestions submitted on the live site land in the hosted database; they have to be brought down to the local Inbox. Not designed here.
+- **Decided 2026-12-06 (curator): launch read-only, live submissions off.** Bringing visitor suggestions down to the local Inbox is the separate, later suggestions project (see `PROJECT_PLAN.md` Deferred and the `PROJECT_STATE.md` Decision Log), not part of this hardening or of Phase 5.2.
 
 ## 4. Goals, non-goals, anti-goals
 

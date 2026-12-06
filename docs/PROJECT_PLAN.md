@@ -486,6 +486,7 @@ pages** (item 6), which is now where it belongs. Backend 121/121. Spec:
   builds the frontend with `frontend/` as its own build context (e.g. copying only that
   directory into a container) will fail with a hard "module not found" — loud, not silent,
   but plan for it rather than being surprised mid-deploy.
+  **Decided 2026-12-06 (curator): launch read-only, with live submissions off; the hosted site is a snapshot (see the PROJECT_STATE Decision Log).**
 - ☐ **Session 5.3 — Launch checklist.** Domain, HTTPS, performance/load-time check, backups.
   _Smoke test: full production walkthrough against the PRD's launch success criteria._
 
@@ -544,6 +545,8 @@ Items intentionally deferred until needed (from the PRD and the Session 0.1
   canvas (the pattern to reuse).
 
 ### Deferred
+
+- **Public suggestions project (decided 2026-12-06; after the read-only launch).** One general suggestions system replacing the single Submit Song form on the live site: kinds (new song, correction, broken link, artist info, evidence of an artist's vegan stance), structured choice + short note + evidence URL, a "Suggest a correction" link on song and artist pages, a local pull script as the screening checkpoint (hosted role insert-only; imports inbox rows, never songs), side-by-side review in the Inbox, applied only through the existing single writers. Needs its own brainstorm and design first; see the 2026-12-06 Decision Log entry for the rules already agreed (allow-listed fields only ever reach a model, claims about real artists need an evidence link and the curator's check).
 
 - **Genre handoff from the analysis project - deferred parts (2026-11-20).** The taxonomy fix, `genre_hierarchy.json` and
   `songs.genre_source` are built (see `PROJECT_STATE.md`). Not built, each waiting for a real need: (1) the suffix/keyword
