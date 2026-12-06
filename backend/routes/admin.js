@@ -27,20 +27,18 @@ const platformLinks = require('../services/platformLinks');
 const { defaultAuth: spotifyAuth } = require('../services/spotifyAuth');
 const router = express.Router();
 
-// Admin authentication middleware
-const authenticateAdmin = (req, res, next) => {
-  const password = req.headers['x-admin-password'] || (req.body && req.body.admin_password) || req.query.admin_password;
-  
-  
-  if (!password || password !== process.env.ADMIN_PASSWORD) {
-    return res.status(401).json({ error: 'Admin authentication required' });
-  }
-  
-  next();
-};
+// Admin authentication: one shared guard (a signed session cookie from /login, or the X-Admin-Password
+// header for curl and scripts). The password is never read from the query string or the body.
+const { defaultAdminAuth } = require('../middleware/adminAuth');
+const auth = () => defaultAdminAuth();
 
-// Apply admin authentication to all routes
-router.use(authenticateAdmin);
+// These three sit ahead of the guard. app.js puts the failed-login limiter in front of /login.
+router.post('/login', (req, res) => auth().login(req, res));
+router.post('/logout', (req, res) => auth().logout(req, res));
+router.get('/session', (req, res) => auth().session(req, res));
+
+// Apply admin authentication to every other route
+router.use((req, res, next) => auth().requireAdmin(req, res, next));
 
 // ==================== Songs / curation ====================
 

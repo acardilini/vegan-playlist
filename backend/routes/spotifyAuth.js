@@ -4,17 +4,15 @@
 // callback is guarded by a single-use, 10-minute `state` issued by the authed /start.
 const express = require('express');
 const { defaultAuth } = require('../services/spotifyAuth');
+const { createAdminAuth, defaultAdminAuth } = require('../middleware/adminAuth');
 
 function createRouter(auth = defaultAuth, { adminPassword, returnUrl } = {}) {
   const router = express.Router();
-  const pw = () => adminPassword ?? process.env.ADMIN_PASSWORD;
   const back = () => returnUrl ?? process.env.ADMIN_RETURN_URL ?? 'http://localhost:5173/admin';
 
-  const authed = (req, res, next) => {
-    const given = req.headers['x-admin-password'];
-    if (!given || given !== pw()) return res.status(401).json({ error: 'Admin authentication required' });
-    next();
-  };
+  // The same guard as the admin routes. An explicit adminPassword (tests) gets its own header-only instance.
+  const own = adminPassword === undefined ? null : createAdminAuth({ password: adminPassword });
+  const authed = (req, res, next) => (own || defaultAdminAuth()).requireAdmin(req, res, next);
 
   router.post('/start', authed, (req, res) => res.json({ url: auth.startAuth().url }));
   router.get('/status', authed, (req, res) => res.json(auth.status()));
