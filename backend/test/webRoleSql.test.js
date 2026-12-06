@@ -29,19 +29,12 @@ test('every public table is readable, either by table or (songs, artists) by col
   }
 });
 
-test('no private table is granted anything, except the submissions insert', () => {
-  for (const t of PRIVATE_TABLES.filter((x) => x !== 'song_submissions')) {
+test('no private table is granted anything, the submissions inbox included (the live site is read-only)', () => {
+  for (const t of PRIVATE_TABLES) {
     assert.ok(!grants.some((g) => mentions(g, t)), `${t} must not appear in any GRANT`);
     assert.ok(!sql.includes(`'${t}'`), `${t} must not be named anywhere as a grant target`);
   }
-  const submissions = grants.filter((g) => g.includes('song_submissions'));
-  assert.ok(submissions.some((g) => /GRANT INSERT ON song_submissions/i.test(g)));
-  // the only thing it may read back is what INSERT ... RETURNING hands to the visitor: no email, reason or excerpt
-  const select = submissions.find((g) => /GRANT SELECT \(/i.test(g));
-  assert.ok(select, 'RETURNING needs a column SELECT');
-  for (const secret of ['submitter_email', 'submitter_name', 'submission_reason', 'lyrics_excerpt']) {
-    assert.ok(!select.includes(secret), `${secret} must not be readable`);
-  }
+  assert.ok(!sql.includes('song_submissions'), 'the role has no access to the submissions inbox at all');
 });
 
 test('hidden columns are never granted and are excluded from the generated column lists', () => {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import useSubmissionsStatus from './useSubmissionsStatus';
 
-function SongSubmissionForm() {
+function SongSubmissionFormBody() {
   const [formData, setFormData] = useState({
     song_title: '',
     artist_name: '',
@@ -331,6 +332,23 @@ function SongSubmissionForm() {
       </div>
     </div>
   );
+}
+
+// The form is shown only while the server has submissions on; a read-only site says so instead.
+function SongSubmissionForm() {
+  const enabled = useSubmissionsStatus();
+  if (enabled === null) return null;
+  if (!enabled) {
+    return (
+      <div className="page-container">
+        <div className="page-header">
+          <h1>Song suggestions are not open yet</h1>
+          <p>We are not taking suggestions at the moment. Please check back later.</p>
+        </div>
+      </div>
+    );
+  }
+  return <SongSubmissionFormBody />;
 }
 
 export default SongSubmissionForm;

@@ -27,8 +27,9 @@ function corsMiddleware(list) {
 
 // createApp builds the Express app without listening, so the hardening can be tested without a port.
 //   admin:  mount the admin routes (always true for now; Part B decides it from ENABLE_ADMIN)
+//   submissions: mount the visitor song-suggestion route (a hosted read-only site turns it off; the status route always answers)
 //   limits: per-limiter overrides, e.g. { submit: { max: 2 } } (tests)
-function createApp({ admin = true, limits = {} } = {}) {
+function createApp({ admin = true, submissions = true, limits = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
   const trust = trustProxySetting(process.env.TRUST_PROXY);
@@ -51,14 +52,16 @@ function createApp({ admin = true, limits = {} } = {}) {
   });
 
   // Public data routers: limited per IP. The admin and Spotify-sign-in routes are not counted.
-  app.post('/api/submissions/submit', submit);
+  if (submissions) app.post('/api/submissions/submit', submit);
   // Failed sign-ins and wrong X-Admin-Password headers, on the admin routes and the Spotify sign-in routes (one shared count).
   if (admin) { app.use('/api/admin', login); app.use('/api/spotify-auth', login); }
   app.use('/api/spotify', general, require('./routes/spotify'));
   if (admin) app.use('/api/admin', require('./routes/admin'));
   app.use('/api/playlists', general, require('./routes/playlists'));
   app.use('/api/youtube', general, require('./routes/youtube'));
-  app.use('/api/submissions', general, require('./routes/submissions'));
+  // The page asks this to know whether to show the Submit form; it answers whether or not submissions are on.
+  app.get('/api/submissions/status', general, (req, res) => res.json({ enabled: submissions }));
+  if (submissions) app.use('/api/submissions', general, require('./routes/submissions'));
   app.use('/api/analytics', general, require('./routes/analytics'));
   app.use('/api/analysis', general, require('./routes/analysis'));
   app.use('/api/content', general, require('./routes/content'));

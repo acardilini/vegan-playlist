@@ -13,6 +13,9 @@ if (ADMIN && (process.env.ADMIN_PASSWORD || '').length < 12) {
   process.exit(1);
 }
 
-createApp({ admin: ADMIN }).listen(PORT, HOST, () => {
+// Visitor suggestions are off unless exactly 'true' (the first hosted launch is read-only; the launcher turns it on locally).
+const SUBMISSIONS = process.env.SUBMISSIONS_ENABLED === 'true';
+
+createApp({ admin: ADMIN, submissions: SUBMISSIONS }).listen(PORT, HOST, () => {
   console.log(`Server running on ${HOST}:${PORT}${ADMIN ? ' (admin on)' : ' (admin off)'}`);
 });

@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { buildDumpCommand } = require('../scripts/snapshotCommand');
-const { findViolations } = require('../scripts/verifySnapshot');
+const { findViolations, findPrivilegeProblems } = require('../scripts/verifySnapshot');
 const { PUBLIC_TABLES, PRIVATE_TABLES } = require('../database/dataBoundary');
 
 const cmd = buildDumpCommand({ dbName: 'vegan_playlist', user: 'postgres', outFile: 'snapshot.dump' });
@@ -31,8 +31,27 @@ test('a file name with spaces is quoted, and a bad database or user name is refu
 });
 
 test('findViolations names private tables, other than the submissions inbox, that hold rows', () => {
-  assert.deepStrictEqual(findViolations({ song_lyrics: 1, song_submissions: 3, leads: 0 }), ['song_lyrics']);
-  assert.deepStrictEqual(findViolations({ song_submissions: 40 }), []);
+  assert.deepStrictEqual(findViolations({ song_lyrics: 1, song_submissions: 3, leads: 0 }).sort(), ['song_lyrics', 'song_submissions']);
+  assert.deepStrictEqual(findViolations({ song_submissions: 40 }), ['song_submissions'], 'visitor emails must not travel either');
   assert.deepStrictEqual(findViolations({}), []);
   assert.deepStrictEqual(findViolations({ song_lyrics: 0, song_audio_transcripts: 2, manual_songs: 9 }).sort(), ['manual_songs', 'song_audio_transcripts']);
+});
+
+test('findPrivilegeProblems names every private table the web role can touch and every hidden column it can read', () => {
+  const none = { tables: {}, columns: {} };
+  assert.deepStrictEqual(findPrivilegeProblems(none), []);
+  assert.deepStrictEqual(
+    findPrivilegeProblems({ tables: { song_lyrics: true, leads: false }, columns: { 'songs.your_review': true, 'songs.inclusion_notes': false } }).sort(),
+    ['songs.your_review', 'song_lyrics'].sort(),
+  );
+});
+
+test('every private table and hidden column is checked, and a missing answer counts as a problem (fails closed)', () => {
+  const { privilegeTargets } = require('../scripts/verifySnapshot');
+  const t = privilegeTargets();
+  for (const name of PRIVATE_TABLES) assert.ok(t.tables.includes(name), name);
+  assert.ok(t.columns.includes('songs.your_review'));
+  assert.ok(t.columns.includes('artists.discography_review_notes'));
+  // an answer that is missing (undefined) is not "no access"
+  assert.deepStrictEqual(findPrivilegeProblems({ tables: { song_lyrics: undefined }, columns: {} }), ['song_lyrics']);
 });
