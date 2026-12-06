@@ -1,6 +1,6 @@
 // Analysis-service reads over the shared song_lyric_analysis / taxonomy data.
-// Display-only: this service never writes analysis and never reads lyric text (it only checks the
-// song_lyrics.junk_kind flag, see NOT_JUNK).
+// Display-only: this service never writes analysis and never touches the lyrics table: it reads only
+// song_lyric_flags (derived yes/no facts kept in step with the lyrics by a trigger, migration 032), see NOT_JUNK.
 // Functions take `db` (pool or client) first, mirroring services/curation.js.
 const taxonomy = require('../data/taxonomy.json');
 const codebook = require('./metadataCodebook');
@@ -14,13 +14,13 @@ const { unpackConstraint, countByCode } = require('./facetSql');
 // deterministic tiebreak when two passes share an analyzed_at. This is the ONLY place model
 // selection happens; the site always shows a song's latest coding.
 // Analysis built from junk must not show anywhere publicly (sub-project G). A pass is excluded when the song's
-// lyrics are flagged junk (song_lyrics.junk_kind), OR when real lyrics later replaced flagged junk and the pass
-// is older than that fix (song_lyrics.analysis_stale_since): it stays hidden until the analysis project writes a
+// lyrics are flagged junk (song_lyric_flags.junk_kind), OR when real lyrics later replaced flagged junk and the pass
+// is older than that fix (song_lyric_flags.analysis_stale_since): it stays hidden until the analysis project writes a
 // newer pass. A song whose lyrics were CLEARED (a blank row) is hidden too: an analysis without lyrics is the
 // analysis of text that is gone. Row-level, so a newer pass is picked automatically.
 const NOT_JUNK = (songCol, analyzedCol) =>
-  `NOT EXISTS (SELECT 1 FROM song_lyrics jl WHERE jl.song_id = ${songCol}
-     AND (jl.junk_kind IS NOT NULL OR btrim(jl.lyrics) = ''
+  `NOT EXISTS (SELECT 1 FROM song_lyric_flags jl WHERE jl.song_id = ${songCol}
+     AND (jl.junk_kind IS NOT NULL OR jl.lyrics_blank
           OR jl.analysis_stale_since > COALESCE(${analyzedCol}, '-infinity'::timestamp)))`;
 
 const LATEST_ANALYSIS = `(SELECT DISTINCT ON (song_id) *
@@ -35,7 +35,7 @@ const hasAnalysisExists = (alias) =>
 // "Real lyrics": a stored, non-blank text that is not flagged junk. The Explore map requires this AND a visible
 // analysis, so only songs with real lyrics and a sound analysis are plotted.
 const hasRealLyricsExists = (alias) =>
-  `EXISTS (SELECT 1 FROM song_lyrics rl WHERE rl.song_id = ${alias}.id AND btrim(rl.lyrics) <> '' AND rl.junk_kind IS NULL)`;
+  `EXISTS (SELECT 1 FROM song_lyric_flags rl WHERE rl.song_id = ${alias}.id AND rl.lyrics_present AND rl.junk_kind IS NULL)`;
 
 // "The latest pass carries at least one thematic code" (for the theme-tree caption count).
 const hasCodesExists = (alias) =>

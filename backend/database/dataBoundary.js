@@ -15,6 +15,7 @@ const PUBLIC_TABLES = [
   'song_coordinates',
   'song_embeddings',
   'song_lyric_analysis',
+  'song_lyric_flags',
   'song_platform_links',
   'song_sample_sources',
   'song_word_cloud',
