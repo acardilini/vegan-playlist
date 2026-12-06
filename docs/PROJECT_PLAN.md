@@ -470,8 +470,8 @@ pages** (item 6), which is now where it belongs. Backend 121/121. Spec:
 - ◐ **Session 5.1 — Environment & security.** Externalise config/secrets; input validation
   and basic hardening on public + admin endpoints; admin access control. _Smoke test: run
   locally from env config; confirm secrets not committed._ **Designed and planned 2026-11-29;
-  Part A MERGED 2026-12-06 (`864fc46`); Part B BUILT on `session-security-b-admin-auth` (awaiting the
-  curator's rotation, smoke and "Merge"); Part C not started.** Approach A (admin stays on the curator's PC,
+  Part A MERGED 2026-12-06 (`864fc46`); Part B MERGED 2026-12-06 after the
+  curator's rotation and smoke; Part C in progress.** Approach A (admin stays on the curator's PC,
   never hosted; the live site is a lyric-free snapshot). Three parts, each its own branch and
   "Merge" gate: **A** close the public holes, **B** server-side admin login + `ENABLE_ADMIN`,
   **C** the data boundary (restricted DB role, public smoke, snapshot tooling). Spec

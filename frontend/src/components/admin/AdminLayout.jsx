@@ -49,10 +49,12 @@ function AdminLayout() {
   const login = async (e) => {
     e.preventDefault();
     setBusy(true);
-    const ok = await adminLogin(pw);
+    const result = await adminLogin(pw);
     setBusy(false);
     setPw('');
-    if (ok) { setAuthed(true); setError(''); }
+    if (result === 'ok') { setAuthed(true); setError(''); }
+    else if (result === 'limited') setError('Too many failed attempts. Wait 15 minutes and try again.');
+    else if (result === 'error') setError('Could not reach the server. Is the backend running?');
     else setError('Invalid admin password');
   };
 

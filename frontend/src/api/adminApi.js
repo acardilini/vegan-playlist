@@ -17,7 +17,8 @@ export function adminFetch(path, { method = 'GET', body } = {}) {
   });
 }
 
-// True when the password was accepted (the server has then set the session cookie).
+// 'ok' (the server has then set the session cookie), 'denied' (wrong password), 'limited' (too many failed
+// attempts from this address) or 'error' (the server could not be reached).
 export async function adminLogin(password) {
   try {
     const res = await fetch('/api/admin/login', {
@@ -26,9 +27,10 @@ export async function adminLogin(password) {
       credentials: 'same-origin',
       body: JSON.stringify({ password }),
     });
-    return res.ok;
+    if (res.ok) return 'ok';
+    return res.status === 429 ? 'limited' : 'denied';
   } catch {
-    return false;
+    return 'error';
   }
 }
 

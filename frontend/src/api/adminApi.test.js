@@ -35,20 +35,30 @@ test('adminFetch sends a JSON body with its content type', async () => {
   assert.equal(lastCall.opts.body, '{"a":1}');
 });
 
-test('login, logout and session talk to the server and a failed session check is false, not a 401 event', async () => {
+test('adminLogin says why a login failed: wrong password, too many attempts, or no server', async () => {
   events.length = 0;
   next = { status: 200, ok: true };
-  assert.equal(await adminLogin('pw'), true);
+  assert.equal(await adminLogin('pw'), 'ok');
   assert.equal(lastCall.url, '/api/admin/login');
   assert.equal(JSON.parse(lastCall.opts.body).password, 'pw');
   next = { status: 401, ok: false };
-  assert.equal(await adminLogin('bad'), false);
+  assert.equal(await adminLogin('bad'), 'denied');
+  next = { status: 429, ok: false };
+  assert.equal(await adminLogin('bad'), 'limited');
+  globalThis.fetch = async () => { throw new Error('offline'); };
+  assert.equal(await adminLogin('x'), 'error');
+  assert.deepEqual(events, [], 'login must not trigger the session-ended message');
+});
+
+test('session and logout talk to the server; a failed session check is false, not a 401 event', async () => {
+  events.length = 0;
+  globalThis.fetch = async (url, opts) => { lastCall = { url, opts }; return next; };
+  next = { status: 401, ok: false };
   assert.equal(await adminSession(), false);
   assert.equal(lastCall.url, '/api/admin/session');
   await adminLogout();
   assert.equal(lastCall.url, '/api/admin/logout');
-  assert.deepEqual(events, [], 'the session probe and login must not trigger the session-ended message');
+  assert.deepEqual(events, []);
   globalThis.fetch = async () => { throw new Error('offline'); };
   assert.equal(await adminSession(), false);
-  assert.equal(await adminLogin('x'), false);
 });
