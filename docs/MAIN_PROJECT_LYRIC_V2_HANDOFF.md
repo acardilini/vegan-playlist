@@ -23,10 +23,10 @@ This specification aligns `vegan-playlist` with the completed **Tier 1 + Tier 2 
      ```
      This aligns **"Similar message"** on Song Pages directly with **Thematic Space** on the Explore Map (matching how `Similar sound` uses `audio_hybrid_embedding` with `dims: 574`).
 
-3. **Clean UMAP Projections & Plain-English `sonic_summary` (`song_coordinates` & `frontend/public/vector_space.json`)**:
+3. **Clean UMAP Projections & Plain-English `sonic_summary` (`song_coordinates` & PostgreSQL + `backend/data/` Contract)**:
    - `project_and_export.py` mirrors `analysis.js`'s `LATEST_ANALYSIS` / `NOT_JUNK` logic and encodes **`advocacy`** instead of `tactics`.
-   - Live export & `song_coordinates`: **`1,311`** exported rows (**`686`** with 1024D lyric embeddings, **`1,267`** audio, **`642`** holistic).
-   - All **`1,267 / 1,267`** `OK` `song_audio_analysis.sonic_summary` strings were refreshed via batched `gemini-3.8-flash` into everyday plain English (`14..22` words, median `18`; jargon/fluff regex hits reduced `772 -> 0`) and synced into `frontend/public/vector_space.json`.
+   - Live `song_coordinates` & UMAP projection: **`1,311`** published rows (**`686`** with 1024D lyric embeddings, **`1,267`** audio, **`642`** holistic).
+   - All **`1,267 / 1,267`** `OK` `song_audio_analysis.sonic_summary` strings were refreshed via batched `gemini-3.8-flash` into everyday plain English (`14..22` words, median `18`; jargon/fluff regex hits reduced `772 -> 0`). Integration with the main site is strictly via PostgreSQL tables (`song_coordinates`, `song_audio_analysis`, `song_lyric_analysis`) plus mirrored `backend/data/*.json` codebooks (no static `frontend/public/vector_space.json`).
 
 4. **Placeholder Stubs Found in `song_lyrics` (`backend/services/lyricsQuality.js` Note)**:
    - Audit uncovered **`10`** published songs whose `song_lyrics.lyrics` is an unflagged placeholder stub rather than real lyrics: `'\n'` (`4807`), `'NA'` (`5493, 5539, 5540, 5554, 5562`), `'[object Object]'` (`4846`), `'Lyrics on spotify'` (`5138`), and `'Transcribe from song'` (`5570, 5571`), plus **`227`** songs starting with Genius `"N Contributors\n... Lyrics"` headers (stripped in-memory in analysis; `song_lyrics.lyrics` untouched). Adding placeholder detection to `lyricsQuality.js` moves those `10` cleanly into `junk-lyrics` / `needs-lyrics`.

@@ -110,20 +110,20 @@ flowchart TD
         UMAP --> Coords
     end
 
-    %% STAGE 5: VISUALIZATION & UI
-    subgraph S5["Stage 5: Frontend Export & Interactive Visualizer"]
+    %% STAGE 5: POSTGRESQL INTEGRATION & EXPLORATION
+    subgraph S5["Stage 5: PostgreSQL / API Integration & Local Prototype"]
         direction TB
-        JSONExport["Payload Compiler (vector_space.json)"]
-        Coords --> JSONExport
-        VerifiedDB --> JSONExport
+        APIContract["Website Reads PostgreSQL + Mirrored backend/data/*.json (/api/analysis/explore/points)"]
+        Coords --> APIContract
+        VerifiedDB --> APIContract
         
         Visualizer3D["Interactive 3D Galaxy Visualizer (Three.js / WebGL)"]
         FilterMatrix["Faceted Multi-Domain Filter Matrix (By Perspective, Tone, Theme, Emotion, Tempo)"]
         AudioPlayer["Integrated Audio & Video Player (Synchronized Media Playback)"]
         
-        JSONExport --> Visualizer3D
-        JSONExport --> FilterMatrix
-        JSONExport --> AudioPlayer
+        APIContract --> Visualizer3D
+        APIContract --> FilterMatrix
+        APIContract --> AudioPlayer
     end
 ```
 
@@ -179,8 +179,8 @@ flowchart TD
   4. *Holistic Vector*: Concatenated, normalized multi-modal fusion.
 - **UMAP Reductions**: 2D (`x`, `y`) and 3D (`x`, `y`, `z`) coordinates for each space, stored in `song_coordinates`.
 
-### Stage 5: Frontend Export & Interactive Exploration
-- **Payload**: `vector_space.json` synchronized to `frontend/public/` and `dashboard_prototype/`.
+### Stage 5: PostgreSQL Integration & Interactive Exploration
+- **Integration Contract**: The website reads directly from publish-filtered PostgreSQL tables (`song_coordinates`, `song_embeddings`, `song_audio_analysis`, `song_lyric_analysis`, `word_cloud_words`, `song_word_cloud`) via `/api/analysis/explore/points` and mirrored codebooks under `backend/data/`. Any local `dashboard_prototype/vector_space.json` artifact remains strictly inside `vegan-playlist-analysis` and is never written to `vegan-playlist/frontend/` or any `public/` directory.
 - **Client Features**:
   - Three.js WebGL 3D galaxy visualization with space switching.
   - Faceted multi-domain filter matrix.

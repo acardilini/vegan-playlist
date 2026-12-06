@@ -90,8 +90,8 @@ WHERE sa.model_used = 'gemma4:latest'
 
 ## 4. Lyrical & Acoustic Vector Mapping Integration
 
-We apply UMAP (Uniform Manifold Approximation and Projection) to project the high-dimensional song spaces down into coordinate spaces. These are saved directly to your React app's public assets:
-* **JSON Location:** `C:\Users\Owner\Documents\AI Applications\vegan-playlist\frontend\public\vector_space.json`
+We apply UMAP (Uniform Manifold Approximation and Projection) to project the high-dimensional song spaces down into coordinate spaces. The integration contract with the main website is strictly PostgreSQL tables (`song_coordinates`, `song_embeddings`, `song_audio_analysis`, `song_lyric_analysis`, `word_cloud_words`, `song_word_cloud`) plus mirrored codebooks/lexicons under `backend/data/`.
+* **Public API Contract:** Served publish-filtered (`status = 'included' AND published = true`) via `GET /api/analysis/explore/points` (there is **no** static `frontend/public/vector_space.json`; local prototype exports stay inside `vegan-playlist-analysis/dashboard_prototype/`).
 
 ### A. Vector Spaces Structure
 Each song is mapped across three distinct coordinate spaces (each providing both `2D` and `3D` coordinates):
@@ -118,8 +118,8 @@ function VectorSpaceMap() {
   const [dimensions, setDimensions] = useState('2d'); // '2d' or '3d'
 
   useEffect(() => {
-    // Fetches static vector payload from public folder
-    fetch('/vector_space.json')
+    // Fetches publish-filtered vector coordinates from PostgreSQL-backed API
+    fetch('/api/analysis/explore/points')
       .then(res => res.json())
       .then(data => setData(data));
   }, []);
@@ -160,7 +160,7 @@ npm run sync-and-code:local
 ```
 
 ### Step 2: Compute Vectors & Update Maps
-Syncs new audio/text embeddings and recalculates UMAP coordinates, rewriting the static public JSON payload:
+Syncs new audio/text embeddings, recalculates UMAP coordinates in PostgreSQL `song_coordinates`, refreshes word-cloud tables, and syncs mirrored `backend/data/` codebooks:
 ```bash
 npm run vectors
 ```
