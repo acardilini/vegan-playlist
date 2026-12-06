@@ -47,8 +47,9 @@ const PRIVATE_TABLES = [
   'spotify_update_log',
 ];
 
-// The live site may add rows here but never read them back.
-const INSERT_ONLY = ['song_submissions'];
+// Tables the live site may add rows to. None: the first hosted launch is read-only (song_submissions is private,
+// the role has no access to it and the submit route is off). Visitor suggestions are a later, separate project.
+const INSERT_ONLY = [];
 
 // Columns of public tables the restricted role gets no SELECT on: the curator's private notes.
 // (The public smoke, `npm run smoke:public`, proves the public routes never need them.)

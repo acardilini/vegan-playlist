@@ -25,8 +25,8 @@ test('the tables that must never leave this computer are private', () => {
   }
 });
 
-test('the only insert-only table is the submissions table, and it is private', () => {
-  assert.deepStrictEqual(INSERT_ONLY, ['song_submissions']);
+test('no table is insert-only while the live site is read-only (the suggestions project will add one)', () => {
+  assert.deepStrictEqual(INSERT_ONLY, []);
   for (const t of INSERT_ONLY) assert.ok(PRIVATE_TABLES.includes(t));
 });
 

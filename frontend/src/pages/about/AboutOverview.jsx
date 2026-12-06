@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import MarkdownPage from '../../components/MarkdownPage';
 import { spotifyService } from '../../api/spotifyService';
+import useSubmissionsStatus from '../../components/useSubmissionsStatus';
 // The bundled fallback reads the SAME file the API serves — one file in git, so a copied
 // fallback cannot drift. Verified 2026-08-04: Vite resolves this in both dev and build with
 // no vite.config.js change.
 import fallback from '../../../../backend/data/about.md?raw';
 
 function AboutOverview() {
+  const submissionsOpen = useSubmissionsStatus() === true;
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
@@ -27,9 +29,11 @@ function AboutOverview() {
         tokens={{ songs: exact(stats?.songs), artists: exact(stats?.artists) }}
       />
 
-      <div>
-        <Link to="/submit" className="btn btn-secondary">Submit a song</Link>
-      </div>
+      {submissionsOpen && (
+        <div>
+          <Link to="/submit" className="btn btn-secondary">Submit a song</Link>
+        </div>
+      )}
 
       <div className="about-stats">
         <div className="stat-badge">

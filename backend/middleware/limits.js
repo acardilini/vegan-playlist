@@ -14,7 +14,14 @@ function build(name, override) {
     limit: cfg.max,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    skipSuccessfulRequests: name === 'login', // only failed sign-ins count
+    // The sign-in limiter counts only a presented-but-wrong credential: a failed login, or a wrong
+    // X-Admin-Password header on any admin route. A request with no credentials (an expired session) and a valid
+    // session (even one that gets a 400 or 404) are never counted, so normal use cannot lock the curator out.
+    ...(name === 'login' ? {
+      skip: (req) => !(req.method === 'POST' && /\/login$/.test(req.path)) && !req.headers['x-admin-password'],
+      skipSuccessfulRequests: true,
+      requestWasSuccessful: (req, res) => res.statusCode !== 401,
+    } : {}),
     message: { error: 'Too many requests, please try again later' },
   });
 }

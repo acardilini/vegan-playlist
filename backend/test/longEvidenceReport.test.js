@@ -46,5 +46,5 @@ test('the formatted report carries the quote text, so it belongs in a file and n
   const mine = (await findLongEvidence(pool)).filter((r) => r.song_id === live);
   const text = format(mine);
   assert.ok(text.includes(quote(LIMIT + 1)));
-  assert.match(text, new RegExp(`${live} \| themes \| A \| ${LIMIT + 1}`));
+  assert.ok(text.includes(`${live} | themes | A | ${LIMIT + 1}`), 'the report line for the long quote is present');
 });

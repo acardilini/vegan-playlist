@@ -111,3 +111,26 @@ test('the server refuses to start with the admin on and a missing or short passw
     assert.ok(pw === '' || !String(r.stdout + r.stderr).includes(pw), 'the password is never printed');
   }
 });
+
+test('wrong passwords sent as the header are limited like failed logins; requests with no credentials are not counted', async () => {
+  const s = await serve();
+  try {
+    // an expired session fires a burst of credential-less requests: they must never lock the curator out
+    for (let i = 0; i < 12; i++) assert.strictEqual((await fetch(`${s.base}/api/admin/leads?status=new`)).status, 401);
+    const codes = [];
+    for (let i = 0; i < 6; i++) codes.push((await fetch(`${s.base}/api/admin/leads?status=new`, { headers: { 'X-Admin-Password': 'wrong' } })).status);
+    assert.deepStrictEqual(codes, [401, 401, 401, 401, 401, 429]);
+  } finally { await s.close(); }
+});
+
+test('a valid session is never counted against the limit, even when a route answers 404 or 400', async () => {
+  const s = await serve();
+  try {
+    const cookie = cookieOf(await login(s.base, PW));
+    for (let i = 0; i < 8; i++) {
+      const r = await fetch(`${s.base}/api/admin/no-such-route`, { headers: { Cookie: cookie } });
+      assert.strictEqual(r.status, 404);
+    }
+    assert.strictEqual((await fetch(`${s.base}/api/admin/session`, { headers: { Cookie: cookie } })).status, 200);
+  } finally { await s.close(); }
+});

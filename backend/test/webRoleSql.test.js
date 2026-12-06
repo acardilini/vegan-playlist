@@ -6,6 +6,16 @@ const { PUBLIC_TABLES, PRIVATE_TABLES, HIDDEN_COLUMNS } = require('../database/d
 const sql = buildWebRoleSql();
 const grants = sql.split('\n').filter((l) => /^\s*GRANT\b/i.test(l));
 
+// Whole-word match. String.raw keeps \b a word boundary (in a plain template literal \b is a backspace character,
+// which matches nothing and made the "must not appear in any GRANT" checks pass whatever the SQL said).
+const mentions = (line, name) => new RegExp(String.raw`\b${name}\b`).test(line);
+
+test('the GRANT checks can actually fail (they detect a private table and a hidden column in a grant line)', () => {
+  assert.ok(mentions('GRANT SELECT ON albums, song_lyrics TO vegan_playlist_web;', 'song_lyrics'));
+  assert.ok(mentions('GRANT SELECT (id, your_review) ON songs TO vegan_playlist_web;', 'your_review'));
+  assert.ok(!mentions('GRANT SELECT ON song_lyric_flags TO vegan_playlist_web;', 'song_lyrics'));
+});
+
 test('the role takes its password from a psql variable and the SQL holds no literal password', () => {
   assert.ok(sql.includes(":'web_password'"));
   assert.ok(!/PASSWORD\s+'/i.test(sql), 'no quoted literal password');
@@ -19,25 +29,18 @@ test('every public table is readable, either by table or (songs, artists) by col
   }
 });
 
-test('no private table is granted anything, except the submissions insert', () => {
-  for (const t of PRIVATE_TABLES.filter((x) => x !== 'song_submissions')) {
-    assert.ok(!grants.some((g) => new RegExp(`\b${t}\b`).test(g)), `${t} must not appear in any GRANT`);
+test('no private table is granted anything, the submissions inbox included (the live site is read-only)', () => {
+  for (const t of PRIVATE_TABLES) {
+    assert.ok(!grants.some((g) => mentions(g, t)), `${t} must not appear in any GRANT`);
     assert.ok(!sql.includes(`'${t}'`), `${t} must not be named anywhere as a grant target`);
   }
-  const submissions = grants.filter((g) => g.includes('song_submissions'));
-  assert.ok(submissions.some((g) => /GRANT INSERT ON song_submissions/i.test(g)));
-  // the only thing it may read back is what INSERT ... RETURNING hands to the visitor: no email, reason or excerpt
-  const select = submissions.find((g) => /GRANT SELECT \(/i.test(g));
-  assert.ok(select, 'RETURNING needs a column SELECT');
-  for (const secret of ['submitter_email', 'submitter_name', 'submission_reason', 'lyrics_excerpt']) {
-    assert.ok(!select.includes(secret), `${secret} must not be readable`);
-  }
+  assert.ok(!sql.includes('song_submissions'), 'the role has no access to the submissions inbox at all');
 });
 
 test('hidden columns are never granted and are excluded from the generated column lists', () => {
   for (const [table, cols] of Object.entries(HIDDEN_COLUMNS)) {
     for (const c of cols) {
-      assert.ok(!grants.some((g) => new RegExp(`\b${c}\b`).test(g)), `${table}.${c} appears in a GRANT`);
+      assert.ok(!grants.some((g) => mentions(g, c)), `${table}.${c} appears in a GRANT`);
       assert.ok(sql.includes(`'${c}'`), `${table}.${c} must be listed in the NOT IN exclusion`);
     }
   }

@@ -1,7 +1,9 @@
 import { useNavigate } from 'react-router-dom';
+import useSubmissionsStatus from './useSubmissionsStatus';
 
 function NavigationMenu() {
   const navigate = useNavigate();
+  const submissionsOpen = useSubmissionsStatus() === true;
   const location = window.location;
 
   const handleNavClick = (path) => {
@@ -35,11 +37,13 @@ function NavigationMenu() {
             Explore
           </a>
         </li>
-        <li className={`nav-item ${isActive('/submit') ? 'active' : ''}`}>
-          <a href="#" onClick={(e) => { e.preventDefault(); handleNavClick('/submit', 'Submit'); }}>
-            Submit Song
-          </a>
-        </li>
+        {submissionsOpen && (
+          <li className={`nav-item ${isActive('/submit') ? 'active' : ''}`}>
+            <a href="#" onClick={(e) => { e.preventDefault(); handleNavClick('/submit', 'Submit'); }}>
+              Submit Song
+            </a>
+          </li>
+        )}
         <li className={`nav-item ${isActive('/about') ? 'active' : ''}`}>
           <a href="#" onClick={(e) => { e.preventDefault(); handleNavClick('/about', 'About'); }}>
             About

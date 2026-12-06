@@ -8,6 +8,10 @@ const codebook = require('./metadataCodebook');
 const acousticCodebook = require('./acousticCodebook');
 const audioAnalysis = require('./audioAnalysis');
 
+// A search is plain text: % and _ and the escape character itself are matched literally, so a visitor cannot use
+// them as wildcards to probe what the data contains.
+function escapeLike(text) { return String(text).replace(/[\\%_]/g, (c) => `\\${c}`); }
+
 function asList(v) { return v == null ? [] : (Array.isArray(v) ? v : [v]); }
 
 function buildWhere(filters, { exclude = null, startIndex = 1 } = {}) {
@@ -19,10 +23,11 @@ function buildWhere(filters, { exclude = null, startIndex = 1 } = {}) {
   const joins = { albums: false, artists: false, effectiveGenre: false, analysis: false, scalarAnalysis: false, audio: false };
   const inc = (g) => g !== exclude;
 
-  const q = (filters.q || '').trim();
+  // A repeated ?q=a&q=b arrives as an array: only a single string is a search.
+  const q = typeof filters.q === 'string' ? filters.q.trim() : '';
   if (q) {
-    where.push(`(LOWER(s.title) LIKE LOWER($${idx}) OR LOWER(a.name) LIKE LOWER($${idx}) OR LOWER(al.name) LIKE LOWER($${idx}) OR LOWER(s.your_review) LIKE LOWER($${idx}))`);
-    params.push(`%${q}%`); idx++;
+    where.push(`(LOWER(s.title) LIKE LOWER($${idx}) OR LOWER(a.name) LIKE LOWER($${idx}) OR LOWER(al.name) LIKE LOWER($${idx}))`);
+    params.push(`%${escapeLike(q)}%`); idx++;
     joins.albums = true; joins.artists = true;
   }
   if (filters.year_from) { where.push(`EXTRACT(YEAR FROM al.release_date) >= $${idx}`); params.push(parseInt(filters.year_from)); idx++; joins.albums = true; }
@@ -137,4 +142,4 @@ function buildOrderBy(sortBy, dir) {
   return `ORDER BY ${col.expr} ${d}${col.nulls}${tiebreak}`;
 }
 
-module.exports = { buildWhere, joinSql, buildOrderBy };
+module.exports = { buildWhere, joinSql, buildOrderBy, escapeLike };

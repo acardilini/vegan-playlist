@@ -62,3 +62,34 @@ test('server.js turns the admin on only for ENABLE_ADMIN=true, and binds to 127.
   assert.match(src, /process\.env\.HOST \|\| '127\.0\.0\.1'/);
   assert.doesNotMatch(src, /createApp\(\{ admin: true \}\)/);
 });
+
+test('with the admin off, the large admin body limit is not active: a 200 KB body to /api/admin is refused as too large', async () => {
+  const s = await serve({ admin: false });
+  try {
+    const big = JSON.stringify({ pad: 'x'.repeat(200 * 1024) });
+    const r = await fetch(`${s.base}/api/admin/anything`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: big });
+    assert.strictEqual(r.status, 413);
+  } finally { await s.close(); }
+});
+
+test('with the admin on, the admin routes still accept large bodies (pasted lyrics)', async () => {
+  process.env.ADMIN_PASSWORD = 'throwaway-mount-test-password';
+  const s = await serve({ admin: true });
+  try {
+    const big = JSON.stringify({ pad: 'x'.repeat(200 * 1024) });
+    const r = await fetch(`${s.base}/api/admin/anything`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: big });
+    assert.strictEqual(r.status, 401, 'parsed, then refused by the guard (not 413)');
+  } finally { delete process.env.ADMIN_PASSWORD; await s.close(); }
+});
+
+test('TRUST_PROXY accepts only a hop count: "true" would trust a spoofable X-Forwarded-For', () => {
+  const { trustProxySetting } = require('../app');
+  assert.strictEqual(trustProxySetting('1'), 1);
+  assert.strictEqual(trustProxySetting('2'), 2);
+  for (const v of ['true', 'false', '', undefined, '-1', '1.5', 'loopback', '0']) assert.strictEqual(trustProxySetting(v), null, String(v));
+});
+
+test('adminAuth.js is plain text: a raw NUL byte makes git treat the file as binary and hides its diffs', () => {
+  const bytes = require('fs').readFileSync(path.join(__dirname, '..', 'middleware', 'adminAuth.js'));
+  assert.ok(!bytes.includes(0), 'no NUL byte in the file');
+});

@@ -9,8 +9,6 @@
 // a connection error message or a response body.
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
-const { Pool } = require('pg');
-const { poolConfig } = require('../database/poolConfig');
 
 const webUser = process.env.WEB_DB_USER;
 const webPassword = process.env.WEB_DB_PASSWORD;
@@ -18,9 +16,6 @@ if (!webUser || !webPassword) {
   console.error('FAIL: WEB_DB_USER and WEB_DB_PASSWORD are not set in backend/.env (create the role first: node scripts/webRoleSql.js).');
   process.exit(1);
 }
-
-// The normal (curator) connection, used only to remove the test submission; built before the env is switched.
-const adminPool = new Pool(poolConfig(process.env));
 
 // Everything the app does from here on connects as the restricted role.
 process.env.DB_USER = webUser;
@@ -45,7 +40,7 @@ async function expectDenied(name, sql) {
 }
 
 async function main() {
-  const app = createApp({ admin: false });
+  const app = createApp({ admin: false, submissions: false });
   const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -74,6 +69,12 @@ async function main() {
     '/api/spotify/songs/featured',
     `/api/spotify/songs/${songId}`,
     '/api/spotify/search?limit=5',
+    // The queries a visitor actually types and ticks: a text search and filters add columns to the SQL, and a
+    // column the restricted role cannot read fails the whole query, so each kind must be exercised here.
+    '/api/spotify/search?q=a&limit=5',
+    '/api/spotify/search?q=50%25&limit=5',
+    '/api/spotify/search?limit=5&sort_by=title&dir=asc&year_from=1990&tempo_from=60',
+    '/api/spotify/browse-facets?q=a',
     '/api/spotify/filter-options',
     '/api/spotify/browse-facets',
     '/api/spotify/artist-filter-options',
@@ -108,23 +109,23 @@ async function main() {
   const admin = await fetch(`${base}/api/admin/session`);
   line(admin.status === 404, 'GET /api/admin/session is 404 on the public app', `status ${admin.status}`);
 
-  // A visitor suggestion can be saved as the restricted role (it may insert and read back only what it sent).
-  const title = `ZZZSMOKE ${Date.now()}`;
+  // The first hosted launch is read-only: the submit route does not exist and the status route says so.
   const post = await fetch(`${base}/api/submissions/submit`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ song_title: title, artist_name: 'ZZZSMOKE artist' }),
+    body: JSON.stringify({ song_title: 'ZZZSMOKE', artist_name: 'ZZZSMOKE artist' }),
   });
-  line(post.status === 201, 'POST /api/submissions/submit', `status ${post.status}`);
-  const stored = await adminPool.query('SELECT id FROM song_submissions WHERE song_title = $1', [title]);
-  line(stored.rows.length === 1, 'the test submission was stored', `${stored.rows.length} row(s)`);
-  await adminPool.query('DELETE FROM song_submissions WHERE song_title = $1', [title]);
+  line(post.status === 404, 'POST /api/submissions/submit is 404 (submissions are off)', `status ${post.status}`);
+  const status = await fetch(`${base}/api/submissions/status`);
+  const statusBody = status.status === 200 ? await status.json() : null;
+  line(Boolean(statusBody) && statusBody.enabled === false, 'GET /api/submissions/status says enabled: false', `status ${status.status}`);
 
   // What the restricted role must NOT be able to read.
   await expectDenied('cannot read song_lyrics', 'SELECT 1 FROM song_lyrics LIMIT 1');
   await expectDenied('cannot read song_audio_transcripts', 'SELECT 1 FROM song_audio_transcripts LIMIT 1');
   await expectDenied('cannot read manual_songs', 'SELECT 1 FROM manual_songs LIMIT 1');
-  await expectDenied('cannot read submitter emails', 'SELECT submitter_email FROM song_submissions LIMIT 1');
+  await expectDenied('cannot read the submissions inbox', 'SELECT 1 FROM song_submissions LIMIT 1');
+  await expectDenied('cannot add to the submissions inbox', "INSERT INTO song_submissions (song_title, artist_name) VALUES ('x', 'y')");
   await expectDenied('cannot read the curator notes on songs', 'SELECT your_review FROM songs LIMIT 1');
   await expectDenied('cannot read the review notes on artists', 'SELECT discography_review_notes FROM artists LIMIT 1');
   await expectDenied('cannot change a song', "UPDATE songs SET title = title WHERE id = -1");
@@ -135,7 +136,6 @@ async function main() {
 async function finish(server) {
   await new Promise((r) => server.close(r));
   await webPool.end();
-  await adminPool.end();
   console.log(failures === 0 ? '\nPublic smoke passed.' : `\nPublic smoke FAILED: ${failures} check(s).`);
   process.exit(failures === 0 ? 0 : 1);
 }
@@ -144,6 +144,5 @@ main().catch(async () => {
   // A fixed message only: a connection error text can carry host or user names.
   console.error('FAIL: the smoke could not run (is the role created and are WEB_DB_USER / WEB_DB_PASSWORD correct?).');
   try { await webPool.end(); } catch { /* already closed */ }
-  try { await adminPool.end(); } catch { /* already closed */ }
   process.exit(1);
 });

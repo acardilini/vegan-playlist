@@ -46,13 +46,11 @@ function buildWebRoleSql() {
   out.push("-- songs and artists: every column except the curator's private notes (the NOT IN lists).");
   for (const [table, hidden] of Object.entries(HIDDEN_COLUMNS)) out.push(columnGrant(table, hidden));
   out.push('');
-  out.push('-- Visitor suggestions: the live site may add a row and read back only what it just sent.');
+  // The first hosted launch is read-only: the role is granted nothing that writes (INSERT_ONLY is empty).
   for (const t of INSERT_ONLY) {
     out.push(`GRANT INSERT ON ${t} TO ${ROLE};`);
-    out.push(`GRANT SELECT (${SUBMISSION_RETURNING.join(', ')}) ON ${t} TO ${ROLE};`);
     out.push(`DO $$ BEGIN EXECUTE format('GRANT USAGE ON SEQUENCE %s TO ${ROLE}', pg_get_serial_sequence('public.${t}', 'id')); END $$;`);
   }
-  out.push('');
   return out.join('\n');
 }
 
