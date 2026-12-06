@@ -1,0 +1,149 @@
+// Public smoke: proves the restricted database role (vegan_playlist_web) can serve every public route
+// and cannot read lyrics, transcripts, the private notes columns or visitor emails.
+//
+//   cd backend && npm run smoke:public
+//
+// Needs WEB_DB_USER and WEB_DB_PASSWORD in backend/.env (the role is created from `node scripts/webRoleSql.js`).
+// It starts the public-only app (no admin routes) on an ephemeral port, connected AS the restricted role,
+// and requests each public route with real ids. It prints one line per check and never prints a credential,
+// a connection error message or a response body.
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
+const { Pool } = require('pg');
+const { poolConfig } = require('../database/poolConfig');
+
+const webUser = process.env.WEB_DB_USER;
+const webPassword = process.env.WEB_DB_PASSWORD;
+if (!webUser || !webPassword) {
+  console.error('FAIL: WEB_DB_USER and WEB_DB_PASSWORD are not set in backend/.env (create the role first: node scripts/webRoleSql.js).');
+  process.exit(1);
+}
+
+// The normal (curator) connection, used only to remove the test submission; built before the env is switched.
+const adminPool = new Pool(poolConfig(process.env));
+
+// Everything the app does from here on connects as the restricted role.
+process.env.DB_USER = webUser;
+process.env.DB_PASSWORD = webPassword;
+const webPool = require('../database/db');
+const { createApp } = require('../app');
+
+let failures = 0;
+const line = (ok, name, detail = '') => {
+  if (!ok) failures += 1;
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
+};
+
+async function expectDenied(name, sql) {
+  try {
+    await webPool.query(sql);
+    line(false, name, 'the restricted role could read it');
+  } catch (e) {
+    // 42501 = insufficient_privilege. Only the code is shown, never the message.
+    line(e.code === '42501', name, e.code === '42501' ? 'permission denied, as intended' : `unexpected error code ${e.code}`);
+  }
+}
+
+async function main() {
+  const app = createApp({ admin: false });
+  const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+  const base = `http://127.0.0.1:${server.address().port}`;
+
+  const get = async (route) => {
+    try {
+      const res = await fetch(base + route);
+      line(res.status >= 200 && res.status < 300, `GET ${route}`, `status ${res.status}`);
+      return res.status < 300 ? res : null;
+    } catch {
+      line(false, `GET ${route}`, 'request failed');
+      return null;
+    }
+  };
+
+  // Real ids, found through the restricted role itself.
+  const songRow = (await webPool.query("SELECT id FROM songs WHERE status = 'included' AND published = true ORDER BY id LIMIT 1")).rows[0];
+  const artistRow = (await webPool.query('SELECT artist_id AS id FROM song_artists WHERE song_id = $1 LIMIT 1', [songRow && songRow.id])).rows[0];
+  const playlistRow = (await webPool.query('SELECT id FROM playlists ORDER BY id LIMIT 1')).rows[0];
+  line(Boolean(songRow), 'a live song can be found');
+  if (!songRow) return finish(server);
+  const songId = songRow.id;
+
+  const routes = [
+    '/api/test',
+    '/api/spotify/db-stats',
+    '/api/spotify/songs/featured',
+    `/api/spotify/songs/${songId}`,
+    '/api/spotify/search?limit=5',
+    '/api/spotify/filter-options',
+    '/api/spotify/browse-facets',
+    '/api/spotify/artist-filter-options',
+    '/api/spotify/artists/search?limit=5',
+    '/api/playlists',
+    `/api/youtube/songs/${songId}/videos`,
+    `/api/youtube/songs/${songId}/video/primary`,
+    '/api/analysis/facets',
+    '/api/analysis/codebook',
+    '/api/analysis/explore/points',
+    `/api/analysis/song/${songId}`,
+    `/api/analysis/songs/${songId}/similar`,
+    '/api/analytics/dataset',
+    '/api/analytics/words',
+    '/api/content/about',
+    '/api/stories',
+  ];
+  if (artistRow) routes.push(`/api/spotify/artists/${artistRow.id}`);
+  else line(false, 'an artist can be found for the song');
+  if (playlistRow) routes.push(`/api/playlists/${playlistRow.id}`);
+
+  for (const r of routes) await get(r);
+
+  const stories = await get('/api/stories');
+  if (stories) {
+    const list = await stories.json();
+    const first = Array.isArray(list) ? list[0] : (list.stories || [])[0];
+    if (first && first.slug) await get(`/api/stories/${encodeURIComponent(first.slug)}`);
+  }
+
+  // The admin routes must not exist on the public app.
+  const admin = await fetch(`${base}/api/admin/session`);
+  line(admin.status === 404, 'GET /api/admin/session is 404 on the public app', `status ${admin.status}`);
+
+  // A visitor suggestion can be saved as the restricted role (it may insert and read back only what it sent).
+  const title = `ZZZSMOKE ${Date.now()}`;
+  const post = await fetch(`${base}/api/submissions/submit`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ song_title: title, artist_name: 'ZZZSMOKE artist' }),
+  });
+  line(post.status === 201, 'POST /api/submissions/submit', `status ${post.status}`);
+  const stored = await adminPool.query('SELECT id FROM song_submissions WHERE song_title = $1', [title]);
+  line(stored.rows.length === 1, 'the test submission was stored', `${stored.rows.length} row(s)`);
+  await adminPool.query('DELETE FROM song_submissions WHERE song_title = $1', [title]);
+
+  // What the restricted role must NOT be able to read.
+  await expectDenied('cannot read song_lyrics', 'SELECT 1 FROM song_lyrics LIMIT 1');
+  await expectDenied('cannot read song_audio_transcripts', 'SELECT 1 FROM song_audio_transcripts LIMIT 1');
+  await expectDenied('cannot read manual_songs', 'SELECT 1 FROM manual_songs LIMIT 1');
+  await expectDenied('cannot read submitter emails', 'SELECT submitter_email FROM song_submissions LIMIT 1');
+  await expectDenied('cannot read the curator notes on songs', 'SELECT your_review FROM songs LIMIT 1');
+  await expectDenied('cannot read the review notes on artists', 'SELECT discography_review_notes FROM artists LIMIT 1');
+  await expectDenied('cannot change a song', "UPDATE songs SET title = title WHERE id = -1");
+
+  return finish(server);
+}
+
+async function finish(server) {
+  await new Promise((r) => server.close(r));
+  await webPool.end();
+  await adminPool.end();
+  console.log(failures === 0 ? '\nPublic smoke passed.' : `\nPublic smoke FAILED: ${failures} check(s).`);
+  process.exit(failures === 0 ? 0 : 1);
+}
+
+main().catch(async () => {
+  // A fixed message only: a connection error text can carry host or user names.
+  console.error('FAIL: the smoke could not run (is the role created and are WEB_DB_USER / WEB_DB_PASSWORD correct?).');
+  try { await webPool.end(); } catch { /* already closed */ }
+  try { await adminPool.end(); } catch { /* already closed */ }
+  process.exit(1);
+});

@@ -69,7 +69,6 @@ const MAY_MENTION_PRIVATE_TABLES = new Map([
   ['routes/admin.js', 'admin router, behind the admin guard (the manual_songs CRUD and the curation endpoints)'],
   ['services/curation.js', 'admin workbench: the only reader of lyric text and draft transcripts (admin only)'],
   ['services/junkLyrics.js', 'maintains the junk flags and serves the admin Junk queue (text truncated to 120 chars, admin only)'],
-  ['services/analysis.js', 'existence and junk-flag checks only (NOT_JUNK, HAS real lyrics): never selects lyric text'],
   ['services/bandcampLyrics/index.js', 'a comment only: saves go through curation.saveLyrics'],
 ]);
 

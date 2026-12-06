@@ -5,7 +5,8 @@
   "scripts": {
     "test": "node --test --test-concurrency=1",
     "start": "node server.js",
-    "dev": "nodemon server.js"
+    "dev": "nodemon server.js",
+    "smoke:public": "node scripts/publicSmoke.js"
   },
   "keywords": [],
   "author": "",
