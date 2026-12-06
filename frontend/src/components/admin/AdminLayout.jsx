@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { ADMIN_PASSWORD, adminFetch } from '../../api/adminApi';
+import { adminFetch, adminLogin, adminLogout, adminSession } from '../../api/adminApi';
 
 const AREAS = [
   ['/admin', 'Dashboard', true],       // index route → end match
@@ -14,8 +14,10 @@ const AREAS = [
 
 function AdminLayout() {
   const [authed, setAuthed] = useState(false);
+  const [checking, setChecking] = useState(true); // asking the server whether a session cookie is already valid
   const [pw, setPw] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const [leadCount, setLeadCount] = useState(0); // leads still to look into, shown on the Leads tab
 
   // Fetched once after login, and again whenever the Leads area changes a lead.
@@ -30,11 +32,37 @@ function AdminLayout() {
     return () => window.removeEventListener('leads-changed', refresh);
   }, [authed]);
 
-  const login = (e) => {
+  // A reload keeps the login while the server's session cookie is still valid.
+  useEffect(() => {
+    let live = true;
+    adminSession().then((ok) => { if (live) { setAuthed(ok); setChecking(false); } });
+    return () => { live = false; };
+  }, []);
+
+  // Any 401 from an admin call (an expired session, a restarted server with a new secret) returns to the form.
+  useEffect(() => {
+    const ended = () => { setAuthed(false); setPw(''); setError('Your session ended. Log in again.'); };
+    window.addEventListener('admin-unauthorized', ended);
+    return () => window.removeEventListener('admin-unauthorized', ended);
+  }, []);
+
+  const login = async (e) => {
     e.preventDefault();
-    if (pw === ADMIN_PASSWORD) { setAuthed(true); setError(''); }
+    setBusy(true);
+    const ok = await adminLogin(pw);
+    setBusy(false);
+    setPw('');
+    if (ok) { setAuthed(true); setError(''); }
     else setError('Invalid admin password');
   };
+
+  const logout = async () => {
+    await adminLogout();
+    setAuthed(false);
+    setError('');
+  };
+
+  if (checking) return <div className="admin-login"><p className="admin-stub">Checking sign-in...</p></div>;
 
   if (!authed) {
     return (
@@ -46,7 +74,7 @@ function AdminLayout() {
           <input className="input" type="password" placeholder="Admin password"
             value={pw} onChange={(e) => setPw(e.target.value)} required
             style={{ width: '100%', marginBottom: 'var(--space-3)' }} />
-          <button className="btn btn-primary" type="submit" style={{ width: '100%' }}>Log in</button>
+          <button className="btn btn-primary" type="submit" disabled={busy} style={{ width: '100%' }}>Log in</button>
         </form>
       </div>
     );
@@ -59,7 +87,7 @@ function AdminLayout() {
         {AREAS.map(([to, label, end]) => (
           <NavLink key={to} to={to} end={end} className="admin-area-link">{to === '/admin/leads' && leadCount > 0 ? `${label} (${leadCount})` : label}</NavLink>
         ))}
-        <button className="admin-logout" onClick={() => setAuthed(false)}>Log out</button>
+        <button className="admin-logout" onClick={logout}>Log out</button>
       </nav>
       <main className="admin-main"><Outlet /></main>
     </div>
