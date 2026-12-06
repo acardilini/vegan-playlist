@@ -43,7 +43,7 @@ function createApp({ admin = true, limits = {} } = {}) {
   app.use('/api/admin', express.json({ limit: '5mb' }));
   app.use(express.json({ limit: '100kb' }));
 
-  const { general, submit } = makeLimiters(limits);
+  const { general, submit, login } = makeLimiters(limits);
 
   app.get('/api/test', (req, res) => {
     res.json({ message: 'Backend server is running!' });
@@ -51,6 +51,7 @@ function createApp({ admin = true, limits = {} } = {}) {
 
   // Public data routers: limited per IP. The admin and Spotify-sign-in routes are not counted.
   app.post('/api/submissions/submit', submit);
+  if (admin) app.post('/api/admin/login', login); // counts failed sign-ins only; the route itself is in routes/admin.js
   app.use('/api/spotify', general, require('./routes/spotify'));
   if (admin) app.use('/api/admin', require('./routes/admin'));
   app.use('/api/playlists', general, require('./routes/playlists'));

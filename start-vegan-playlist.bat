@@ -9,7 +9,7 @@ if not errorlevel 1 (
     echo   Backend already running on port 5000 - skipping ^(run stop-vegan-playlist.bat for a fresh start^).
 ) else (
     echo   Starting backend on http://localhost:5000 ...
-    start "Vegan Playlist - Backend" /d "%ROOT%backend" cmd /k "npm run dev"
+    start "Vegan Playlist - Backend" /d "%ROOT%backend" cmd /k "set ENABLE_ADMIN=true&& npm run dev"
 )
 
 REM --- Frontend (port 5173) ---

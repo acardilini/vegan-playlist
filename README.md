@@ -29,13 +29,17 @@ Double-click **`start-vegan-playlist.bat`** in the repo root — it opens the ba
 frontend in their own log windows and opens the site in your browser. Double-click
 **`stop-vegan-playlist.bat`** to stop everything (it kills whatever is listening on ports
 5000 and 5173). Running start twice is safe; already-running servers are skipped.
+The launcher is what turns the admin on (it starts the backend with `ENABLE_ADMIN=true`); a
+backend started any other way has no `/api/admin` and no Spotify sign-in, which is how a hosted
+server stays public-only. Sign in at `/admin` with `ADMIN_PASSWORD` from `backend/.env`; the
+password is checked by the server and never placed in the frontend.
 
 ### Manual: 1. Backend
 
 ```bash
 cd backend
 npm install
-npm run dev        # runs on http://localhost:5000
+npm run dev        # runs on http://127.0.0.1:5000, public site only; set ENABLE_ADMIN=true to turn the admin on
 ```
 
 ### Manual: 2. Frontend
@@ -121,7 +125,8 @@ DB_PORT=5432
 DB_NAME=vegan_playlist
 DB_USER=your_pg_user
 DB_PASSWORD=your_pg_password
-ADMIN_PASSWORD=shared_admin_password
+ADMIN_PASSWORD=a_long_password_of_12_or_more_characters
+ADMIN_SESSION_SECRET=a_long_random_string   # signs the admin session cookie
 PORT=5000
 ```
 
