@@ -1,14 +1,14 @@
 # Artist Enrichment V2 Handoff: Main Project (`vegan-playlist`) Integration Spec
 
-**Last verified against PostgreSQL `vegan_playlist`:** 2026-11-27  
+**Last verified against PostgreSQL `vegan_playlist`:** 2026-11-29  
 **Compatibility contract:** Satisfies every requirement in `ARTIST_ENRICHMENT_V2_MAIN_PROJECT_REPLY.md` & `ARTIST_ENRICHMENT_V2_DRYRUN_REVIEW.md`.  
 **Option A Strict Provenance Invariant:** `vegan-playlist-analysis` **never** modifies `artists`, `artist_members`, or `artist_enrichment_review`. All machine-collected proposals sit strictly in `artist_enrichment_proposals` (plus append-only lineage in `artist_enrichment_runs` and `artist_enrichment_snapshots`) until a curator reviews and accepts them.
 
 ---
 
-## 1. Live V2 Database Coverage & Compliance Status (`2026-11-27`)
+## 1. Live V2 Database Coverage & Compliance Status (`2026-11-29`)
 
-After the `$0.00` deterministic V2 backfill (`793` eligible artists, excluding `5` `^ZZZ` fixtures and `0`-song/rejected-only rows), partial Stage 4C multi-agent verification (`358` L4C-1 + `151` L4C-2), and `$0.00` free L1–L3 enrichment (`enrich_artist_free_v2.py`), all **10/10 contract compliance checks PASS** (`18/18` golden set, `0` `vertexaisearch` redirects, `0` snippet-URL mismatches, `0` off-allow-list values, `0` future/inverted years, `0` `Person` rows with members, `0` `VEGAN_MEMBERS` groups with `0` `vegan=true` members, `0` lyric-text leaks):
+After the `$0.00` deterministic V2 backfill (`793` eligible artists, excluding `5` `^ZZZ` fixtures and `0`-song/rejected-only rows), partial Stage 4C multi-agent verification (`358` L4C-1 + `151` L4C-2), and `$0.00` free L1–L3 enrichment (`enrich_artist_free_v2.py` — including `863` MusicBrainz member roles across `140` eligible rows with `max_role_len = 78 <= 80`), all **10/10 contract compliance checks PASS** (`18/18` golden set, `0` `vertexaisearch` redirects, `0` snippet-URL mismatches, `0` off-allow-list values, `0` future/inverted years, `0` `Person` rows with members, `0` `VEGAN_MEMBERS` groups with `0` `vegan=true` members, `0` lyric-text leaks):
 
 | Field / Metric | Published Eligible (`643`) | All Eligible (`793`) | Confidence / Breakdown |
 | :--- | :---: | :---: | :--- |
@@ -21,7 +21,7 @@ After the `$0.00` deterministic V2 backfill (`793` eligible artists, excluding `
 | **Artist Type (`artist_type`)** | — | **`715` (`90.2%`)** | `Person`, `Group`, or `Project` (solo `Person` rule enforced) |
 | **Plain-English Bio (`proposed_bio`)** | **`642` (`99.8%`)** | **`790` (`99.6%`)** | **`691`** `bio_grounded = true` (`128` Wikipedia incl. `7` non-English articles, `203` Bandcamp, `208` websites) |
 | **Vegan Notes (`proposed_vegan_notes`)** | **`517` (`80.4%`)** | **`594` (`74.9%`)** | `advocacy_confidence` across `793`: `HIGH=360`, `MEDIUM=237`, `LOW=196` |
-| **Band Members (`proposed_members` JSONB)** | — | **`517` rows** | **`2,707`** member entries (**`178`** verified `vegan=true` + note + URL; **`837`** with `start_year`/`end_year` tenure) |
+| **Band Members (`proposed_members` JSONB)** | — | **`517` rows** | **`2,707`** member entries (**`863`** across **`140`** rows with MusicBrainz `role` `<= 80` chars; **`178`** verified `vegan=true` + note + URL; **`837`** with `start_year`/`end_year` tenure) |
 | **Resolved Evidence URLs (`evidence_urls`)** | — | **`735` (`92.7%`)** | `0` redirects; `100%` `evidence_snippets[].url ⊆ evidence_urls` |
 | **Conflicts & Collisions** | — | **`67` / `14`** | `67` `field_conflicts` rows, `14` `identity_collisions` rows (`224` `scene_tags` rows) |
 
@@ -37,7 +37,7 @@ After the `$0.00` deterministic V2 backfill (`793` eligible artists, excluding `
 | `NOT_SEARCHED` | **0** | **0** | Layer 4 search has not yet run |
 
 > [!NOTE]
-> **`358` L4C-1** entailment audits and **`151` L4C-2** Search-ON conflict/gap resolutions are already committed. The remaining **`91` L4C-2** (`44` pub / `47` unpub) + **`10` L4C-1** rows are queued for next week after AI Studio credit top-up (`docs/PENDING_API_RUNS.md`). Because all V2 schema columns and allow-list guarantees are already live and `10/10` compliant, the `/admin/artists` V2 integration can proceed immediately.
+> **`358` L4C-1** entailment audits, **`151` L4C-2** Search-ON conflict/gap resolutions, and **`863` MusicBrainz member roles** across `140` eligible rows (`max_role_len = 78 <= 80`) are committed and live (`10/10` contract compliance verified via `--compliance-audit --golden-only`). The remaining **`91` L4C-2** (`44` pub / `47` unpub) + **`10` L4C-1** rows remain queued for AI Studio credit top-up (`docs/PENDING_API_RUNS.md`). In `vegan-playlist`, member `role` pass-through and Story (`bio`, `advocacy_notes`, `stance`, `evidence`) acceptance are already implemented and tested; **Section 5** below reflects the `2026-11-29` read-only audit separating what is live from the remaining guardrails and staged V2 fields.
 
 Top staged published countries (`612` populated): `United States (216)`, `United Kingdom (132)`, `Germany (32)`, `Australia (28)`, `Sweden (27)`, `Canada (25)`, `Spain (15)`, `Italy (15)`, `France (13)`, `Netherlands (13)`, `New Zealand (8)`, `Chile (8)`.
 
@@ -177,7 +177,7 @@ CREATE TABLE IF NOT EXISTS artist_enrichment_snapshots (
 ## 4. Verified V2 JSONB Payload Examples (Live Shapes)
 
 ### A. `proposed_members[]` (from ID `3544` Gojira)
-Each object guarantees backwards-compatible `name`, `is_current`, `source`, `vegan` plus additive V2 keys:
+Each object guarantees backwards-compatible `name`, `is_current`, `source`, `vegan` plus additive V2 keys (`role`, `role_source`, `start_year`, `end_year`, `tenure_source`, `ethical_stance`, etc.):
 ```json
 [
   {
@@ -187,6 +187,8 @@ Each object guarantees backwards-compatible `name`, `is_current`, `source`, `veg
     "is_current": true,
     "source": "MusicBrainz",
     "name_source": "MusicBrainz",
+    "role": "guitar",
+    "role_source": "MusicBrainz",
     "start_year": 1996,
     "end_year": null,
     "tenure_source": "MusicBrainz",
@@ -205,6 +207,8 @@ Each object guarantees backwards-compatible `name`, `is_current`, `source`, `veg
     "is_current": true,
     "source": "MusicBrainz",
     "name_source": "MusicBrainz",
+    "role": "guitar, lead vocals",
+    "role_source": "MusicBrainz",
     "start_year": 1996,
     "end_year": null,
     "tenure_source": "MusicBrainz",
@@ -212,7 +216,7 @@ Each object guarantees backwards-compatible `name`, `is_current`, `source`, `veg
     "vegan": true,
     "vegan_source": "Gemini Web Search",
     "vegan_confidence": "HIGH",
-    "vegan_evidence_note": "Vegan since 2014; animal-rights advocate and featured in a 2024 PETA vegan campaign.",
+    "vegan_evidence_note": "I became vegan for the animals. But another benefit to being vegan is for your health. I have more energy now when I perform since I became vegan, Duplantier says in a thought-provoking PETA public service announcement...",
     "vegan_evidence_url": "https://en.wikipedia.org/wiki/Joe_Duplantier",
     "evidence_note": "Vegan since 2014; animal-rights advocate and featured in a 2024 PETA vegan campaign."
   }
@@ -304,15 +308,39 @@ Each object guarantees backwards-compatible `name`, `is_current`, `source`, `veg
 
 ---
 
-## 5. Recommended Two-Speed Admin UI (`/admin/artists`)
+## 5. Audited Main-Project Status & Integration Suggestions (`2026-11-29`)
 
-### A. 1-Click Safe Bulk-Approve Lane
-- Preview & apply **only** when destination columns on `artists` are currently **NULL** (never overwriting curator data) and ONLY for `confidence IN ('EXACT_ID', 'HIGH')` with **no** unresolved entry in `field_conflicts` (excluding `LOW`, `CONFLICT`, and catalogue-only bounds):
-  - Right now: **`285` published artist countries** (`EXACT_ID` / 2-source `HIGH`), **`~226` external first/last release years** (`EXACT_ID` with 0 conflicts), and **`270` `EXACT_ID` MusicBrainz IDs** (`bandCheck.saveIdentity` single-writer guard).
+A read-only audit of `C:\Users\Owner\Documents\AI Applications\vegan-playlist` (`backend/services/artistEnrichment.js`, `backend/services/artistFacts.js`, `backend/test/enrichmentRole.test.js`, `backend/test/enrichmentStory.test.js`, `frontend/src/components/admin/ArtistWorkbench.jsx`, `IdentitySection.jsx`, `BasicsSection.jsx`, `StorySection.jsx`, and `frontend/src/utils/enrichmentText.js`) confirmed that core member-role pass-through and Story review are **already implemented**. The former Section 5C ("wire member role pass-through") is therefore retired and replaced with the audited status and remaining suggestions below.
 
-### B. Per-Artist V2 Proposal Card (`/admin/artist/:id`)
-- Show a **Pipeline provenance & staleness badge** (`pipeline_version`, `last_run_id`, warning if `artists.updated_at > source_artist_updated_at`).
-- Display **`proposed_bio`** (`bio_sources` chips, `bio_grounded` warning if `false`), **`proposed_country`** + conflict drawer if `field_conflicts.country` exists, and **`proposed_first/last_release_year`** alongside read-only **"From the catalogue"** (`catalogue_earliest_year`–`catalogue_latest_year`).
-- Display **6-value `artist_vegan_stance` pill**, `scene_tags`, `advocacy_confidence`, `proposed_vegan_notes`, clickable **resolved `evidence_sources`** cards (`final_url`, `domain`, `quote`, `supports`), and **Stage 4C entailment rationale** (`stage4c_verdict`).
-- Display **`proposed_members[]`** checklist with `start_year`–`end_year` tenure, `ethical_stance` badge, and pre-selected `vegan: true` suggestion backed by `vegan_evidence_note` + `vegan_evidence_url` (**curator click writes `artist_members.vegan`**).
-- Surface **`identity_collisions`** and **`mbid_match_evidence`** (especially when `mbid_confidence = 'LOW'` or `strong_match = false`) inside the MBID match review card.
+### A. Already Implemented & Verified in `vegan-playlist`
+- **Member `role` pass-through (`backend/services/artistEnrichment.js`, `backend/services/artistFacts.js`, `backend/test/enrichmentRole.test.js`)**:
+  - `cleanMembers`, `buildMembers`, and `applyMember` already preserve `role` (`<= 80` chars), emit `change: 'role'` when a stored member has an empty `role`, and persist it via `artistFacts.addMember` / `updateMember` without overwriting curator-entered roles; `HAS_SOMETHING` already includes member updates.
+  - `acceptAll` currently skips `change === 'role'` (`reason: 'replace'`) and skips `Story` review items intentionally.
+- **Story (`bio`, `advocacy_notes`, `stance`, `evidence`) acceptance (`backend/services/artistEnrichment.js`, `backend/test/enrichmentStory.test.js`, `frontend/src/components/admin/StorySection.jsx`)**:
+  - `cleanEvidence`, `buildStory`, and `acceptStory` are live and covered by `enrichmentStory.test.js`, with `StorySection.jsx` rendering `bio`, `advocacy_notes`, `stance`, and `EvidenceList`.
+- **Identity correction guard (`backend/services/artistEnrichment.js`)**:
+  - `WRONG_MBID_IDENTITY_CORRECTED` handling is already wired alongside `IdentitySection.jsx`.
+
+### B. High-Priority Correctness & Workflow Guardrails
+1. **Guard `acceptAll` against `LOW` and `CONFLICT` proposals (`backend/services/artistEnrichment.js`)**:
+   - Currently `acceptAll` (L498–537) does **not** block `CONFLICT` or `LOW` confidence fields, and `buildWarnings` (L46–73) does not inspect `field_conflicts`.
+   - Recommendation: Exclude `confidence IN ('LOW', 'CONFLICT')` and any field present in `field_conflicts` from 1-click `acceptAll` (requiring explicit curator review in `BasicsSection` / `IdentitySection`), and surface `field_conflicts` entries inside `buildWarnings`.
+2. **Prevent premature completion when `Story` suggestions remain (`frontend/src/components/admin/BasicsSection.jsx`, `backend/services/artistEnrichment.js`)**:
+   - Currently `BasicsSection.jsx` (L52) calls `finishCall(true)` whenever `res.skipped.length === 0`, even when `StorySection` still has unreviewed `bio`, `advocacy_notes`, or `stance` proposals.
+   - In parallel, `HAS_SOMETHING` (L212–227) omits Story fields (`bio`, `advocacy_notes`, `stance`), so artists whose only pending V2 updates are Story fields can be omitted from the review queue.
+   - Recommendation: Only auto-finish when no unreviewed Story suggestions remain (or move completion to an explicit workbench check in `ArtistWorkbench.jsx`), and include Story fields in `HAS_SOMETHING` where curator-facing fields on `artists` are still `NULL`.
+3. **Allow `acceptAll` to fill empty member `role` (`backend/services/artistEnrichment.js`)**:
+   - Currently `enrichmentRole.test.js` verifies that `acceptAll` skips `change === 'role'` as `reason: 'replace'`, even though `buildMembers` only emits `change: 'role'` when `!have.role` (strictly fill-only).
+   - Recommendation: Treat `change === 'role'` on an existing member with an empty `role` (`!have.role`) as safe to apply during `acceptAll` (matching fill-only semantics for `NULL` artist fields) once curator review of identity is confirmed.
+4. **Complete frontend confidence label map (`frontend/src/utils/enrichmentText.js`)**:
+   - Currently `CONFIDENCE = new Map([['EXACT_ID', 'Exact'], ['HIGH', 'High']])` (L9), omitting `'MEDIUM'`, `'LOW'`, and `'CONFLICT'`.
+   - Recommendation: Add `'MEDIUM'`, `'LOW'`, and `'CONFLICT'` entries with distinct warning/caution badges so curators immediately see degraded confidence states.
+
+### C. High-Value V2 Data Already Staged & Ready to Surface
+The following staged columns in `artist_enrichment_proposals` are **not yet selected** in `PROPOSAL_COLS` (`backend/services/artistEnrichment.js`, L324–330) or rendered in `/admin/artists`:
+- **`proposed_website_url`** (`209` URLs staged, `117` verified): `IdentitySection.jsx` already has a `Website` `AutoText` row (L25), so adding `proposed_website_url` to `PROPOSAL_COLS` and mapping it into Identity lets curators accept verified official links directly.
+- **`bio_grounded` & `bio_sources`** + **`stage4c_verdict`** (`358` L4C-1 rows): Surfacing these in `StorySection.jsx` gives curators grounding warnings when `bio_grounded === false`, clickable bio citations, and the Stage 4C entailment verdict alongside `EvidenceList`.
+- **`mbid_match_evidence`** (`149` rows): Surfacing in `IdentitySection.jsx` helps curators verify MusicBrainz disambiguation (especially on `LOW` / ambiguous matches).
+- **Member `start_year`–`end_year` (`837` members) & `vegan_evidence_note` (`178` members)**: Already stored in `proposed_members[]`; showing tenure years and vegan member evidence notes alongside member roles reduces manual lookups during member acceptance.
+- **`scene_tags`** (`224` rows) & **`source_artist_updated_at`**: Useful in `ArtistWorkbench.jsx` / `StorySection.jsx` for genre/scene context and staleness warnings when `artists.updated_at > source_artist_updated_at`.
+- **Optional public-API note (`backend/services/artistFacts.js`)**: `publicFacts` (L144–152) currently returns `f.members.map((m) => ({ name: m.name, is_current: m.is_current, vegan: m.vegan }))` without `role`; once member roles are accepted via enrichment, exposing `role` in `publicFacts` is a straightforward follow-up if the public artist drawer displays member roles.
