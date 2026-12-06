@@ -4,6 +4,8 @@ const pool = require('../database/db');
 const analysis = require('../services/analysis');
 const explore = require('../services/explore');
 const referenceCodebook = require('../services/referenceCodebook');
+const { isLive } = require('../services/liveSongs');
+const { parseId } = require('../utils/params');
 
 // Public, read-only qualitative analysis surface. Reads song_lyric_analysis only —
 // the local-only full-text and its translated copy stay out of this router
@@ -44,8 +46,9 @@ router.get('/explore/points', async (req, res) => {
 // Two tabs (message / sound) plus the genre fallback, in one response.
 router.get('/songs/:id/similar', async (req, res) => {
   try {
-    const id = parseInt(req.params.id, 10);
-    if (!Number.isFinite(id)) return res.status(400).json({ error: 'Bad song id' });
+    const id = parseId(req.params.id);
+    if (id === null) return res.status(400).json({ error: 'Bad song id' });
+    if (!(await isLive(pool, id))) return res.status(404).json({ error: 'Song not found' });
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 6, 1), 24);
     res.json(await explore.similarFor(pool, id, limit));
   } catch (e) {
@@ -56,7 +59,11 @@ router.get('/songs/:id/similar', async (req, res) => {
 
 router.get('/song/:id', async (req, res) => {
   try {
-    const a = await analysis.getSongAnalysis(pool, parseInt(req.params.id));
+    // The check is here, not in getSongAnalysis: the admin workbench reads that function for unpublished songs.
+    const id = parseId(req.params.id);
+    if (id === null) return res.status(400).json({ error: 'Bad song id' });
+    if (!(await isLive(pool, id))) return res.status(404).json({ error: 'No analysis for this song' });
+    const a = await analysis.getSongAnalysis(pool, id);
     if (!a) return res.status(404).json({ error: 'No analysis for this song' });
     res.json(a);
   } catch (e) {

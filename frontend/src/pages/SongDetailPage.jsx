@@ -6,6 +6,7 @@ import LyricalAnalysis from '../components/LyricalAnalysis';
 import SimilarSongs from '../components/SimilarSongs';
 import { listenLinks } from '../utils/platformLinks';
 import { backLabel, canGoBack } from '../utils/backNav';
+import { isSafeHttpUrl } from '../utils/safeUrl';
 
 // Label for the artist's own link (stored in bandcamp_url, which holds a Bandcamp OR a website URL).
 function ownSiteLabel(url) {
@@ -49,7 +50,7 @@ function SongDetailPage() {
         setLoading(true);
         const [songData, youtubeData, analysisData] = await Promise.all([
           spotifyService.getSong(songId),
-          fetch(`http://localhost:5000/api/youtube/songs/${songId}/videos`)
+          fetch(`/api/youtube/songs/${songId}/videos`)
             .then(res => res.json())
             .catch(err => {
               console.warn('Could not load YouTube video:', err);
@@ -125,6 +126,10 @@ function SongDetailPage() {
   const artistNames = artistList.map(a => a.name).join(', ');
   // Spotify plus the confirmed Apple Music / Deezer / Tidal links, as one small "Listen on" row (Spotify drops out when dormant).
   const listen = listenLinks(song);
+  // Links from the database only become hrefs when they are http(s).
+  const bandcampUrl = isSafeHttpUrl(song.bandcamp_url) ? song.bandcamp_url : null;
+  const soundcloudUrl = isSafeHttpUrl(song.soundcloud_url) ? song.soundcloud_url : null;
+  const lyricsUrl = isSafeHttpUrl(song.lyrics_url) ? song.lyrics_url : null;
   // The route lists the primary video first, so it is the default; the visitor can pick another.
   const youtubeVideo = youtubeVideos.find((v) => v.id === selectedVideoId) || youtubeVideos[0] || null;
   const labels = videoLabels(youtubeVideos);
@@ -198,22 +203,22 @@ function SongDetailPage() {
             )}
           </div>
 
-          {(song.bandcamp_url || song.soundcloud_url || listen.length > 0 || song.lyrics_url) && (
+          {(bandcampUrl || soundcloudUrl || listen.length > 0 || lyricsUrl) && (
             <div className="song-hero-actions">
               {/* The artist's own site leads, then SoundCloud, then the small "Listen on" row. */}
-              {song.bandcamp_url && (
+              {bandcampUrl && (
                 <a
-                  href={song.bandcamp_url}
+                  href={bandcampUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-primary"
                 >
-                  {ownSiteLabel(song.bandcamp_url)}
+                  {ownSiteLabel(bandcampUrl)}
                 </a>
               )}
-              {song.soundcloud_url && (
+              {soundcloudUrl && (
                 <a
-                  href={song.soundcloud_url}
+                  href={soundcloudUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-secondary"
@@ -231,9 +236,9 @@ function SongDetailPage() {
                   ))}
                 </div>
               )}
-              {song.lyrics_url && (
+              {lyricsUrl && (
                 <a
-                  href={song.lyrics_url}
+                  href={lyricsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-ghost"

@@ -1,28 +1,18 @@
 const express = require('express');
 const pool = require('../database/db');
+const { validateSubmission } = require('../utils/submissionInput');
 const router = express.Router();
 
 // Submit a new song suggestion
 router.post('/submit', async (req, res) => {
   try {
+    // Types, lengths and the video link are checked in one place before anything is looked up or stored.
+    const checked = validateSubmission(req.body);
+    if (!checked.ok) return res.status(400).json({ error: checked.error });
     const {
-      song_title,
-      artist_name,
-      album_name,
-      release_year,
-      youtube_url,
-      lyrics_excerpt,
-      submission_reason,
-      submitter_name,
-      submitter_email
-    } = req.body;
-
-    // Validate required fields
-    if (typeof song_title !== 'string' || typeof artist_name !== 'string' || !song_title.trim() || !artist_name.trim()) {
-      return res.status(400).json({ 
-        error: 'Song title and artist name are required' 
-      });
-    }
+      song_title, artist_name, album_name, release_year, youtube_url,
+      lyrics_excerpt, submission_reason, submitter_name, submitter_email
+    } = checked.value;
 
     // Check if song already exists in the database (flexible matching)
     // First try exact match, then try fuzzy matching for titles
@@ -43,7 +33,7 @@ router.post('/submit', async (req, res) => {
       LIMIT 1
     `;
 
-    const existingSong = await pool.query(existingSongQuery, [song_title.trim(), artist_name.trim(), song_title.trim().replace(/[\\%_]/g, '\\$&')]);
+    const existingSong = await pool.query(existingSongQuery, [song_title, artist_name, song_title.replace(/[\\%_]/g, '\\$&')]);
     const existing_song_id = existingSong.rows.length > 0 ? existingSong.rows[0].id : null;
     // Only a LIVE match is reported to the submitter; any match is still stored for the Inbox.
     const matchIsLive = existingSong.rows.length > 0 && existingSong.rows[0].is_live === true;
@@ -55,20 +45,12 @@ router.post('/submit', async (req, res) => {
         youtube_url, lyrics_excerpt, submission_reason,
         submitter_name, submitter_email, existing_song_id
       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-      RETURNING *
+      RETURNING id, song_title, artist_name, status, created_at
     `;
 
     const values = [
-      song_title.trim(),
-      artist_name.trim(),
-      album_name?.trim() || null,
-      release_year || null,
-      youtube_url?.trim() || null,
-      lyrics_excerpt?.trim() || null,
-      submission_reason?.trim() || null,
-      submitter_name?.trim() || null,
-      submitter_email?.trim() || null,
-      existing_song_id
+      song_title, artist_name, album_name, release_year, youtube_url,
+      lyrics_excerpt, submission_reason, submitter_name, submitter_email, existing_song_id
     ];
 
     const result = await pool.query(insertQuery, values);

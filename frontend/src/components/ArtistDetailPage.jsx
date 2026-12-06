@@ -1,3 +1,4 @@
+import { isSafeHttpUrl } from '../utils/safeUrl';
 import { summaryLine, memberList } from '../utils/artistFactsText';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -125,7 +126,7 @@ function ArtistDetailPage() {
             ← Back
           </button>
           <div className="header-actions">
-            {artist.spotify_url && (
+            {isSafeHttpUrl(artist.spotify_url) && (
               <a
                 href={artist.spotify_url}
                 target="_blank"
@@ -135,7 +136,7 @@ function ArtistDetailPage() {
                 Open in Spotify
               </a>
             )}
-            {artist.bandcamp_url && (
+            {isSafeHttpUrl(artist.bandcamp_url) && (
               <a
                 href={artist.bandcamp_url}
                 target="_blank"
@@ -145,7 +146,7 @@ function ArtistDetailPage() {
                 Bandcamp
               </a>
             )}
-            {artist.website_url && artist.website_url !== artist.bandcamp_url && (
+            {isSafeHttpUrl(artist.website_url) && artist.website_url !== artist.bandcamp_url && (
               <a
                 href={artist.website_url}
                 target="_blank"
