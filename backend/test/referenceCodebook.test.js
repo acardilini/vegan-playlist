@@ -94,7 +94,10 @@ test('payload fills real counts and keeps zero-count terms', async () => {
     d.sub_dimensions.flatMap(sd => sd.groups.flatMap(g => g.terms)));
 
   assert.ok(allTerms.some(t => t.count > 0), 'some terms are in use');
-  assert.ok(allTerms.some(t => t.count === 0), 'zero-count terms survive into the payload');
+  // Every taxonomy term is kept whether or not a song carries it. (This used to assert that some term had a
+  // zero count, which broke as soon as every term was in use; the invariant is that none is dropped.)
+  const expectedTerms = p.thematic.reduce((n, d) => n + taxonomy[d.key].length, 0);
+  assert.strictEqual(allTerms.length, expectedTerms, 'no taxonomy term is dropped from the payload');
   assert.ok(allTerms.every(t => Number.isInteger(t.count)), 'counts are integers, not strings');
 
   // A dimension's count is the number of distinct songs carrying any of its terms, so it is
