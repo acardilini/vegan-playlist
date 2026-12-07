@@ -549,6 +549,17 @@ Items intentionally deferred until needed (from the PRD and the Session 0.1
 
 ### Deferred
 
+- **Curator-editable lyric and audio summaries (parked 2026-12-07; needs its own brainstorm, one open question first).** The
+  curator wants to edit the two AI-written "In short" summaries on a song: `song_lyric_analysis.lyric_summary` (lyrics side of
+  Song analysis) and `song_audio_analysis.sonic_summary` (The Sound side). Both tables belong to the analysis project and are
+  read-only here, and a re-run would overwrite a direct edit. Leading idea (a proposal, not agreed): a **web-owned overlay table**,
+  like `song_sample_sources`; public song page, Explore > Words blurb (`words.js`) and the workbench show the curator's text when
+  present and fall back to the AI text; a revert-to-AI action; edit panel in the song workbench beside Lyrics / Audio; the new
+  table must be classified `PUBLIC_TABLES` in `backend/database/dataBoundary.js` (the text is shown on the site). Open question
+  asked, not yet answered: why the edits are wanted (fix factual errors, tighten wording, or write missing ones), which decides
+  whether an edit must survive a re-run and whether the AI text should show beside the editor. Other read sites to cover:
+  `curation.js` audio-genres panel (`sonic_summary`).
+
 - **Public suggestions project (decided 2026-12-06; after the read-only launch).** One general suggestions system replacing the single Submit Song form on the live site: kinds (new song, correction, broken link, artist info, evidence of an artist's vegan stance), structured choice + short note + evidence URL, a "Suggest a correction" link on song and artist pages, a local pull script as the screening checkpoint (hosted role insert-only; imports inbox rows, never songs), side-by-side review in the Inbox, applied only through the existing single writers. Needs its own brainstorm and design first; see the 2026-12-06 Decision Log entry for the rules already agreed (allow-listed fields only ever reach a model, claims about real artists need an evidence link and the curator's check).
 
 - **Genre handoff from the analysis project - deferred parts (2026-11-20).** The taxonomy fix, `genre_hierarchy.json` and
