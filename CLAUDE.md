@@ -306,17 +306,28 @@ Run before ending every working session:
   login + tab-nav shell over ManageSongsTab, ManagePlaylistsTab and the 8 other tab
   components; `CategorizationFields` is the one categorisation form shared by Manage
   Songs and Bulk Categorization). Song intake lives in the Staging tab
-  (Add candidates); Spotify sync (Pull / Push / Refresh, with its five lists under Songs > Spotify sync) lives in the Dashboard
-  card; queue rows carry an `origin` tag ("From Spotify" / "From submit form"); Duplicate Manager is
+  (Add candidates); Spotify sync (Pull / Push / Refresh, with its five lists under Songs > Spotify sync) lives in the Dashboard's
+  **Spotify check** bar (`SpotifySyncCard`). **The Dashboard (2026-12-09)** is that bar, then one card per area (Songs, Artists, Leads,
+  Playlists, Data quality) built by the pure `utils/dashboardModel.js` (`areaCards`, `jumpBackIn`: zero rows hidden, four-row cap,
+  Data quality shows OK or a sum of five queue counts, a missing key reads as zero) from ONE request, `GET /api/admin/curation/overview`
+  (`services/overview.js`, read-only: `catalogueStats`, `queueCounts`, `artists.counts`, the enrichment counts injected by `routes/admin.js`
+  because only that file may name the enrichment service, `leads.leadCounts`, a playlists count, `platformLinks.counts`; **it deliberately
+  leaves out the duplicate scan and Spotify validation so the page stays fast**), then Jump back in tiles with the one-line platform-links
+  row, and recent activity; queue rows carry an `origin` tag ("From Spotify" / "From submit form"); Duplicate Manager is
   data-quality only (`DuplicateManager.jsx`, Data quality > Find duplicates: the scan is `services/duplicates.js` `loadSongs`, which **skips rejected songs** and returns status/published/lyrics/analysis/video flags; every song in a group has its own **Reject** button, reusing `POST /api/admin/songs/:id/reject`, so nothing is deleted and **Re-include** in the song workbench undoes it; display helpers in `utils/duplicateModel.js`; its Spotify Issues tab still deletes permanently, with a confirm). **Two shared presentation primitives:** `FilterSection` — every
   browse-sidebar group is one, so they all collapse identically; it nests, which is how the
   five theme dimensions, six metadata components and eight audio dimensions read as the
   same unit. `ScalarFacetGroups` is generic over `{key: {heading, options}}` and renders both
-  the "Lyric metadata" and the "Sound" (`audio_facets`) families — don't fork it for a third. Its `note` is
-  **usage help only** (caveats, what the options mean): the curator twice rejected
-  definitional copy in the sidebar, so "what this filter is" text belongs on the About
-  pages, not here — the API serves it (`scalarFacets`/`facetTree` `description`) but the
-  browse UI deliberately ignores it. `InfoTip` — the tooltip used instead of the native
+  the "The lyrics" and the "Sound" (`audio_facets`) families — don't fork it for a third. **Filter text is
+  hover-only (2026-12-09):** the sidebar has no always-on notes (`FilterSection` has no `note` prop) and no
+  "i" icons; a heading shows its API `description` through `FilterSection`'s `hint`, and every option shows
+  its codebook `definition` (`scalarFacets` / `audioFacets` / `facetTree` options carry one) through a
+  `block` `InfoTip` wrapped round the whole row, so keyboard focus on the checkbox opens it too and the
+  tab order stays one stop per control. The sidebar is Genre · Year + Length (always visible, no collapse)
+  · Themes · The lyrics · Sound · Show only (On Spotify, Has YouTube, Has song analysis) · Language, with
+  no group labels. Headings are renamed once in `metadataCodebook.js` / `acousticCodebook.js` (`Attitude`,
+  `How direct`, `How central`, `Musical mood`), and the song-page attributes carry a `key` because the
+  UI must match on that, never on label text. `InfoTip` — the tooltip used instead of the native
   `title` attribute (which waits ~1s and can't be styled); wraps its trigger, no icon
   variant (icons were removed as clutter). Use it for any new hover help. **A third, from triage 6:
   `MarkdownPage`** — fetches `GET /api/content/:slug`, substitutes `{{tokens}}` via
