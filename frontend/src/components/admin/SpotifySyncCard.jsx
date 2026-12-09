@@ -88,44 +88,70 @@ function SpotifySyncCard() {
     setBusy(false);
   };
 
-  if (error) return <p className="queue-empty">{error}</p>;
-  if (!data) return <p className="dash-health">·</p>;
+  if (error) {
+    return (
+      <div className="spotify-sync dash-check" data-state="warn">
+        <div className="dash-check-main">
+          <strong className="dash-check-title">Spotify check</strong>
+          <span>{error}</span>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => load(true)}>Retry</button>
+        </div>
+      </div>
+    );
+  }
+  if (!data) {
+    return (
+      <div className="spotify-sync dash-check">
+        <div className="dash-check-main"><strong className="dash-check-title">Spotify check</strong><span>·</span></div>
+      </div>
+    );
+  }
 
   const { pullable = [], pushable = [], possibleDuplicates = [], noSpotifyId = [], onPlaylistNotLive = [] } = data;
   const listLink = (list) => `/admin/songs?queue=spotify&list=${list}`;
+  const disconnected = !data.connected || needsReconnect;
+  const state = disconnected || pullable.length > 0 || pushable.length > 0 ? 'warn' : 'ok';
 
   return (
-    <div className="spotify-sync">
-      {msg && <div className="modal-result">{msg}</div>}
-
-      <p className="dash-health">
-        {data.connected && !needsReconnect && 'Spotify connected '}
-        {(!data.connected || needsReconnect) && (
+    <div className="spotify-sync dash-check" data-state={state}>
+      <div className="dash-check-main">
+        <strong className="dash-check-title">Spotify check</strong>
+        {disconnected && (
           <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={connect}>
             {data.connected ? 'Reconnect Spotify' : 'Connect Spotify'}
           </button>
-        )}{' '}
+        )}
+        <span className="dash-check-item">
+          <Link to={listLink('pull')}>{pullable.length} on the playlist, not on the site</Link>
+          <button type="button" className="btn btn-secondary btn-sm" disabled={busy || pullable.length === 0} onClick={pull}>
+            Pull {pullable.length} as pending
+          </button>
+        </span>
+        <span className="dash-check-item">
+          <Link to={listLink('push')}>{pushable.length} live songs not on the playlist</Link>
+          <button type="button" className="btn btn-secondary btn-sm"
+            disabled={busy || pushable.length === 0 || !data.connected} onClick={() => setConfirming(true)}>
+            Push {pushable.length} to Spotify
+          </button>
+        </span>
         <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => load(true)}>Refresh</button>
-      </p>
+      </div>
 
-      <p className="dash-health">
-        <Link to={listLink('pull')}>{pullable.length} on the playlist, not on the site</Link>{' '}
-        <button type="button" className="btn btn-secondary btn-sm" disabled={busy || pullable.length === 0} onClick={pull}>
-          Pull {pullable.length} as pending
-        </button>
-      </p>
-
-      <p className="dash-health">
-        <Link to={listLink('push')}>{pushable.length} live songs not on the playlist</Link>{' '}
-        <button type="button" className="btn btn-secondary btn-sm"
-          disabled={busy || pushable.length === 0 || !data.connected} onClick={() => setConfirming(true)}>
-          Push {pushable.length} to Spotify
-        </button>
-      </p>
-
-      {possibleDuplicates.length > 0 && (
-        <p className="dash-health"><Link to={listLink('duplicates')}>{possibleDuplicates.length} live songs look like they&rsquo;re already on the playlist (a different version)</Link></p>
+      {(possibleDuplicates.length > 0 || noSpotifyId.length > 0 || onPlaylistNotLive.length > 0) && (
+        <div className="dash-check-more">
+          {possibleDuplicates.length > 0 && (
+            <Link to={listLink('duplicates')}>{possibleDuplicates.length} live songs look like they&rsquo;re already on the playlist (a different version)</Link>
+          )}
+          {noSpotifyId.length > 0 && (
+            <span><Link to={listLink('no-link')}>{noSpotifyId.length} live songs have no Spotify link</Link> (can&rsquo;t be pushed)</span>
+          )}
+          {onPlaylistNotLive.length > 0 && (
+            <Link to={listLink('not-live')}>{onPlaylistNotLive.length} on the playlist but not live</Link>
+          )}
+        </div>
       )}
+
+      {msg && <div className="modal-result">{msg}</div>}
 
       {confirming && (
         <div>
@@ -135,13 +161,6 @@ function SpotifySyncCard() {
           <button type="button" className="btn btn-primary btn-sm" disabled={busy || pushable.length === 0} onClick={push}>Confirm push</button>{' '}
           <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => setConfirming(false)}>Cancel</button>
         </div>
-      )}
-
-      {noSpotifyId.length > 0 && (
-        <p className="dash-health"><Link to={listLink('no-link')}>{noSpotifyId.length} live songs have no Spotify link</Link> (can&rsquo;t be pushed)</p>
-      )}
-      {onPlaylistNotLive.length > 0 && (
-        <p className="dash-health"><Link to={listLink('not-live')}>{onPlaylistNotLive.length} on the playlist but not live</Link></p>
       )}
     </div>
   );
