@@ -38,8 +38,9 @@ function LyricalAnalysis({ analysis, showTimeline = true }) {
   if (!analysis) return null;
 
   const rawAttributes = analysis.attributes || [];
-  // Exclude Clarity, Focus, and Intensity from "Style & tone > In the lyrics"
-  const attributes = rawAttributes.filter(a => a.label !== 'Clarity' && a.label !== 'Focus' && a.label !== 'Intensity');
+  // Clarity (how direct) and Focus (how central) feed the animal-focus summary instead of the attribute list.
+  // Matched on the component key, so renaming a heading can never bring them back.
+  const attributes = rawAttributes.filter(a => a.key !== 'clarity' && a.key !== 'focus_amount');
 
   const animalFocus = getAnimalFocusLevel(analysis.focus_amount, analysis.clarity);
   const emotions = analysis.emotions || [];

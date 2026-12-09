@@ -9,7 +9,7 @@ const DIMS = codebook.dimensions || {};
 // Site headings. The codebook's own `name` for production_texture is "Sound", which would repeat the section
 // title "The Sound" on the page, so the site calls it Production (curator decision 2026-11-22). One constant.
 const HEADINGS = {
-  musical_mood: 'Mood',
+  musical_mood: 'Musical mood',
   sonic_intensity: 'Intensity',
   production_texture: 'Production',
   dynamic_arc: 'Dynamics',

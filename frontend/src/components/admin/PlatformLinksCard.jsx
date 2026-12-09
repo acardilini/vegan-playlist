@@ -49,21 +49,21 @@ function PlatformLinksCard() {
   const running = run && run.state === 'running';
   const c = counts && counts.confirmed;
   return (
-    <div className="platform-links-card">
-      {msg && <div className="modal-result">{msg}</div>}
-      <p className="dash-health">
-        {c ? `On the song page now: Deezer ${c.deezer} · Apple Music ${c.apple_music} · Tidal ${c.tidal}` : '·'}
-      </p>
-      <p className="dash-health">
+    <div className="platform-links-card dash-platform">
+      <span className="dash-platform-title">Platform links</span>
+      <span>{c ? `On the song page now: Deezer ${c.deezer} · Apple Music ${c.apple_music} · Tidal ${c.tidal}` : '·'}</span>
+      <span>
         {counts && counts.proposed > 0
           ? <Link to="/admin/songs?queue=check-links">{counts.proposed} Apple Music links to check</Link>
-          : 'No links waiting for you.'}{' '}
-        <button type="button" className="btn btn-secondary btn-sm" disabled={running} onClick={start}>
-          {running ? 'Looking…' : 'Find links'}
-        </button>
-      </p>
+          : 'No links waiting for you.'}
+      </span>
+      <button type="button" className="btn btn-secondary btn-sm" disabled={running} onClick={start}
+        title="Slow on purpose: Apple allows about 20 searches a minute, so leave the server running.">
+        {running ? 'Looking…' : 'Find links'}
+      </button>
+      {msg && <div className="modal-result dash-platform-line">{msg}</div>}
       {run && (
-        <p className="dash-health">
+        <p className="dash-muted dash-platform-line">
           {running
             ? `Looked at ${run.done} of ${run.total || '…'} songs. Found ${run.found.deezer} on Deezer, ${run.found.apple_proposed} on Apple Music to check.`
             : run.state === 'done'
@@ -71,7 +71,6 @@ function PlatformLinksCard() {
               : 'The run failed. Try again.'}
         </p>
       )}
-      {!running && !run && <p className="admin-stub">Finding links is slow on purpose (Apple allows about 20 searches a minute), so leave the server running.</p>}
     </div>
   );
 }

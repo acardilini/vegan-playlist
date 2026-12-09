@@ -11,7 +11,7 @@ test('DIMENSIONS lists the seven coded dimensions in page order with site headin
   ]);
   // production_texture is "Sound" in the codebook; the site calls it Production (a one-constant override)
   assert.deepEqual(acb.DIMENSIONS.map(d => d.heading), [
-    'Mood', 'Intensity', 'Production', 'Dynamics', 'Vocals', 'Rhythm', 'Instruments',
+    'Musical mood', 'Intensity', 'Production', 'Dynamics', 'Vocals', 'Rhythm', 'Instruments',
   ]);
   assert.equal(acb.componentName('production_texture'), 'Sound');
   assert.ok(acb.DIMENSIONS.every(d => d.column === d.key));

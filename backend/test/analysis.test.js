@@ -112,10 +112,12 @@ test('getSongAnalysis resolves scalar attributes to codebook labels with definit
   const a = await analysis.getSongAnalysis(pool, id);
   const byLabel = Object.fromEntries(a.attributes.map(x => [x.label, x.value]));
   assert.equal(byLabel['Point of view'], 'Third-Person Critic');
-  assert.equal(byLabel['Tone'], 'Satirical');
-  assert.equal(byLabel['Focus'], 'Primary');
+  assert.equal(byLabel['Attitude'], 'Satirical');
+  assert.equal(byLabel['How central'], 'Primary');
   assert.equal(byLabel['Speaking to'], 'Hypocritical Animal Lovers');
   assert.ok(a.attributes.every(x => x.value), 'no null/empty attributes leak in');
+  assert.equal(a.attributes.find(x => x.key === 'lyrical_tone').label, 'Attitude', 'attributes carry the component key so the UI never matches on label text');
+  assert.equal(a.attributes.find(x => x.key === 'clarity').label, 'How direct');
   const persp = a.attributes.find(x => x.label === 'Point of view');
   assert.ok(persp.definition.length > 0, 'definition carried for the tooltip');
   // emotions arrive as display labels, not raw codes
@@ -165,7 +167,7 @@ test('getSongAnalysis drops suppressed scalar values', async () => {
   const a = await analysis.getSongAnalysis(pool, id);
   const labels = a.attributes.map(x => x.label);
   assert.ok(labels.includes('Point of view'));
-  assert.ok(!labels.includes('Clarity'), 'ABSENT suppressed');
+  assert.ok(!labels.includes('How direct'), 'ABSENT suppressed');
   assert.ok(!labels.includes('Speaking to'), 'UNSPECIFIED suppressed');
 });
 
@@ -184,8 +186,8 @@ test('getSongAnalysis drops off-codebook scalar values instead of showing them',
   const a = await analysis.getSongAnalysis(pool, id);
   const labels = a.attributes.map(x => x.label);
   assert.ok(!labels.includes('Point of view'), 'template artifact dropped, not title-cased');
-  assert.ok(!labels.includes('Tone'), 'typo code dropped');
-  assert.ok(labels.includes('Clarity'), 'the valid sibling still renders');
+  assert.ok(!labels.includes('Attitude'), 'typo code dropped');
+  assert.ok(labels.includes('How direct'), 'the valid sibling still renders');
   assert.deepEqual(a.emotions, ['Outrage'], 'unknown emotion dropped, valid one kept');
   // nothing rendered may be raw or invented text
   assert.ok(a.attributes.every(x => !/[A-Z]{2,}_/.test(x.value)));
@@ -403,6 +405,8 @@ test('scalarFacets carries a description for every component', async () => {
 test('getSongAnalysis exposes component and dimension descriptions for tooltips', async () => {
   const id = await mkCodedSong();
   const a = await analysis.getSongAnalysis(pool, id);
+  assert.equal(a.attributes.find(x => x.key === 'lyrical_tone').label, 'Attitude', 'attributes carry the component key so the UI never matches on label text');
+  assert.equal(a.attributes.find(x => x.key === 'clarity').label, 'How direct');
   const persp = a.attributes.find(x => x.label === 'Point of view');
   assert.ok(persp.component_description.length > 20, 'component description for the label tooltip');
   assert.notEqual(persp.component_description, persp.definition, 'component text differs from the code definition');

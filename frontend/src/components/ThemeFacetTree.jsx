@@ -1,4 +1,5 @@
 import FilterSection from './FilterSection';
+import InfoTip from './InfoTip';
 
 const DIM_ORDER = ['themes', 'targets', 'actions', 'moral_frames'];
 const keyOf = (dimKey, id) => `${dimKey}:${id}`;
@@ -25,6 +26,7 @@ function ThemeFacetTree({ facets, selected, onToggle, selectedGroups = [], selec
             <FilterSection
               key={dimKey}
               title={`${dim.label} (${dim.count})`}
+              hint={dim.description}
             >
               {dim.sub_dimensions.map((sub) => {
                 const subOn = subSel(dimKey, sub.id);
@@ -62,14 +64,16 @@ function ThemeFacetTree({ facets, selected, onToggle, selectedGroups = [], selec
                                 const cChecked = codeSel(dimKey, c.code) || covered;
                                 const cZero = c.count === 0 && !cChecked;
                                 return (
-                                  <label key={c.code} className={`filter-option facet-code ${cZero ? 'is-zero' : ''}`}>
-                                    <input type="checkbox" checked={cChecked} disabled={covered || cZero}
-                                      onChange={(e) => onToggle(dimKey, c.code, e.target.checked)} />
-                                    <span className="filter-label">
-                                      <span>{c.label}</span>
-                                      <span className="filter-count">({c.count})</span>
-                                    </span>
-                                  </label>
+                                  <InfoTip key={c.code} text={c.definition} focusable={false} block>
+                                    <label className={`filter-option facet-code ${cZero ? 'is-zero' : ''}`}>
+                                      <input type="checkbox" checked={cChecked} disabled={covered || cZero}
+                                        onChange={(e) => onToggle(dimKey, c.code, e.target.checked)} />
+                                      <span className="filter-label">
+                                        <span>{c.label}</span>
+                                        <span className="filter-count">({c.count})</span>
+                                      </span>
+                                    </label>
+                                  </InfoTip>
                                 );
                               })}
                             </div>

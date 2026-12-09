@@ -5,29 +5,7 @@ import AddSongPanel from './AddSongPanel';
 import SpotifySyncCard from './SpotifySyncCard';
 import PlatformLinksCard from './PlatformLinksCard';
 import { relTime } from './relTime';
-
-// Action tiles: [queueKey, label, disabled].
-const TILES = [
-  ['to-process', 'To be processed', false],
-  ['needs-lyrics', 'Needs lyrics', false],
-  ['check-transcripts', 'Check transcripts', false],
-  ['needs-cover', 'Needs cover', false],
-  ['needs-album', 'Needs album', false],
-  ['needs-released', 'Needs released', false],
-  ['needs-language', 'Needs language', false],
-  ['language-suggested', 'Language suggested', false],
-  ['needs-genre', 'Needs genre', false],
-  ['genre-from-audio', 'Genre from audio', false],
-  ['genre-conflicts', 'Genre conflicts', false],
-  ['needs-video', 'Needs video', false],
-  ['broken-video', 'Broken video', false],
-  ['junk-lyrics', 'Junk lyrics', false],
-  ['needs-sample-approval', 'Needs sample approval', false],
-  ['check-links', 'Check links', false],
-  ['to-finalise', 'To finalise', false],
-  ['featured', 'Featured', false],
-  ['inbox', 'Inbox', false],
-];
+import { areaCards, jumpBackIn } from '../../utils/dashboardModel';
 
 // Status pill text reuses the existing .queue-status.{pending,live,included,rejected} classes.
 function statusLabel(s) {
@@ -35,26 +13,54 @@ function statusLabel(s) {
   return s.status; // 'pending' | 'rejected'
 }
 
+function AreaCard({ card }) {
+  const { headline, rows, more, clear } = card;
+  return (
+    <section className="dash-card" aria-label={card.title}>
+      <div className="dash-card-head">
+        <h2 className="dash-card-title">{card.title}</h2>
+        <Link className="dash-open" to={card.open}>Open &rarr;</Link>
+      </div>
+      <div className={`dash-big tone-${headline.tone}`}>{headline.value}</div>
+      <div className="dash-sub">{headline.sub}</div>
+      {rows.length > 0 && (
+        <ul className="adm-list dash-rows">
+          {rows.map(r => (
+            <li key={r.key} className="adm-row">
+              <Link className="adm-col-name" to={r.to}>{r.label}</Link>
+              <span className="dash-count">{r.count.toLocaleString('en-US')}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {(more > 0 || clear > 0) && (
+        <p className="dash-muted">
+          {more > 0 && <Link to={card.open}>+{more} more</Link>}
+          {more > 0 && clear > 0 && ' · '}
+          {clear > 0 && `${clear} clear`}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function Dashboard() {
-  const [counts, setCounts] = useState(null);
-  const [stats, setStats] = useState(null);
+  const [overview, setOverview] = useState(undefined); // undefined while loading, null when the request failed
   const [recent, setRecent] = useState([]);
   const [showAdd, setShowAdd] = useState(false);
-  const [leadCount, setLeadCount] = useState(null); // leads still to look into; null until loaded, '-' if the request failed
 
   const load = useCallback(() => {
-    adminFetch('/api/admin/curation/counts')
-      .then(r => (r.ok ? r.json() : null)).then(setCounts).catch(() => setCounts(null));
-    adminFetch('/api/admin/curation/catalogue-stats')
-      .then(r => (r.ok ? r.json() : null)).then(setStats).catch(() => setStats(null));
-    adminFetch('/api/admin/leads?status=new')
-      .then(r => (r.ok ? r.json() : null)).then(d => setLeadCount(d && d.counts ? d.counts.new : '-')).catch(() => setLeadCount('-'));
+    adminFetch('/api/admin/curation/overview')
+      .then(r => (r.ok ? r.json() : null)).then(setOverview).catch(() => setOverview(null));
     adminFetch('/api/admin/curation/recent')
       .then(r => (r.ok ? r.json() : []))
       .then(d => setRecent(Array.isArray(d) ? d : [])).catch(() => setRecent([]));
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  const cards = areaCards(overview);
+  const tiles = jumpBackIn(overview);
 
   return (
     <div className="admin-dashboard">
@@ -63,53 +69,33 @@ function Dashboard() {
         <button className="btn btn-primary" onClick={() => setShowAdd(true)}>+ Add a song</button>
       </div>
 
-      <section className="dash-section">
-        <h2 className="dash-heading">Needs your attention</h2>
-        <div className="dash-tiles">
-          {TILES.map(([key, label, disabled]) => {
-            const n = counts ? (counts[key] ?? 0) : '·';
-            if (disabled) {
-              return (
-                <div key={key} className="dash-tile disabled" aria-disabled="true">
-                  <span className="dash-tile-n">{n}</span>
-                  <span className="dash-tile-label">{label}</span>
-                  <span className="dash-tile-soon">soon</span>
-                </div>
-              );
-            }
-            return (
-              <Link key={key} className="dash-tile" to={`/admin/songs?queue=${key}`}>
-                <span className="dash-tile-n">{n}</span>
-                <span className="dash-tile-label">{label}</span>
-              </Link>
-            );
-          })}
-          <Link className="dash-tile" to="/admin/leads">
-            <span className="dash-tile-n">{leadCount === null ? '·' : leadCount}</span>
-            <span className="dash-tile-label">Leads to look into</span>
-          </Link>
-        </div>
-      </section>
+      <SpotifySyncCard />
 
-      <section className="dash-section">
-        <h2 className="dash-heading">Catalogue health</h2>
-        <p className="dash-health">
-          {stats ? (
-            <>
-              <strong>{stats.total.toLocaleString()}</strong> songs · {stats.live.toLocaleString()} live ·{' '}
-              {stats.toFinalise} to finalise · {stats.pending} pending · {stats.rejected} rejected
-            </>
-          ) : '·'}
+      {overview === undefined && <p className="dash-muted">·</p>}
+      {overview === null && (
+        <p className="queue-empty">
+          Couldn&rsquo;t load the overview.{' '}
+          <button type="button" className="btn btn-secondary btn-sm" onClick={load}>Retry</button>
         </p>
-      </section>
+      )}
+      {cards.length > 0 && (
+        <div className="dash-areas">
+          {cards.map(c => <AreaCard key={c.key} card={c} />)}
+        </div>
+      )}
 
       <section className="dash-section">
-        <h2 className="dash-heading">Spotify playlist</h2>
-        <SpotifySyncCard />
-      </section>
-
-      <section className="dash-section">
-        <h2 className="dash-heading">Platform links</h2>
+        <h2 className="dash-heading">Jump back in</h2>
+        {tiles.length > 0 && (
+          <div className="dash-jump">
+            {tiles.map(t => (
+              <Link key={t.key} className="dash-jump-tile" to={t.to}>
+                <span className="dash-jump-title">{t.title}</span>
+                <span className="dash-jump-detail">{t.detail}</span>
+              </Link>
+            ))}
+          </div>
+        )}
         <PlatformLinksCard />
       </section>
 

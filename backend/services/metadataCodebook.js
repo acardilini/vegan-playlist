@@ -15,9 +15,9 @@ const SUPPRESSED = new Set([
 // UI label (not the codebook's long component_name). `multi` = TEXT[] column.
 const COMPONENTS = [
   { key: 'perspective',     column: 'perspective',     heading: 'Point of view', multi: false },
-  { key: 'lyrical_tone',    column: 'lyrical_tone',    heading: 'Tone',          multi: false },
-  { key: 'clarity',         column: 'clarity',         heading: 'Clarity',       multi: false },
-  { key: 'focus_amount',    column: 'focus_amount',    heading: 'Focus',         multi: false },
+  { key: 'lyrical_tone',    column: 'lyrical_tone',    heading: 'Attitude',      multi: false },
+  { key: 'clarity',         column: 'clarity',         heading: 'How direct',    multi: false },
+  { key: 'focus_amount',    column: 'focus_amount',    heading: 'How central',   multi: false },
   { key: 'target_audience', column: 'target_audience', heading: 'Speaking to',   multi: false },
   { key: 'emotions',        column: 'emotions',        heading: 'Emotions',      multi: true  },
 ];

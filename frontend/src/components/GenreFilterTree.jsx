@@ -1,4 +1,8 @@
 import { useState } from 'react';
+import InfoTip from './InfoTip';
+
+// Hover text on a parent genre (replaces the always-on note that used to sit under the Genre heading).
+const PARENT_HINT = 'Selects everything inside it';
 
 // Backend-driven genre tree (data from /filter-options genre_tree). No hardcoded
 // hierarchy or counts — parents/subgenres/counts all come from the effective-genre
@@ -58,18 +62,20 @@ function GenreFilterTree({ tree, selectedGenres, selectedParents, onToggleParent
                 >
                   {isExpanded ? '▼' : '▶'}
                 </button>
-                <label className={`filter-option parent-genre ${parent.count === 0 && !selectedParents.includes(parent.value) ? 'is-zero' : ''}`}>
-                  <input
-                    type="checkbox"
-                    disabled={parent.count === 0 && !selectedParents.includes(parent.value)}
-                    checked={selectedParents.includes(parent.value)}
-                    onChange={(e) => onToggleParent(parent.value, e.target.checked, subValues)}
-                  />
-                  <span className="filter-label">
-                    <strong>{parent.value}</strong>
-                    <span className="filter-count">({parent.count})</span>
-                  </span>
-                </label>
+                <InfoTip text={PARENT_HINT} focusable={false} block>
+                  <label className={`filter-option parent-genre ${parent.count === 0 && !selectedParents.includes(parent.value) ? 'is-zero' : ''}`}>
+                    <input
+                      type="checkbox"
+                      disabled={parent.count === 0 && !selectedParents.includes(parent.value)}
+                      checked={selectedParents.includes(parent.value)}
+                      onChange={(e) => onToggleParent(parent.value, e.target.checked, subValues)}
+                    />
+                    <span className="filter-label">
+                      <strong>{parent.value}</strong>
+                      <span className="filter-count">({parent.count})</span>
+                    </span>
+                  </label>
+                </InfoTip>
               </div>
 
               {isExpanded && (

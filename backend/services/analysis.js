@@ -122,6 +122,7 @@ async function getSongAnalysis(db, songId) {
     const [v] = codebook.cleanSelection(c.key, a[c.column]);
     if (!v) continue;
     attributes.push({
+      key: c.key,
       label: c.heading,
       value: codebook.codeLabel(c.key, v),
       definition: codebook.codeDefinition(c.key, v),
@@ -209,7 +210,7 @@ async function facetTree(db, constraint = null) {
       for (const [groupId, groupLabel] of Object.entries(sub.groups)) {
         const codes = codesOf
           .filter(i => i.sub_dimension === subId && i.group === groupId)
-          .map(i => ({ code: i.id, label: i.label, count: (codeSongs.get(i.id) || new Set()).size }))
+          .map(i => ({ code: i.id, label: i.label, definition: i.definition || '', count: (codeSongs.get(i.id) || new Set()).size }))
           .filter(c => c.count > 0);
         if (codes.length === 0) continue;
         groups.push({ id: groupId, label: groupLabel, count: (groupSongs.get(`${subId}/${groupId}`) || new Set()).size, codes });
@@ -249,7 +250,7 @@ async function scalarFacets(db, constraints = {}) {
       heading: c.heading,
       multi: c.multi,
       description: codebook.componentDescription(c.key),
-      options: codebook.optionsFor(c.key).map(o => ({ ...o, count: counts.get(o.code) || 0 })),
+      options: codebook.optionsFor(c.key).map(o => ({ ...o, definition: codebook.codeDefinition(c.key, o.code), count: counts.get(o.code) || 0 })),
     };
   }
   return out;

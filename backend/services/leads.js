@@ -54,10 +54,15 @@ async function addLead(db, { name, note, song, url, origin = 'manual' } = {}) {
   return { status: 'added', lead };
 }
 
-async function listLeads(db, { status = 'new' } = {}) {
-  if (status !== 'all' && !STATUSES.includes(status)) throw coded('BAD_INPUT', 'Unknown status');
+async function leadCounts(db) {
   const counts = { new: 0, checked: 0, dismissed: 0 };
   for (const r of (await db.query(`SELECT status, count(*)::int AS n FROM leads GROUP BY status`)).rows) counts[r.status] = r.n;
+  return counts;
+}
+
+async function listLeads(db, { status = 'new' } = {}) {
+  if (status !== 'all' && !STATUSES.includes(status)) throw coded('BAD_INPUT', 'Unknown status');
+  const counts = await leadCounts(db);
   const rows = (await db.query(
     `SELECT ${COLS}, name_key FROM leads ${status === 'all' ? '' : 'WHERE status = $1'} ORDER BY created_at DESC, id DESC`,
     status === 'all' ? [] : [status])).rows;
@@ -132,4 +137,4 @@ async function promoteLead(db, id, { now = new Date() } = {}) {
   } finally { client.release(); }
 }
 
-module.exports = { leadKey, addLead, listLeads, updateLead, deleteLead, promoteLead };
+module.exports = { leadKey, addLead, leadCounts, listLeads, updateLead, deleteLead, promoteLead };

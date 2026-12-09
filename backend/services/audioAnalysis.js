@@ -253,7 +253,7 @@ async function audioFacets(db, constraints = {}) {
       heading: meta.heading,
       multi: meta.multi,
       description: meta.description,
-      options: acoustic.optionsFor(key).map((o) => ({ ...o, count: counts.get(o.code) || 0 })),
+      options: acoustic.optionsFor(key).map((o) => ({ ...o, definition: acoustic.codeDefinition(key, o.code), count: counts.get(o.code) || 0 })),
     };
   }
   return out;

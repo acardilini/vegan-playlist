@@ -77,7 +77,7 @@ function AnalysisReference() {
 
       <nav className="reference-jump" aria-label="Jump to a section">
         <a href="#themes">Themes</a>
-        <a href="#lyric-metadata">Lyric metadata</a>
+        <a href="#lyric-metadata">The lyrics</a>
         <a href="#sound">Sound</a>
       </nav>
 
@@ -87,7 +87,7 @@ function AnalysisReference() {
       </section>
 
       <section id="lyric-metadata" className="reference-family">
-        <h2>Lyric metadata</h2>
+        <h2>The lyrics</h2>
         {data.metadata.map(m => <CodedComponent key={m.key} component={m} />)}
       </section>
 
