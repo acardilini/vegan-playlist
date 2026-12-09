@@ -1,6 +1,4 @@
 // The Explore options: one list feeds the landing page's cards and the header title on every Explore page.
-// `header` is how its page's header reads: 'title' (a back link and the name as a heading) or 'crumb' (one small
-// "Explore › Name" line, for a page that already carries its own tab row, like Data).
 // An option with `soon: true` and `to: null` is shown as a non-clickable "Coming soon" card; switching it on later is
 // giving it a route and clearing `soon` (World map waits on artists' countries being confirmed).
 export const EXPLORE_OPTIONS = [
@@ -10,7 +8,6 @@ export const EXPLORE_OPTIONS = [
     title: 'Map',
     hint: 'Every song as a dot, placed by how alike they sound or what they say. Zoom in, take a guided walk, or view it in 3D.',
     soon: false,
-    header: 'title',
   },
   {
     key: 'stories',
@@ -18,7 +15,6 @@ export const EXPLORE_OPTIONS = [
     title: 'Stories',
     hint: 'Short guided reads, one question each, answered with charts and songs.',
     soon: false,
-    header: 'title',
   },
   {
     key: 'data',
@@ -26,7 +22,6 @@ export const EXPLORE_OPTIONS = [
     title: 'Data',
     hint: 'Charts of the whole catalogue by decade and genre: who sings what, and how it changed.',
     soon: false,
-    header: 'crumb',
   },
   {
     key: 'words',
@@ -34,7 +29,6 @@ export const EXPLORE_OPTIONS = [
     title: 'Words',
     hint: 'The words songs actually use, in islands. Click words to narrow to the songs that use them.',
     soon: false,
-    header: 'title',
   },
   {
     key: 'world',
@@ -42,7 +36,6 @@ export const EXPLORE_OPTIONS = [
     title: 'World map',
     hint: 'Where the artists come from, once their home countries are confirmed.',
     soon: true,
-    header: 'title',
   },
 ];
 

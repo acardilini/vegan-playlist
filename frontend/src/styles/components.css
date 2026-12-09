@@ -2507,13 +2507,13 @@
   padding: var(--space-5) var(--space-4);
 }
 
-/* Header on every Explore page except the landing page: a way back, then the option's name. */
+/* Header on every Explore page except the landing page: one small "Explore › Name" line. */
 .explore-head {
   display: flex;
   align-items: baseline;
-  gap: var(--space-4);
+  gap: var(--space-2);
   flex-wrap: wrap;
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-3);
 }
 
 .explore-back {
@@ -2525,8 +2525,6 @@
 
 .explore-back:hover { color: var(--text-primary); }
 
-/* The one-line "Explore › Data" header, for a page that carries its own tab row. */
-.explore-head-crumb { gap: var(--space-2); margin-bottom: var(--space-3); }
 .explore-crumb-sep { color: var(--text-muted); }
 .explore-crumb-title { margin: 0; font: var(--text-label); color: var(--text-primary); }
 
