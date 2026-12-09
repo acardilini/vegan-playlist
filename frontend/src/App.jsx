@@ -22,6 +22,7 @@ import StoryPage from './pages/StoryPage';
 import OverTimeTab from './components/explore/data/OverTimeTab';
 import ArgumentsTab from './components/explore/data/ArgumentsTab';
 import ExplorePage from './pages/ExplorePage';
+import ExploreLanding from './pages/ExploreLanding';
 import ExploreMap from './components/explore/ExploreMap';
 import ExploreWords from './components/explore/ExploreWords';
 import './styles/admin.css';
@@ -63,7 +64,8 @@ function App() {
           <Route path="/playlist/:playlistId" element={<PlaylistDetailPage />} />
           <Route path="/submit" element={<SongSubmissionForm />} />
           <Route path="/explore" element={<ExplorePage />}>
-            <Route index element={<ExploreMap />} />
+            <Route index element={<ExploreLanding />} />
+            <Route path="map" element={<ExploreMap />} />
             <Route path="stories" element={<StoriesIndex />} />
             <Route path="stories/:slug" element={<StoryPage />} />
             <Route path="words" element={<ExploreWords />} />
@@ -77,6 +79,7 @@ function App() {
                 <Route path="arguments" element={<ArgumentsTab />} />
               </Route>
             </Route>
+            <Route path="*" element={<Navigate to="/explore" replace />} />
           </Route>
           <Route path="/dashboard" element={<Navigate to="/explore/data" replace />} />
           <Route path="/about" element={<AboutPage />}>

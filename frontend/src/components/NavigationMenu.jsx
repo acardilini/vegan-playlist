@@ -1,18 +1,17 @@
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { isNavActive } from '../utils/navActive';
 import useSubmissionsStatus from './useSubmissionsStatus';
 
 function NavigationMenu() {
   const navigate = useNavigate();
   const submissionsOpen = useSubmissionsStatus() === true;
-  const location = window.location;
+  const { pathname } = useLocation();
 
   const handleNavClick = (path) => {
     navigate(path);
   };
 
-  const isActive = (path) => {
-    return location.pathname === path;
-  };
+  const isActive = (path) => isNavActive(pathname, path);
 
   return (
     <nav className="navigation-menu">
