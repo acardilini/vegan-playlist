@@ -20,7 +20,7 @@ function StoriesIndex() {
     <ul className="stories-index">
       {state.list.map((s) => (
         <li key={s.slug}>
-          <Link to={`/explore/data/stories/${s.slug}`} className="stories-card">
+          <Link to={`/explore/stories/${s.slug}`} className="stories-card">
             {s.cover ? <img src={s.cover} alt="" loading="lazy" /> : <span className="stories-card-noart" aria-hidden="true" />}
             <span className="stories-card-title">{s.title}</span>
             {s.subtitle && <span className="stories-card-sub">{s.subtitle}</span>}

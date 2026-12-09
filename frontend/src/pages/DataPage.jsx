@@ -1,24 +1,21 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 
-// A tab appears here only once it is built. `slice` tabs work on the shared slice (genre + years in the query string), so
-// the query string travels with the user between them; Stories are a fixed argument and carry none.
+// A tab appears here only once it is built. Every tab works on the shared slice (genre + years in the query string), so
+// the query string travels with the user between them.
 const TABS = [
-  { to: 'stories', label: 'Stories', slice: false },
-  { to: 'over-time', label: 'Over time', slice: true },
-  { to: 'arguments', label: 'Arguments', slice: true },
+  { to: 'over-time', label: 'Over time' },
+  { to: 'arguments', label: 'Arguments' },
 ];
 
-// Explore > Data: the tab row and a route per view. Stories read their own API; the slice views (Over time, Arguments) sit
-// inside SliceLayout, which owns the dataset fetch and the slice bar.
+// Explore > Data: the tab row and a route per view. The views sit inside SliceLayout, which owns the dataset fetch and the
+// slice bar. (Stories are their own Explore tab, /explore/stories.)
 function DataPage() {
-  const { pathname, search } = useLocation();
-  const route = pathname.replace(/\/+$/, ''); // tolerate a trailing slash
-  const onSliceTab = TABS.some(t => t.slice && route.endsWith(`/${t.to}`));
+  const { search } = useLocation();
   return (
     <div className="data-page">
       <nav className="data-tabs" aria-label="Data views">
         {TABS.map(t => (
-          <NavLink key={t.to} to={{ pathname: t.to, search: t.slice && onSliceTab ? search : '' }}
+          <NavLink key={t.to} to={{ pathname: t.to, search }}
             className={({ isActive }) => `data-tab-link ${isActive ? 'active' : ''}`}>
             {t.label}
           </NavLink>
