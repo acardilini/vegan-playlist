@@ -490,6 +490,7 @@ pages** (item 6), which is now where it belongs. Backend 121/121. Spec:
   directory into a container) will fail with a hard "module not found" — loud, not silent,
   but plan for it rather than being surprised mid-deploy.
   **Decided 2026-12-06 (curator): launch read-only, with live submissions off; the hosted site is a snapshot (see the PROJECT_STATE Decision Log).**
+  **Designed and planned 2026-12-09: Render (one Web Service serving the API and the built site, plus Render Postgres, about US$13/month), launching on the free `onrender.com` address with a custom domain added later. Spec [`specs/2026-12-09-render-hosting-design.md`](./superpowers/specs/2026-12-09-render-hosting-design.md), plan [`plans/2026-12-09-render-hosting.md`](./superpowers/plans/2026-12-09-render-hosting.md); no code written yet (next: choose the execution method, then Task 1, the check of what Render's database allows).**
 - ☐ **Session 5.3 — Launch checklist.** Domain, HTTPS, performance/load-time check, backups.
   _Smoke test: full production walkthrough against the PRD's launch success criteria._
 
