@@ -8,8 +8,8 @@ Explore has grown from two views to four (Map, Stories, Data, Words), and a row 
 
 ## Decided by the curator
 
-1. Layout **B**: a card grid where each card carries a small preview picture, a title and a one-to-two-line hint.
-2. Inside an option, the header is **option 1**: a "← Explore" link beside the option's title, then the page. No tab row and no sibling switcher.
+1. Layout **B**: a card grid where each card carries a picture, a title and a one-to-two-line hint. **Changed after the curator's smoke (2026-12-09):** the picture is a large cropped **screenshot of the real page** (2:1, edge to edge across the top of the card), not a small drawing; the coming-soon card has an empty dashed panel with the tag in it and no picture.
+2. Inside an option, the header is **option 1**: a "← Explore" link beside the option's title, then the page. No tab row and no sibling switcher. **Changed after the smoke:** Data uses the smaller **breadcrumb** version ("Explore › Data" on one line, the `h1` kept but small) because it already has its own Over time / Arguments tab row.
 3. The **World map card is non-clickable**: dashed border, "Coming soon" tag, no page behind it.
 
 ## Goals
@@ -26,7 +26,7 @@ Explore has grown from two views to four (Map, Stories, Data, Words), and a row 
 
 - No world map yet (no page, no route, no data work), and no placeholder page behind the coming-soon card.
 - No change to what the Map, Stories, Data or Words pages do, and no backend or database change.
-- No live data in the previews (they are small fixed drawings), no animation, no new library.
+- No live data in the card pictures (they are static screenshots), no animation, no new library.
 
 ## Anti-goals
 

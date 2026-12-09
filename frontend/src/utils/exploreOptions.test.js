@@ -19,6 +19,12 @@ test('only the world map is coming soon, and it has no route', () => {
   assert.equal(soon[0].title, 'World map');
 });
 
+test('Data uses the small breadcrumb header and every other option the title header', () => {
+  assert.deepEqual(EXPLORE_OPTIONS.map(o => [o.key, o.header]), [
+    ['map', 'title'], ['stories', 'title'], ['data', 'crumb'], ['words', 'title'], ['world', 'title'],
+  ]);
+});
+
 test('every option has a title and a hint', () => {
   for (const o of EXPLORE_OPTIONS) {
     assert.ok(o.title.length > 0, `${o.key} title`);

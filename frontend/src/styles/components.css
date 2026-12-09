@@ -2525,6 +2525,11 @@
 
 .explore-back:hover { color: var(--text-primary); }
 
+/* The one-line "Explore › Data" header, for a page that carries its own tab row. */
+.explore-head-crumb { gap: var(--space-2); margin-bottom: var(--space-3); }
+.explore-crumb-sep { color: var(--text-muted); }
+.explore-crumb-title { margin: 0; font: var(--text-label); color: var(--text-primary); }
+
 /* Explore landing: one card per option, each a single link with a small picture of what is inside. */
 .explore-lead { margin: var(--space-1) 0 var(--space-5); color: var(--text-secondary); }
 
@@ -2539,12 +2544,12 @@
 
 .explore-cards > li { display: flex; }
 
+/* The card is the page picture (a cropped screenshot, 2:1) running edge to edge, then the title and hint beneath it. */
 .explore-card {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-4);
+  overflow: hidden;
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
@@ -2554,41 +2559,28 @@
 
 a.explore-card:hover { border-color: var(--border-strong); }
 
+.explore-card-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  background: var(--bg-canvas);
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.explore-card-text { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4) var(--space-4); }
+
 .explore-card-title { margin: 0; font: var(--text-display-sm); }
 
 .explore-card-hint { margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 
-.explore-card-preview {
-  height: 84px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  background: var(--bg-canvas);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-sm);
-}
-
-.explore-card-preview svg { width: 100%; height: 100%; }
-
-.explore-preview-stories { flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; padding: 0 var(--space-4); }
-.explore-preview-line { display: block; height: 5px; border-radius: 3px; background: var(--border-hairline); }
-.explore-preview-line-strong { height: 7px; background: var(--text-secondary); }
-.explore-preview-tiles { display: flex; gap: 4px; }
-.explore-preview-tiles span { flex: 1; height: 16px; border-radius: 3px; background: var(--bg-surface-raised); }
-
-.explore-preview-words { flex-direction: column; gap: 2px; font-family: var(--font-display); text-align: center; line-height: 1.2; color: var(--text-secondary); }
-.explore-preview-words i { font-style: normal; }
-.explore-preview-words b { font-weight: 700; color: var(--accent-ember-60); }
-
-/* Coming soon: plain text, visibly unavailable, nothing to click. */
+/* Coming soon: plain text over an empty panel, visibly unavailable, nothing to click. */
 .explore-card-soon { background: transparent; border-style: dashed; cursor: default; }
 .explore-card-soon .explore-card-title,
 .explore-card-soon .explore-card-hint { color: var(--text-muted); }
-.explore-card-soon .explore-card-preview { background: transparent; border-style: dashed; }
+.explore-card-image-soon { display: flex; align-items: center; justify-content: center; background: transparent; border-bottom-style: dashed; }
 
 .explore-card-tag {
-  align-self: flex-start;
   padding: 1px var(--space-2);
   border: 1px solid var(--border-hairline);
   border-radius: 999px;
