@@ -2484,6 +2484,14 @@
   text-transform: none; letter-spacing: normal; font-weight: 400; font-style: normal;
 }
 
+/* Inside the browse sidebar the bubble spans its own row: the panel scrolls, so a bubble that sticks out
+   to the right would be clipped and force a horizontal scrollbar. */
+.infotip-row { display: block; }                                   /* wraps a whole option row */
+.parent-genre-row > .infotip-row { flex: 1; min-width: 0; }
+.browse-sidebar .infotip:not(.infotip-row) { position: static; }   /* a heading's bubble spans its button */
+.browse-sidebar .filter-title-toggle { position: relative; }
+.browse-sidebar .infotip-bubble { left: var(--space-2); right: var(--space-2); width: auto; max-width: none; }
+
 /* ===== Explore page ===== */
 /* width:100% is required, not belt-and-braces. .app-container is a column flex container, so
    this page is a flex item, and `margin: 0 auto` on the cross axis switches off the default

@@ -9,7 +9,12 @@ import { useState, useRef, useEffect, useId } from 'react';
 // copy is headed for the About pages instead.
 const SHOW_DELAY_MS = 120;
 
-function InfoTip({ text, children }) {
+// `focusable` (default true) gives the trigger its own tab stop. Pass false when the children already
+// contain a focusable control (a checkbox, a toggle button): focus on that control still opens the
+// bubble, because focus events bubble to the wrapper, and the tab order stays one stop per control.
+// `block` makes the wrapper a block box so it can enclose a whole option row (checkbox and label): hover
+// anywhere on the row and keyboard focus on the checkbox both open the bubble.
+function InfoTip({ text, children, focusable = true, block = false }) {
   const [open, setOpen] = useState(false);
   const timer = useRef(null);
   const id = useId();
@@ -29,14 +34,14 @@ function InfoTip({ text, children }) {
 
   return (
     <span
-      className="infotip"
+      className={block ? 'infotip infotip-row' : 'infotip'}
       onMouseEnter={show}
       onMouseLeave={hide}
       onFocus={() => setOpen(true)}
       onBlur={hide}
       onKeyDown={(e) => { if (e.key === 'Escape') hide(); }}
     >
-      <span className="infotip-trigger" tabIndex={0} aria-describedby={open ? id : undefined}>
+      <span className="infotip-trigger" tabIndex={focusable ? 0 : undefined} aria-describedby={open ? id : undefined}>
         {children}
       </span>
       {open && <span role="tooltip" id={id} className="infotip-bubble">{text}</span>}
