@@ -63,7 +63,7 @@ test('getSongAudio: summary, rows in page order with labels, empty arrays omitte
   await mkAudio(id, { instr: [] });
   const a = await audio.getSongAudio(pool, id);
   assert.equal(a.summary, 'A steady electronic groove.');
-  assert.deepEqual(a.rows.map(r => r.label), ['Mood', 'Intensity', 'Production', 'Dynamics', 'Vocals', 'Rhythm']);
+  assert.deepEqual(a.rows.map(r => r.label), ['Musical mood', 'Intensity', 'Production', 'Dynamics', 'Vocals', 'Rhythm']);
   assert.deepEqual(a.rows[0].values.map(v => v.label), ['Empowering', 'Urgent']);
   assert.ok(a.rows[0].values[0].definition.length > 5);
   assert.equal(a.rows.find(r => r.key === 'production_texture').values[0].label, 'Electronic');
@@ -137,7 +137,7 @@ test('audioFacets counts distinct live songs per code, in codebook order', async
   const f = await audio.audioFacets(pool, Object.fromEntries(
     ['musical_mood', 'sonic_intensity'].map(k => [k, ONLY_FIXTURES])));
   const mood = f.musical_mood;
-  assert.equal(mood.heading, 'Mood');
+  assert.equal(mood.heading, 'Musical mood');
   assert.equal(mood.multi, true);
   assert.equal(mood.options[0].code, 'FEROCIOUS_AGGRESSIVE');
   const count = (code) => mood.options.find(o => o.code === code).count;

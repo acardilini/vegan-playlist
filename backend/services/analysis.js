@@ -122,6 +122,7 @@ async function getSongAnalysis(db, songId) {
     const [v] = codebook.cleanSelection(c.key, a[c.column]);
     if (!v) continue;
     attributes.push({
+      key: c.key,
       label: c.heading,
       value: codebook.codeLabel(c.key, v),
       definition: codebook.codeDefinition(c.key, v),

@@ -10,7 +10,7 @@ test('COMPONENTS lists the six components in order with short headings', () => {
     'focus_amount', 'target_audience', 'emotions',
   ]);
   assert.deepEqual(cb.COMPONENTS.map(c => c.heading), [
-    'Point of view', 'Tone', 'Clarity', 'Focus', 'Speaking to', 'Emotions',
+    'Point of view', 'Attitude', 'How direct', 'How central', 'Speaking to', 'Emotions',
   ]);
   // emotions is the only multi-valued component; column === key for all six
   assert.deepEqual(cb.COMPONENTS.filter(c => c.multi).map(c => c.key), ['emotions']);
