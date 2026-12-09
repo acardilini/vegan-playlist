@@ -2429,8 +2429,10 @@
 .sidebar-groups { display: flex; flex-direction: column; }
 .sidebar-groups > .filter-section { border-top: 1px solid var(--border-hairline); padding: var(--space-3) 0; }
 .sidebar-groups > .filter-section:first-child { border-top: 0; padding-top: 0; }
-.sidebar-group-label { margin: var(--space-6) 0 var(--space-2); font: var(--text-meta); color: var(--text-muted);
-  text-transform: uppercase; letter-spacing: 0.08em; }
+/* Year and Length: always visible, no collapse. */
+.filter-inline { border-top: 1px solid var(--border-hairline); padding: var(--space-3) 0;
+  display: flex; flex-direction: column; gap: var(--space-3); }
+.filter-inline-label { display: block; margin-bottom: var(--space-2); font: var(--text-label); color: var(--text-primary); }
 .show-more { align-self: flex-start; background: none; border: 0; padding: var(--space-1);
   color: var(--accent-ember-60); font: var(--text-body-sm); cursor: pointer; }
 .show-more:hover { text-decoration: underline; }

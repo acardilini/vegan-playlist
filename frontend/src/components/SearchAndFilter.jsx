@@ -7,6 +7,7 @@ import ThemeFacetTree from './ThemeFacetTree';
 import ScalarFacetGroups from './ScalarFacetGroups';
 import FilterChips from './FilterChips';
 import FilterSection from './FilterSection';
+import InfoTip from './InfoTip';
 
 const DIM_KEYS = ['themes', 'targets', 'actions', 'moral_frames'];
 
@@ -314,10 +315,12 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
   const yr = filterOptions.year_range || {};
   const tr = filterOptions.tempo_range || {};
 
+  const availabilityOptions = [['on_spotify', 'On Spotify'], ['has_youtube', 'Has YouTube'], ['has_analysis', 'Has song analysis']];
+  const availabilityOn = availabilityOptions.filter(([key]) => filters[key]).length;
+
   const filterGroups = (
     <div className="sidebar-groups">
-      <FilterSection title="Genre & style" count={filters.parent_genres.length + filters.genres.length} defaultOpen
-        note="Picking a parent selects everything inside it.">
+      <FilterSection title="Genre" count={filters.parent_genres.length + filters.genres.length} defaultOpen>
         <GenreFilterTree
           tree={filterOptions.genre_tree}
           selectedGenres={filters.genres}
@@ -327,44 +330,44 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
         />
       </FilterSection>
 
-      <FilterSection title="Year" count={(filters.year_from || filters.year_to) ? 1 : 0} defaultOpen>
-        <div className="range-inputs">
-          {/* Bare years, like Tempo: "From 1970" clips in these boxes. */}
-          <input type="number" placeholder={yr.min_year ? String(yr.min_year) : 'From'}
-            aria-label="Year from"
-            value={filters.year_from} onChange={(e) => setScalar('year_from', e.target.value)}
-            min={yr.min_year} max={yr.max_year} />
-          <span>to</span>
-          <input type="number" placeholder={yr.max_year ? String(yr.max_year) : 'To'}
-            aria-label="Year to"
-            value={filters.year_to} onChange={(e) => setScalar('year_to', e.target.value)}
-            min={yr.min_year} max={yr.max_year} />
+      <div className="filter-inline">
+        <div>
+          <span className="filter-inline-label">Year</span>
+          <div className="range-inputs">
+            {/* Bare years, like Tempo: "From 1970" clips in these boxes. */}
+            <input type="number" placeholder={yr.min_year ? String(yr.min_year) : 'From'}
+              aria-label="Year from"
+              value={filters.year_from} onChange={(e) => setScalar('year_from', e.target.value)}
+              min={yr.min_year} max={yr.max_year} />
+            <span>to</span>
+            <input type="number" placeholder={yr.max_year ? String(yr.max_year) : 'To'}
+              aria-label="Year to"
+              value={filters.year_to} onChange={(e) => setScalar('year_to', e.target.value)}
+              min={yr.min_year} max={yr.max_year} />
+          </div>
         </div>
-      </FilterSection>
-
-      <FilterSection title="Song length" count={filters.lengths.length} defaultOpen
-        note="Short is under 2 minutes, long is over 4.">
-        <div className="filter-pills">
-          {(filterOptions.length_buckets || []).map(b => {
-            const selected = filters.lengths.includes(b.value);
-            const zero = b.count === 0 && !selected;
-            return (
-              <button key={b.value} type="button" className={`filter-pill ${zero ? 'is-zero' : ''}`}
-                aria-pressed={selected} disabled={zero}
-                onClick={() => toggleInArray('lengths', b.value, !selected)}>
-                {b.label}<span className="filter-count">{b.count}</span>
-              </button>
-            );
-          })}
+        <div>
+          <span className="filter-inline-label">Length</span>
+          <div className="filter-pills">
+            {(filterOptions.length_buckets || []).map(b => {
+              const selected = filters.lengths.includes(b.value);
+              const zero = b.count === 0 && !selected;
+              return (
+                <button key={b.value} type="button" className={`filter-pill ${zero ? 'is-zero' : ''}`}
+                  aria-pressed={selected} disabled={zero}
+                  onClick={() => toggleInArray('lengths', b.value, !selected)}>
+                  {b.label}<span className="filter-count">{b.count}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </FilterSection>
-
-      <p className="sidebar-group-label">Lyrics &amp; sound</p>
+      </div>
 
       <FilterSection
-        title="Themes & advocacy"
+        title="Themes"
+        hint={`Counts only songs with lyrics analysis (${filterOptions.availability?.coded_count || 0}). Pick a group or sub-dimension for any code inside it; picks narrow together.`}
         count={DIM_KEYS.reduce((n, k) => n + filters[k].length, 0) + filters.facet_groups.length + filters.facet_subdims.length}
-        note={`Only songs with lyrics analysis (${filterOptions.availability?.coded_count || 0}) are counted here. Pick a group or sub-dimension for any code inside it; picks narrow together.`}
       >
         <ThemeFacetTree
           facets={facets}
@@ -378,7 +381,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
       </FilterSection>
 
       <FilterSection
-        title="Lyric metadata"
+        title="The lyrics"
         count={SCALAR_KEYS.reduce((n, k) => n + filters[k].length, 0)}
       >
         <ScalarFacetGroups
@@ -415,34 +418,20 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
         </FilterSection>
       </FilterSection>
 
-      <p className="sidebar-group-label">Availability</p>
-
-      <FilterSection title="Available on" count={(filters.on_spotify ? 1 : 0) + (filters.has_youtube ? 1 : 0)}>
+      <FilterSection title="Show only" count={availabilityOn}>
         <div className="filter-options">
-          <label className={`filter-option ${(filterOptions.availability?.on_spotify || 0) === 0 && !filters.on_spotify ? 'is-zero' : ''}`}>
-            <input type="checkbox" checked={filters.on_spotify}
-              disabled={(filterOptions.availability?.on_spotify || 0) === 0 && !filters.on_spotify}
-              onChange={() => toggleBool('on_spotify')} />
-            <span className="filter-label">On Spotify<span className="filter-count">({filterOptions.availability?.on_spotify || 0})</span></span>
-          </label>
-          <label className={`filter-option ${(filterOptions.availability?.has_youtube || 0) === 0 && !filters.has_youtube ? 'is-zero' : ''}`}>
-            <input type="checkbox" checked={filters.has_youtube}
-              disabled={(filterOptions.availability?.has_youtube || 0) === 0 && !filters.has_youtube}
-              onChange={() => toggleBool('has_youtube')} />
-            <span className="filter-label">Has YouTube<span className="filter-count">({filterOptions.availability?.has_youtube || 0})</span></span>
-          </label>
-        </div>
-      </FilterSection>
-
-      <FilterSection title="Analysis" count={filters.has_analysis ? 1 : 0}
-        note="Not every song has been analysed yet.">
-        <div className="filter-options">
-          <label className={`filter-option ${(filterOptions.availability?.has_analysis || 0) === 0 && !filters.has_analysis ? 'is-zero' : ''}`}>
-            <input type="checkbox" checked={filters.has_analysis}
-              disabled={(filterOptions.availability?.has_analysis || 0) === 0 && !filters.has_analysis}
-              onChange={() => toggleBool('has_analysis')} />
-            <span className="filter-label">Has song analysis<span className="filter-count">({filterOptions.availability?.has_analysis || 0})</span></span>
-          </label>
+          {availabilityOptions.map(([key, label]) => {
+            const n = filterOptions.availability?.[key] || 0;
+            const zero = n === 0 && !filters[key];
+            return (
+              <InfoTip key={key} text={key === 'has_analysis' ? 'Not every song has been analysed yet.' : undefined} focusable={false} block>
+                <label className={`filter-option ${zero ? 'is-zero' : ''}`}>
+                  <input type="checkbox" checked={filters[key]} disabled={zero} onChange={() => toggleBool(key)} />
+                  <span className="filter-label">{label}<span className="filter-count">({n})</span></span>
+                </label>
+              </InfoTip>
+            );
+          })}
         </div>
       </FilterSection>
 
@@ -465,6 +454,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
       )}
     </div>
   );
+
 
   return (
     <div className="browse">
