@@ -1,7 +1,7 @@
 import { NavLink, Outlet } from 'react-router-dom';
 
-// Two ways of looking at the whole catalogue: the vector map, and the analytics the
-// standalone /dashboard used to serve. Tabs are real routes so each is linkable.
+// Ways of looking at the whole catalogue: the vector map, guided Stories, the Data charts (what the
+// standalone /dashboard used to serve) and Words. Tabs are real routes so each is linkable.
 function ExplorePage() {
   return (
     <div className="explore-page">
@@ -10,6 +10,9 @@ function ExplorePage() {
         <nav className="explore-tabs" aria-label="Explore views">
           <NavLink to="/explore" end className={({ isActive }) => `explore-tab ${isActive ? 'active' : ''}`}>
             Map
+          </NavLink>
+          <NavLink to="/explore/stories" className={({ isActive }) => `explore-tab ${isActive ? 'active' : ''}`}>
+            Stories
           </NavLink>
           <NavLink to="/explore/data" className={({ isActive }) => `explore-tab ${isActive ? 'active' : ''}`}>
             Data

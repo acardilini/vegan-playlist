@@ -1,7 +1,7 @@
 import './App.css'
 import './styles/components.css' // design system — must come after App.css to win the cascade
 import './styles/explore-words.css'
-import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate, useParams } from 'react-router-dom';
 import NavigationMenu from './components/NavigationMenu';
 import HomePage from './pages/HomePage';
 import SongDetailPage from './pages/SongDetailPage';
@@ -36,6 +36,12 @@ import ArtistWorkbench from './components/admin/ArtistWorkbench';
 import ManagePlaylistsTab from './components/ManagePlaylistsTab';
 import DuplicateManager from './components/DuplicateManager';
 
+// Stories moved out of Data (/explore/data/stories/:slug -> /explore/stories/:slug); a <Navigate> cannot read the slug itself.
+function OldStoryLink() {
+  const { slug } = useParams();
+  return <Navigate to={`/explore/stories/${encodeURIComponent(slug)}`} replace />;
+}
+
 function App() {
   return (
     <Router>
@@ -58,11 +64,14 @@ function App() {
           <Route path="/submit" element={<SongSubmissionForm />} />
           <Route path="/explore" element={<ExplorePage />}>
             <Route index element={<ExploreMap />} />
+            <Route path="stories" element={<StoriesIndex />} />
+            <Route path="stories/:slug" element={<StoryPage />} />
             <Route path="words" element={<ExploreWords />} />
             <Route path="data" element={<DataPage />}>
-              <Route index element={<Navigate to="stories" replace />} />
-              <Route path="stories" element={<StoriesIndex />} />
-              <Route path="stories/:slug" element={<StoryPage />} />
+              <Route index element={<Navigate to="over-time" replace />} />
+              {/* Stories used to sit under Data; keep old shared links working. */}
+              <Route path="stories" element={<Navigate to="/explore/stories" replace />} />
+              <Route path="stories/:slug" element={<OldStoryLink />} />
               <Route element={<SliceLayout />}>
                 <Route path="over-time" element={<OverTimeTab />} />
                 <Route path="arguments" element={<ArgumentsTab />} />

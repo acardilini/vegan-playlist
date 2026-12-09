@@ -44,13 +44,13 @@ function StoryPage() {
   if (status !== 'ready') {
     return (
       <p className="data-status" role="alert">
-        {status === 'missing' ? 'There is no story here.' : 'The story could not be loaded.'} <Link to="/explore/data/stories">All stories</Link>
+        {status === 'missing' ? 'There is no story here.' : 'The story could not be loaded.'} <Link to="/explore/stories">All stories</Link>
       </p>
     );
   }
   return (
     <article className="story">
-      <Link className="story-back" to="/explore/data/stories">All stories</Link>
+      <Link className="story-back" to="/explore/stories">All stories</Link>
       {story.blocks.map((b, i) => renderBlock(b, i, slots))}
     </article>
   );
