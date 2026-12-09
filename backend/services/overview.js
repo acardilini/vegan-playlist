@@ -1,9 +1,10 @@
 // The admin dashboard's snapshot: every count it shows, gathered in one round trip from the existing
 // count functions. Read-only; the display decisions (which rows show) live in the frontend's
 // dashboardModel. Deliberately leaves out anything expensive (the duplicate scan, Spotify validation).
+// The enrichment queue counts arrive as `deps.enrichmentCounts`: routes/admin.js is the only file allowed
+// to require that service (test/enrichmentRoutes.test.js), so it hands the function in.
 const curation = require('./curation');
 const artists = require('./artists');
-const artistEnrichment = require('./artistEnrichment');
 const leads = require('./leads');
 const platformLinks = require('./platformLinks');
 
@@ -15,12 +16,13 @@ async function playlistCounts(db) {
   return r.rows[0];
 }
 
-async function overview(db) {
+async function overview(db, deps = {}) {
+  const enrichmentCounts = deps.enrichmentCounts || (async () => ({}));
   const [stats, queues, artistCounts, enrichmentCounts, leadCounts, playlists, links] = await Promise.all([
     curation.catalogueStats(db),
     curation.queueCounts(db),
     artists.counts(db),
-    artistEnrichment.counts(db),
+    enrichmentCounts(db),
     leads.leadCounts(db),
     playlistCounts(db),
     platformLinks.counts(db),

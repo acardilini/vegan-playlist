@@ -1847,7 +1847,7 @@ router.get('/curation/catalogue-stats', async (req, res) => {
 // The dashboard's snapshot of every area, in one request (see services/overview.js).
 router.get('/curation/overview', async (req, res) => {
   try {
-    res.json(await overviewSvc.overview(pool));
+    res.json(await overviewSvc.overview(pool, { enrichmentCounts: artistEnrichment.counts }));
   } catch (e) {
     console.error('curation overview error:', e.code || 'error');
     res.status(500).json({ error: 'Failed to load the overview' });
