@@ -42,7 +42,7 @@ decision.
 
 Each song's lyrics are turned into an *embedding* — a long list of numbers that puts songs
 saying similar things near one another. That embedding is what positions a song on the
-[Explore map](/explore)'s Thematic space. Its Sound space is positioned by an audio model's
+[Explore map](/explore/map?space=thematic)'s Thematic space. Its Sound space is positioned by an audio model's
 reading of the recording together with the sound codes, and its Holistic space using both the
 lyric reading and the audio reading. The map is a
 flattened picture of whichever space you're looking at, and the "You might also like"
