@@ -21,6 +21,7 @@ const artistFacts = require('../services/artistFacts');
 const artistEnrichment = require('../services/artistEnrichment');
 const artistMerge = require('../services/artistMerge');
 const leadsSvc = require('../services/leads');
+const overviewSvc = require('../services/overview');
 const playlistCrosscheck = require('../services/playlistCrosscheck');
 const bandcampLyrics = require('../services/bandcampLyrics');
 const platformLinks = require('../services/platformLinks');
@@ -1840,6 +1841,16 @@ router.get('/curation/catalogue-stats', async (req, res) => {
   } catch (e) {
     console.error('catalogue-stats error:', e);
     res.status(500).json({ error: 'Failed to load catalogue stats', details: e.message });
+  }
+});
+
+// The dashboard's snapshot of every area, in one request (see services/overview.js).
+router.get('/curation/overview', async (req, res) => {
+  try {
+    res.json(await overviewSvc.overview(pool));
+  } catch (e) {
+    console.error('curation overview error:', e.code || 'error');
+    res.status(500).json({ error: 'Failed to load the overview' });
   }
 });
 
