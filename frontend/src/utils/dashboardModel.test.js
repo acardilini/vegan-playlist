@@ -58,7 +58,7 @@ test('artists rows use the artist queue links and the enrichment count', () => {
 
 test('leads and playlists rows link to their areas and hide zeros', () => {
   const o = overview();
-  assert.deepEqual(card(o, 'leads').rows, [{ key: 'checked', label: 'Checked', count: 18, to: '/admin/leads' }]);
+  assert.deepEqual(card(o, 'leads').rows, [{ key: 'checked', label: 'Checked', count: 18, to: '/admin/leads?status=checked' }]);
   assert.equal(card(o, 'leads').clear, 1);
   assert.deepEqual(card(o, 'playlists').rows, [{ key: 'featured', label: 'Featured songs', count: 24, to: '/admin/songs?queue=featured' }]);
 });
@@ -76,11 +76,11 @@ test('quality is OK only when all five counts are zero, otherwise the sum', () =
   assert.equal(ok.clear, 5);
 });
 
-test('a payload with missing keys does not throw and reads as zero', () => {
+test('a payload with missing keys does not throw, reads as zero and never claims OK', () => {
   for (const o of [{ songs: {} }, {}, { songs: { queues: {} }, artists: {}, leads: {}, playlists: {} }]) {
     const cards = areaCards(o);
     assert.equal(cards.length, 5);
-    assert.equal(card(o, 'quality').headline.value, 'OK');
+    assert.equal(card(o, 'quality').headline.value, '\u00b7');
     assert.equal(card(o, 'songs').headline.value, '0');
     assert.deepEqual(jumpBackIn(o), []);
   }
@@ -101,7 +101,7 @@ test('jumpBackIn builds the detail string and omits an all-zero tile', () => {
 });
 
 test('every row link points at a real admin route prefix', () => {
-  const ok = /^\/admin\/(songs\?queue=|artists\?queue=|leads$|playlists$)/;
+  const ok = /^\/admin\/(songs\?queue=|artists\?queue=|leads(\?status=(checked|dismissed))?$|playlists$)/;
   for (const c of areaCards(overview())) {
     assert.ok(c.open.startsWith('/admin'));
     for (const r of c.rows) assert.match(r.to, ok, r.to);

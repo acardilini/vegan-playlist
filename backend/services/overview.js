@@ -6,7 +6,6 @@
 const curation = require('./curation');
 const artists = require('./artists');
 const leads = require('./leads');
-const platformLinks = require('./platformLinks');
 
 async function playlistCounts(db) {
   const r = await db.query(`
@@ -18,14 +17,13 @@ async function playlistCounts(db) {
 
 async function overview(db, deps = {}) {
   const enrichmentCounts = deps.enrichmentCounts || (async () => ({}));
-  const [stats, queues, artistCounts, enrichmentQueues, leadCounts, playlists, links] = await Promise.all([
+  const [stats, queues, artistCounts, enrichmentQueues, leadCounts, playlists] = await Promise.all([
     curation.catalogueStats(db),
     curation.queueCounts(db),
     artists.counts(db),
     enrichmentCounts(db),
     leads.leadCounts(db),
     playlistCounts(db),
-    platformLinks.counts(db),
   ]);
   const artistQueues = { ...artistCounts, ...enrichmentQueues };
   return {
@@ -33,7 +31,6 @@ async function overview(db, deps = {}) {
     artists: { total: artistQueues.all, queues: artistQueues },
     leads: leadCounts,
     playlists,
-    platformLinks: links,
   };
 }
 

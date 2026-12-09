@@ -43,8 +43,8 @@ export function areaCards(overview) {
   const songRows = SONG_ROWS.map(([key, label]) => ({ key, label, count: num(sq[key]), to: songLink(key) }));
   const artistRows = ARTIST_ROWS.map(([key, label]) => ({ key, label, count: num(aq[key]), to: artistLink(key) }));
   const leadRows = [
-    { key: 'checked', label: 'Checked', count: num(leads.checked), to: '/admin/leads' },
-    { key: 'dismissed', label: 'Dismissed', count: num(leads.dismissed), to: '/admin/leads' },
+    { key: 'checked', label: 'Checked', count: num(leads.checked), to: '/admin/leads?status=checked' },
+    { key: 'dismissed', label: 'Dismissed', count: num(leads.dismissed), to: '/admin/leads?status=dismissed' },
   ];
   const playlistRows = [
     { key: 'featured', label: 'Featured songs', count: num(sq.featured), to: songLink('featured') },
@@ -52,6 +52,8 @@ export function areaCards(overview) {
   ];
   const qualityRows = QUALITY_ROWS.map(([key, label]) => ({ key, label, count: num(sq[key]), to: songLink(key) }));
   const toFix = qualityRows.reduce((n, r) => n + r.count, 0);
+  // No quality count in the payload at all means "unknown", which must not read as healthy.
+  const qualityKnown = QUALITY_ROWS.some(([key]) => sq[key] !== undefined && sq[key] !== null);
 
   return [
     { key: 'songs', title: 'Songs', open: '/admin/songs',
@@ -63,7 +65,8 @@ export function areaCards(overview) {
     { key: 'playlists', title: 'Playlists', open: '/admin/playlists',
       headline: { value: fmt(playlists.total), sub: 'playlists', tone: 'plain' }, ...pick(playlistRows) },
     { key: 'quality', title: 'Data quality', open: '/admin/data-quality',
-      headline: toFix === 0 ? { value: 'OK', sub: '', tone: 'ok' } : { value: fmt(toFix), sub: 'to fix', tone: 'work' },
+      headline: !qualityKnown ? { value: '\u00b7', sub: '', tone: 'plain' }
+        : toFix === 0 ? { value: 'OK', sub: '', tone: 'ok' } : { value: fmt(toFix), sub: 'to fix', tone: 'work' },
       ...pick(qualityRows) },
   ];
 }

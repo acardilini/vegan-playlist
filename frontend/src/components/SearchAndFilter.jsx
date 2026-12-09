@@ -320,7 +320,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
 
   const filterGroups = (
     <div className="sidebar-groups">
-      <FilterSection title="Genre" count={filters.parent_genres.length + filters.genres.length} defaultOpen>
+      <FilterSection title="Genre" hint="Pick a whole genre family, or open it to choose one sub-genre." count={filters.parent_genres.length + filters.genres.length} defaultOpen>
         <GenreFilterTree
           tree={filterOptions.genre_tree}
           selectedGenres={filters.genres}
@@ -382,6 +382,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
 
       <FilterSection
         title="The lyrics"
+        hint="What the words say: point of view, attitude, how direct and how central the message is, who it speaks to, and the emotions."
         count={SCALAR_KEYS.reduce((n, k) => n + filters[k].length, 0)}
       >
         <ScalarFacetGroups
@@ -393,6 +394,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
 
       <FilterSection
         title="Sound"
+        hint="How the recording sounds, from the audio analysis: mood, voice, instruments, intensity, tempo and more."
         count={AUDIO_KEYS.reduce((n, k) => n + filters[k].length, 0) + ((filters.tempo_from || filters.tempo_to) ? 1 : 0)}
       >
         <ScalarFacetGroups
@@ -400,7 +402,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
           selected={filters}
           onToggle={(key, code, checked) => toggleInArray(key, code, checked)}
         />
-        <FilterSection title="Tempo" count={(filters.tempo_from || filters.tempo_to) ? 1 : 0}>
+        <FilterSection title="Tempo" hint="Estimated from the audio, in beats per minute." count={(filters.tempo_from || filters.tempo_to) ? 1 : 0}>
           <div className="range-inputs">
             {/* Bare numbers, not "From 45": these boxes are barely wide enough for the label
                 plus a number-input spinner, and a clipped hint is worse than a terse one. The
@@ -418,7 +420,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
         </FilterSection>
       </FilterSection>
 
-      <FilterSection title="Show only" count={availabilityOn}>
+      <FilterSection title="Show only" hint="Narrow to songs that have all of the ticked things." count={availabilityOn}>
         <div className="filter-options">
           {availabilityOptions.map(([key, label]) => {
             const n = filterOptions.availability?.[key] || 0;
@@ -436,7 +438,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
       </FilterSection>
 
       {(filterOptions.languages?.length > 0) && (
-        <FilterSection title="Language" count={filters.languages.length}>
+        <FilterSection title="Language" hint="The language the lyrics are in." count={filters.languages.length}>
           <div className="filter-options">
             {filterOptions.languages.map(l => {
               const selected = filters.languages.includes(l.value);
@@ -454,7 +456,6 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
       )}
     </div>
   );
-
 
   return (
     <div className="browse">

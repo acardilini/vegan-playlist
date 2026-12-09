@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from './bandCheckApi';
 
 const FILTERS = [['new', 'To look into'], ['checked', 'Checked'], ['dismissed', 'Dismissed']];
@@ -13,7 +13,8 @@ const isHttp = (u) => /^https?:\/\//i.test(u || '');
 function LeadsArea() {
   const navigate = useNavigate();
   const nameRef = useRef(null);
-  const [status, setStatus] = useState('new');
+  const [params] = useSearchParams();
+  const [status, setStatus] = useState(() => (FILTERS.some(([key]) => key === params.get('status')) ? params.get('status') : 'new')); // the Dashboard links straight to a status
   const [data, setData] = useState({ leads: [], counts: { new: 0, checked: 0, dismissed: 0 } });
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState('');

@@ -311,7 +311,7 @@ Run before ending every working session:
   Playlists, Data quality) built by the pure `utils/dashboardModel.js` (`areaCards`, `jumpBackIn`: zero rows hidden, four-row cap,
   Data quality shows OK or a sum of five queue counts, a missing key reads as zero) from ONE request, `GET /api/admin/curation/overview`
   (`services/overview.js`, read-only: `catalogueStats`, `queueCounts`, `artists.counts`, the enrichment counts injected by `routes/admin.js`
-  because only that file may name the enrichment service, `leads.leadCounts`, a playlists count, `platformLinks.counts`; **it deliberately
+  because only that file may name the enrichment service, `leads.leadCounts`, a playlists count; **it deliberately
   leaves out the duplicate scan and Spotify validation so the page stays fast**), then Jump back in tiles with the one-line platform-links
   row, and recent activity; queue rows carry an `origin` tag ("From Spotify" / "From submit form"); Duplicate Manager is
   data-quality only (`DuplicateManager.jsx`, Data quality > Find duplicates: the scan is `services/duplicates.js` `loadSongs`, which **skips rejected songs** and returns status/published/lyrics/analysis/video flags; every song in a group has its own **Reject** button, reusing `POST /api/admin/songs/:id/reject`, so nothing is deleted and **Re-include** in the song workbench undoes it; display helpers in `utils/duplicateModel.js`; its Spotify Issues tab still deletes permanently, with a confirm). **Two shared presentation primitives:** `FilterSection` — every

@@ -171,8 +171,23 @@
 .dash-check[data-state='ok'] { border-left-color: var(--color-success); }
 .dash-check-main { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 .dash-check-title { font-family: Manrope, sans-serif; color: var(--text-primary); }
-.dash-check-item { display: inline-flex; align-items: center; gap: var(--space-2); }
-.dash-check-more { display: flex; flex-wrap: wrap; gap: var(--space-4); font-size: 0.78rem; color: var(--text-muted); }
+.dash-check-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
+.dash-check-status { font-size: 0.78rem; color: var(--text-muted); }
+.dash-check[data-state='warn'] .dash-check-status { color: var(--color-warning); }
+.dash-check[data-state='ok'] .dash-check-status { color: var(--color-success); }
+.dash-check-refresh { margin-left: auto; }
+.dash-check-rows { list-style: none; margin: 0; padding: 0; }
+.dash-check-row { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 5.5rem 10.5rem; align-items: center; gap: var(--space-3);
+  padding: var(--space-1) 0; border-top: 1px solid var(--border-hairline); }
+.dash-check-count { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; text-align: right; }
+.dash-check-label { color: var(--text-secondary); }
+.dash-check-view { font-size: 0.78rem; color: var(--text-muted); text-decoration: underline; }
+.dash-check-view:hover { color: var(--text-primary); }
+.dash-check-action { display: flex; justify-content: flex-end; }
+@media (max-width: 640px) {
+  .dash-check-row { grid-template-columns: 2rem minmax(0, 1fr); }
+  .dash-check-view, .dash-check-action { grid-column: 2; justify-content: flex-start; }
+}
 
 /* One card per database area. */
 .dash-areas { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-5); }

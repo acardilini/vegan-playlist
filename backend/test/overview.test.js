@@ -36,15 +36,14 @@ test('the overview route needs the admin header', async () => {
 
 test('the payload has every area and integer counts', async () => {
   const o = await (await fetch(`${base}/curation/overview`, { headers: H })).json();
-  assert.deepEqual(Object.keys(o).sort(), ['artists', 'leads', 'platformLinks', 'playlists', 'songs']);
+  assert.deepEqual(Object.keys(o).sort(), ['artists', 'leads', 'playlists', 'songs']);
   for (const n of [o.songs.stats.total, o.songs.queues['needs-lyrics'], o.songs.queues.inbox, o.songs.queues.featured,
     o.artists.total, o.artists.queues['enr-review'], o.artists.queues['needs-identity'],
-    o.leads.new, o.playlists.total, o.playlists.empty, o.platformLinks.proposed]) {
+    o.leads.new, o.playlists.total, o.playlists.empty]) {
     assert.ok(Number.isInteger(n), `expected an integer, got ${n}`);
   }
   assert.equal(o.artists.total, o.artists.queues.all);
   assert.ok(o.songs.stats.total >= o.songs.stats.live);
-  assert.deepEqual(Object.keys(o.platformLinks.confirmed).sort(), ['apple_music', 'deezer', 'tidal']);
 });
 
 test('playlist counts follow the data', async () => {

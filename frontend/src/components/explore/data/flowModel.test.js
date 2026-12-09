@@ -28,10 +28,10 @@ test('thresholds are the documented constants', () => {
 
 test('PRESET ids are exactly the three in the spec, in order', () => {
   assert.deepEqual(PRESETS.map(p => p.id), ['genre-tone-action', 'audience-frame-action', 'voice-tone-emotion']);
-  assert.deepEqual(PRESETS.map(p => p.label), ['Genre, tone, action', 'Audience, frame, action', 'Voice, tone, emotion']);
+  assert.deepEqual(PRESETS.map(p => p.label), ['Genre, attitude, action', 'Audience, frame, action', 'Voice, attitude, emotion']);
   assert.deepEqual(PRESETS[0].columns, [
     { field: 'g', name: 'Genre', labelKey: 'genres' },
-    { field: 'tone', name: 'Lyrical tone', labelKey: 'tone' },
+    { field: 'tone', name: 'Attitude', labelKey: 'tone' },
     { field: 'act', name: 'Advocacy action', labelKey: 'act' },
   ]);
   assert.deepEqual(PRESETS[0].browseKeys, ['parent_genres', 'lyrical_tone', 'actions']);
@@ -39,7 +39,7 @@ test('PRESET ids are exactly the three in the spec, in order', () => {
     [['aud', 'Speaking to', 'aud'], ['frm', 'Moral frame', 'frm'], ['act', 'Advocacy action', 'act']]);
   assert.deepEqual(PRESETS[1].browseKeys, ['target_audience', 'moral_frames', 'actions']);
   assert.deepEqual(PRESETS[2].columns.map(c => [c.field, c.name, c.labelKey]),
-    [['avoc', 'Vocal style', 'avoc'], ['tone', 'Lyrical tone', 'tone'], ['emo', 'Emotion', 'emo']]);
+    [['avoc', 'Vocal style', 'avoc'], ['tone', 'Attitude', 'tone'], ['emo', 'Emotion', 'emo']]);
   assert.deepEqual(PRESETS[2].browseKeys, ['vocal_style', 'lyrical_tone', 'emotions']);
 });
 
@@ -58,7 +58,7 @@ test('buildFlow counts only songs with all three columns', () => {
   for (const link of flow.links) assert.equal(link.reduce((s, x) => s + x.n, 0), 3);
   assert.equal(flow.paths.reduce((s, p) => s + p.n, 0), 3);
   assert.equal(flow.preset, PRESET);
-  assert.deepEqual(flow.columns.map(c => c.name), ['Genre', 'Lyrical tone', 'Advocacy action']);
+  assert.deepEqual(flow.columns.map(c => c.name), ['Genre', 'Attitude', 'Advocacy action']);
 });
 
 test('buildFlow folds codes beyond the top six into one Other node', () => {
@@ -173,7 +173,7 @@ test('strongestSentence is null below 30 songs and names the top non-Other link 
   const top = songs.filter(s => s.g === 'punk' && s.tone === 'angry').length;
   const pct = Math.round((top / songs.length) * 100);
   const text = strongestSentence(flow);
-  assert.equal(text, `Strongest link, Genre to Lyrical tone: Punk to Angry, ${top} songs (about ${pct}% of the pathway songs).`);
+  assert.equal(text, `Strongest link, Genre to Attitude: Punk to Angry, ${top} songs (about ${pct}% of the pathway songs).`);
   assert.ok(text.includes('Punk') && text.includes('Angry') && text.includes(String(top)) && text.includes(`${pct}%`));
 });
 
@@ -207,8 +207,8 @@ test('flowTable has one row per link', () => {
   const table = flowTable(flow);
   assert.deepEqual(table.head, ['Columns', 'From', 'To', 'Songs']);
   assert.equal(table.rows.length, flow.links[0].length + flow.links[1].length);
-  assert.deepEqual(table.rows[0], ['Genre to Lyrical tone', 'Punk', 'Angry', 25]);
-  assert.ok(table.rows.some(r => r[0] === 'Lyrical tone to Advocacy action'));
+  assert.deepEqual(table.rows[0], ['Genre to Attitude', 'Punk', 'Angry', 25]);
+  assert.ok(table.rows.some(r => r[0] === 'Attitude to Advocacy action'));
 });
 
 test('topThemePairs counts a pair once per song, drops pairs below minN, and orders by count then label', () => {

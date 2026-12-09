@@ -70,11 +70,11 @@ function OverTimeTab() {
       {insights.length > 0 && <div className="data-insights">{insights.map(t => <p key={t}>{t}</p>)}</div>}
 
       <ChartFrame
-        title="Lyrical tone by decade"
+        title="Attitude by decade"
         legend={<Legend items={toneSeries.map(s => ({ key: s.key, label: s.label, colour: s.colour }))} />}
         empty={hasTonePoints ? null : `No decade has ${MIN_POINT_N} or more lyric-coded songs in this slice.`}
         table={toneTable}
-        caption={`Based on ${tone.n} lyric-coded songs with a tone and a release year. Decades with fewer than ${MIN_POINT_N} such songs are not plotted.`}
+        caption={`Based on ${tone.n} lyric-coded songs with an attitude and a release year. Decades with fewer than ${MIN_POINT_N} such songs are not plotted.`}
       >
         {width => (
           <LineChart width={width} xs={tone.decades.map(d => ({ key: d.decade, label: `${d.decade}s` }))}

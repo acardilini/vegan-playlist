@@ -1835,15 +1835,6 @@ router.post('/workbench/:id/junk-dismiss', async (req, res) => {
   }
 });
 
-router.get('/curation/catalogue-stats', async (req, res) => {
-  try {
-    res.json(await curation.catalogueStats(pool));
-  } catch (e) {
-    console.error('catalogue-stats error:', e);
-    res.status(500).json({ error: 'Failed to load catalogue stats', details: e.message });
-  }
-});
-
 // The dashboard's snapshot of every area, in one request (see services/overview.js).
 router.get('/curation/overview', async (req, res) => {
   try {

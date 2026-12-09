@@ -112,44 +112,48 @@ function SpotifySyncCard() {
   const disconnected = !data.connected || needsReconnect;
   const state = disconnected || pullable.length > 0 || pushable.length > 0 ? 'warn' : 'ok';
 
+  const rows = [
+    { key: 'pull', count: pullable.length, label: 'on the playlist, not on the site', list: 'pull', always: true,
+      action: (
+        <button type="button" className="btn btn-secondary btn-sm" disabled={busy || pullable.length === 0} onClick={pull}>
+          Pull {pullable.length} as pending
+        </button>
+      ) },
+    { key: 'push', count: pushable.length, label: 'live songs not on the playlist', list: 'push', always: true,
+      action: (
+        <button type="button" className="btn btn-secondary btn-sm"
+          disabled={busy || pushable.length === 0 || !data.connected} onClick={() => setConfirming(true)}>
+          Push {pushable.length} to Spotify
+        </button>
+      ) },
+    { key: 'duplicates', count: possibleDuplicates.length, label: 'live songs look already on the playlist (a different version)', list: 'duplicates' },
+    { key: 'no-link', count: noSpotifyId.length, label: 'live songs have no Spotify link (can\u2019t be pushed)', list: 'no-link' },
+    { key: 'not-live', count: onPlaylistNotLive.length, label: 'on the playlist but not live', list: 'not-live' },
+  ].filter(r => r.always || r.count > 0);
+
   return (
     <div className="spotify-sync dash-check" data-state={state}>
-      <div className="dash-check-main">
+      <div className="dash-check-head">
         <strong className="dash-check-title">Spotify check</strong>
+        <span className="dash-check-status">{state === 'ok' ? 'In sync' : 'Needs attention'}</span>
         {disconnected && (
           <button type="button" className="btn btn-secondary btn-sm" disabled={busy} onClick={connect}>
             {data.connected ? 'Reconnect Spotify' : 'Connect Spotify'}
           </button>
         )}
-        <span className="dash-check-item">
-          <Link to={listLink('pull')}>{pullable.length} on the playlist, not on the site</Link>
-          <button type="button" className="btn btn-secondary btn-sm" disabled={busy || pullable.length === 0} onClick={pull}>
-            Pull {pullable.length} as pending
-          </button>
-        </span>
-        <span className="dash-check-item">
-          <Link to={listLink('push')}>{pushable.length} live songs not on the playlist</Link>
-          <button type="button" className="btn btn-secondary btn-sm"
-            disabled={busy || pushable.length === 0 || !data.connected} onClick={() => setConfirming(true)}>
-            Push {pushable.length} to Spotify
-          </button>
-        </span>
-        <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => load(true)}>Refresh</button>
+        <button type="button" className="btn btn-ghost btn-sm dash-check-refresh" disabled={busy} onClick={() => load(true)}>Refresh</button>
       </div>
 
-      {(possibleDuplicates.length > 0 || noSpotifyId.length > 0 || onPlaylistNotLive.length > 0) && (
-        <div className="dash-check-more">
-          {possibleDuplicates.length > 0 && (
-            <Link to={listLink('duplicates')}>{possibleDuplicates.length} live songs look like they&rsquo;re already on the playlist (a different version)</Link>
-          )}
-          {noSpotifyId.length > 0 && (
-            <span><Link to={listLink('no-link')}>{noSpotifyId.length} live songs have no Spotify link</Link> (can&rsquo;t be pushed)</span>
-          )}
-          {onPlaylistNotLive.length > 0 && (
-            <Link to={listLink('not-live')}>{onPlaylistNotLive.length} on the playlist but not live</Link>
-          )}
-        </div>
-      )}
+      <ul className="dash-check-rows">
+        {rows.map(r => (
+          <li key={r.key} className="dash-check-row">
+            <span className="dash-check-count">{r.count}</span>
+            <span className="dash-check-label">{r.label}</span>
+            {r.count > 0 ? <Link className="dash-check-view" to={listLink(r.list)}>View list</Link> : <span />}
+            <span className="dash-check-action">{r.action}</span>
+          </li>
+        ))}
+      </ul>
 
       {msg && <div className="modal-result">{msg}</div>}
 

@@ -17,10 +17,10 @@ const SEP = '\u0001';
 export const PRESETS = [
   {
     id: 'genre-tone-action',
-    label: 'Genre, tone, action',
+    label: 'Genre, attitude, action',
     columns: [
       { field: 'g', name: 'Genre', labelKey: 'genres' },
-      { field: 'tone', name: 'Lyrical tone', labelKey: 'tone' },
+      { field: 'tone', name: 'Attitude', labelKey: 'tone' },
       { field: 'act', name: 'Advocacy action', labelKey: 'act' },
     ],
     browseKeys: ['parent_genres', 'lyrical_tone', 'actions'],
@@ -37,10 +37,10 @@ export const PRESETS = [
   },
   {
     id: 'voice-tone-emotion',
-    label: 'Voice, tone, emotion',
+    label: 'Voice, attitude, emotion',
     columns: [
       { field: 'avoc', name: 'Vocal style', labelKey: 'avoc' },
-      { field: 'tone', name: 'Lyrical tone', labelKey: 'tone' },
+      { field: 'tone', name: 'Attitude', labelKey: 'tone' },
       { field: 'emo', name: 'Emotion', labelKey: 'emo' },
     ],
     browseKeys: ['vocal_style', 'lyrical_tone', 'emotions'],
