@@ -14,12 +14,26 @@ const SHOW_DELAY_MS = 120;
 // bubble, because focus events bubble to the wrapper, and the tab order stays one stop per control.
 // `block` makes the wrapper a block box so it can enclose a whole option row (checkbox and label): hover
 // anywhere on the row and keyboard focus on the checkbox both open the bubble.
+//
+// A screen reader reads the text too: with `focusable={false}` the description sits in an always-present
+// visually hidden span and the first control inside the wrapper is pointed at it with aria-describedby
+// (the wrapper itself never takes focus, so describing it would announce nothing).
 function InfoTip({ text, children, focusable = true, block = false }) {
   const [open, setOpen] = useState(false);
   const timer = useRef(null);
+  const wrapRef = useRef(null);
   const id = useId();
+  const descId = `${id}-desc`;
 
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    if (!text || focusable) return undefined;
+    const control = wrapRef.current && wrapRef.current.querySelector('input, button, select, textarea');
+    if (!control) return undefined;
+    control.setAttribute('aria-describedby', descId);
+    return () => control.removeAttribute('aria-describedby');
+  }, [text, focusable, descId]);
 
   if (!text) return children;
 
@@ -34,6 +48,7 @@ function InfoTip({ text, children, focusable = true, block = false }) {
 
   return (
     <span
+      ref={wrapRef}
       className={block ? 'infotip infotip-row' : 'infotip'}
       onMouseEnter={show}
       onMouseLeave={hide}
@@ -44,7 +59,8 @@ function InfoTip({ text, children, focusable = true, block = false }) {
       <span className="infotip-trigger" tabIndex={focusable ? 0 : undefined} aria-describedby={open ? id : undefined}>
         {children}
       </span>
-      {open && <span role="tooltip" id={id} className="infotip-bubble">{text}</span>}
+      {!focusable && <span id={descId} className="visually-hidden" aria-hidden="true">{text}</span>}
+      {open && <span role="tooltip" id={id} className="infotip-bubble" aria-hidden={focusable ? undefined : true}>{text}</span>}
     </span>
   );
 }

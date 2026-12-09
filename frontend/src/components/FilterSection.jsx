@@ -13,15 +13,17 @@ function FilterSection({ title, hint, count = 0, defaultOpen = false, children }
 
   return (
     <div className="filter-section">
-      <button
-        type="button"
-        className="filter-title filter-title-toggle"
-        aria-expanded={open}
-        onClick={() => setOpen(o => !o)}
-      >
-        <span><InfoTip text={hint} focusable={false}>{title}</InfoTip>{count > 0 && <span className="filter-badge">{count}</span>}</span>
-        <span aria-hidden="true">{open ? '−' : '+'}</span>
-      </button>
+      <InfoTip text={hint} focusable={false} block>
+        <button
+          type="button"
+          className="filter-title filter-title-toggle"
+          aria-expanded={open}
+          onClick={() => setOpen(o => !o)}
+        >
+          <span>{title}{count > 0 && <span className="filter-badge">{count}</span>}</span>
+          <span aria-hidden="true">{open ? '−' : '+'}</span>
+        </button>
+      </InfoTip>
       {open && (
         <div className="filter-section-body">
           {children}

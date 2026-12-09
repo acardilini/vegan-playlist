@@ -322,7 +322,7 @@ Run before ending every working session:
   hover-only (2026-12-09):** the sidebar has no always-on notes (`FilterSection` has no `note` prop) and no
   "i" icons; a heading shows its API `description` through `FilterSection`'s `hint`, and every option shows
   its codebook `definition` (`scalarFacets` / `audioFacets` / `facetTree` options carry one) through a
-  `block` `InfoTip` wrapped round the whole row, so keyboard focus on the checkbox opens it too and the
+  `block` `InfoTip` wrapped round the whole row, so keyboard focus on the checkbox opens it too (a heading's toggle button is wrapped the same way; with `focusable={false}` InfoTip keeps an always-present visually hidden description and points the first control inside at it with `aria-describedby`, so screen readers read it) and the
   tab order stays one stop per control. The sidebar is Genre · Year + Length (always visible, no collapse)
   · Themes · The lyrics · Sound · Show only (On Spotify, Has YouTube, Has song analysis) · Language, with
   no group labels. Headings are renamed once in `metadataCodebook.js` / `acousticCodebook.js` (`Attitude`,
