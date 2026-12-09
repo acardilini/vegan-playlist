@@ -18,7 +18,7 @@ async function playlistCounts(db) {
 
 async function overview(db, deps = {}) {
   const enrichmentCounts = deps.enrichmentCounts || (async () => ({}));
-  const [stats, queues, artistCounts, enrichmentCounts, leadCounts, playlists, links] = await Promise.all([
+  const [stats, queues, artistCounts, enrichmentQueues, leadCounts, playlists, links] = await Promise.all([
     curation.catalogueStats(db),
     curation.queueCounts(db),
     artists.counts(db),
@@ -27,7 +27,7 @@ async function overview(db, deps = {}) {
     playlistCounts(db),
     platformLinks.counts(db),
   ]);
-  const artistQueues = { ...artistCounts, ...enrichmentCounts };
+  const artistQueues = { ...artistCounts, ...enrichmentQueues };
   return {
     songs: { stats, queues },
     artists: { total: artistQueues.all, queues: artistQueues },
