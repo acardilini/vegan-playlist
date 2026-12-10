@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { overTimePreview } from './previewModel.js';
+import { overTimePreview, soundPreview } from './previewModel.js';
 
 // Two genres across 1985-2024, 6 songs a year each, so every decade and era clears the floor.
 function songs() {
@@ -35,4 +35,39 @@ test('no data gives no layers and never throws', () => {
   assert.deepEqual(overTimePreview([], [null, null]), { layers: [] });
   assert.deepEqual(overTimePreview(undefined, undefined), { layers: [] });
   assert.deepEqual(overTimePreview([{ id: 1, y: null, g: 'rock' }], [null, null]), { layers: [] });
+});
+
+// Two genres of 12 analysed songs each, with spread-out tempos.
+function soundSongs() {
+  const out = [];
+  let id = 1;
+  for (const [g, base] of [['rock', 90], ['folk', 70]]) {
+    for (let k = 0; k < 12; k += 1) out.push({ id: id++, g, ha: true, bpm: base + k * 6 });
+  }
+  return out;
+}
+
+test('sound preview gives one dotted path per lane, inside the box', () => {
+  const box = { w: 320, h: 150 };
+  const { lanes } = soundPreview(soundSongs(), box);
+  assert.equal(lanes.length, 2);
+  for (const l of lanes) {
+    assert.ok(l.key);
+    assert.ok(Number.isInteger(l.colourIndex));
+    assert.ok(l.d.length > 0);
+    assert.ok(l.d.startsWith('M'), l.d);
+    assert.match(l.d, /^(M-?\d+(\.\d+)? -?\d+(\.\d+)?h0)+$/, 'only "M x y h0" segments, no separators');
+    const nums = l.d.replace(/h0/g, ' ').match(/-?\d+(\.\d+)?/g).map(Number);
+    for (let i = 0; i < nums.length; i += 2) {
+      assert.ok(nums[i] >= 0 && nums[i] <= box.w, `x ${nums[i]}`);
+      assert.ok(nums[i + 1] >= 0 && nums[i + 1] <= box.h, `y ${nums[i + 1]}`);
+    }
+  }
+});
+
+test('sound preview with no audio gives no lanes and is deterministic', () => {
+  assert.deepEqual(soundPreview([], {}), { lanes: [] });
+  assert.deepEqual(soundPreview(undefined), { lanes: [] });
+  assert.deepEqual(soundPreview([{ id: 1, g: 'rock', ha: false, bpm: 100 }]), { lanes: [] });
+  assert.deepEqual(soundPreview(soundSongs()), soundPreview(soundSongs()));
 });

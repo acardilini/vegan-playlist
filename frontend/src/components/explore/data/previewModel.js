@@ -2,6 +2,10 @@
 // filled path strings in a w x h box. No React, no DOM.
 import { buildOverTime, streamLayout } from './overTimeModel.js';
 import { areaPath, spreadX } from './overTimeGeometry.js';
+import { buildLanes, layoutSound } from './beeswarmModel.js';
+
+const SOUND_LANES = 4;
+const round1 = n => Math.round(n * 10) / 10;
 
 const PAD = 6;
 
@@ -25,4 +29,22 @@ export function overTimePreview(songs, years, { w = 320, h = 150 } = {}) {
     if (d) layers.push({ key: layer.key, d, colourIndex: model.codes.indexOf(layer.key) });
   }
   return { layers };
+}
+
+// The Sound Shape lens in miniature: its first four genre lanes (tempo), one dot per song. Each lane is ONE path of
+// zero-length segments ("M x y h0 ...") drawn with a round linecap, so a card holds ~4 elements, not ~1,000. No
+// analysed audio draws nothing.
+export function soundPreview(songs, { w = 320, h = 150 } = {}) {
+  const built = buildLanes(songs || [], { metric: 'bpm', group: 'genre' });
+  const lanes = built.lanes.slice(0, SOUND_LANES);
+  if (lanes.length === 0) return { lanes: [] };
+  const laneH = (h - 12) / lanes.length;
+  const layout = layoutSound({ ...built, lanes }, w, { gutter: 6, rightPad: 6, padT: 6, padB: 6, laneH, r: 1.3 });
+  return {
+    lanes: lanes.map(lane => ({
+      key: lane.key,
+      colourIndex: lane.colourIndex,
+      d: layout.dots.filter(dot => dot.laneKey === lane.key).map(dot => `M${round1(dot.x)} ${round1(dot.y)}h0`).join(''),
+    })),
+  };
 }
