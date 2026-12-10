@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { easeInOutCubic, lerp, lerpArray, prefersReducedMotion } from './tween.js';
+import { easeInOutCubic, lerp, lerpArray, fitLength, prefersReducedMotion } from './tween.js';
 
 test('easeInOutCubic runs 0 to 1, is 0.5 at the middle and never goes backwards', () => {
   assert.equal(easeInOutCubic(0), 0);
@@ -29,4 +29,12 @@ test('prefersReducedMotion reads matchMedia and is false when it is missing', ()
   assert.equal(prefersReducedMotion({ matchMedia: () => ({ matches: false }) }), false);
   assert.equal(prefersReducedMotion({}), false);
   assert.equal(prefersReducedMotion(undefined), false);
+});
+
+test('fitLength keeps the shown array when the lengths match and otherwise takes the target length', () => {
+  const shown = [1, 2, 3];
+  assert.equal(fitLength(shown, [9, 9, 9]), shown);
+  assert.deepEqual(fitLength([1, 2, 3], [9, 9]), [1, 2]);
+  assert.deepEqual(fitLength([1, 2], [9, 8, 7]), [1, 2, 7]);
+  assert.deepEqual(fitLength([], []), []);
 });

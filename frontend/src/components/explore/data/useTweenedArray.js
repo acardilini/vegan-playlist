@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { easeInOutCubic, lerpArray, prefersReducedMotion } from './tween.js';
+import { easeInOutCubic, fitLength, lerpArray, prefersReducedMotion } from './tween.js';
 
 // The array currently shown, gliding from the previous shown values to `target`.
 // `target` must be memoised by the caller: a new array on every render restarts the glide.
@@ -34,5 +34,5 @@ export default function useTweenedArray(target, ms = 950) {
     };
   }, [target, ms, instant]);
 
-  return instant ? target : shown;
+  return instant ? target : fitLength(shown, target);
 }

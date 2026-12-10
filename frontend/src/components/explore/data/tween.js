@@ -17,3 +17,9 @@ export function prefersReducedMotion(win = globalThis.window) {
   if (!win || typeof win.matchMedia !== 'function') return false;
   return Boolean(win.matchMedia('(prefers-reduced-motion: reduce)').matches);
 }
+
+// The shown array must always have the target's length: the same array when it already does,
+// otherwise the shown values resized to the target (a missing start value uses the end value).
+export function fitLength(shown, target) {
+  return shown.length === target.length ? shown : lerpArray(shown, target, 0);
+}
