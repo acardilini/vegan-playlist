@@ -45,3 +45,13 @@ test('the cache expires after five minutes', async () => {
     clearDatasetCache();
   }
 });
+
+test('a fresh cache answers without a request (the hook effect relies on this instead of returning early)', async () => {
+  clearDatasetCache();
+  const calls = stubFetch([{ ok: true, body: { n: 1 } }]);
+  const first = await loadDataset();
+  const again = await loadDataset();
+  assert.equal(again, first);
+  assert.equal(calls.length, 1);
+  clearDatasetCache();
+});

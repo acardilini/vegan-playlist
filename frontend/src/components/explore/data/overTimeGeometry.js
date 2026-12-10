@@ -30,7 +30,8 @@ export function activeFocus(model, focus) {
 
 const lit = (focus, key) => !focus || focus === key;
 
-// [y fraction per slot per decade (rank 1 = 0, last rank = 1) ..., opacity per slot]. Unused slots sit at 1, opacity 0.
+// [opacity per slot ..., y fraction per slot per decade (rank 1 = 0, last rank = 1) ...]. Unused slots sit at 1,
+// opacity 0. The opacities come first so their indices stay fixed when the decade count changes between tracks.
 export function bumpTarget(model, focus) {
   const decades = model ? model.decades : [];
   const codes = model ? model.codes : [];
@@ -43,15 +44,15 @@ export function bumpTarget(model, focus) {
     for (const d of decades) ys.push(code === undefined ? 1 : ((d.ranks[code] || codes.length) - 1) / span);
     ops.push(code === undefined ? 0 : lit(f, code) ? ON_LINE : DIM_LINE);
   }
-  return [...ys, ...ops];
+  return [...ops, ...ys];
 }
 
 export function readBump(values, decadeCount) {
   const ys = [];
   const op = [];
   for (let s = 0; s < BUMP_SLOTS; s += 1) {
-    ys.push(values.slice(s * decadeCount, (s + 1) * decadeCount));
-    op.push(values[BUMP_SLOTS * decadeCount + s]);
+    op.push(values[s]);
+    ys.push(values.slice(BUMP_SLOTS + s * decadeCount, BUMP_SLOTS + (s + 1) * decadeCount));
   }
   return { ys, op };
 }

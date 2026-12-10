@@ -10,6 +10,7 @@ import LensTooltip from './LensTooltip';
 import SongDrawer from './SongDrawer';
 import StreamChart from './StreamChart';
 import Toggle from './Toggle';
+import useEraDraft from './useEraDraft';
 import useTweenedArray from './useTweenedArray';
 import { MIN_CHART_WIDTH, MIN_N } from './lensCommon';
 import { TRACKS, buildOverTime, eraReadout, streamLayout } from './overTimeModel';
@@ -56,11 +57,13 @@ function OverTimeLens() {
     patch => setParams(prev => formatOverTime({ ...deriveOverTime(prev), ...patch }, prev), { replace: true }),
     [setParams],
   );
+  const commitEra = useCallback(i => update({ era: i }), [update]);
+  const eraDraft = useEraDraft(state.era, commitEra);
   const closeDrawer = useCallback(() => setDrawer(null), []);
-  const open = (desc) => { setTip(null); setDrawer(desc); };
+  const open = (desc) => { eraDraft.flush(); setTip(null); setDrawer(desc); };
   const toggleFocus = key => update({ focus: focus === key ? null : key });
 
-  const eraIndex = pickEra(model.eras.length, state.era);
+  const eraIndex = pickEra(model.eras.length, eraDraft.era);
   const era = model.eras[eraIndex];
   const content = drawerContent(model, drawer, labelOf);
   const legend = seriesKeys(model).map(key => ({ key, label: labelOf(key), colour: colourFor(model, key) }));
@@ -105,7 +108,7 @@ function OverTimeLens() {
             index={eraIndex}
             valueText={eraValueText(era)}
             readout={readoutText(era, era ? eraReadout(era) : [], labelOf)}
-            onChange={i => update({ era: i })}
+            onChange={eraDraft.set}
             onOpen={() => open({ kind: 'era', index: eraIndex })}
           />
           <ChartFrame
@@ -117,7 +120,7 @@ function OverTimeLens() {
           >
             {width => (
               <StreamChart width={width} model={model} layout={layout} values={streamValues} eraIndex={eraIndex}
-                labelOf={labelOf} onScrub={i => update({ era: i })} onLayer={toggleFocus}
+                labelOf={labelOf} onScrub={eraDraft.preview} onLeave={eraDraft.flush} onLayer={toggleFocus}
                 onOpen={(i, code) => open({ kind: 'era', index: i, code })} onTip={setTip} />
             )}
           </ChartFrame>

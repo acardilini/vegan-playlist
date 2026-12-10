@@ -1,0 +1,43 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+// The selected era as the user sees it: the URL value, or a hovered era shown at once and written to the URL only
+// after `ms` of calm (fast hovering would otherwise replace the URL on every column; Safari throttles that).
+// preview(i): show i now, commit later. flush(): commit a pending preview now. set(i): commit at once (a deliberate
+// change, such as the range input). A URL change from elsewhere wins over a stale preview. On unmount the timer is
+// only cleared: committing then would write this lens's params onto whatever page the user went to.
+export default function useEraDraft(urlEra, commit, ms = 300) {
+  const [draft, setDraft] = useState(null); // { era, from: the URL era when the preview started }
+  const timer = useRef(0);
+  const pending = useRef(null);
+  const commitRef = useRef(commit);
+
+  useEffect(() => { commitRef.current = commit; });
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const flush = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = 0;
+    if (pending.current === null) return;
+    const value = pending.current;
+    pending.current = null;
+    commitRef.current(value);
+  }, []);
+
+  const preview = useCallback((i) => {
+    setDraft(d => (d && d.era === i && d.from === urlEra ? d : { era: i, from: urlEra }));
+    pending.current = i;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(flush, ms);
+  }, [urlEra, ms, flush]);
+
+  const set = useCallback((i) => {
+    clearTimeout(timer.current);
+    timer.current = 0;
+    pending.current = null;
+    setDraft(null);
+    commitRef.current(i);
+  }, []);
+
+  const live = draft !== null && (urlEra === draft.from || urlEra === draft.era);
+  return { era: live ? draft.era : urlEra, preview, flush, set };
+}

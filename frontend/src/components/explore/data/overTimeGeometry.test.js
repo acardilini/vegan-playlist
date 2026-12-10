@@ -50,6 +50,19 @@ test('bump target: rank fractions per slot and decade, then opacities that dim a
   assert.deepEqual(readBump(bumpTarget(model, 'zzz'), D).op.slice(0, 3), [0.95, 0.95, 0.95]);
 });
 
+test('bump target keeps the opacities first, so they line up when the decade count changes', () => {
+  const one = buildOverTime([...many(12, { y: 1991, g: 'p' }), ...many(11, { y: 2001, g: 'm' })], { track: 'genre', years: [1990, 2004] });
+  const three = buildOverTime([...many(12, { y: 1981, g: 'p' }), ...many(12, { y: 1991, g: 'p' }), ...many(11, { y: 2001, g: 'm' })], { track: 'genre', years: [1980, 2004] });
+  assert.equal(one.decades.length, 2);
+  assert.equal(three.decades.length, 3);
+  const a = bumpTarget(one, null);
+  const b = bumpTarget(three, null);
+  assert.deepEqual(a.slice(0, BUMP_SLOTS), [0.95, 0.95, 0, 0, 0, 0]);
+  assert.deepEqual(b.slice(0, BUMP_SLOTS), [0.95, 0.95, 0, 0, 0, 0]);
+  assert.deepEqual(readBump(b, 3).op, b.slice(0, BUMP_SLOTS));
+  assert.deepEqual(readBump(b, 3).ys[0], [0, 0, 1]);
+});
+
 test('stream target spans every era, leaves out absent eras as NaN and collapses unused slots', () => {
   const E = model.eras.length;
   const shareLayout = streamLayout(model, 'share');

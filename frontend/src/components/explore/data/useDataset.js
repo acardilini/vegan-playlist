@@ -28,8 +28,9 @@ export function clearDatasetCache() {
 
 export default function useDataset() {
   const [state, setState] = useState(() => (isFresh() ? { status: 'ready', data: cached.data } : { status: 'loading', data: null }));
+  // Always ask loadDataset (it answers from the cache when fresh), so a hook that started as `loading` cannot stay stuck
+  // when the cache filled between its first render and this effect.
   useEffect(() => {
-    if (isFresh()) return undefined;
     let live = true;
     loadDataset()
       .then(data => { if (live) setState({ status: 'ready', data }); })

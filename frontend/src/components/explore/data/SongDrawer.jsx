@@ -23,7 +23,7 @@ function SongDrawer({ open, title, sub, songs, labels, browseHref, note, onClose
     titleRef.current?.focus();
     return () => {
       if (opener && opener !== document.body && opener.isConnected && typeof opener.focus === 'function') {
-        opener.focus();
+        opener.focus({ preventScroll: true });
         return;
       }
       const el = fallback && fallback.current;

@@ -9,8 +9,10 @@ const M = { top: 12, right: 16, bottom: 28, left: 16 };
 // Five-year volume and balance. `values` is the tweened streamTarget array (lo, hi, opacity per slot over every era);
 // `layout` is the untweened streamLayout used to hit-test the pointer. One overlay takes every pointer event: moving
 // scrubs the era, a click on a layer spotlights it and a click elsewhere in the column (or on the era label) opens
-// the era. A touch tap opens the drawer directly. The scrubber and the Table view are the keyboard path.
-function StreamChart({ width, model, layout, values, eraIndex, labelOf, onScrub, onLayer, onOpen, onTip }) {
+// the era. A touch tap opens the drawer directly; the svg has `touch-action: pan-y`, so a horizontal touch drag
+// scrubs while a vertical one still scrolls the page. Scrubbing here is a preview the lens writes to the URL after a
+// pause (and on leave or click). The scrubber and the Table view are the keyboard path.
+function StreamChart({ width, model, layout, values, eraIndex, labelOf, onScrub, onLeave, onLayer, onOpen, onTip }) {
   const pointerType = useRef('mouse');
   const E = model.eras.length;
   const height = width < 768 ? 220 : 260;
@@ -53,7 +55,7 @@ function StreamChart({ width, model, layout, values, eraIndex, labelOf, onScrub,
 
   return (
     <div className="data-svg-wrap">
-      <svg width={width} height={height} role="img" aria-label="Five-year eras, streamgraph. A table view is available.">
+      <svg className="data-lens-overlay" width={width} height={height} role="img" aria-label="Five-year eras, streamgraph. A table view is available.">
         {model.eras.map((era, i) => (
           <g key={era.key}>
             <line className="data-grid data-lens-grid" x1={xs[i]} x2={xs[i]} y1={M.top} y2={M.top + innerH} />
@@ -77,7 +79,7 @@ function StreamChart({ width, model, layout, values, eraIndex, labelOf, onScrub,
         )}
         <rect className="data-lens-mark" x={0} y={0} width={width} height={height} fill="transparent"
           onPointerDown={e => { pointerType.current = e.pointerType || 'mouse'; }}
-          onPointerMove={onMove} onPointerLeave={() => onTip(null)} onClick={onClick} />
+          onPointerMove={onMove} onPointerLeave={() => { onTip(null); if (onLeave) onLeave(); }} onClick={onClick} />
       </svg>
     </div>
   );
