@@ -3542,6 +3542,7 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-lens-ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .data-lens-ctrl-label { font: var(--text-label); color: var(--text-secondary); }
 .data-lens-empty { padding: var(--space-4) 0; }
+.data-lens-note { margin: 0; font: var(--text-body-sm); color: var(--text-secondary); max-width: 46rem; }
 .data-lens-legend { margin: 0; }
 .data-lens-legend-btn { display: inline-flex; align-items: center; gap: var(--space-2); padding: 2px var(--space-2); background: none; border: 1px solid transparent; border-radius: var(--radius-pill); color: var(--text-primary); font: var(--text-body-sm); cursor: pointer; }
 .data-lens-legend-btn:hover { border-color: var(--border-hairline); }

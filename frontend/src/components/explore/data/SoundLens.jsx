@@ -10,7 +10,7 @@ import Toggle from './Toggle';
 import { MIN_CHART_WIDTH, MIN_N } from './lensCommon';
 import { GROUPS, buildLanes } from './beeswarmModel';
 import { labelFor } from './overTimeText';
-import { resolveLane, soundCaption, soundDrawer, soundTable } from './soundText';
+import { measureNote, resolveLane, soundCaption, soundDrawer, soundTable } from './soundText';
 
 const NO_SONGS = [];
 const METRIC_OPTIONS = [['bpm', 'Speed (BPM)'], ['lufs', 'Loudness (LUFS)']];
@@ -70,6 +70,7 @@ function SoundLens() {
           <Toggle label="Group by" value={built.group} options={GROUP_OPTIONS} onChange={v => change({ group: v })} />
         </div>
       </div>
+      {measureNote(built.metric) && <p className="data-lens-note">{measureNote(built.metric)}</p>}
       <ChartFrame
         title="Sound shape"
         caption={soundCaption(built)}

@@ -21,6 +21,14 @@ export function formatValue(metric, v) {
   return `${numText(metric, v)} ${metricOf(metric).unit}`;
 }
 
+// A one-line plain-language explanation of the measure, shown under the controls. Only LUFS needs one (BPM is
+// beats per minute, familiar). No figures are typed here, so it cannot go stale as the catalogue changes.
+export function measureNote(metric) {
+  return metric === 'lufs'
+    ? 'LUFS measures how loud a song sounds over its whole length. The scale runs below zero: the closer a song is to 0, the louder it is.'
+    : null;
+}
+
 // The key when it is one of the current lanes, else null (a stale or forged URL value, or a key of the other grouping).
 export function resolveLane(built, key) {
   if (!built || typeof key !== 'string') return null;

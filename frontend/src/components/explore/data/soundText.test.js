@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  formatValue, resolveLane, soundCaption, soundTable, dotTip, laneTip, soundDrawer,
+  formatValue, measureNote, resolveLane, soundCaption, soundTable, dotTip, laneTip, soundDrawer,
 } from './soundText.js';
 import { GENRE_BROWSE_NOTE } from './overTimeModel.js';
 import { readFilterState } from '../../../utils/browseUrlState.js';
@@ -186,4 +186,14 @@ test('a drawer for a key that is not a lane is null', () => {
   assert.equal(soundDrawer(genreBuilt, 'nolane', labelOf), null);
   assert.equal(soundDrawer(genreBuilt, 'v1', labelOf), null);
   assert.equal(soundDrawer(genreBuilt, null, labelOf), null);
+});
+
+test('measureNote explains LUFS for Loudness only, in plain words', () => {
+  const note = measureNote('lufs');
+  assert.match(note, /LUFS/);
+  assert.match(note, /closer a song is to 0/i);
+  assert.match(note, /louder/i);
+  assert.doesNotMatch(note, /\d{2}/); // no typed figures: the explanation must not go stale
+  assert.equal(measureNote('bpm'), null);
+  assert.equal(measureNote('zzz'), null);
 });
