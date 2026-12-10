@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { resolveDraft, startDraft } from './eraDraftModel';
 
 // The selected era as the user sees it: the URL value, or a hovered era shown at once and written to the URL only
 // after `ms` of calm (fast hovering would otherwise replace the URL on every column; Safari throttles that).
 // preview(i): show i now, commit later. flush(): commit a pending preview now. set(i): commit at once (a deliberate
-// change, such as the range input). A URL change from elsewhere wins over a stale preview. On unmount the timer is
+// change, such as the range input). A URL change from elsewhere wins over a stale preview, including a return to the
+// value the URL held before a committed preview (eraDraftModel.resolveDraft). On unmount the timer is
 // only cleared: committing then would write this lens's params onto whatever page the user went to.
 export default function useEraDraft(urlEra, commit, ms = 300) {
   const [draft, setDraft] = useState(null); // { era, from: the URL era when the preview started }
@@ -24,7 +26,7 @@ export default function useEraDraft(urlEra, commit, ms = 300) {
   }, []);
 
   const preview = useCallback((i) => {
-    setDraft(d => (d && d.era === i && d.from === urlEra ? d : { era: i, from: urlEra }));
+    setDraft(d => startDraft(d, i, urlEra));
     pending.current = i;
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, ms);
@@ -38,6 +40,9 @@ export default function useEraDraft(urlEra, commit, ms = 300) {
     commitRef.current(i);
   }, []);
 
-  const live = draft !== null && (urlEra === draft.from || urlEra === draft.era);
-  return { era: live ? draft.era : urlEra, preview, flush, set };
+  // Settle or drop the draft as the URL moves (React's "adjust state while rendering" pattern; it re-renders at once
+  // and stops because resolveDraft returns the same object once nothing changes).
+  const resolved = resolveDraft(draft, urlEra);
+  if (resolved.draft !== draft) setDraft(resolved.draft);
+  return { era: resolved.era, preview, flush, set };
 }
