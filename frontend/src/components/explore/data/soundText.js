@@ -3,7 +3,7 @@
 // nodes (never as markup). No React, no DOM.
 import { browseHref } from '../../../utils/browseUrlState.js';
 import { MIN_N } from './lensCommon.js';
-import { METRICS } from './beeswarmModel.js';
+import { GROUPS, METRICS } from './beeswarmModel.js';
 import { GENRE_BROWSE_NOTE } from './overTimeModel.js';
 import { labelFor } from './overTimeText.js';
 
@@ -45,10 +45,22 @@ export function soundCaption(built) {
   } else {
     text += ' Each song is in one lane.';
   }
-  const noun = built.group === 'voice' ? 'vocal style' : 'genre';
-  text += k === 0
-    ? ` No group has at least ${MIN_N} measured songs.`
-    : ` ${k} ${k === 1 ? 'lane' : 'lanes'}, one per ${noun} with at least ${MIN_N} measured songs.`;
+  const voice = built.group === 'voice';
+  const noun = voice ? 'vocal style' : 'genre';
+  if (k === 0) {
+    text += ` No group has at least ${MIN_N} measured songs.`;
+  } else {
+    // Lanes are the largest groups (capped), each over the floor; a capped set is not "every group over the floor".
+    const capped = k === GROUPS[built.group].max;
+    text += capped
+      ? ` ${k} lanes: the ${k} largest ${noun}s, each with at least ${MIN_N} measured songs.`
+      : ` ${k} ${k === 1 ? 'lane' : 'lanes'}, one per ${noun} with at least ${MIN_N} measured songs.`;
+    // Measured songs on no lane (a genre song is in one group, a voice song counts once however many lanes).
+    const left = built.measured - (voice ? built.distinct : built.placements);
+    if (left > 0) {
+      text += ` ${songsWord(left)} ${left === 1 ? 'belongs' : 'belong'} to smaller groups and ${left === 1 ? 'is' : 'are'} not drawn.`;
+    }
+  }
   return text;
 }
 

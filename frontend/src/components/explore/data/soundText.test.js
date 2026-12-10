@@ -80,6 +80,45 @@ test('voice caption: several styles appear in every lane, placements and distinc
   assert.ok(!c.includes('Each song is in one lane'), c);
 });
 
+test('caption: a capped genre set says the N largest and counts measured songs left out', () => {
+  const lanes = Array.from({ length: 7 }, (_, i) => lane(`g${i}`, 20, 100, 90, 110));
+  const c = soundCaption({ ...genreBuilt, measured: 1000, audio: 1000, placements: 990, distinct: 990, lanes });
+  assert.ok(c.includes('7 largest genres'), c);
+  assert.ok(c.includes('at least 10'), c);
+  assert.ok(c.includes('10 songs belong to smaller groups and are not drawn'), c);
+  assert.ok(c.includes('Each song is in one lane'), c);
+});
+
+test('caption: singular wording for one left-out song and one unmeasured song', () => {
+  const lanes = Array.from({ length: 7 }, (_, i) => lane(`g${i}`, 20, 100, 90, 110));
+  const c = soundCaption({ ...genreBuilt, measured: 141, audio: 142, placements: 140, distinct: 140, lanes });
+  assert.ok(c.includes('1 song has no steady beat and is not drawn'), c);
+  assert.ok(c.includes('1 song belongs to smaller groups and is not drawn'), c);
+});
+
+test('caption: a floor-cut set (fewer lanes than the cap) still names the left-out songs but not "largest"', () => {
+  const c = soundCaption({ ...genreBuilt, measured: 1290, audio: 1290, placements: 1282, distinct: 1282 });
+  assert.ok(c.includes('8 songs belong to smaller groups and are not drawn'), c);
+  assert.ok(!c.includes('largest'), c);
+});
+
+test('caption: a capped vocal-style set counts songs on no lane (distinct), not tags', () => {
+  const lanes = Array.from({ length: 6 }, (_, i) => lane(`v${i}`, 30, -10, -12, -8));
+  const c = soundCaption({ ...voiceBuilt, measured: 200, audio: 200, placements: 260, distinct: 190, lanes });
+  assert.ok(c.includes('6 largest vocal styles'), c);
+  assert.ok(c.includes('10 songs belong to smaller groups and are not drawn'), c);
+  assert.ok(c.includes('several vocal styles'), c);
+});
+
+test('caption: genre with loudness and a gap says no loudness measure; nothing left out adds no left-out line', () => {
+  const c = soundCaption({ ...genreBuilt, metric: 'lufs', audio: 1300 });
+  assert.ok(c.includes('measured loudness'), c);
+  assert.ok(c.includes('18 songs have no loudness measure and are not drawn'), c);
+  assert.ok(!c.includes('smaller groups'), c);
+  assert.ok(!soundCaption({ ...voiceBuilt }).includes('smaller groups'));
+  assert.ok(!soundCaption({ ...voiceBuilt }).includes('not drawn'));
+});
+
 test('caption with no lanes says so', () => {
   const c = soundCaption({ ...genreBuilt, lanes: [], placements: 0, distinct: 0 });
   assert.ok(c.includes('at least 10'), c);
