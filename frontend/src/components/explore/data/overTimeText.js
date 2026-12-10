@@ -27,6 +27,11 @@ export function fitText(text, max) {
   return s.length <= max ? s : `${s.slice(0, max - 1).trimEnd()}…`;
 }
 
+// A plain five-year era (not the open pre-1980 bin, not a last bin clipped to the latest year).
+export function isFiveYear(era) {
+  return Boolean(era) && era.from !== null && era.from !== undefined && era.to - era.from === 4;
+}
+
 const songsWord = n => (n === 1 ? '1 song' : `${n} songs`);
 
 export function eraValueText(era) {
@@ -57,7 +62,8 @@ export function bumpCaption(model) {
 export function streamCaption(model, layout, style) {
   const what = whatOf(model.track);
   const n = sum(model.eras, e => e.n);
-  let text = `Based on ${n} dated songs ${what.songs}, in five-year eras.`;
+  const odd = model.eras.filter(e => !isFiveYear(e)).map(e => e.label);
+  let text = `Based on ${n} dated songs ${what.songs}, in five-year eras${odd.length ? ` (except ${odd.join(' and ')})` : ''}.`;
   if (model.track === 'voice') text += ' A song can have several vocal styles; layers count each mention.';
   if (style === 'share') {
     const absent = model.eras.filter((_, i) => !layout.eraIdx.includes(i)).map(e => e.label);

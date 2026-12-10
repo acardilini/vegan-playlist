@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  labelFor, pct, fitText, eraValueText, readoutText, bumpCaption, streamCaption, bumpTable, streamTable,
+  labelFor, pct, fitText, isFiveYear, eraValueText, readoutText, bumpCaption, streamCaption, bumpTable, streamTable,
 } from './overTimeText.js';
 import { buildOverTime, streamLayout, eraReadout } from './overTimeModel.js';
 
@@ -51,6 +51,15 @@ test('captions state the denominators from the model', () => {
   const voice = buildOverTime(many(10, { ha: true, avoc: ['a', 'b'] }), { track: 'voice', years: [1990, 1990] });
   assert.ok(bumpCaption(voice).includes('songs, not tags'));
   assert.ok(streamCaption(voice, streamLayout(voice, 'stream'), 'stream').includes('layers count each mention'));
+});
+
+test('isFiveYear, and the stream caption names the eras that are not five years long', () => {
+  assert.equal(isFiveYear({ from: 1990, to: 1994 }), true);
+  assert.equal(isFiveYear({ from: null, to: 1979 }), false);
+  assert.equal(isFiveYear({ from: 2025, to: 2026 }), false);
+  const odd = buildOverTime(many(3, { y: 1975, g: 'p' }).concat(many(3, { y: 2026, g: 'p' })), { track: 'genre', years: [1975, 2026] });
+  const cap = streamCaption(odd, streamLayout(odd, 'stream'), 'stream');
+  assert.ok(cap.startsWith('Based on 6 dated songs with a genre, in five-year eras (except ≤1979 and 2025–26).'), cap);
 });
 
 test('bump table: one row per decade with each code rank and count', () => {

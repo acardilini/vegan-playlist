@@ -3,6 +3,7 @@
 import { browseHref } from '../../../utils/browseUrlState.js';
 import { GENRE_BROWSE_NOTE, browseFilters, songsFor } from './overTimeModel.js';
 import { OTHER } from './overTimeGeometry.js';
+import { isFiveYear } from './overTimeText.js';
 
 const songsWord = n => (n === 1 ? '1 song' : `${n} songs`);
 
@@ -26,7 +27,8 @@ export function drawerContent(model, desc, labelOf) {
     list = songsFor(model, { eraIndex: desc.index, code });
     title = code ? `${labelOf(code)} in ${era.label}` : era.label;
   }
-  const sub = desc.kind === 'era' && !code ? `${songsWord(list.length)} in this 5-year window` : songsWord(list.length);
+  let sub = songsWord(list.length);
+  if (desc.kind === 'era' && !code) sub += isFiveYear(group) ? ' in this 5-year window' : ` in ${group.label}`;
   return {
     title,
     sub,

@@ -28,6 +28,12 @@ test('an era: label title, the five-year sub, Browse with the era years and the 
   assert.equal(c.note, YEARS_BROWSE_NOTE);
 });
 
+test('an era that is not five years long says its label instead of "this 5-year window"', () => {
+  const m = buildOverTime([...many(3, { y: 1975, g: 'p' }), ...many(2, { y: 2026, g: 'p' })], { track: 'genre', years: [1975, 2026] });
+  assert.equal(drawerContent(m, { kind: 'era', index: 0 }, labelOf).sub, '3 songs in ≤1979');
+  assert.equal(drawerContent(m, { kind: 'era', index: m.eras.length - 1 }, labelOf).sub, '2 songs in 2025–26');
+});
+
 test('notes for every track, with and without a code: Browse can list more or fewer songs than the drawer', () => {
   assert.equal(YEARS_BROWSE_NOTE, 'Browse lists every song from these years, so it can show more than this list.');
   const voice = buildOverTime(many(10, { ha: true, avoc: ['v1'] }), { track: 'voice', years: [1990, 1990] });
