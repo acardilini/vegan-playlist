@@ -2,6 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { Outlet, useSearchParams } from 'react-router-dom';
 import useDataset from '../components/explore/data/useDataset';
 import DataFilterBar from '../components/explore/data/DataFilterBar';
+import { legacySongs } from '../components/explore/data/legacyDataset';
 import { yearBounds, filterSongs, computeKpis, genreRanking } from '../components/explore/data/dataModel';
 import { deriveDataState, formatDataState } from '../utils/dataUrlState';
 
@@ -11,7 +12,7 @@ import { deriveDataState, formatDataState } from '../utils/dataUrlState';
 function SliceLayout() {
   const { status, data } = useDataset();
   const [params, setParams] = useSearchParams();
-  const allSongs = useMemo(() => (data ? data.songs : []), [data]);
+  const allSongs = useMemo(() => (data ? legacySongs(data.songs) : []), [data]);
   const bounds = useMemo(() => yearBounds(allSongs), [allSongs]);
   const state = useMemo(() => deriveDataState(params, bounds), [params, bounds]);
   const setState = useCallback(

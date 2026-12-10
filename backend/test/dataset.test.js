@@ -143,32 +143,56 @@ test('thm keeps listed order, drops unknown codes and duplicates', async () => {
   assert.deepEqual(find(d, 'thm').thm, [T0, T1]);
 });
 
-test('frm and act are the first valid code', async () => {
+test('frm and act keep every valid code in listed order, deduplicated', async () => {
   const id = await mkSong('frmact');
-  await mkLyricFull(id, { moralFrames: ['zzz_bogus', F0, F1], advocacy: [A0] });
+  await mkLyricFull(id, { moralFrames: ['zzz_bogus', F0, F1, F0], advocacy: [A0] });
   const none = await mkSong('noact'); await mkLyricFull(none, { advocacy: [] });
   const d = await dataset.buildDataset(pool);
-  assert.equal(find(d, 'frmact').frm, F0);
-  assert.equal(find(d, 'frmact').act, A0);
-  assert.equal(find(d, 'noact').act, null);
+  assert.deepEqual(find(d, 'frmact').frm, [F0, F1]);
+  assert.deepEqual(find(d, 'frmact').act, [A0]);
+  assert.deepEqual(find(d, 'noact').act, []);
 });
 
-test('emo, aud and avoc are the first codebook-valid value', async () => {
+test('emo and avoc keep every codebook-valid value, deduplicated; aud stays the first valid code', async () => {
   const id = await mkSong('scalars');
-  await mkLyricFull(id, { emotions: ['ZZZ_BOGUS', 'GRIEF', 'OUTRAGE'], audience: 'COMPLACENT_AND_INDIFFERENT_PUBLIC' });
-  await mkVocal(id, ['ZZZ_BOGUS', 'RAW_SHOUTED']);
+  await mkLyricFull(id, { emotions: ['ZZZ_BOGUS', 'GRIEF', 'OUTRAGE', 'GRIEF'], audience: 'COMPLACENT_AND_INDIFFERENT_PUBLIC' });
+  await mkVocal(id, ['ZZZ_BOGUS', 'RAW_SHOUTED', 'CLEAN_MELODIC', 'RAW_SHOUTED']);
   const d = await dataset.buildDataset(pool);
-  assert.equal(find(d, 'scalars').emo, 'GRIEF');
+  assert.deepEqual(find(d, 'scalars').emo, ['GRIEF', 'OUTRAGE']);
   assert.equal(find(d, 'scalars').aud, 'COMPLACENT_AND_INDIFFERENT_PUBLIC');
-  assert.equal(find(d, 'scalars').avoc, 'RAW_SHOUTED');
+  assert.deepEqual(find(d, 'scalars').avoc, ['RAW_SHOUTED', 'CLEAN_MELODIC']);
 });
 
-test('a song with no lyric analysis has null codes and an empty thm', async () => {
+test('a song with no lyric analysis has a null aud and empty code arrays', async () => {
   await mkSong('nolyric');
   const d = await dataset.buildDataset(pool);
   const s = find(d, 'nolyric');
-  for (const k of ['aud', 'frm', 'act', 'emo', 'avoc']) assert.equal(s[k], null, k);
-  assert.deepEqual(s.thm, []);
+  assert.equal(s.aud, null);
+  for (const k of ['frm', 'act', 'emo', 'avoc', 'thm']) assert.deepEqual(s[k], [], k);
+});
+
+test('labels cover every code, not just the first', async () => {
+  const id = await mkSong('alllabels');
+  await mkLyricFull(id, { moralFrames: [F0, F1], emotions: ['GRIEF', 'OUTRAGE'] });
+  await mkVocal(id, ['RAW_SHOUTED', 'CLEAN_MELODIC']);
+  const d = await dataset.buildDataset(pool);
+  for (const [k, codes] of [['frm', [F0, F1]], ['emo', ['GRIEF', 'OUTRAGE']], ['avoc', ['RAW_SHOUTED', 'CLEAN_MELODIC']]]) {
+    for (const c of codes) assert.ok(d.labels[k][c], `${k}.${c}`);
+  }
+});
+
+test('labels do not include codes carried only by non-live songs', async () => {
+  const live = await mkSong('livecodes'); await mkLyricFull(live, { themes: [T0] });
+  const hidden = await mkSong('hiddencodes', { published: false });
+  await mkLyricFull(hidden, { themes: [T1], moralFrames: [F1], emotions: ['OUTRAGE'] });
+  const d = await dataset.buildDataset(pool);
+  // Invariant: every label key is carried by at least one live song, so the unpublished song's codes can only
+  // appear if a live song also has them (the live catalogue may).
+  for (const k of ['thm', 'frm', 'emo']) {
+    const carried = new Set(d.songs.flatMap(s => s[k]));
+    for (const code of Object.keys(d.labels[k])) assert.ok(carried.has(code), `${k}.${code} is labelled but no live song carries it`);
+  }
+  assert.ok(d.labels.thm[T0]);
 });
 
 test('labels carry a label for each code that appears', async () => {

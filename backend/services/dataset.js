@@ -76,13 +76,13 @@ async function buildDataset(db) {
     if (g) genreLabels[g] = titleCase(g);
     if (tone) toneLabels[tone] = codebook.codeLabel('lyrical_tone', tone);
 
-    // Arguments fields: a song counts under its FIRST VALID code after gating.
+    // Every field is the song's full code list after gating (listed order, repeats removed); aud stays the first code.
     const thm = validCodes(row.themes, 'themes');
-    const frm = validCodes(row.moral_frames, 'moral_frames')[0] || null;
-    const act = validCodes(row.advocacy, 'advocacy')[0] || null;
-    const [emo = null] = codebook.cleanSelection('emotions', row.emotions);
+    const frm = validCodes(row.moral_frames, 'moral_frames');
+    const act = validCodes(row.advocacy, 'advocacy');
+    const emo = uniq(codebook.cleanSelection('emotions', row.emotions));
     const [aud = null] = codebook.cleanSelection('target_audience', row.target_audience);
-    const [avoc = null] = acoustic.cleanSelection('vocal_style', row.vocal_style);
+    const avoc = uniq(acoustic.cleanSelection('vocal_style', row.vocal_style));
     const tgt = validCodes(row.topics, 'topics');
     const [persp = null] = codebook.cleanSelection('perspective', row.perspective);
     const [aint = null] = acoustic.cleanSelection('sonic_intensity', row.sonic_intensity);
@@ -94,11 +94,11 @@ async function buildDataset(db) {
     if (aint) labels.aint[aint] = acoustic.codeLabel('sonic_intensity', aint);
     if (atex) labels.atex[atex] = acoustic.codeLabel('production_texture', atex);
     for (const c of amood) labels.amood[c] = acoustic.codeLabel('musical_mood', c);
-    if (frm) labels.frm[frm] = analysis.label('moral_frames', frm);
-    if (act) labels.act[act] = analysis.label('advocacy', act);
-    if (emo) labels.emo[emo] = codebook.codeLabel('emotions', emo);
+    for (const c of frm) labels.frm[c] = analysis.label('moral_frames', c);
+    for (const c of act) labels.act[c] = analysis.label('advocacy', c);
+    for (const c of emo) labels.emo[c] = codebook.codeLabel('emotions', c);
     if (aud) labels.aud[aud] = codebook.codeLabel('target_audience', aud);
-    if (avoc) labels.avoc[avoc] = acoustic.codeLabel('vocal_style', avoc);
+    for (const c of avoc) labels.avoc[c] = acoustic.codeLabel('vocal_style', c);
 
     return {
       id: row.id,
