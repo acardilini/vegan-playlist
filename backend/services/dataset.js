@@ -28,6 +28,21 @@ function validCodes(rows, column) {
   return out;
 }
 
+// A code list with repeats removed, first occurrence kept (cleanSelection does not dedupe).
+function uniq(arr) { return [...new Set(arr)]; }
+
+// Headline counts and the year range of the songs in the payload ([null, null] when none is dated).
+function buildMeta(songs) {
+  const years = songs.map(s => s.y).filter(y => y != null);
+  return {
+    total: songs.length,
+    audio: songs.filter(s => s.ha).length,
+    lyric: songs.filter(s => s.hl).length,
+    both: songs.filter(s => s.ha && s.hl).length,
+    years: years.length ? [Math.min(...years), Math.max(...years)] : [null, null],
+  };
+}
+
 async function buildDataset(db) {
   const r = await db.query(
     `SELECT s.id,
@@ -42,7 +57,9 @@ async function buildDataset(db) {
             sla.song_id IS NOT NULL AS has_lyric,
             sla.lyrical_tone,
             sla.themes, sla.advocacy, sla.moral_frames, sla.emotions, sla.target_audience,
-            sau.vocal_style
+            sau.vocal_style, sau.tempo_bpm, sau.tempo_stability, sau.loudness_lufs,
+            sau.sonic_intensity, sau.production_texture, sau.musical_mood,
+            sla.perspective, sla.topics
        FROM songs s
        LEFT JOIN albums al ON al.id = s.album_id
        LEFT JOIN ${analysis.LATEST_ANALYSIS} sla ON sla.song_id = s.id
@@ -52,7 +69,7 @@ async function buildDataset(db) {
 
   const toneLabels = {};
   const genreLabels = {};
-  const labels = { aud: {}, frm: {}, act: {}, emo: {}, avoc: {}, thm: {} };
+  const labels = { aud: {}, frm: {}, act: {}, emo: {}, avoc: {}, thm: {}, persp: {}, tgt: {}, amood: {}, aint: {}, atex: {} };
   const songs = r.rows.map(row => {
     const g = getParentGenre(row.catalogue_genre) || getParentGenre(row.audio_genre) || null;
     const [tone] = codebook.cleanSelection('lyrical_tone', row.lyrical_tone);
@@ -66,7 +83,17 @@ async function buildDataset(db) {
     const [emo = null] = codebook.cleanSelection('emotions', row.emotions);
     const [aud = null] = codebook.cleanSelection('target_audience', row.target_audience);
     const [avoc = null] = acoustic.cleanSelection('vocal_style', row.vocal_style);
+    const tgt = validCodes(row.topics, 'topics');
+    const [persp = null] = codebook.cleanSelection('perspective', row.perspective);
+    const [aint = null] = acoustic.cleanSelection('sonic_intensity', row.sonic_intensity);
+    const [atex = null] = acoustic.cleanSelection('production_texture', row.production_texture);
+    const amood = uniq(acoustic.cleanSelection('musical_mood', row.musical_mood));
     for (const c of thm) labels.thm[c] = analysis.label('themes', c);
+    for (const c of tgt) labels.tgt[c] = analysis.label('topics', c);
+    if (persp) labels.persp[persp] = codebook.codeLabel('perspective', persp);
+    if (aint) labels.aint[aint] = acoustic.codeLabel('sonic_intensity', aint);
+    if (atex) labels.atex[atex] = acoustic.codeLabel('production_texture', atex);
+    for (const c of amood) labels.amood[c] = acoustic.codeLabel('musical_mood', c);
     if (frm) labels.frm[frm] = analysis.label('moral_frames', frm);
     if (act) labels.act[act] = analysis.label('advocacy', act);
     if (emo) labels.emo[emo] = codebook.codeLabel('emotions', emo);
@@ -81,13 +108,19 @@ async function buildDataset(db) {
       g,
       ha: row.has_audio,
       hl: row.has_lyric,
+      // Measures of the OK audio row; an unmetered song has no tempo to speak of.
+      bpm: row.tempo_bpm != null && row.tempo_stability !== 'UNMETERED' ? Math.round(Number(row.tempo_bpm)) : null,
+      lufs: row.loudness_lufs != null ? Math.round(Number(row.loudness_lufs) * 100) / 100 : null,
+      aint, atex, amood,
+      persp,
       tone: tone || null,
-      aud, frm, act, emo, avoc, thm,
+      aud, frm, act, emo, avoc, thm, tgt,
     };
   });
 
   return {
     songs,
+    meta: buildMeta(songs),
     labels: { genres: genreLabels, tone: toneLabels, ...labels },
     coverage: {
       live: songs.length,
@@ -111,4 +144,4 @@ async function getDataset(db) {
 
 function _clearCache() { cached = null; cachedAt = 0; }
 
-module.exports = { buildDataset, getDataset, _clearCache };
+module.exports = { buildDataset, buildMeta, getDataset, _clearCache };
