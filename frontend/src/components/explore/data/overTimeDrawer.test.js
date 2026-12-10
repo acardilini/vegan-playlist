@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { drawerContent } from './overTimeDrawer.js';
+import { GENRE_BROWSE_NOTE, buildOverTime } from './overTimeModel.js';
+
+let nextId = 1;
+const song = (o) => ({ id: nextId++, t: 't', a: 'a', y: 1990, g: 'p', ha: false, hl: false, tone: null, avoc: [], ...o });
+const many = (n, o) => Array.from({ length: n }, () => song(o));
+const labelOf = c => ({ p: 'Punk', m: 'Metal', _other: 'Other' }[c] || c);
+
+const songs = [...many(8, { y: 1991, g: 'p' }), ...many(4, { y: 1993, g: 'm' }), ...many(1, { y: 1994, g: 'x' })];
+const genre = buildOverTime(songs, { track: 'genre', years: [1990, 1994] });
+
+test('a decade dot: title, count, Browse with the decade years and the genre, and the genre note', () => {
+  const c = drawerContent(genre, { kind: 'decade', index: 0, code: 'p' }, labelOf);
+  assert.equal(c.title, 'Punk in the 1990s');
+  assert.equal(c.sub, '8 songs');
+  assert.equal(c.songs.length, 8);
+  assert.equal(c.browseHref, '/?parent_genres=p&year_from=1990&year_to=1999');
+  assert.equal(c.note, GENRE_BROWSE_NOTE);
+});
+
+test('an era: label title, the five-year sub, Browse with the era years and no note', () => {
+  const c = drawerContent(genre, { kind: 'era', index: 0 }, labelOf);
+  assert.equal(c.title, '1990–94');
+  assert.equal(c.sub, '13 songs in this 5-year window');
+  assert.equal(c.browseHref, '/?year_from=1990&year_to=1994');
+  assert.equal(c.note, null);
+});
+
+test('Other has no Browse link; another track has no genre note; a stale descriptor is null', () => {
+  const seven = buildOverTime(['a', 'b', 'c', 'd', 'e', 'f', 'g'].flatMap((g, i) => many(7 - i, { g })), { track: 'genre', years: [1990, 1994] });
+  const other = drawerContent(seven, { kind: 'era', index: 0, code: '_other' }, labelOf);
+  assert.equal(other.title, 'Other in 1990–94');
+  assert.equal(other.songs.length, 1);
+  assert.equal(other.browseHref, null);
+  const tone = buildOverTime(many(10, { hl: true, tone: 'angry' }), { track: 'tone', years: [1990, 1990] });
+  const t = drawerContent(tone, { kind: 'era', index: 0, code: 'angry' }, labelOf);
+  assert.equal(t.note, null);
+  assert.ok(t.browseHref.includes('lyrical_tone=angry'));
+  assert.equal(drawerContent(genre, { kind: 'era', index: 9 }, labelOf), null);
+  assert.equal(drawerContent(genre, null, labelOf), null);
+});

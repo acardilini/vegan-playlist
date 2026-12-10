@@ -6,8 +6,10 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), selec
 
 // The song list a lens opens when a mark is clicked. A modal dialog: focus moves to the title on open, Tab stays inside,
 // Escape or a click on the backdrop closes, focus goes back to whatever opened it, and it is inert while closed.
+// A chart mark is not focusable, so a drawer opened from one has no opener to return to: `returnFocusRef` (optional)
+// names a stable element that takes focus instead (also when the opener was removed while the drawer was open).
 // Every title, artist and tag below is a React text node; nothing here builds markup from song data.
-function SongDrawer({ open, title, sub, songs, labels, browseHref, note, onClose }) {
+function SongDrawer({ open, title, sub, songs, labels, browseHref, note, onClose, returnFocusRef }) {
   const titleId = useId();
   const panelRef = useRef(null);
   const titleRef = useRef(null);
@@ -17,11 +19,17 @@ function SongDrawer({ open, title, sub, songs, labels, browseHref, note, onClose
   useEffect(() => {
     if (!open) return undefined;
     const opener = document.activeElement;
+    const fallback = returnFocusRef;
     titleRef.current?.focus();
     return () => {
-      if (opener && opener !== document.body && opener.isConnected && typeof opener.focus === 'function') opener.focus();
+      if (opener && opener !== document.body && opener.isConnected && typeof opener.focus === 'function') {
+        opener.focus();
+        return;
+      }
+      const el = fallback && fallback.current;
+      if (el && el.isConnected && typeof el.focus === 'function') el.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, returnFocusRef]);
 
   // Escape closes; Tab and Shift+Tab wrap inside the panel (also when focus has drifted onto the page body).
   useEffect(() => {
@@ -65,7 +73,7 @@ function SongDrawer({ open, title, sub, songs, labels, browseHref, note, onClose
       inert={!open}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <aside ref={panelRef} className="data-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div ref={panelRef} className="data-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <header className="data-drawer-head">
           <div className="data-drawer-heading">
             <h2 id={titleId} ref={titleRef} tabIndex={-1} className="data-drawer-title">{title}</h2>
@@ -94,7 +102,7 @@ function SongDrawer({ open, title, sub, songs, labels, browseHref, note, onClose
           {hidden > 0 && <p className="data-drawer-more">{`Showing ${DRAWER_LIMIT} of ${shown.length + hidden} matching songs.`}</p>}
           {browseHref && <Link className="data-drawer-browse" to={browseHref}>Browse these songs ↗</Link>}
         </div>
-      </aside>
+      </div>
     </div>
   );
 }
