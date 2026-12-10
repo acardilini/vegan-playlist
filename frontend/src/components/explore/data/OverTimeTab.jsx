@@ -5,21 +5,12 @@ import {
 } from './dataModel';
 import { seriesColour } from './chartScale';
 import ChartFrame from './ChartFrame';
+import Toggle from './Toggle';
 import Legend from './Legend';
 import EraChart from './EraChart';
 import LineChart from './LineChart';
 
 const pct = v => `${Math.round(v * 100)}%`;
-
-function Toggle({ label, value, options, onChange }) {
-  return (
-    <div className="data-toggle" role="group" aria-label={label}>
-      {options.map(([v, text]) => (
-        <button key={v} type="button" aria-pressed={value === v} className={value === v ? 'active' : ''} onClick={() => onChange(v)}>{text}</button>
-      ))}
-    </div>
-  );
-}
 
 function OverTimeTab() {
   const { songs, allSongs, labels, state, setState } = useOutletContext();

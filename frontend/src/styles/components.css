@@ -3361,6 +3361,10 @@ a.explore-card:hover { border-color: var(--border-strong); }
 .data-table th, .data-table td { padding: var(--space-1) var(--space-3); text-align: right; border-bottom: 1px solid var(--border-hairline); color: var(--text-primary); }
 .data-table thead th, .data-table tbody th { text-align: left; font-weight: 600; }
 .data-table thead th { color: var(--text-secondary); }
+.data-narrow-note { margin: var(--space-3) 0 0; font: var(--text-body-sm); color: var(--text-secondary); }
+.data-table-rowbtn { background: none; border: 0; padding: 0; margin: 0; font: inherit; font-weight: inherit; text-align: left; color: var(--text-primary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.data-table-rowbtn:hover { color: var(--text-secondary); }
+.data-table-rowbtn:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; border-radius: var(--radius-sm); }
 @media (max-width: 640px) { .data-card { padding: var(--space-3); } .data-filter { padding: var(--space-3); } }
 
 /* Data > Arguments: the flow (SVG), the phone pathway list and the theme pairs. Colour sits on column-0 marks only; every
