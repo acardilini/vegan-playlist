@@ -12,6 +12,7 @@ const { getParentGenre } = require('../utils/genreMapping');
 const datasetGroups = require('./datasetGroups');
 
 const CACHE_MS = 60 * 1000;
+const RETRY_MS = 10 * 1000; // after a failed rebuild, serve the last good copy this long before trying again
 
 function titleCase(s) {
   return String(s).replace(/(^|[ -])([a-z])/g, (m, sep, c) => sep + c.toUpperCase());
@@ -143,15 +144,34 @@ async function buildDataset(db) {
 }
 
 let cached = null;
-let cachedAt = 0;
+let cacheUntil = 0;
+let inflight = null;
 
-async function getDataset(db) {
-  if (cached && Date.now() - cachedAt < CACHE_MS) return cached;
-  cached = await buildDataset(db);
-  cachedAt = Date.now();
-  return cached;
+// 60 s cache with one shared in-flight build and stale-if-error: a failed rebuild keeps serving the last good payload
+// (retrying after 10 s); only a cold failure rejects. `now`, `log` and `build` are injectable for the tests.
+async function getDataset(db, { now = Date.now, log = console.warn, build = buildDataset } = {}) {
+  if (cached && now() < cacheUntil) return cached;
+  if (inflight) return inflight;
+  inflight = (async () => {
+    const t = now();
+    try {
+      cached = await build(db);
+      cacheUntil = t + CACHE_MS;
+      return cached;
+    } catch (err) {
+      if (cached) {
+        log(`dataset: rebuild failed (${err.code || err.name}), serving the last good payload`);
+        cacheUntil = t + RETRY_MS;
+        return cached;
+      }
+      throw err;
+    } finally {
+      inflight = null;
+    }
+  })();
+  return inflight;
 }
 
-function _clearCache() { cached = null; cachedAt = 0; }
+function _clearCache() { cached = null; cacheUntil = 0; inflight = null; }
 
 module.exports = { buildDataset, buildMeta, getDataset, _clearCache };
