@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { drawerContent } from './overTimeDrawer.js';
+import { YEARS_BROWSE_NOTE, drawerContent } from './overTimeDrawer.js';
 import { GENRE_BROWSE_NOTE, buildOverTime } from './overTimeModel.js';
 
 let nextId = 1;
@@ -20,12 +20,30 @@ test('a decade dot: title, count, Browse with the decade years and the genre, an
   assert.equal(c.note, GENRE_BROWSE_NOTE);
 });
 
-test('an era: label title, the five-year sub, Browse with the era years and no note', () => {
+test('an era: label title, the five-year sub, Browse with the era years and the years note', () => {
   const c = drawerContent(genre, { kind: 'era', index: 0 }, labelOf);
   assert.equal(c.title, '1990–94');
   assert.equal(c.sub, '13 songs in this 5-year window');
   assert.equal(c.browseHref, '/?year_from=1990&year_to=1994');
-  assert.equal(c.note, null);
+  assert.equal(c.note, YEARS_BROWSE_NOTE);
+});
+
+test('notes for every track, with and without a code: Browse can list more or fewer songs than the drawer', () => {
+  assert.equal(YEARS_BROWSE_NOTE, 'Browse lists every song from these years, so it can show more than this list.');
+  const voice = buildOverTime(many(10, { ha: true, avoc: ['v1'] }), { track: 'voice', years: [1990, 1990] });
+  const tone = buildOverTime(many(10, { hl: true, tone: 'angry' }), { track: 'tone', years: [1990, 1990] });
+  const cases = [
+    [genre, undefined, YEARS_BROWSE_NOTE], [genre, 'p', GENRE_BROWSE_NOTE],
+    [voice, undefined, YEARS_BROWSE_NOTE], [voice, 'v1', null],
+    [tone, undefined, YEARS_BROWSE_NOTE], [tone, 'angry', null],
+  ];
+  for (const [m, code, note] of cases) {
+    for (const kind of ['era', 'decade']) {
+      const c = drawerContent(m, { kind, index: 0, code }, labelOf);
+      assert.equal(c.note, note, `${m.track} ${kind} ${code}`);
+      assert.ok(c.browseHref.includes('year_to='));
+    }
+  }
 });
 
 test('Other has no Browse link; another track has no genre note; a stale descriptor is null', () => {

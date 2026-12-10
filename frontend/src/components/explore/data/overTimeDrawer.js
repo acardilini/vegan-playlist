@@ -33,6 +33,15 @@ export function drawerContent(model, desc, labelOf) {
     songs: list,
     // Other is everything outside the top codes: Browse cannot express it, so it gets no link.
     browseHref: code === OTHER ? null : browseHref(browseFilters(model.track, code, group)),
-    note: model.track === 'genre' && code && code !== OTHER ? GENRE_BROWSE_NOTE : null,
+    note: noteFor(model.track, code),
   };
+}
+
+// The drawer lists only songs carrying a value for the track; a Browse link with only years lists every song then.
+export const YEARS_BROWSE_NOTE = 'Browse lists every song from these years, so it can show more than this list.';
+
+function noteFor(trackId, code) {
+  if (!code) return YEARS_BROWSE_NOTE;
+  if (code === OTHER) return null;
+  return trackId === 'genre' ? GENRE_BROWSE_NOTE : null;
 }
