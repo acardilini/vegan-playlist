@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
+const compression = require('compression');
 const { makeLimiters } = require('./middleware/limits');
 
 // Final error handler: a plain JSON message, never a stack, a path, a query or the request body.
@@ -36,6 +37,7 @@ function createApp({ admin = true, submissions = true, limits = {} } = {}) {
   if (trust !== null) app.set('trust proxy', trust);
 
   app.use(helmet());
+  app.use(compression()); // the Explore > Data payload is several hundred KB of repetitive JSON
   const corsMw = corsMiddleware(process.env.CORS_ALLOWED_ORIGINS);
   if (corsMw) app.use(corsMw);
 
