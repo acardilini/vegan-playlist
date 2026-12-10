@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { OVER_TIME_TRACKS, OVER_TIME_STYLES, deriveOverTime, formatOverTime } from './lensUrlState.js';
+import {
+  OVER_TIME_TRACKS, OVER_TIME_STYLES, deriveOverTime, formatOverTime,
+  SOUND_METRICS, SOUND_GROUPS, deriveSound, formatSound,
+} from './lensUrlState.js';
 
 const DEFAULTS = { track: 'genre', style: 'stream', era: null, focus: null, drawer: null };
 
@@ -75,6 +78,45 @@ test('a forged drawer param is ignored', () => {
   for (const raw of ['<script>', 'e:999', 'e:', 'x:1', 'e:1:', 'e:1:<b>', `e:1:${'a'.repeat(41)}`, 'e:-1', 'd:1:a:b', 'e:1.5', '']) {
     assert.equal(deriveOverTime(new URLSearchParams({ drw: raw })).drawer, null, raw);
   }
+});
+
+const SOUND_DEFAULTS = { metric: 'bpm', group: 'genre', drawer: null };
+
+test('sound: allow-lists, defaults and a full round trip', () => {
+  assert.deepEqual(SOUND_METRICS, ['bpm', 'lufs']);
+  assert.deepEqual(SOUND_GROUPS, ['genre', 'voice']);
+  assert.deepEqual(deriveSound(new URLSearchParams()), SOUND_DEFAULTS);
+  const s = deriveSound(new URLSearchParams('met=lufs&grp=voice&drw=hip-hop'));
+  assert.deepEqual(s, { metric: 'lufs', group: 'voice', drawer: 'hip-hop' });
+  const out = formatSound(s);
+  assert.equal(out.get('met'), 'lufs');
+  assert.equal(out.get('grp'), 'voice');
+  assert.equal(out.get('drw'), 'hip-hop');
+  assert.deepEqual(deriveSound(out), s);
+});
+
+test('sound: invalid values fall back to the defaults', () => {
+  for (const q of ['met=zzz', 'grp=x', 'drw=<script>', `drw=${'a'.repeat(41)}`, 'drw=', 'drw=a b', 'met=constructor', 'grp=__proto__']) {
+    assert.deepEqual(deriveSound(new URLSearchParams(q)), SOUND_DEFAULTS, q);
+  }
+  assert.equal(deriveSound(new URLSearchParams({ drw: 'a'.repeat(40) })).drawer, 'a'.repeat(40));
+});
+
+test('sound: defaults are omitted and params it does not own are kept', () => {
+  assert.equal(formatSound(SOUND_DEFAULTS).toString(), '');
+  const out = formatSound(SOUND_DEFAULTS, new URLSearchParams('trk=voice&q=1&sty=share&era=2&foc=x&met=lufs&drw=old'));
+  assert.equal(out.get('trk'), 'voice');
+  assert.equal(out.get('q'), '1');
+  assert.equal(out.get('sty'), 'share');
+  assert.equal(out.get('era'), '2');
+  assert.equal(out.get('foc'), 'x');
+  assert.equal(out.has('met'), false);
+  assert.equal(out.has('drw'), false);
+  assert.equal(formatSound({ metric: 'bpm', group: 'genre', drawer: null }, new URLSearchParams('trk=voice&q=1')).toString(), 'trk=voice&q=1');
+});
+
+test('sound: a forged drawer in the state is not written', () => {
+  assert.equal(formatSound({ ...SOUND_DEFAULTS, drawer: '<b>' }).has('drw'), false);
 });
 
 test('no drawer writes no drw; other params are kept when the drawer changes', () => {

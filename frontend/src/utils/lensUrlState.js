@@ -24,6 +24,33 @@ function drawerParam(d) {
   return DRAWER_RE.test(raw) ? raw : null;
 }
 
+// Sound Shape lens state: met (measure), grp (grouping), drw (the open lane's key). It owns only these three, so
+// switching them never deletes another lens's params.
+export const SOUND_METRICS = ['bpm', 'lufs'];
+export const SOUND_GROUPS = ['genre', 'voice'];
+
+const SOUND_OWNED = ['met', 'grp', 'drw'];
+
+export function deriveSound(params) {
+  const met = params.get('met');
+  const grp = params.get('grp');
+  const drw = params.get('drw');
+  return {
+    metric: SOUND_METRICS.includes(met) ? met : SOUND_METRICS[0],
+    group: SOUND_GROUPS.includes(grp) ? grp : SOUND_GROUPS[0],
+    drawer: drw !== null && FOCUS_RE.test(drw) ? drw : null,
+  };
+}
+
+export function formatSound(state, prev = new URLSearchParams()) {
+  const p = new URLSearchParams(prev);
+  for (const k of SOUND_OWNED) p.delete(k);
+  if (state.metric && SOUND_METRICS.includes(state.metric) && state.metric !== SOUND_METRICS[0]) p.set('met', state.metric);
+  if (state.group && SOUND_GROUPS.includes(state.group) && state.group !== SOUND_GROUPS[0]) p.set('grp', state.group);
+  if (typeof state.drawer === 'string' && FOCUS_RE.test(state.drawer)) p.set('drw', state.drawer);
+  return p;
+}
+
 export function deriveOverTime(params) {
   const trk = params.get('trk');
   const sty = params.get('sty');
