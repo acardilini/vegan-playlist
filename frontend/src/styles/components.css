@@ -3316,10 +3316,38 @@ a.explore-card:hover { border-color: var(--border-strong); }
 /* Explore > Data (hand-rolled SVG charts, tokens only). One shared slice bar, then a card per chart. */
 .data-page { display: flex; flex-direction: column; gap: var(--space-4); }
 .data-status { color: var(--text-secondary); padding: var(--space-6) 0; }
-.data-tabs { display: flex; gap: var(--space-2); overflow-x: auto; border-bottom: 1px solid var(--border-hairline); }
-.data-tab-link { padding: var(--space-2) var(--space-3); color: var(--text-secondary); text-decoration: none; font: var(--text-label); white-space: nowrap; border-bottom: 2px solid transparent; }
-.data-tab-link:hover { color: var(--text-primary); }
-.data-tab-link.active { color: var(--text-primary); border-bottom-color: var(--accent-moss-60); }
+
+/* The strip above every Data page but the landing: a way back to the cards, then one pill per built view. Wraps on a phone. */
+.data-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-hairline); }
+.data-strip-back { margin-right: var(--space-2); color: var(--text-secondary); text-decoration: none; font: var(--text-label); white-space: nowrap; }
+.data-strip-back:hover { color: var(--text-primary); }
+.data-strip-pill { padding: var(--space-1) var(--space-3); border: 1px solid var(--border-hairline); border-radius: 999px; color: var(--text-secondary); text-decoration: none; font: var(--text-label); white-space: nowrap; }
+.data-strip-pill:hover { color: var(--text-primary); border-color: var(--border-strong); }
+.data-strip-pill.active { color: var(--text-primary); background: var(--bg-surface-raised); border-color: var(--accent-moss-60); }
+
+/* Data landing: six question cards (3 x 2, two columns under 1000 px, one under 640 px). A built card is one link with a
+   small picture drawn from the data; an unbuilt one is plain dashed "Coming soon" text, like the Explore World map card. */
+.data-landing-lead { margin: 0 0 var(--space-4); color: var(--text-secondary); max-width: 46rem; }
+.data-landing-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.data-landing-grid > li { display: flex; }
+.data-landing-card { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); color: var(--text-primary); text-decoration: none; }
+a.data-landing-card:hover { background: var(--bg-surface-raised); border-color: var(--border-strong); }
+a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); outline-offset: 2px; }
+.data-landing-art-box { display: flex; align-items: center; justify-content: center; aspect-ratio: 320 / 150; width: 100%; padding: var(--space-3); background: var(--bg-canvas); border-bottom: 1px solid var(--border-hairline); overflow: hidden; }
+.data-landing-art { display: block; width: 100%; height: 100%; }
+.data-landing-body { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4) var(--space-4); }
+.data-landing-eyebrow { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted); }
+.data-landing-title { margin: 0; font: var(--text-display-sm); }
+.data-landing-hint { margin: 0; flex: 1; font: var(--text-body-sm); color: var(--text-secondary); }
+.data-landing-open { margin-top: var(--space-2); font: var(--text-label); color: var(--accent-ember-60); }
+.data-landing-card-soon { background: transparent; border-style: dashed; cursor: default; }
+.data-landing-card-soon .data-landing-title,
+.data-landing-card-soon .data-landing-hint { color: var(--text-muted); }
+.data-landing-art-box-soon { background: transparent; border-bottom-style: dashed; }
+.data-landing-earlier { margin: var(--space-4) 0 0; font: var(--text-body-sm); color: var(--text-muted); }
+.data-landing-earlier a { color: var(--text-secondary); }
+@media (max-width: 1000px) { .data-landing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .data-landing-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .data-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); font: var(--text-body-sm); color: var(--text-secondary); }
 .data-filter-genre { display: flex; align-items: center; gap: var(--space-2); }
