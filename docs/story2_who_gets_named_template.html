@@ -1,0 +1,2138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Who gets named? — Data Story Sketchbook — The Vegan Playlist</title>
+<style>
+  :root {
+    --bg-canvas: oklch(0.16 0.012 60);
+    --bg-surface: oklch(0.205 0.013 60);
+    --bg-surface-raised: oklch(0.255 0.014 60);
+    --bg-overlay: oklch(0.12 0.012 60 / 0.84);
+    --border-hairline: oklch(0.34 0.014 60 / 0.72);
+    --border-strong: oklch(0.45 0.016 60);
+
+    --text-primary: oklch(0.96 0.006 60);
+    --text-secondary: oklch(0.78 0.012 60);
+    --text-muted: oklch(0.58 0.014 60);
+    --text-on-accent: oklch(0.17 0.02 40);
+
+    --accent-ember-60: oklch(0.72 0.15 40);
+    --accent-ember-80: oklch(0.88 0.09 40);
+
+    /* Softened editorial palette */
+    --ember: #de6b38;
+    --amber: #e2aa4a;
+    --sky: #58a4cf;
+    --moss: #6eb887;
+    --teal: #52b2a4;
+    --rose: #d46a8c;
+    --violet: #a584d6;
+
+    --font-display: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-body: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 20px 20px 96px;
+  }
+
+  .story-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 18px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .story-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-weight: 500;
+    cursor: default;
+  }
+  .sketch-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    color: var(--accent-ember-80);
+  }
+
+  .story {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+  }
+
+  /* Opening cover panel */
+  .story-opening {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: min(64vh, 470px);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: radial-gradient(circle at 30% 25%, oklch(0.24 0.03 40), oklch(0.18 0.012 60));
+    border: 1px solid var(--border-hairline);
+  }
+  .story-mosaic {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 1fr;
+    opacity: 0.36;
+  }
+  .mosaic-cell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid oklch(0.30 0.014 60 / 0.35);
+    background: #1b1815;
+  }
+  .mosaic-cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mosaic-fallback {
+    width: 100%; height: 100%; padding: 14px;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    background: linear-gradient(155deg, color-mix(in srgb, var(--tile-accent, #de6b38) 30%, #1d1a17) 0%, #171512 100%);
+  }
+  .mosaic-tile-artist {
+    font-family: var(--font-mono); font-size: 10px; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--text-secondary); opacity: 0.8;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mosaic-tile-title {
+    font-family: var(--font-display); font-weight: 700; font-size: 14px;
+    line-height: 1.25; color: var(--text-primary); opacity: 0.85;
+  }
+  .story-opening-scrim {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, oklch(0.15 0.012 60 / 0.72) 0%, oklch(0.14 0.012 60 / 0.90) 86%);
+  }
+  .story-opening-text {
+    position: relative;
+    z-index: 2;
+    max-width: 40rem;
+    padding: 36px 24px;
+    text-align: center;
+  }
+  .story-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-ember-60);
+    margin: 0 0 12px;
+  }
+  .story-opening-text h1 {
+    font-family: var(--font-display);
+    font-size: clamp(32px, 5.2vw, 50px);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    margin: 0 0 14px;
+    color: var(--text-primary);
+  }
+  .story-opening-text p {
+    margin: 0;
+    font-size: clamp(17px, 2.2vw, 20px);
+    line-height: 1.48;
+    color: var(--text-secondary);
+  }
+  .story-cue {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  /* Prose */
+  .story-prose {
+    width: 100%;
+    max-width: 38rem;
+    margin: 0 auto;
+    font-size: 18px;
+    line-height: 1.68;
+    color: var(--text-primary);
+  }
+  .story-prose p { margin: 0 0 18px; }
+  .story-prose p:last-child { margin-bottom: 0; }
+  .story-prose .muted-note { font-size: 16px; color: var(--text-secondary); }
+  .stat-token {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--text-primary);
+    border-bottom: 1px dashed oklch(0.72 0.15 40 / 0.45);
+    padding-bottom: 1px;
+  }
+
+  /* Visual Panels */
+  .story-panel {
+    width: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+  }
+  .panel-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .panel-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent-ember-60);
+    margin: 0 0 4px;
+  }
+  .panel-title {
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 4px;
+    color: var(--text-primary);
+  }
+  .panel-sub {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-secondary);
+    max-width: 52ch;
+  }
+
+  /* Controls */
+  .control-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .control-label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+  }
+  .pill-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: oklch(0.16 0.012 60 / 0.85);
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+  }
+  .pill-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: background-color 180ms ease, color 180ms ease;
+    white-space: nowrap;
+  }
+  .pill-btn:hover { color: var(--text-primary); }
+  .pill-btn[aria-pressed="true"] {
+    background: var(--accent-ember-60);
+    color: var(--text-on-accent);
+    font-weight: 600;
+  }
+
+  /* 1-to-1 Color Key */
+  .color-key-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 11px 15px;
+    margin-bottom: 14px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border-hairline);
+  }
+  .key-items {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    align-items: center;
+    font-size: 13.5px;
+  }
+  .key-label-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    margin-right: 2px;
+  }
+  .key-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-secondary);
+  }
+  .key-swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .key-swatch.circle { border-radius: 50%; }
+  .key-hint {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+
+  .panel-caption {
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-hairline);
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* Bordered clickable selector tray */
+  .selector-tray {
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    border-radius: var(--radius-md);
+    background: oklch(0.175 0.012 60);
+    border: 1px solid var(--border-hairline);
+  }
+  .selector-tray-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .selector-tray-label {
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .selector-tray-hint {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .choice-pills-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .choice-pill {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border-strong);
+    color: var(--text-secondary);
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 140ms ease;
+  }
+  .choice-pill:hover {
+    color: var(--text-primary);
+    border-color: var(--accent-ember-60);
+    transform: translateY(-1px);
+  }
+  .choice-pill[aria-pressed="true"] {
+    background: oklch(0.31 0.045 45);
+    border-color: var(--accent-ember-60);
+    box-shadow: 0 0 0 1px oklch(0.72 0.15 40 / 0.45);
+    color: var(--text-primary);
+    font-weight: 700;
+  }
+  .choice-pill .cp-n {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .choice-pill[aria-pressed="true"] .cp-n { color: var(--accent-ember-80); }
+
+  .svg-wrap { position: relative; width: 100%; overflow: hidden; }
+  svg.viz { display: block; width: 100%; height: auto; user-select: none; }
+
+  /* Visual 3: Genre Signature Bars */
+  .sig-list { display: flex; flex-direction: column; gap: 9px; }
+  .sig-row {
+    display: grid;
+    grid-template-columns: 190px 1fr 138px;
+    align-items: center;
+    gap: 12px;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: background-color 160ms ease, border-color 160ms ease;
+  }
+  .sig-row:hover { background: oklch(0.24 0.013 60); }
+  .sig-row.is-selected {
+    background: oklch(0.25 0.018 45);
+    border-color: oklch(0.72 0.15 40 / 0.55);
+  }
+  .sig-name {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 14px; font-weight: 600; color: var(--text-primary); min-width: 0;
+  }
+  .sig-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .sig-name-text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sig-track {
+    position: relative; height: 16px; border-radius: 5px;
+    background: oklch(0.16 0.012 60); overflow: hidden;
+  }
+  .sig-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px;
+    transition: width 950ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .sig-nums {
+    text-align: right; font-family: var(--font-mono); font-size: 12.5px;
+    font-variant-numeric: tabular-nums; color: var(--text-secondary); white-space: nowrap;
+  }
+  .sig-nums strong { color: var(--text-primary); font-weight: 700; }
+
+  /* Spotlight strip shared across panels */
+  .spotlight-strip {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border-hairline);
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .sp-summary h3 {
+    margin: 0 0 6px;
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .sp-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: oklch(0.20 0.012 60);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-hairline);
+  }
+  .sp-desc {
+    margin: 0 0 10px;
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+  .sp-meta-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .sp-meta-row strong { color: var(--text-primary); font-weight: 600; }
+  .sp-examples-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin: 0 0 8px;
+  }
+  .sp-examples { display: flex; flex-direction: column; gap: 8px; }
+  .mini-song {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 11px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .mini-song:hover { border-color: var(--border-strong); }
+  .mini-song-main { min-width: 0; }
+  .mini-song-title {
+    font-weight: 600; color: var(--text-primary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mini-song-sub {
+    font-size: 12px; color: var(--text-secondary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mini-song-badge {
+    flex-shrink: 0; font-family: var(--font-mono); font-size: 11px;
+    color: var(--text-muted); text-transform: capitalize;
+  }
+
+  /* Songs row — matching StoryPage .story-songs */
+  .story-songs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+  }
+  .story-song {
+    display: flex; flex-direction: column; gap: 5px;
+    color: var(--text-primary); text-decoration: none;
+    background: var(--bg-surface); border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md); padding: 12px;
+    transition: border-color 180ms ease, transform 180ms ease;
+    cursor: pointer;
+  }
+  .story-song:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+  .song-cover-wrap {
+    position: relative; width: 100%; aspect-ratio: 1; border-radius: 8px;
+    overflow: hidden; background: #1b1815;
+    border: 1px solid oklch(0.36 0.014 60 / 0.45);
+  }
+  .song-cover-wrap img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .song-cover-fallback {
+    width: 100%; height: 100%; padding: 14px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--tile-accent, #de6b38) 32%, #1b1815) 0%, #171512 100%);
+  }
+  .song-cover-badge {
+    position: absolute; top: 10px; left: 10px;
+    font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.06em;
+    text-transform: uppercase; padding: 3px 8px; border-radius: var(--radius-pill);
+    background: oklch(0.14 0.012 60 / 0.84); color: var(--text-primary);
+    border: 1px solid color-mix(in srgb, var(--tile-accent, #de6b38) 55%, transparent);
+    backdrop-filter: blur(4px);
+  }
+  .song-cover-big {
+    margin-top: auto; font-family: var(--font-display); font-weight: 800;
+    font-size: 18px; line-height: 1.18; color: var(--text-primary);
+  }
+  .story-song-title {
+    font-family: var(--font-display); font-weight: 700; font-size: 16px;
+    line-height: 1.28; margin-top: 6px; color: var(--text-primary);
+  }
+  .story-song-meta { font-size: 13px; color: var(--text-secondary); }
+  .story-song-caption { font-size: 14px; color: var(--text-primary); line-height: 1.45; margin-top: 2px; }
+
+  /* Closing button */
+  .story-closing { text-align: center; padding: 16px 0 8px; }
+  .story-closing-btn {
+    appearance: none; border: none; display: inline-block;
+    padding: 13px 28px; border-radius: var(--radius-pill);
+    background: var(--accent-ember-60); color: var(--text-on-accent);
+    font-family: var(--font-display); font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: background-color 180ms ease;
+  }
+  .story-closing-btn:hover { background: var(--accent-ember-80); }
+
+  /* Tooltip & Toast */
+  .tooltip {
+    position: fixed; z-index: 90; pointer-events: none; max-width: 295px;
+    padding: 10px 12px; border-radius: var(--radius-sm);
+    background: oklch(0.13 0.012 60 / 0.96); border: 1px solid var(--border-strong);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    font-size: 12.5px; line-height: 1.42; color: var(--text-primary);
+    opacity: 0; transform: translateY(4px);
+    transition: opacity 120ms ease, transform 120ms ease;
+  }
+  .tooltip.is-visible { opacity: 1; transform: translateY(0); }
+  .tooltip-title { font-family: var(--font-display); font-weight: 700; font-size: 13.5px; margin-bottom: 2px; }
+  .tooltip-meta { color: var(--text-secondary); margin-bottom: 4px; }
+  .tooltip-tags { font-family: var(--font-mono); font-size: 11px; color: var(--accent-ember-80); }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: var(--bg-surface-raised); border: 1px solid var(--accent-ember-60);
+    color: var(--text-primary); padding: 10px 18px; border-radius: var(--radius-pill);
+    font-size: 13.5px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    opacity: 0; pointer-events: none; z-index: 100;
+    transition: opacity 220ms ease, transform 220ms ease;
+    max-width: 90vw; text-align: center;
+  }
+  .toast.is-visible { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Sketchbook footer note */
+  .sketchbook-notes {
+    max-width: 38rem; margin: 24px auto 0; border-radius: var(--radius-md);
+    background: var(--bg-surface); border: 1px solid var(--border-hairline);
+    padding: 14px 18px; font-size: 13.5px; color: var(--text-secondary);
+  }
+  .sketchbook-notes summary {
+    cursor: pointer; font-family: var(--font-mono); font-size: 12px;
+    color: var(--text-muted); letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .sketchbook-notes ul { margin: 10px 0 0; padding-left: 18px; }
+  .sketchbook-notes li { margin-bottom: 6px; }
+  .sketchbook-notes code { font-family: var(--font-mono); font-size: 12px; color: var(--accent-ember-80); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+
+  @media (max-width: 780px) {
+    .spotlight-strip { grid-template-columns: 1fr; }
+    .story-songs { grid-template-columns: 1fr; max-width: 420px; }
+    .story-mosaic { grid-template-columns: repeat(2, 1fr); }
+    .story-panel { padding: 18px 16px; }
+    .control-block { align-items: flex-start; }
+    .sig-row { grid-template-columns: 140px 1fr 110px; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="story-topbar">
+    <span class="story-back">← Explore › Stories</span>
+    <span class="sketch-pill">Story 2 Sketchbook · Live DB Snapshot</span>
+  </div>
+
+  <article class="story" id="story-root">
+    <!-- Opening cover panel -->
+    <header class="story-opening">
+      <div class="story-mosaic" id="opening-mosaic" aria-hidden="true"></div>
+      <div class="story-opening-scrim" aria-hidden="true"></div>
+      <div class="story-opening-text">
+        <p class="story-eyebrow">Data Story Sketch · Breadth, Pairing &amp; Focus</p>
+        <h1>Who gets named?</h1>
+        <p>From cows and dogs to whales, labs, zoos, and fur — who actually shows up in vegan music, and how that choice shapes the song.</p>
+      </div>
+      <span class="story-cue" aria-hidden="true">Scroll</span>
+    </header>
+
+    <!-- Prose 1: Hook & Method -->
+    <section class="story-prose">
+      <p>Most people probably assume vegan songs are mostly about eating plants, animal rights slogans, or anger about slaughterhouses. Look closely at who actually shows up in the lyrics, though, and a much wider world opens up — twenty-two different animal groups and twenty-two industries stretching across factory farms, labs, oceans, forests, circuses, and the fur and leather trade.</p>
+      <p class="muted-note">To map that out, we looked at every specific animal and industry named across the <span class="stat-token" data-stat="total_lyric_n"></span> published songs with coded lyrics.</p>
+    </section>
+
+    <!-- Visual 1: True Squarified Proportional Treemap -->
+    <section class="story-panel" aria-labelledby="v1-title">
+      <div class="panel-header">
+        <div>
+          <p class="panel-kicker">Visual 1 · Proportional Map</p>
+          <h2 class="panel-title" id="v1-title">Twenty-two animal groups and twenty-two industries by scale</h2>
+          <p class="panel-sub">Area shows how many songs name each animal or industry. Switch views to compare the two maps, or click any tile below.</p>
+        </div>
+        <div class="control-block">
+          <span class="control-label">View</span>
+          <div class="pill-group" role="group" aria-label="Animals or Industries treemap">
+            <button class="pill-btn" id="v1-tab-animals" aria-pressed="true" type="button">22 Animal Groups</button>
+            <button class="pill-btn" id="v1-tab-industries" aria-pressed="false" type="button">22 Industries</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="color-key-bar">
+        <div class="key-items" id="v1-key"></div>
+        <span class="key-hint">Hover tiny cells for counts · click any cell for songs</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="v1-svg" class="viz" viewBox="0 0 840 430" role="img" aria-label="Squarified treemap of 22 animal groups or 22 industries across four worlds"></svg>
+      </div>
+
+      <div class="spotlight-strip" id="v1-spotlight"></div>
+
+      <p class="panel-caption" id="v1-caption"></p>
+    </section>
+
+    <!-- Prose 2: Diversity Across Four Worlds -->
+    <section class="story-prose">
+      <p>Unsurprisingly, industrialized farming and slaughter appear most often (<span class="stat-token" data-stat="farm_slaughter_pct"></span> of coded songs), yet plenty of tracks look beyond factory farms and slaughterhouses — into hunting, zoos, and entertainment (<span class="stat-token" data-stat="ent_pct"></span>), animal testing and laboratories (<span class="stat-token" data-stat="test_pct"></span>), and fur, leather, and wool (<span class="stat-token" data-stat="mat_pct"></span>). The animals named mirror that mix: farmed animals (<span class="stat-token" data-stat="farmed_anim_pct"></span>), companion dogs and cats (<span class="stat-token" data-stat="comp_pct"></span>), wild land animals from mice and primates to bears and foxes (<span class="stat-token" data-stat="wild_pct"></span>), and ocean life from fish to whales (<span class="stat-token" data-stat="ocean_pct"></span>).</p>
+    </section>
+
+    <!-- Songs Row 1: Beyond the Farm -->
+    <section class="story-songs" id="songs-row-1" aria-label="Songs reaching into labs, circuses, and fur"></section>
+
+    <!-- Prose 3: How Creatures & Industries Meet -->
+    <section class="story-prose">
+      <p>When a song names a particular animal, it usually points straight to what happens to them. <strong>Cows</strong> show up most often alongside dairy farming (<span class="stat-token" data-stat="cows_dairy_n"></span> songs), even more than slaughterhouses (<span class="stat-token" data-stat="cows_sh_n"></span>). <strong>Dogs</strong> — the second most mentioned animal in the catalogue — turn up most alongside vivisection (<span class="stat-token" data-stat="dogs_vivi_n"></span> songs), blood sports (<span class="stat-token" data-stat="dogs_bs_n"></span>), and hunting (<span class="stat-token" data-stat="dogs_hunt_n"></span>). Vivisection brings four different animals together — dogs, primates, mice and rats, and rabbits — while whales and dolphins tie straight into whaling (<span class="stat-token" data-stat="whales_whale_n"></span> songs).</p>
+    </section>
+
+    <!-- Visual 2: Creatures Meet Industries (Bipartite Connection Web) -->
+    <section class="story-panel" aria-labelledby="v2-title">
+      <div class="panel-header">
+        <div>
+          <p class="panel-kicker">Visual 2 · Creatures Meet Industries</p>
+          <h2 class="panel-title" id="v2-title">How specific animals map onto specific industries</h2>
+          <p class="panel-sub">Ribbons show pairings that appear together in the same song. Hover or click any label, or pick a quick path below.</p>
+        </div>
+      </div>
+
+      <div class="selector-tray">
+        <div class="selector-tray-head">
+          <span class="selector-tray-label">Trace a connection:</span>
+          <span class="selector-tray-hint">Click a preset below, or click any label in the web</span>
+        </div>
+        <div class="choice-pills-bar" id="v2-presets" role="group" aria-label="Preset connection traces"></div>
+      </div>
+
+      <div class="color-key-bar">
+        <div class="key-items">
+          <span class="key-label-title">Key</span>
+          <span class="key-chip"><span class="key-swatch circle" style="background:var(--ember)"></span><span>Named animals (left)</span></span>
+          <span class="key-chip"><span class="key-swatch circle" style="background:var(--sky)"></span><span>Industries (right)</span></span>
+          <span class="key-chip"><span class="key-swatch" style="background:#a59e95; width:18px; height:4px;"></span><span>Thicker ribbon = more shared songs</span></span>
+        </div>
+        <span class="key-hint" id="v2-status">Showing all links (3+ shared songs)</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="v2-svg" class="viz" viewBox="0 0 840 390" role="img" aria-label="Bipartite connection web linking top 10 named animals to top 10 connected industries"></svg>
+      </div>
+
+      <div class="spotlight-strip" id="v2-spotlight"></div>
+
+      <p class="panel-caption" id="v2-caption"></p>
+    </section>
+
+    <!-- Songs Row 2: Animals & Industries Paired -->
+    <section class="story-songs" id="songs-row-2" aria-label="Songs pairing animals with industries"></section>
+
+    <!-- Prose 4: Every Genre Opens a Different Window + Honest Geographic & Artist Context -->
+    <section class="story-prose">
+      <p>Different musical scenes also notice different parts of this world. <strong>Hip-hop</strong> and <strong>pop</strong> tend to put specific animals front and centre — cows, pigs, chickens, dairy, zoos, and whales — whereas <strong>metal</strong> focuses almost entirely on the industries themselves, like pharmaceutical testing and mass slaughter, with only minks and furbearers appearing near the top.</p>
+      <p class="muted-note">Local campaigns and individual songwriters leave a mark here too. In <strong>punk</strong>, British bands account for every punk fox song, four of six rabbit songs, and nearly half of cosmetic-testing tracks, echoing UK anti-hunt and anti-vivisection protests. In <strong>rock</strong>, six of the twenty-eight tracks naming animals come from one prolific songwriter alongside twenty-two other artists.</p>
+    </section>
+
+    <!-- Visual 3: Every Genre's Signature World -->
+    <section class="story-panel" aria-labelledby="v3-title">
+      <div class="panel-header">
+        <div>
+          <p class="panel-kicker">Visual 3 · Genre Windows</p>
+          <h2 class="panel-title" id="v3-title">Which animals and industries define each musical scene</h2>
+          <p class="panel-sub">Select a genre to see either what makes it unusually distinctive against the catalogue, or what it mentions most often.</p>
+        </div>
+        <div class="control-block">
+          <span class="control-label">Measure</span>
+          <div class="pill-group" role="group" aria-label="Distinctive or Frequent">
+            <button class="pill-btn" id="v3-mode-lift" aria-pressed="true" type="button">Most distinctive</button>
+            <button class="pill-btn" id="v3-mode-freq" aria-pressed="false" type="button">Most frequent</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="selector-tray">
+        <div class="selector-tray-head">
+          <span class="selector-tray-label">Choose a genre to explore:</span>
+          <span class="selector-tray-hint">Click any scene button below (genres with 30+ lyric-coded songs)</span>
+        </div>
+        <div class="choice-pills-bar" id="v3-genre-pills" role="group" aria-label="Choose genre"></div>
+      </div>
+
+      <div class="color-key-bar">
+        <div class="key-items">
+          <span class="key-label-title">Key</span>
+          <span class="key-chip"><span class="key-swatch circle" style="background:var(--ember)"></span><span>Named animal</span></span>
+          <span class="key-chip"><span class="key-swatch circle" style="background:var(--sky)"></span><span>Exploitative industry</span></span>
+        </div>
+        <span class="key-hint" id="v3-note"></span>
+      </div>
+
+      <div class="sig-list" id="v3-sig-list"></div>
+
+      <div class="spotlight-strip" id="v3-spotlight"></div>
+
+      <p class="panel-caption" id="v3-caption"></p>
+    </section>
+
+    <!-- Songs Row 3: Distinct Genre Windows -->
+    <section class="story-songs" id="songs-row-3" aria-label="Distinct genre examples"></section>
+
+    <!-- Prose 5 (NEW Beat 5): Animal Focus vs. Industry Focus -->
+    <section class="story-prose">
+      <p>That genre split hints at something deeper: focusing a song on <em>who</em> the animals are, versus focusing on the <em>industry</em> around them, changes the feel and message of the whole track. Songs naming only specific animals (<span class="stat-token" data-stat="anim_only_n"></span> songs) lean much more on compassion (<span class="stat-token" data-stat="ao_comp_pct"></span> vs. <span class="stat-token" data-stat="io_comp_pct"></span>), personal stories (<span class="stat-token" data-stat="ao_persp_pct"></span> vs. <span class="stat-token" data-stat="io_persp_pct"></span>), care ethics (<span class="stat-token" data-stat="ao_care_pct"></span> vs. <span class="stat-token" data-stat="io_care_pct"></span>), and clean singing (<span class="stat-token" data-stat="ao_clean_pct"></span>).</p>
+      <p>Turn instead to songs naming only industries (<span class="stat-token" data-stat="ind_only_n"></span> songs) and the mood swings hard the other way: outrage climbs from <span class="stat-token" data-stat="ao_outrage_pct"></span> to <span class="stat-token" data-stat="io_outrage_pct"></span>, indictment rises from <span class="stat-token" data-stat="ao_indict_pct"></span> to <span class="stat-token" data-stat="io_indict_pct"></span>, and growled or screamed vocals triple from <span class="stat-token" data-stat="ao_harsh_pct"></span> to <span class="stat-token" data-stat="io_harsh_pct"></span> — with songs that name both animals and industries (<span class="stat-token" data-stat="both_n"></span> songs) bridging the middle.</p>
+    </section>
+
+    <!-- Visual 4 (NEW): Focus Shapes the Song (3-Column Slopegraph) -->
+    <section class="story-panel" aria-labelledby="v4-title">
+      <div class="panel-header">
+        <div>
+          <p class="panel-kicker">Visual 4 · Creatures vs. Systems</p>
+          <h2 class="panel-title" id="v4-title">Naming the animal vs. naming the system shifts the whole song</h2>
+          <p class="panel-sub">Follow how emotions, point of view, moral framing, and vocal sound change across the three focus groups.</p>
+        </div>
+      </div>
+
+      <div class="selector-tray">
+        <div class="selector-tray-head">
+          <span class="selector-tray-label">Highlight a pattern:</span>
+          <span class="selector-tray-hint">Click a button below, or click any line on the chart</span>
+        </div>
+        <div class="choice-pills-bar" id="v4-filter-pills" role="group" aria-label="Slopegraph highlights"></div>
+      </div>
+
+      <div class="color-key-bar">
+        <div class="key-items">
+          <span class="key-label-title">Key</span>
+          <span class="key-chip"><span class="key-swatch circle" style="background:var(--ember)"></span><span>Higher in animal-focused songs</span></span>
+          <span class="key-chip"><span class="key-swatch circle" style="background:var(--sky)"></span><span>Higher in industry-focused songs</span></span>
+        </div>
+        <span class="key-hint">Click any line to inspect exact counts &amp; songs</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="v4-svg" class="viz" viewBox="0 0 840 370" role="img" aria-label="Three-column slopegraph comparing animal-focused, both, and industry-focused songs"></svg>
+      </div>
+
+      <div class="spotlight-strip" id="v4-spotlight"></div>
+
+      <p class="panel-caption" id="v4-caption"></p>
+    </section>
+
+    <!-- Songs Row 4: Focus Gradient -->
+    <section class="story-songs" id="songs-row-4" aria-label="Examples across the animal-to-industry focus spectrum"></section>
+
+    <!-- Honest Closing Paragraph + CTA -->
+    <section class="story-prose">
+      <p class="muted-note">This is a snapshot of the <span class="stat-token" data-stat="total_lyric_n"></span> curated songs here with coded lyrics — and, where vocal sound appears, the <span class="stat-token" data-stat="total_both_n"></span> tracks that also have a sound analysis. Smaller genres under thirty songs (like blues, shaped mostly here by one songwriter) are left out of the genre comparison. Because one song can name several animals and industries together, these worlds constantly overlap — showing both how wide the map reaches, and how much shifts when a song puts a creature or a system at the centre.</p>
+    </section>
+
+    <div class="story-closing">
+      <button class="story-closing-btn" id="closing-cta" type="button">Explore songs naming specific animals →</button>
+    </div>
+
+    <details class="sketchbook-notes">
+      <summary>Sketchbook Architecture Notes (for curator &amp; stories.js planning)</summary>
+      <ul>
+        <li><strong>Language &amp; Song Variety Rules Applied:</strong> Refers to animals consistently as <em>who</em>, uses accurate industrial terms (<em>animal flesh</em>, <em>factory farms and slaughterhouses</em>), and excludes every song used in Story 0 (<em>From shouts to growls</em>) and Story 1 (<em>Who do we hear from?</em>) from both <code>@songs</code> rows and dynamic spotlight pickers.</li>
+        <li><strong>Visual 1 (<code>world-treemap</code>):</strong> Squarified proportional area treemap nested inside the 4 Worlds, making the scale of `Cows` (`113`) or `Mass Slaughter` (`217`) vs. `Turkeys` (`6`) or `Goats` (`1`) immediately visual without crowding.</li>
+        <li><strong>Visual 2 (<code>bipartite-flow</code>):</strong> Interactive Bezier ribbon connector linking top 10 animals to top 10 industries with preset trace filters and click isolation.</li>
+        <li><strong>Visual 3 (<code>genre-signature</code>):</strong> Genre selector + distinctive multiplier vs. frequency toggle, paired with honest UK punk &amp; artist-concentration context.</li>
+        <li><strong>Visual 4 (<code>focus-shift</code>):</strong> 3-column slopegraph contrasting <em>Animal-focused</em> (`86`), <em>Both</em> (`235`), and <em>Industry-focused</em> (`337`) songs across emotion, perspective, moral frame, and vocal delivery.</li>
+      </ul>
+    </details>
+  </article>
+</div>
+
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const STORY_DATA = __STORY_DATA__;
+</script>
+<script>
+(function () {
+  "use strict";
+
+  const SONGS = STORY_DATA.songs; // hl === true
+  const LABELS = STORY_DATA.labels;
+  const TARGET_GROUPS = LABELS.target_groups || {};
+  const BY_ID = new Map(SONGS.map((s) => [s.id, s]));
+  const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Songs already featured in Story 0 & Story 1 — excluded from dynamic picks so each story brings fresh music
+  const PRIOR_STORY_IDS = new Set([
+    1398, 274, 1372, 198, 202, 76, 56, 135,
+    4, 27, 2, 74, 100, 265, 316, 5060
+  ]);
+
+  const ANIMAL_KEYS = [];
+  const INDUSTRY_KEYS = [];
+  for (const [code, meta] of Object.entries(TARGET_GROUPS)) {
+    if (meta.sub_dimension === "farmed_domesticated" || meta.sub_dimension === "wild_marine") {
+      ANIMAL_KEYS.push(code);
+    } else if (meta.sub_dimension === "exploitative_industries") {
+      INDUSTRY_KEYS.push(code);
+    }
+  }
+  const ANIMAL_SET = new Set(ANIMAL_KEYS);
+  const INDUSTRY_SET = new Set(INDUSTRY_KEYS);
+
+  const ANIMAL_WORLD = (code) => {
+    const m = TARGET_GROUPS[code] || {};
+    if (m.group === "companions") return "companions";
+    if (m.group === "marine_mammals" || m.group === "marine_fish") return "ocean";
+    if (m.sub_dimension === "wild_marine") return "wild_land";
+    return "farmed";
+  };
+
+  const INDUSTRY_WORLD = (code) => {
+    const m = TARGET_GROUPS[code] || {};
+    return m.group || "agriculture";
+  };
+
+  const ANIMAL_WORLDS_META = [
+    { key: "farmed",     title: "Farmed Animals",     color: "#de6b38" },
+    { key: "companions", title: "Companion Animals",  color: "#58a4cf" },
+    { key: "wild_land",  title: "Wild Land",          color: "#6eb887" },
+    { key: "ocean",      title: "Ocean & Marine",     color: "#52b2a4" }
+  ];
+
+  const INDUSTRY_WORLDS_META = [
+    { key: "agriculture",   title: "Farming & Slaughter",           color: "#de6b38" },
+    { key: "entertainment", title: "Hunting, Zoos & Entertainment", color: "#e2aa4a" },
+    { key: "testing",       title: "Testing & Labs",                color: "#a584d6" },
+    { key: "materials",     title: "Fur, Leather & Wool",           color: "#d46a8c" }
+  ];
+
+  const MAJOR_GENRES = ["hip-hop", "punk", "metal", "rock", "folk", "pop", "hardcore"];
+
+  // 12 verified Story 2 exemplar songs (0 overlap with Story 0 / Story 1; 0 digits in captions)
+  const SONG_ROWS = {
+    "songs-row-1": [
+      { id: 34,  badge: "Rock · Testing labs",    color: "#a584d6", caption: "Cats, rabbits, and primates inside testing labs." },
+      { id: 25,  badge: "Hardcore · Captivity",   color: "#e2aa4a", caption: "Bears, circuses, and rodeos outside factory farms." },
+      { id: 66,  badge: "Pop · Multiple worlds",  color: "#d46a8c", caption: "Primates, fur, hunting, and vivisection in one song." }
+    ],
+    "songs-row-2": [
+      { id: 246, badge: "Hip-Hop · Farm & slaughter", color: "#de6b38", caption: "Cows, chickens, pigs, and slaughterhouses." },
+      { id: 114, badge: "Punk · Labs & cosmetics",    color: "#58a4cf", caption: "Dogs and rabbits inside vivisection and cosmetic testing." },
+      { id: 264, badge: "Folk · Open ocean",          color: "#52b2a4", caption: "Whales and whaling out on the open ocean." }
+    ],
+    "songs-row-3": [
+      { id: 73,  badge: "Hip-Hop · Dairy & zoos", color: "#de6b38", caption: "Hip-hop naming cows, pigs, dairy farming, and zoos." },
+      { id: 329, badge: "Spoken word · Rare bird", color: "#de6b38", caption: "Spoken word giving centre stage to turkeys." },
+      { id: 213, badge: "Metal · Whaling",        color: "#52b2a4", caption: "Metal stepping outside farming to whales and whaling." }
+    ],
+    "songs-row-4": [
+      { id: 65,  badge: "Soul · Animal-focused",       color: "#de6b38", caption: "Animal-focused: dogs and birds, clean singing, compassion and care." },
+      { id: 28,  badge: "Pop · Animal & industry",     color: "#e2aa4a", caption: "Names cows and turkeys directly alongside mass slaughter." },
+      { id: 79,  badge: "Metal · Industry-focused",    color: "#58a4cf", caption: "Industry-focused: mass slaughter and blood sports, growled outrage." }
+    ]
+  };
+
+  const MOSAIC_IDS = [34, 25, 66, 246, 114, 264, 73, 65];
+
+  // ---------- Helpers ----------
+  function hasAnimal(s) { return (s.tgt || []).some((t) => ANIMAL_SET.has(t)); }
+  function hasIndustry(s) { return (s.tgt || []).some((t) => INDUSTRY_SET.has(t)); }
+  function pctStr(num, denom) { return denom ? Math.round((num / denom) * 100) + "%" : "0%"; }
+  function titleCase(str) { return String(str || "").replace(/_/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()); }
+
+  function svgEl(tag, attrs, textContent) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+    }
+    if (textContent !== undefined) el.textContent = textContent;
+    return el;
+  }
+
+  function hexToRgb(hex) {
+    const c = hex.replace("#", "");
+    return [parseInt(c.slice(0, 2), 16), parseInt(c.slice(2, 4), 16), parseInt(c.slice(4, 6), 16)];
+  }
+  function lerpHex(hexA, hexB, t) {
+    const a = hexToRgb(hexA), b = hexToRgb(hexB);
+    return `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)}, ${Math.round(a[1] + (b[1] - a[1]) * t)}, ${Math.round(a[2] + (b[2] - a[2]) * t)})`;
+  }
+
+  // Strictly avoids repeating songs from Story 0 / Story 1 unless no other songs exist
+  function pickFreshDiverseSongs(pool, n) {
+    const freshPool = pool.filter((s) => !PRIOR_STORY_IDS.has(s.id));
+    const ordered = freshPool.length ? freshPool : pool;
+    const out = [], seenArtists = new Set(), seenGenres = new Set();
+    for (const s of ordered) {
+      if (!seenArtists.has(s.a) && (!s.g || !seenGenres.has(s.g))) {
+        out.push(s); seenArtists.add(s.a); if (s.g) seenGenres.add(s.g);
+        if (out.length === n) return out;
+      }
+    }
+    for (const s of ordered) {
+      if (!out.includes(s) && !seenArtists.has(s.a)) {
+        out.push(s); seenArtists.add(s.a);
+        if (out.length === n) return out;
+      }
+    }
+    for (const s of pool) {
+      if (!out.includes(s)) {
+        out.push(s);
+        if (out.length === n) break;
+      }
+    }
+    return out;
+  }
+
+  // Squarified treemap layout helper
+  function squarify(items, rect) {
+    const clean = items.filter((d) => d.val > 0).slice().sort((a, b) => b.val - a.val);
+    const total = clean.reduce((acc, d) => acc + d.val, 0);
+    if (!clean.length || !total || rect.w <= 0 || rect.h <= 0) return [];
+
+    const totalArea = rect.w * rect.h;
+    const scaled = clean.map((d) => Object.assign({}, d, { area: (d.val / total) * totalArea }));
+    const results = [];
+
+    function worstRatio(row, s) {
+      if (!row.length || s <= 0) return Infinity;
+      let sum = 0, rmax = 0, rmin = Infinity;
+      for (const r of row) {
+        sum += r.area;
+        if (r.area > rmax) rmax = r.area;
+        if (r.area < rmin) rmin = r.area;
+      }
+      if (!sum || !rmin) return Infinity;
+      return Math.max((s * s * rmax) / (sum * sum), (sum * sum) / (s * s * rmin));
+    }
+
+    function layoutRow(row, rBox) {
+      const sum = row.reduce((acc, d) => acc + d.area, 0);
+      if (rBox.w >= rBox.h) {
+        const colW = rBox.h > 0 ? sum / rBox.h : 0;
+        let cy = rBox.y;
+        for (const d of row) {
+          const ch = colW > 0 ? d.area / colW : 0;
+          results.push(Object.assign({}, d, { x: rBox.x, y: cy, w: colW, h: ch }));
+          cy += ch;
+        }
+        return { x: rBox.x + colW, y: rBox.y, w: Math.max(0, rBox.w - colW), h: rBox.h };
+      } else {
+        const rowH = rBox.w > 0 ? sum / rBox.w : 0;
+        let cx = rBox.x;
+        for (const d of row) {
+          const cw = rowH > 0 ? d.area / rowH : 0;
+          results.push(Object.assign({}, d, { x: cx, y: rBox.y, w: cw, h: rowH }));
+          cx += cw;
+        }
+        return { x: rBox.x, y: rBox.y + rowH, w: rBox.w, h: Math.max(0, rBox.h - rowH) };
+      }
+    }
+
+    let rem = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+    let row = [];
+    for (const item of scaled) {
+      const s = Math.min(rem.w, rem.h);
+      if (!row.length || worstRatio(row.concat([item]), s) <= worstRatio(row, s)) {
+        row.push(item);
+      } else {
+        rem = layoutRow(row, rem);
+        row = [item];
+      }
+    }
+    if (row.length) layoutRow(row, rem);
+    return results;
+  }
+
+  // ---------- Tooltip & Toast ----------
+  const tooltipEl = document.getElementById("tooltip");
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("is-visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("is-visible"), 3600);
+  }
+  function showHtmlTooltip(evt, title, meta, tags) {
+    tooltipEl.replaceChildren();
+    const t = document.createElement("div"); t.className = "tooltip-title"; t.textContent = title;
+    const m = document.createElement("div"); m.className = "tooltip-meta"; m.textContent = meta;
+    tooltipEl.append(t, m);
+    if (tags) {
+      const g = document.createElement("div"); g.className = "tooltip-tags"; g.textContent = tags;
+      tooltipEl.appendChild(g);
+    }
+    positionTooltip(evt);
+    tooltipEl.classList.add("is-visible");
+  }
+  function positionTooltip(evt) {
+    const pad = 14, w = 295;
+    const x = evt.clientX + w + pad > window.innerWidth ? evt.clientX - w - pad : evt.clientX + pad;
+    const y = Math.max(12, Math.min(window.innerHeight - 110, evt.clientY - 12));
+    tooltipEl.style.left = x + "px";
+    tooltipEl.style.top = y + "px";
+  }
+  function hideTooltip() { tooltipEl.classList.remove("is-visible"); }
+
+  // ---------- Populate dynamic prose tokens ----------
+  function populateTokens() {
+    const n = SONGS.length;
+    const bothTotal = SONGS.filter((s) => s.ha).length;
+    const pairCount = (a, b) => SONGS.filter((s) => (s.tgt || []).includes(a) && (s.tgt || []).includes(b)).length;
+    const worldCount = (set, fn, wKey) => SONGS.filter((s) => (s.tgt || []).some((t) => set.has(t) && fn(t) === wKey)).length;
+
+    const animOnly = SONGS.filter((s) => hasAnimal(s) && !hasIndustry(s));
+    const bothAI   = SONGS.filter((s) => hasAnimal(s) && hasIndustry(s));
+    const indOnly  = SONGS.filter((s) => !hasAnimal(s) && hasIndustry(s));
+
+    const rate = (sub, pred) => sub.length ? Math.round((sub.filter(pred).length / sub.length) * 100) + "%" : "0%";
+    const rateA = (sub, pred) => {
+      const sa = sub.filter((s) => s.ha);
+      return sa.length ? Math.round((sa.filter(pred).length / sa.length) * 100) + "%" : "0%";
+    };
+
+    const tokens = {
+      total_lyric_n: String(n),
+      total_both_n: String(bothTotal),
+      farm_slaughter_pct: pctStr(worldCount(INDUSTRY_SET, INDUSTRY_WORLD, "agriculture"), n),
+      ent_pct: pctStr(worldCount(INDUSTRY_SET, INDUSTRY_WORLD, "entertainment"), n),
+      test_pct: pctStr(worldCount(INDUSTRY_SET, INDUSTRY_WORLD, "testing"), n),
+      mat_pct: pctStr(worldCount(INDUSTRY_SET, INDUSTRY_WORLD, "materials"), n),
+      farmed_anim_pct: pctStr(worldCount(ANIMAL_SET, ANIMAL_WORLD, "farmed"), n),
+      comp_pct: pctStr(worldCount(ANIMAL_SET, ANIMAL_WORLD, "companions"), n),
+      wild_pct: pctStr(worldCount(ANIMAL_SET, ANIMAL_WORLD, "wild_land"), n),
+      ocean_pct: pctStr(worldCount(ANIMAL_SET, ANIMAL_WORLD, "ocean"), n),
+      cows_dairy_n: String(pairCount("cows", "dairy_farming")),
+      cows_sh_n: String(pairCount("cows", "slaughterhouses")),
+      dogs_vivi_n: String(pairCount("dogs", "vivisection")),
+      dogs_bs_n: String(pairCount("dogs", "blood_sports")),
+      dogs_hunt_n: String(pairCount("dogs", "hunting")),
+      whales_whale_n: String(pairCount("whales_dolphins", "whaling")),
+      anim_only_n: String(animOnly.length),
+      both_n: String(bothAI.length),
+      ind_only_n: String(indOnly.length),
+      ao_comp_pct: rate(animOnly, (s) => (s.emo || []).includes("COMPASSION")),
+      io_comp_pct: rate(indOnly,  (s) => (s.emo || []).includes("COMPASSION")),
+      ao_persp_pct: rate(animOnly, (s) => s.persp === "STORYTELLER"),
+      io_persp_pct: rate(indOnly,  (s) => s.persp === "STORYTELLER"),
+      ao_care_pct: rate(animOnly, (s) => (s.frm || []).includes("care_ethics")),
+      io_care_pct: rate(indOnly,  (s) => (s.frm || []).includes("care_ethics")),
+      ao_clean_pct: rateA(animOnly, (s) => (s.avoc || []).includes("CLEAN_MELODIC")),
+      ao_outrage_pct: rate(animOnly, (s) => (s.emo || []).includes("OUTRAGE")),
+      io_outrage_pct: rate(indOnly,  (s) => (s.emo || []).includes("OUTRAGE")),
+      ao_indict_pct: rate(animOnly, (s) => s.tone === "INDICTMENT"),
+      io_indict_pct: rate(indOnly,  (s) => s.tone === "INDICTMENT"),
+      ao_harsh_pct: rateA(animOnly, (s) => (s.avoc || []).includes("HARSH_SCREAMED_GROWL")),
+      io_harsh_pct: rateA(indOnly,  (s) => (s.avoc || []).includes("HARSH_SCREAMED_GROWL"))
+    };
+
+    document.querySelectorAll("[data-stat]").forEach((el) => {
+      const k = el.getAttribute("data-stat");
+      if (k in tokens) el.textContent = tokens[k];
+    });
+  }
+
+  // ---------- Opening Mosaic & Song Rows ----------
+  function makeMosaicFallback(s, color) {
+    const tile = document.createElement("div");
+    tile.className = "mosaic-fallback";
+    tile.style.setProperty("--tile-accent", color);
+    const artist = document.createElement("div"); artist.className = "mosaic-tile-artist"; artist.textContent = s.a;
+    const title = document.createElement("div"); title.className = "mosaic-tile-title"; title.textContent = s.t;
+    tile.append(artist, title);
+    return tile;
+  }
+
+  function renderMosaic() {
+    const mosaic = document.getElementById("opening-mosaic");
+    MOSAIC_IDS.forEach((id) => {
+      const s = BY_ID.get(id);
+      if (!s) return;
+      const cell = document.createElement("div"); cell.className = "mosaic-cell";
+      if (s.art) {
+        const img = document.createElement("img");
+        img.src = s.art; img.alt = ""; img.loading = "eager";
+        img.addEventListener("error", () => cell.replaceChildren(makeMosaicFallback(s, "#de6b38")));
+        cell.appendChild(img);
+      } else {
+        cell.appendChild(makeMosaicFallback(s, "#de6b38"));
+      }
+      mosaic.appendChild(cell);
+    });
+  }
+
+  function makeCardFallback(s, color) {
+    const fb = document.createElement("div"); fb.className = "song-cover-fallback";
+    fb.style.setProperty("--tile-accent", color);
+    const big = document.createElement("div"); big.className = "song-cover-big"; big.textContent = s.t;
+    fb.appendChild(big);
+    return fb;
+  }
+
+  function renderSongRows() {
+    for (const [containerId, rows] of Object.entries(SONG_ROWS)) {
+      const container = document.getElementById(containerId);
+      rows.forEach((row) => {
+        const s = BY_ID.get(row.id);
+        if (!s) return;
+        const card = document.createElement("div"); card.className = "story-song";
+        card.tabIndex = 0; card.setAttribute("role", "button");
+        card.addEventListener("click", () => showToast(`Opens /song/${s.id} (${s.a} — ${s.t}) in the live catalogue`));
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); card.click(); }
+        });
+
+        const coverWrap = document.createElement("div"); coverWrap.className = "song-cover-wrap";
+        coverWrap.style.setProperty("--tile-accent", row.color);
+        const badge = document.createElement("span"); badge.className = "song-cover-badge"; badge.textContent = row.badge;
+
+        if (s.art) {
+          const img = document.createElement("img");
+          img.src = s.art; img.alt = `${s.a} — ${s.t} album art`; img.loading = "lazy";
+          img.addEventListener("error", () => coverWrap.replaceChildren(makeCardFallback(s, row.color), badge));
+          coverWrap.appendChild(img);
+        } else {
+          coverWrap.appendChild(makeCardFallback(s, row.color));
+        }
+        coverWrap.appendChild(badge);
+
+        const titleEl = document.createElement("span"); titleEl.className = "story-song-title"; titleEl.textContent = s.t;
+        const metaEl = document.createElement("span"); metaEl.className = "story-song-meta"; metaEl.textContent = [s.a, s.y].filter(Boolean).join(" · ");
+        const capEl = document.createElement("span"); capEl.className = "story-song-caption"; capEl.textContent = row.caption;
+
+        card.append(coverWrap, titleEl, metaEl, capEl);
+        container.appendChild(card);
+      });
+    }
+  }
+
+  // ---------- VISUAL 1: Proportional Squarified Treemap ----------
+  function initVisual1() {
+    const tabAnimals = document.getElementById("v1-tab-animals");
+    const tabIndustries = document.getElementById("v1-tab-industries");
+    const keyEl = document.getElementById("v1-key");
+    const svg = document.getElementById("v1-svg");
+    const spotEl = document.getElementById("v1-spotlight");
+    const captionEl = document.getElementById("v1-caption");
+
+    let activeTab = "animals"; // "animals" | "industries"
+    let selectedCode = "dogs";
+
+    function renderKey() {
+      const worlds = activeTab === "animals" ? ANIMAL_WORLDS_META : INDUSTRY_WORLDS_META;
+      keyEl.replaceChildren();
+      const title = document.createElement("span"); title.className = "key-label-title"; title.textContent = "Key";
+      keyEl.appendChild(title);
+      worlds.forEach((w) => {
+        const sp = document.createElement("span"); sp.className = "key-chip";
+        const sw = document.createElement("span"); sw.className = "key-swatch"; sw.style.background = w.color;
+        const tx = document.createElement("span"); tx.textContent = w.title;
+        sp.append(sw, tx);
+        keyEl.appendChild(sp);
+      });
+    }
+
+    function renderTreemap() {
+      svg.replaceChildren();
+      const worlds = activeTab === "animals" ? ANIMAL_WORLDS_META : INDUSTRY_WORLDS_META;
+      const keys = activeTab === "animals" ? ANIMAL_KEYS : INDUSTRY_KEYS;
+      const worldFn = activeTab === "animals" ? ANIMAL_WORLD : INDUSTRY_WORLD;
+
+      const counts = {};
+      keys.forEach((k) => { counts[k] = SONGS.filter((s) => (s.tgt || []).includes(k)).length; });
+
+      const worldNodes = worlds.map((w) => {
+        const children = keys
+          .filter((k) => worldFn(k) === w.key)
+          .map((k) => ({ code: k, label: LABELS.tgt[k] || k, val: counts[k], color: w.color, worldTitle: w.title }))
+          .sort((a, b) => b.val - a.val);
+        const mentionSum = children.reduce((acc, c) => acc + c.val, 0);
+        const uniqueSongs = new Set();
+        SONGS.forEach((s) => {
+          if ((s.tgt || []).some((t) => children.some((c) => c.code === t))) uniqueSongs.add(s.id);
+        });
+        return {
+          key: w.key,
+          title: w.title,
+          color: w.color,
+          val: Math.max(1, mentionSum),
+          uniqueCount: uniqueSongs.size,
+          children
+        };
+      });
+
+      const outerBoxes = squarify(worldNodes, { x: 8, y: 8, w: 824, h: 414 });
+      const maxItem = Math.max(1, ...keys.map((k) => counts[k]));
+      const tileRects = [];
+
+      outerBoxes.forEach((wb) => {
+        const gx = wb.x + 4, gy = wb.y + 4, gw = Math.max(20, wb.w - 8), gh = Math.max(20, wb.h - 8);
+        const wg = svgEl("g");
+        wg.appendChild(svgEl("rect", {
+          x: gx.toFixed(1), y: gy.toFixed(1), width: gw.toFixed(1), height: gh.toFixed(1),
+          rx: 10, fill: "#1f1c19", stroke: lerpHex("#3a352f", wb.color, 0.45), "stroke-width": "1.2"
+        }));
+
+        // World header label
+        const hdrText = gw >= 220
+          ? `${wb.title.toUpperCase()} · ${wb.uniqueCount} SONGS`
+          : `${wb.title.split(" ")[0].toUpperCase()} · ${wb.uniqueCount}`;
+        wg.appendChild(svgEl("circle", {
+          cx: (gx + 13).toFixed(1), cy: (gy + 15).toFixed(1), r: 4, fill: wb.color
+        }));
+        wg.appendChild(svgEl("text", {
+          x: (gx + 23).toFixed(1), y: (gy + 19).toFixed(1),
+          fill: "#e7e1d8", "font-size": "11", "font-weight": "700",
+          "font-family": "IBM Plex Mono, monospace"
+        }, hdrText));
+
+        const innerRect = { x: gx + 7, y: gy + 28, w: Math.max(10, gw - 14), h: Math.max(10, gh - 35) };
+        const leaves = squarify(wb.children, innerRect);
+
+        leaves.forEach((lf) => {
+          const lx = lf.x + 1.8, ly = lf.y + 1.8;
+          const lw = Math.max(4, lf.w - 3.6), lh = Math.max(4, lf.h - 3.6);
+          const ratio = Math.sqrt(lf.val / maxItem);
+          const fillCol = lerpHex("#26221e", wb.color, 0.24 + 0.62 * ratio);
+          const isSel = lf.code === selectedCode;
+
+          const cellG = svgEl("g", { style: "cursor:pointer" });
+          const rect = svgEl("rect", {
+            x: lx.toFixed(1), y: ly.toFixed(1), width: lw.toFixed(1), height: lh.toFixed(1),
+            rx: lw < 18 || lh < 18 ? 3 : 6,
+            fill: fillCol,
+            stroke: isSel ? "#faf7f2" : lerpHex("#2d2925", wb.color, 0.55),
+            "stroke-width": isSel ? "2.4" : "1"
+          });
+          cellG.appendChild(rect);
+          tileRects.push({ code: lf.code, rect, wbColor: wb.color });
+
+          // Adaptive crisp typography inside tiles
+          const shortLbl = lf.label
+            .replace(" and ", " & ")
+            .replace("Pharmaceutical Testing", "Pharma Testing")
+            .replace("Cosmetic Testing", "Cosmetics")
+            .replace("Whales & Dolphins", "Whales")
+            .replace("Fish & Marine Life", "Fish & Marine")
+            .replace("Sheep & Lambs", "Sheep")
+            .replace("Rabbits & Hares", "Rabbits")
+            .replace("Horses & Donkeys", "Horses")
+            .replace("Minks & Furbearers", "Minks")
+            .replace("Ducks & Geese", "Ducks");
+
+          if (lw >= 72 && lh >= 42) {
+            const fs = lw >= 145 && lh >= 70 ? 15 : (lw >= 100 && lh >= 52 ? 13 : 11.5);
+            cellG.appendChild(svgEl("text", {
+              x: (lx + 9).toFixed(1), y: (ly + fs + 7).toFixed(1),
+              fill: "#faf7f2", "font-size": fs, "font-weight": "700",
+              "font-family": "Manrope, sans-serif", style: "pointer-events:none"
+            }, shortLbl));
+            cellG.appendChild(svgEl("text", {
+              x: (lx + 9).toFixed(1), y: (ly + fs + 23).toFixed(1),
+              fill: "#e9e3da", "font-size": "11.5", "font-weight": "600",
+              "font-family": "IBM Plex Mono, monospace", style: "pointer-events:none"
+            }, `${lf.val} songs`));
+          } else if (lw >= 56 && lh >= 22) {
+            cellG.appendChild(svgEl("text", {
+              x: (lx + 7).toFixed(1), y: (ly + lh / 2 + 4).toFixed(1),
+              fill: "#f5f1ea", "font-size": "10.5", "font-weight": "600",
+              "font-family": "Public Sans, sans-serif", style: "pointer-events:none"
+            }, lw >= 88 ? `${shortLbl} · ${lf.val}` : shortLbl));
+          } else if (lw >= 28 && lh >= 16) {
+            cellG.appendChild(svgEl("text", {
+              x: (lx + lw / 2).toFixed(1), y: (ly + lh / 2 + 3.5).toFixed(1),
+              "text-anchor": "middle", fill: "#f2eee8", "font-size": "9.5", "font-weight": "600",
+              "font-family": "IBM Plex Mono, monospace", style: "pointer-events:none"
+            }, String(lf.val)));
+          }
+
+          cellG.addEventListener("mouseenter", (evt) => {
+            if (lf.code !== selectedCode) rect.setAttribute("stroke", "#e5dfd6");
+            showHtmlTooltip(evt,
+              `${lf.label} — ${lf.val} songs (${pctStr(lf.val, SONGS.length)})`,
+              `${lf.worldTitle} · Click tile to inspect songs below`
+            );
+          });
+          cellG.addEventListener("mousemove", positionTooltip);
+          cellG.addEventListener("mouseleave", () => {
+            hideTooltip();
+            if (lf.code !== selectedCode) rect.setAttribute("stroke", lerpHex("#2d2925", wb.color, 0.55));
+          });
+          cellG.addEventListener("click", () => {
+            selectedCode = lf.code;
+            tileRects.forEach((tr) => {
+              const sNow = tr.code === selectedCode;
+              tr.rect.setAttribute("stroke", sNow ? "#faf7f2" : lerpHex("#2d2925", tr.wbColor, 0.55));
+              tr.rect.setAttribute("stroke-width", sNow ? "2.4" : "1");
+            });
+            renderSpotlight();
+          });
+
+          wg.appendChild(cellG);
+        });
+
+        svg.appendChild(wg);
+      });
+    }
+
+    function renderSpotlight() {
+      const hits = SONGS.filter((s) => (s.tgt || []).includes(selectedCode));
+      const label = LABELS.tgt[selectedCode] || selectedCode;
+      const worldKey = activeTab === "animals" ? ANIMAL_WORLD(selectedCode) : INDUSTRY_WORLD(selectedCode);
+      const worldMeta = (activeTab === "animals" ? ANIMAL_WORLDS_META : INDUSTRY_WORLDS_META).find((w) => w.key === worldKey) || { title: "", color: "#de6b38" };
+
+      const gCounts = {};
+      hits.forEach((s) => { if (s.g) gCounts[s.g] = (gCounts[s.g] || 0) + 1; });
+      const topG = Object.entries(gCounts).sort((a, b) => b[1] - a[1]).slice(0, 3)
+        .map(([g, c]) => `${LABELS.genres[g] || titleCase(g)} (${c})`).join(", ");
+
+      const oppSet = activeTab === "animals" ? INDUSTRY_SET : ANIMAL_SET;
+      const oppCounts = {};
+      hits.forEach((s) => (s.tgt || []).forEach((t) => { if (oppSet.has(t)) oppCounts[t] = (oppCounts[t] || 0) + 1; }));
+      const topOpp = Object.entries(oppCounts).sort((a, b) => b[1] - a[1]).slice(0, 3)
+        .map(([k, c]) => `${LABELS.tgt[k] || k} (${c})`).join(", ");
+
+      spotEl.replaceChildren();
+      const summary = document.createElement("div"); summary.className = "sp-summary";
+      const h3 = document.createElement("h3");
+      h3.textContent = label;
+      const tag = document.createElement("span"); tag.className = "sp-tag";
+      tag.textContent = `${worldMeta.title} · ${hits.length} songs (${pctStr(hits.length, SONGS.length)})`;
+      tag.style.borderColor = worldMeta.color;
+      h3.appendChild(tag);
+
+      const metaRow = document.createElement("div"); metaRow.className = "sp-meta-row";
+      const oppTitle = activeTab === "animals" ? "Most paired industries" : "Most paired animals";
+      metaRow.innerHTML = `<span>${oppTitle}: <strong></strong></span><span>Top genres: <strong></strong></span>`;
+      const strongs = metaRow.querySelectorAll("strong");
+      strongs[0].textContent = topOpp || "Often standalone";
+      strongs[1].textContent = topG || "—";
+      summary.append(h3, metaRow);
+
+      const exBox = document.createElement("div");
+      const exHdr = document.createElement("p"); exHdr.className = "sp-examples-label";
+      exHdr.textContent = `Fresh example songs naming ${label.toLowerCase()}`;
+      const list = document.createElement("div"); list.className = "sp-examples";
+      pickFreshDiverseSongs(hits, 2).forEach((s) => {
+        const card = document.createElement("div"); card.className = "mini-song";
+        card.addEventListener("click", () => showToast(`Opens /song/${s.id} (${s.a} — ${s.t})`));
+        const main = document.createElement("div"); main.className = "mini-song-main";
+        const t = document.createElement("div"); t.className = "mini-song-title"; t.textContent = s.t;
+        const sub = document.createElement("div"); sub.className = "mini-song-sub"; sub.textContent = [s.a, s.y].filter(Boolean).join(" · ");
+        main.append(t, sub);
+        const badge = document.createElement("span"); badge.className = "mini-song-badge"; badge.textContent = LABELS.genres[s.g] || s.g || "";
+        card.append(main, badge);
+        list.appendChild(card);
+      });
+      exBox.append(exHdr, list);
+      spotEl.append(summary, exBox);
+    }
+
+    tabAnimals.addEventListener("click", () => {
+      if (activeTab === "animals") return;
+      activeTab = "animals"; selectedCode = "dogs";
+      tabAnimals.setAttribute("aria-pressed", "true");
+      tabIndustries.setAttribute("aria-pressed", "false");
+      renderKey(); renderTreemap(); renderSpotlight();
+    });
+    tabIndustries.addEventListener("click", () => {
+      if (activeTab === "industries") return;
+      activeTab = "industries"; selectedCode = "vivisection";
+      tabAnimals.setAttribute("aria-pressed", "false");
+      tabIndustries.setAttribute("aria-pressed", "true");
+      renderKey(); renderTreemap(); renderSpotlight();
+    });
+
+    renderKey();
+    renderTreemap();
+    renderSpotlight();
+    captionEl.textContent = `Area is proportional to song count out of ${SONGS.length} lyric-coded songs. Because one song can name several animals or industries together, a song can count inside multiple tiles.`;
+  }
+
+  // ---------- VISUAL 2: Creatures Meet Industries (Bipartite Ribbon Web) ----------
+  function initVisual2() {
+    const TOP_ANIMALS = [
+      "cows", "dogs", "pigs", "chickens", "fish_marine_life",
+      "mice_rats", "primates", "whales_dolphins", "rabbits_hares", "cats"
+    ];
+    const TOP_INDUSTRIES = [
+      "dairy_farming", "slaughterhouses", "mass_slaughter", "factory_farming", "vivisection",
+      "hunting", "blood_sports", "fur_trade", "whaling", "cosmetic_testing"
+    ];
+
+    const PRESETS = [
+      { id: "all",   label: "All top links",          focusType: null, code: null },
+      { id: "dogs",  label: "Dogs → Labs & sport",    focusType: "animal", code: "dogs" },
+      { id: "cows",  label: "Cows → Dairy & farms",   focusType: "animal", code: "cows" },
+      { id: "vivi",  label: "Vivisection → Four species", focusType: "industry", code: "vivisection" },
+      { id: "whale", label: "Whales → Whaling",       focusType: "animal", code: "whales_dolphins" }
+    ];
+
+    const presetsEl = document.getElementById("v2-presets");
+    const statusEl = document.getElementById("v2-status");
+    const svg = document.getElementById("v2-svg");
+    const spotEl = document.getElementById("v2-spotlight");
+    const captionEl = document.getElementById("v2-caption");
+
+    let focusType = "animal", focusCode = "dogs", presetId = "dogs";
+
+    const pBtns = new Map();
+    PRESETS.forEach((pr) => {
+      const btn = document.createElement("button");
+      btn.type = "button"; btn.className = "choice-pill";
+      btn.setAttribute("aria-pressed", String(pr.id === presetId));
+      btn.textContent = pr.label;
+      btn.addEventListener("click", () => {
+        presetId = pr.id; focusType = pr.focusType; focusCode = pr.code;
+        pBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === presetId)));
+        updateHighlight(); renderSpotlight();
+      });
+      presetsEl.appendChild(btn); pBtns.set(pr.id, btn);
+    });
+
+    const countMap = {};
+    TOP_ANIMALS.concat(TOP_INDUSTRIES).forEach((k) => {
+      countMap[k] = SONGS.filter((s) => (s.tgt || []).includes(k)).length;
+    });
+
+    const edges = [];
+    TOP_ANIMALS.forEach((a) => {
+      TOP_INDUSTRIES.forEach((ind) => {
+        const shared = SONGS.filter((s) => (s.tgt || []).includes(a) && (s.tgt || []).includes(ind));
+        if (shared.length >= 3) edges.push({ a, ind, count: shared.length, songs: shared });
+      });
+    });
+
+    const rowTop = 32, rowGap = 36;
+    const leftLabelX = 204, leftDotX = 220, rightDotX = 620, rightLabelX = 636;
+    const posA = new Map(TOP_ANIMALS.map((k, i) => [k, rowTop + i * rowGap]));
+    const posI = new Map(TOP_INDUSTRIES.map((k, i) => [k, rowTop + i * rowGap]));
+
+    const ribbonLayer = svgEl("g"), nodeLayer = svgEl("g");
+    const maxEdge = Math.max(1, ...edges.map((e) => e.count));
+    const ribbonEls = [];
+
+    edges.forEach((ed) => {
+      const y1 = posA.get(ed.a), y2 = posI.get(ed.ind);
+      const sw = 1.6 + (ed.count / maxEdge) * 8.5;
+      const path = svgEl("path", {
+        d: `M ${leftDotX} ${y1} C ${leftDotX + 145} ${y1}, ${rightDotX - 145} ${y2}, ${rightDotX} ${y2}`,
+        fill: "none", stroke: "#de6b38", "stroke-width": sw.toFixed(2),
+        "stroke-linecap": "round", opacity: "0.4",
+        style: "cursor:pointer; transition: opacity 280ms ease, stroke 280ms ease;"
+      });
+      path.addEventListener("mouseenter", (evt) => {
+        showHtmlTooltip(evt, `${LABELS.tgt[ed.a]} ↔ ${LABELS.tgt[ed.ind]}`,
+          `${ed.count} songs name both together`,
+          pickFreshDiverseSongs(ed.songs, 2).map((s) => `${s.a} — ${s.t}`).join(" · "));
+      });
+      path.addEventListener("mousemove", positionTooltip);
+      path.addEventListener("mouseleave", hideTooltip);
+      path.addEventListener("click", () => {
+        focusType = "animal"; focusCode = ed.a; presetId = "custom";
+        pBtns.forEach((b) => b.setAttribute("aria-pressed", "false"));
+        updateHighlight(); renderSpotlight(ed.ind);
+      });
+      ribbonLayer.appendChild(path);
+      ribbonEls.push({ ed, path });
+    });
+
+    const nodeEls = [];
+    function buildColumn(keys, kind, dotX, labelX, anchor, color) {
+      keys.forEach((code) => {
+        const y = kind === "animal" ? posA.get(code) : posI.get(code);
+        const g = svgEl("g", { style: "cursor:pointer; transition: opacity 260ms ease;" });
+        const hit = svgEl("rect", {
+          x: kind === "animal" ? 10 : rightDotX - 6, y: y - 15, width: 215, height: 30, rx: 5, fill: "transparent"
+        });
+        const dot = svgEl("circle", { cx: dotX, cy: y, r: 6.5, fill: color, stroke: "#181512", "stroke-width": "1.6" });
+        const lbl = svgEl("text", {
+          x: labelX, y: y + 4.5, "text-anchor": anchor, fill: "#f2eee8",
+          "font-size": "13", "font-weight": "600", "font-family": "Manrope, sans-serif"
+        }, `${LABELS.tgt[code] || code} (${countMap[code]})`);
+
+        g.append(hit, dot, lbl);
+        g.addEventListener("click", () => {
+          if (focusType === kind && focusCode === code) {
+            focusType = null; focusCode = null; presetId = "all";
+          } else {
+            focusType = kind; focusCode = code;
+            const matchPreset = PRESETS.find((p) => p.focusType === kind && p.code === code);
+            presetId = matchPreset ? matchPreset.id : "custom";
+          }
+          pBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === presetId)));
+          updateHighlight(); renderSpotlight();
+        });
+        nodeLayer.appendChild(g);
+        nodeEls.push({ kind, code, g, dot, lbl });
+      });
+    }
+
+    buildColumn(TOP_ANIMALS, "animal", leftDotX, leftLabelX, "end", "#de6b38");
+    buildColumn(TOP_INDUSTRIES, "industry", rightDotX, rightLabelX, "start", "#58a4cf");
+    svg.append(ribbonLayer, nodeLayer);
+
+    function updateHighlight() {
+      const linkedOpposites = new Set();
+      edges.forEach((ed) => {
+        if (focusType === "animal" && ed.a === focusCode) linkedOpposites.add(ed.ind);
+        if (focusType === "industry" && ed.ind === focusCode) linkedOpposites.add(ed.a);
+      });
+      ribbonEls.forEach(({ ed, path }) => {
+        if (!focusCode) {
+          path.setAttribute("opacity", "0.28"); path.setAttribute("stroke", "#a59e95");
+        } else {
+          const match = (focusType === "animal" && ed.a === focusCode) || (focusType === "industry" && ed.ind === focusCode);
+          path.setAttribute("opacity", match ? "0.86" : "0.05");
+          path.setAttribute("stroke", match ? (focusType === "animal" ? "#de6b38" : "#58a4cf") : "#6b6761");
+        }
+      });
+      nodeEls.forEach((n) => {
+        if (!focusCode) {
+          n.g.setAttribute("opacity", "1"); n.dot.setAttribute("r", "6.5");
+        } else {
+          const isSelf = n.kind === focusType && n.code === focusCode;
+          const isLinked = n.kind !== focusType && linkedOpposites.has(n.code);
+          n.g.setAttribute("opacity", isSelf || isLinked ? "1" : "0.26");
+          n.dot.setAttribute("r", isSelf ? "8.5" : (isLinked ? "7" : "5.5"));
+        }
+      });
+      statusEl.textContent = focusCode
+        ? `Tracing: ${LABELS.tgt[focusCode]} (click again or choose 'All top links' to reset)`
+        : "Showing all links (3+ shared songs)";
+    }
+
+    function renderSpotlight(preferCounterpart) {
+      spotEl.replaceChildren();
+      const summary = document.createElement("div"); summary.className = "sp-summary";
+      const h3 = document.createElement("h3");
+      const desc = document.createElement("p"); desc.className = "sp-desc";
+      const metaRow = document.createElement("div"); metaRow.className = "sp-meta-row";
+      let examplePool = [], exampleTitle = "";
+
+      if (!focusCode) {
+        h3.textContent = "All major animal-to-industry links";
+        desc.textContent = "Every ribbon links a top-named animal and a top-named industry that appear together in at least three songs.";
+        const topPairs = edges.slice().sort((a, b) => b.count - a.count).slice(0, 3)
+          .map((e) => `${LABELS.tgt[e.a]} + ${LABELS.tgt[e.ind]} (${e.count})`).join(" · ");
+        metaRow.innerHTML = `<span>Strongest pairings overall: <strong></strong></span>`;
+        metaRow.querySelector("strong").textContent = topPairs;
+        examplePool = edges.slice().sort((a, b) => b.count - a.count)[0]?.songs || SONGS;
+        exampleTitle = "Fresh shared-pairing examples";
+      } else {
+        const label = LABELS.tgt[focusCode] || focusCode;
+        const related = edges
+          .filter((e) => (focusType === "animal" ? e.a === focusCode : e.ind === focusCode))
+          .sort((a, b) => b.count - a.count);
+        h3.textContent = label;
+        const tag = document.createElement("span"); tag.className = "sp-tag"; tag.textContent = `${countMap[focusCode]} songs overall`;
+        h3.appendChild(tag);
+        const linksText = related.map((e) => `${focusType === "animal" ? LABELS.tgt[e.ind] : LABELS.tgt[e.a]} (${e.count})`).join(", ");
+        desc.textContent = related.length
+          ? `${label} pairs with ${related.length} connected ${focusType === "animal" ? "industries" : "species"} in this web.`
+          : `${label} appears mostly on its own or with systemic themes.`;
+        metaRow.innerHTML = `<span>Connected links (3+ songs): <strong></strong></span>`;
+        metaRow.querySelector("strong").textContent = linksText || "—";
+        const chosenEdge = (preferCounterpart && related.find((e) => e.ind === preferCounterpart || e.a === preferCounterpart)) || related[0];
+        examplePool = chosenEdge ? chosenEdge.songs : SONGS.filter((s) => (s.tgt || []).includes(focusCode));
+        exampleTitle = chosenEdge
+          ? `Songs pairing ${LABELS.tgt[chosenEdge.a]} + ${LABELS.tgt[chosenEdge.ind]}`
+          : `Fresh songs naming ${label.toLowerCase()}`;
+      }
+      summary.append(h3, desc, metaRow);
+
+      const exBox = document.createElement("div");
+      const exHdr = document.createElement("p"); exHdr.className = "sp-examples-label"; exHdr.textContent = exampleTitle;
+      const list = document.createElement("div"); list.className = "sp-examples";
+      pickFreshDiverseSongs(examplePool, 2).forEach((s) => {
+        const card = document.createElement("div"); card.className = "mini-song";
+        card.addEventListener("click", () => showToast(`Opens /song/${s.id} (${s.a} — ${s.t})`));
+        const main = document.createElement("div"); main.className = "mini-song-main";
+        const t = document.createElement("div"); t.className = "mini-song-title"; t.textContent = s.t;
+        const sub = document.createElement("div"); sub.className = "mini-song-sub"; sub.textContent = [s.a, s.y].filter(Boolean).join(" · ");
+        main.append(t, sub);
+        const badge = document.createElement("span"); badge.className = "mini-song-badge"; badge.textContent = LABELS.genres[s.g] || s.g || "";
+        card.append(main, badge);
+        list.appendChild(card);
+      });
+      exBox.append(exHdr, list);
+      spotEl.append(summary, exBox);
+    }
+
+    updateHighlight();
+    renderSpotlight();
+    captionEl.textContent = "Displays the top 10 named animals and top 10 connected industries; ribbons are drawn for pairings appearing together in at least 3 of the 940 lyric-coded songs.";
+  }
+
+  // ---------- VISUAL 3: Every Genre's Signature World ----------
+  function initVisual3() {
+    const modeLift = document.getElementById("v3-mode-lift");
+    const modeFreq = document.getElementById("v3-mode-freq");
+    const pillsEl = document.getElementById("v3-genre-pills");
+    const noteEl = document.getElementById("v3-note");
+    const listEl = document.getElementById("v3-sig-list");
+    const spotEl = document.getElementById("v3-spotlight");
+    const captionEl = document.getElementById("v3-caption");
+
+    let measure = "lift", activeGenre = "hip-hop", selectedSubject = null;
+    const ALL_AI = ANIMAL_KEYS.concat(INDUSTRY_KEYS);
+    const catRates = {};
+    ALL_AI.forEach((k) => { catRates[k] = SONGS.filter((s) => (s.tgt || []).includes(k)).length / SONGS.length; });
+
+    const gBtns = new Map();
+    MAJOR_GENRES.forEach((g) => {
+      const sub = SONGS.filter((s) => s.g === g);
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "choice-pill";
+      btn.setAttribute("aria-pressed", String(g === activeGenre));
+      const lbl = document.createElement("span"); lbl.textContent = LABELS.genres[g] || titleCase(g);
+      const cnt = document.createElement("span"); cnt.className = "cp-n"; cnt.textContent = `${sub.length}`;
+      btn.append(lbl, cnt);
+      btn.addEventListener("click", () => {
+        if (activeGenre === g) return;
+        activeGenre = g; selectedSubject = null;
+        gBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === g)));
+        renderList();
+      });
+      pillsEl.appendChild(btn); gBtns.set(g, btn);
+    });
+
+    function computeGenreItems() {
+      const sub = SONGS.filter((s) => s.g === activeGenre);
+      const n = sub.length || 1, items = [];
+      ALL_AI.forEach((k) => {
+        const count = sub.filter((s) => (s.tgt || []).includes(k)).length;
+        if (measure === "lift" && count < 3) return;
+        if (measure === "freq" && count === 0) return;
+        const rate = count / n, lift = catRates[k] ? rate / catRates[k] : 1;
+        items.push({
+          code: k, label: LABELS.tgt[k] || k,
+          kind: ANIMAL_SET.has(k) ? "animal" : "industry",
+          color: ANIMAL_SET.has(k) ? "#de6b38" : "#58a4cf",
+          count, pct: rate * 100, lift
+        });
+      });
+      items.sort((a, b) => measure === "lift" ? (b.lift - a.lift || b.count - a.count) : (b.count - a.count));
+      return items.slice(0, 8);
+    }
+
+    function renderSpotlight(items) {
+      const sub = SONGS.filter((s) => s.g === activeGenre);
+      const gLabel = LABELS.genres[activeGenre] || titleCase(activeGenre);
+      const chosen = items.find((it) => it.code === selectedSubject) || items[0];
+      if (!chosen) return;
+      selectedSubject = chosen.code;
+
+      const pool = sub.filter((s) => (s.tgt || []).includes(chosen.code));
+      spotEl.replaceChildren();
+
+      const summary = document.createElement("div"); summary.className = "sp-summary";
+      const h3 = document.createElement("h3"); h3.textContent = `${gLabel}: ${chosen.label}`;
+      const tag = document.createElement("span"); tag.className = "sp-tag";
+      tag.textContent = chosen.kind === "animal" ? "Named animal" : "Industry";
+      tag.style.borderColor = chosen.color; h3.appendChild(tag);
+
+      const desc = document.createElement("p"); desc.className = "sp-desc";
+      desc.textContent = measure === "lift"
+        ? `Appears in ${chosen.count} of ${sub.length} ${gLabel.toLowerCase()} songs (${Math.round(chosen.pct)}%) — ${chosen.lift.toFixed(1)}× the catalogue average rate.`
+        : `${chosen.label} appears in ${chosen.count} of ${sub.length} ${gLabel.toLowerCase()} songs (${Math.round(chosen.pct)}%).`;
+
+      const otherTags = items.slice(0, 4).map((it) => `${it.label} (${it.count})`).join(" · ");
+      const metaRow = document.createElement("div"); metaRow.className = "sp-meta-row";
+      metaRow.innerHTML = `<span>Top in ${gLabel}: <strong></strong></span>`;
+      metaRow.querySelector("strong").textContent = otherTags;
+      summary.append(h3, desc, metaRow);
+
+      const exBox = document.createElement("div");
+      const exHdr = document.createElement("p"); exHdr.className = "sp-examples-label";
+      exHdr.textContent = `${gLabel} tracks naming ${chosen.label.toLowerCase()}`;
+      const list = document.createElement("div"); list.className = "sp-examples";
+      pickFreshDiverseSongs(pool, 2).forEach((s) => {
+        const card = document.createElement("div"); card.className = "mini-song";
+        card.addEventListener("click", () => showToast(`Opens /song/${s.id} (${s.a} — ${s.t})`));
+        const main = document.createElement("div"); main.className = "mini-song-main";
+        const t = document.createElement("div"); t.className = "mini-song-title"; t.textContent = s.t;
+        const subline = document.createElement("div"); subline.className = "mini-song-sub"; subline.textContent = [s.a, s.y].filter(Boolean).join(" · ");
+        main.append(t, subline);
+        const badge = document.createElement("span"); badge.className = "mini-song-badge"; badge.textContent = LABELS.persp[s.persp] || "";
+        card.append(main, badge);
+        list.appendChild(card);
+      });
+      exBox.append(exHdr, list);
+      spotEl.append(summary, exBox);
+    }
+
+    function renderList() {
+      const items = computeGenreItems();
+      const gLabel = LABELS.genres[activeGenre] || titleCase(activeGenre);
+      const subN = SONGS.filter((s) => s.g === activeGenre).length;
+      if (!selectedSubject && items[0]) selectedSubject = items[0].code;
+
+      noteEl.textContent = measure === "lift"
+        ? `${gLabel} (${subN}) · multiplier vs catalogue avg (min 3 songs)`
+        : `${gLabel} (${subN}) · share of songs in genre`;
+
+      const maxVal = Math.max(1, ...items.map((it) => measure === "lift" ? it.lift : it.pct));
+      listEl.replaceChildren();
+      items.forEach((it) => {
+        const row = document.createElement("div");
+        row.className = "sig-row" + (it.code === selectedSubject ? " is-selected" : "");
+        row.tabIndex = 0;
+
+        const nameCol = document.createElement("div"); nameCol.className = "sig-name";
+        const dot = document.createElement("span"); dot.className = "sig-dot"; dot.style.background = it.color;
+        const txt = document.createElement("span"); txt.className = "sig-name-text"; txt.textContent = it.label;
+        nameCol.append(dot, txt);
+
+        const track = document.createElement("div"); track.className = "sig-track";
+        const fill = document.createElement("div"); fill.className = "sig-fill"; fill.style.background = it.color;
+        const val = measure === "lift" ? it.lift : it.pct;
+        const targetW = Math.max(4, (val / maxVal) * 100);
+        fill.style.width = "0%"; track.appendChild(fill);
+
+        const nums = document.createElement("div"); nums.className = "sig-nums";
+        const strong = document.createElement("strong");
+        strong.textContent = measure === "lift" ? `${it.lift.toFixed(1)}×` : `${Math.round(it.pct)}%`;
+        const rest = document.createElement("span");
+        rest.textContent = measure === "lift" ? ` (${it.count} songs)` : ` (${it.count})`;
+        nums.append(strong, rest);
+
+        row.append(nameCol, track, nums);
+        row.addEventListener("click", () => {
+          selectedSubject = it.code;
+          listEl.querySelectorAll(".sig-row").forEach((el, idx) => el.classList.toggle("is-selected", items[idx] && items[idx].code === selectedSubject));
+          renderSpotlight(items);
+        });
+        row.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); row.click(); }
+        });
+        listEl.appendChild(row);
+        requestAnimationFrame(() => requestAnimationFrame(() => { fill.style.width = targetW.toFixed(2) + "%"; }));
+      });
+      renderSpotlight(items);
+    }
+
+    modeLift.addEventListener("click", () => {
+      if (measure === "lift") return;
+      measure = "lift"; selectedSubject = null;
+      modeLift.setAttribute("aria-pressed", "true"); modeFreq.setAttribute("aria-pressed", "false");
+      renderList();
+    });
+    modeFreq.addEventListener("click", () => {
+      if (measure === "freq") return;
+      measure = "freq"; selectedSubject = null;
+      modeLift.setAttribute("aria-pressed", "false"); modeFreq.setAttribute("aria-pressed", "true");
+      renderList();
+    });
+
+    renderList();
+    captionEl.textContent = "Covers the seven genres with at least 30 lyric-coded songs. 'Most distinctive' ranks subjects that appear in at least 3 songs by how many times more common they are than in the overall catalogue.";
+  }
+
+  // ---------- VISUAL 4: Focus Shapes the Song (3-Column Slopegraph) ----------
+  function initVisual4() {
+    const svg = document.getElementById("v4-svg");
+    const pillsEl = document.getElementById("v4-filter-pills");
+    const spotEl = document.getElementById("v4-spotlight");
+    const captionEl = document.getElementById("v4-caption");
+
+    const groups = [
+      { key: "animal", label: "Animal-focused", sub: SONGS.filter((s) => hasAnimal(s) && !hasIndustry(s)) },
+      { key: "both",   label: "Both",           sub: SONGS.filter((s) => hasAnimal(s) && hasIndustry(s)) },
+      { key: "ind",    label: "Industry-focused", sub: SONGS.filter((s) => !hasAnimal(s) && hasIndustry(s)) }
+    ];
+
+    const TREND_DEFS = [
+      {
+        key: "clean", label: "Clean singing", cat: "sound", dir: "down", color: "#de6b38",
+        desc: "Clean melodic vocal delivery is most common when songs focus solely on the animals themselves.",
+        fn: (sub) => { const sa = sub.filter((s) => s.ha); return sa.length ? (sa.filter((s) => (s.avoc || []).includes("CLEAN_MELODIC")).length / sa.length) * 100 : 0; }
+      },
+      {
+        key: "comp", label: "Compassion", cat: "care", dir: "down", color: "#e2aa4a",
+        desc: "Warm empathy and care are over twice as frequent in animal-focused tracks as in industry-focused ones.",
+        fn: (sub) => (sub.filter((s) => (s.emo || []).includes("COMPASSION")).length / sub.length) * 100
+      },
+      {
+        key: "story", label: "Personal storyteller", cat: "care", dir: "down", color: "#6eb887",
+        desc: "Personal stories of everyday choices cluster strongly in animal-focused songs, dropping sharply once industrial systems take over.",
+        fn: (sub) => (sub.filter((s) => s.persp === "STORYTELLER").length / sub.length) * 100
+      },
+      {
+        key: "care", label: "Care ethics", cat: "care", dir: "down", color: "#52b2a4",
+        desc: "Framing the moral question around care and empathy falls steadily toward industry-only tracks.",
+        fn: (sub) => (sub.filter((s) => (s.frm || []).includes("care_ethics")).length / sub.length) * 100
+      },
+      {
+        key: "outrage", label: "Outrage", cat: "outrage", dir: "up", color: "#58a4cf",
+        desc: "Moral outrage surges sharply whenever industrial cruelty or slaughterhouses enter the lyrics.",
+        fn: (sub) => (sub.filter((s) => (s.emo || []).includes("OUTRAGE")).length / sub.length) * 100
+      },
+      {
+        key: "harsh", label: "Growls & screams", cat: "sound", dir: "up", color: "#a584d6",
+        desc: "Harsh screamed or growled vocals triple between animal-focused tracks and industry-focused tracks.",
+        fn: (sub) => { const sa = sub.filter((s) => s.ha); return sa.length ? (sa.filter((s) => (s.avoc || []).includes("HARSH_SCREAMED_GROWL")).length / sa.length) * 100 : 0; }
+      },
+      {
+        key: "indict", label: "Indictment tone", cat: "outrage", dir: "up", color: "#d46a8c",
+        desc: "Direct moral accusation rises sharply the moment an industry is named alongside or instead of an animal.",
+        fn: (sub) => (sub.filter((s) => s.tone === "INDICTMENT").length / sub.length) * 100
+      }
+    ].map((t) => Object.assign({}, t, { vals: groups.map((g) => t.fn(g.sub)) }));
+
+    const FILTERS = [
+      { id: "all",     label: "All trends",              test: () => true },
+      { id: "care",    label: "Compassion & care",       test: (t) => t.cat === "care" },
+      { id: "outrage", label: "Outrage & indictment",    test: (t) => t.cat === "outrage" },
+      { id: "sound",   label: "Vocal sound (Clean vs. Harsh)", test: (t) => t.cat === "sound" }
+    ];
+
+    let activeFilter = "all";
+    let selectedTrend = "comp";
+
+    const fBtns = new Map();
+    FILTERS.forEach((f) => {
+      const btn = document.createElement("button"); btn.type = "button"; btn.className = "choice-pill";
+      btn.setAttribute("aria-pressed", String(f.id === activeFilter));
+      btn.textContent = f.label;
+      btn.addEventListener("click", () => {
+        activeFilter = f.id;
+        fBtns.forEach((b, k) => b.setAttribute("aria-pressed", String(k === activeFilter)));
+        const firstMatch = TREND_DEFS.find((t) => f.test(t));
+        if (firstMatch && !f.test(TREND_DEFS.find((t) => t.key === selectedTrend))) selectedTrend = firstMatch.key;
+        applyStates(); renderSpotlight();
+      });
+      pillsEl.appendChild(btn); fBtns.set(f.id, btn);
+    });
+
+    const colX = [205, 420, 635];
+    const topY = 66, botY = 336, scaleH = botY - topY; // 270px for 0..85%
+    const yOf = (pct) => botY - (Math.min(85, Math.max(0, pct)) / 85) * scaleH;
+
+    function separateLabels(items, minGap) {
+      const sorted = items.slice().sort((a, b) => a.rawY - b.rawY);
+      sorted.forEach((it) => { it.labelY = it.rawY; });
+      for (let pass = 0; pass < 16; pass++) {
+        for (let i = 1; i < sorted.length; i++) {
+          const diff = sorted[i].labelY - sorted[i - 1].labelY;
+          if (diff < minGap) {
+            const push = (minGap - diff) / 2;
+            sorted[i - 1].labelY -= push;
+            sorted[i].labelY += push;
+          }
+        }
+        if (sorted[0].labelY < topY - 4) sorted[0].labelY = topY - 4;
+        if (sorted[sorted.length - 1].labelY > botY + 8) sorted[sorted.length - 1].labelY = botY + 8;
+      }
+      return new Map(sorted.map((it) => [it.key, it.labelY]));
+    }
+
+    const leftYMap = separateLabels(TREND_DEFS.map((t) => ({ key: t.key, rawY: yOf(t.vals[0]) })), 18);
+    const rightYMap = separateLabels(TREND_DEFS.map((t) => ({ key: t.key, rawY: yOf(t.vals[2]) })), 18);
+
+    // Subtle horizontal guide ticks
+    [0, 25, 50, 75].forEach((tk) => {
+      const yy = yOf(tk);
+      svg.appendChild(svgEl("line", {
+        x1: colX[0], y1: yy.toFixed(1), x2: colX[2], y2: yy.toFixed(1),
+        stroke: "rgba(255,255,255,0.06)", "stroke-width": "1", "stroke-dasharray": "3 4"
+      }));
+    });
+
+    // Vertical column rails + headers
+    groups.forEach((g, idx) => {
+      const x = colX[idx];
+      svg.appendChild(svgEl("line", {
+        x1: x, y1: topY - 10, x2: x, y2: botY + 10,
+        stroke: "rgba(255,255,255,0.20)", "stroke-width": "1.6"
+      }));
+      svg.appendChild(svgEl("text", {
+        x, y: 24, "text-anchor": "middle", fill: "#faf7f2",
+        "font-size": "13.5", "font-weight": "700", "font-family": "Manrope, sans-serif"
+      }, g.label));
+      svg.appendChild(svgEl("text", {
+        x, y: 41, "text-anchor": "middle", fill: "#9e9890",
+        "font-size": "11.5", "font-family": "IBM Plex Mono, monospace"
+      }, `${g.sub.length} songs`));
+    });
+
+    const lineNodes = [];
+    TREND_DEFS.forEach((t) => {
+      const y0 = yOf(t.vals[0]), y1 = yOf(t.vals[1]), y2 = yOf(t.vals[2]);
+      const ly = leftYMap.get(t.key), ry = rightYMap.get(t.key);
+
+      const g = svgEl("g", { style: "cursor:pointer; transition: opacity 250ms ease;" });
+
+      const hit = svgEl("polyline", {
+        points: `${colX[0]},${y0.toFixed(1)} ${colX[1]},${y1.toFixed(1)} ${colX[2]},${y2.toFixed(1)}`,
+        fill: "none", stroke: "transparent", "stroke-width": "14"
+      });
+      const poly = svgEl("polyline", {
+        points: `${colX[0]},${y0.toFixed(1)} ${colX[1]},${y1.toFixed(1)} ${colX[2]},${y2.toFixed(1)}`,
+        fill: "none", stroke: t.color, "stroke-width": "2.8", "stroke-linecap": "round", "stroke-linejoin": "round"
+      });
+
+      // Tiny elbow connectors if nudged
+      const elbowL = svgEl("line", {
+        x1: colX[0] - 8, y1: y0.toFixed(1), x2: colX[0] - 18, y2: ly.toFixed(1),
+        stroke: t.color, "stroke-width": "1", opacity: "0.55"
+      });
+      const elbowR = svgEl("line", {
+        x1: colX[2] + 8, y1: y2.toFixed(1), x2: colX[2] + 18, y2: ry.toFixed(1),
+        stroke: t.color, "stroke-width": "1", opacity: "0.55"
+      });
+
+      const dots = [y0, y1, y2].map((yy, idx) => svgEl("circle", {
+        cx: colX[idx], cy: yy.toFixed(1), r: "5.2",
+        fill: t.color, stroke: "#181512", "stroke-width": "1.6"
+      }));
+
+      const midPill = svgEl("text", {
+        x: colX[1], y: (y1 - 9).toFixed(1), "text-anchor": "middle",
+        fill: "#e8e2d8", "font-size": "10.5", "font-weight": "700",
+        "font-family": "IBM Plex Mono, monospace"
+      }, `${Math.round(t.vals[1])}%`);
+
+      const lblL = svgEl("text", {
+        x: colX[0] - 22, y: (ly + 4).toFixed(1), "text-anchor": "end",
+        fill: "#f2eee8", "font-size": "12", "font-weight": "600", "font-family": "Manrope, sans-serif"
+      }, `${t.label} · ${Math.round(t.vals[0])}%`);
+
+      const lblR = svgEl("text", {
+        x: colX[2] + 22, y: (ry + 4).toFixed(1), "text-anchor": "start",
+        fill: "#f2eee8", "font-size": "12", "font-weight": "600", "font-family": "Manrope, sans-serif"
+      }, `${Math.round(t.vals[2])}% · ${t.label}`);
+
+      g.append(poly, elbowL, elbowR, ...dots, midPill, lblL, lblR, hit);
+      g.addEventListener("click", () => {
+        selectedTrend = t.key;
+        applyStates(); renderSpotlight();
+      });
+      svg.appendChild(g);
+      lineNodes.push({ t, g, poly, dots, midPill });
+    });
+
+    function applyStates() {
+      const fObj = FILTERS.find((f) => f.id === activeFilter) || FILTERS[0];
+      lineNodes.forEach((ln) => {
+        const inFilter = fObj.test(ln.t);
+        const isSel = ln.t.key === selectedTrend;
+        ln.g.setAttribute("opacity", isSel ? "1" : (inFilter ? "0.78" : "0.14"));
+        ln.poly.setAttribute("stroke-width", isSel ? "4.2" : "2.4");
+        ln.dots.forEach((d) => d.setAttribute("r", isSel ? "6.6" : "4.8"));
+        ln.midPill.setAttribute("opacity", isSel ? "1" : "0");
+      });
+    }
+
+    function renderSpotlight() {
+      const t = TREND_DEFS.find((x) => x.key === selectedTrend) || TREND_DEFS[0];
+      spotEl.replaceChildren();
+
+      const summary = document.createElement("div"); summary.className = "sp-summary";
+      const h3 = document.createElement("h3"); h3.textContent = t.label;
+      const tag = document.createElement("span"); tag.className = "sp-tag";
+      tag.textContent = `${Math.round(t.vals[0])}% → ${Math.round(t.vals[1])}% → ${Math.round(t.vals[2])}%`;
+      tag.style.borderColor = t.color; h3.appendChild(tag);
+
+      const desc = document.createElement("p"); desc.className = "sp-desc"; desc.textContent = t.desc;
+      const metaRow = document.createElement("div"); metaRow.className = "sp-meta-row";
+      const higherGroup = t.dir === "down" ? "Animal-focused" : "Industry-focused";
+      const diffPts = Math.abs(Math.round(t.vals[0]) - Math.round(t.vals[2]));
+      metaRow.innerHTML = `<span>Difference across groups: <strong></strong></span>`;
+      metaRow.querySelector("strong").textContent = `${diffPts} percentage points higher in ${higherGroup.toLowerCase()} songs`;
+      summary.append(h3, desc, metaRow);
+
+      // Show 1 fresh Animal-focused song and 1 fresh Industry-focused song illustrating the active metric
+      const exA = pickFreshDiverseSongs(groups[0].sub.filter((s) => {
+        if (t.key === "comp") return (s.emo || []).includes("COMPASSION");
+        if (t.key === "clean") return s.ha && (s.avoc || []).includes("CLEAN_MELODIC");
+        if (t.key === "story") return s.persp === "STORYTELLER";
+        if (t.key === "care") return (s.frm || []).includes("care_ethics");
+        return true;
+      }), 1)[0];
+
+      const exI = pickFreshDiverseSongs(groups[2].sub.filter((s) => {
+        if (t.key === "outrage") return (s.emo || []).includes("OUTRAGE");
+        if (t.key === "harsh") return s.ha && (s.avoc || []).includes("HARSH_SCREAMED_GROWL");
+        if (t.key === "indict") return s.tone === "INDICTMENT";
+        return true;
+      }), 1)[0];
+
+      const exBox = document.createElement("div");
+      const exHdr = document.createElement("p"); exHdr.className = "sp-examples-label";
+      exHdr.textContent = "Compare one song from each end";
+      const list = document.createElement("div"); list.className = "sp-examples";
+
+      [
+        { song: exA, tag: "Animal-focused" },
+        { song: exI, tag: "Industry-focused" }
+      ].forEach(({ song, tag: sideTag }) => {
+        if (!song) return;
+        const card = document.createElement("div"); card.className = "mini-song";
+        card.addEventListener("click", () => showToast(`Opens /song/${song.id} (${song.a} — ${song.t})`));
+        const main = document.createElement("div"); main.className = "mini-song-main";
+        const ti = document.createElement("div"); ti.className = "mini-song-title"; ti.textContent = song.t;
+        const subline = document.createElement("div"); subline.className = "mini-song-sub"; subline.textContent = [song.a, song.y].filter(Boolean).join(" · ");
+        main.append(ti, subline);
+        const badge = document.createElement("span"); badge.className = "mini-song-badge"; badge.textContent = sideTag;
+        card.append(main, badge);
+        list.appendChild(card);
+      });
+      exBox.append(exHdr, list);
+      spotEl.append(summary, exBox);
+    }
+
+    applyStates();
+    renderSpotlight();
+    captionEl.textContent = `Lyric metrics use all ${groups[0].sub.length} animal-focused, ${groups[1].sub.length} both-naming, and ${groups[2].sub.length} industry-focused songs; vocal delivery uses the overlapping songs with a sound analysis (86, 232, and 329 respectively).`;
+  }
+
+  document.getElementById("closing-cta").addEventListener("click", () => {
+    showToast("Opens Browse filtered to songs naming specific animals (321 tracks)");
+  });
+
+  populateTokens();
+  renderMosaic();
+  renderSongRows();
+  initVisual1();
+  initVisual2();
+  initVisual3();
+  initVisual4();
+})();
+</script>
+</body>
+</html>
