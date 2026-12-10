@@ -1,0 +1,3209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Explore › Data Visual Sketchbook — The Vegan Playlist</title>
+<style>
+  :root {
+    --bg-canvas: oklch(0.16 0.012 60);
+    --bg-surface: oklch(0.205 0.013 60);
+    --bg-surface-raised: oklch(0.255 0.014 60);
+    --bg-overlay: oklch(0.12 0.012 60 / 0.80);
+    --border-hairline: oklch(0.34 0.014 60 / 0.72);
+    --border-strong: oklch(0.45 0.016 60);
+
+    --text-primary: oklch(0.96 0.006 60);
+    --text-secondary: oklch(0.76 0.012 60);
+    --text-muted: oklch(0.57 0.014 60);
+    --text-on-accent: oklch(0.17 0.02 40);
+
+    --accent-ember-50: oklch(0.50 0.14 40);
+    --accent-ember-60: oklch(0.72 0.15 40);
+    --accent-ember-80: oklch(0.88 0.09 40);
+    --accent-moss-60: oklch(0.72 0.15 145);
+
+    --explore-cat-1: #464ffc;
+    --explore-cat-2: #859b26;
+    --explore-cat-3: #fc2a97;
+    --explore-cat-4: #c52f15;
+    --explore-cat-5: #708ecd;
+    --explore-cat-6: #057558;
+    --explore-cat-7: #a82cc2;
+    --explore-not-coded: #898781;
+
+    --tl-grit: #e8601f;
+    --tl-pulse: #2a9fdc;
+
+    --font-display: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-body: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --radius-pill: 999px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .shell {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 24px 24px 80px;
+  }
+
+  /* Header */
+  .top-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .brand-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--accent-ember-60);
+    margin: 0 0 4px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0;
+    letter-spacing: -0.015em;
+  }
+  .corpus-note {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Lens Navigation */
+  .lens-nav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-hairline);
+    margin-bottom: 24px;
+  }
+  .lens-nav.hidden { display: none; }
+  .back-btn {
+    appearance: none;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-pill);
+    padding: 8px 14px;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-right: 6px;
+    transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+  }
+  .back-btn:hover {
+    background: var(--bg-surface-raised);
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+  .nav-sep {
+    width: 1px;
+    height: 22px;
+    background: var(--border-hairline);
+    margin-right: 6px;
+  }
+  .lens-tab {
+    appearance: none;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-pill);
+    padding: 8px 15px;
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .lens-tab:hover {
+    background: var(--bg-surface-raised);
+    color: var(--text-primary);
+  }
+  .lens-tab.active {
+    background: var(--accent-ember-60);
+    color: var(--text-on-accent);
+    border-color: var(--accent-ember-60);
+  }
+  .lens-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    opacity: 0.8;
+  }
+
+  /* Single-Question Card & Landing Mode */
+  .lens-stage {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-lg);
+    padding: 26px 28px 24px;
+  }
+  .lens-stage.landing-mode {
+    background: transparent;
+    border: 0;
+    padding: 4px 0 0;
+  }
+
+  /* Landing Gallery (6 Aesthetic Cards) */
+  .landing-intro {
+    margin: 4px 0 22px;
+    color: var(--text-secondary);
+    font-size: 15px;
+    max-width: 680px;
+  }
+  .landing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+  @media (max-width: 1000px) {
+    .landing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .landing-grid { grid-template-columns: 1fr; }
+  }
+  .data-card {
+    appearance: none;
+    text-align: left;
+    color: inherit;
+    font-family: inherit;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    padding: 0;
+    transition: background 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+  }
+  .data-card:hover {
+    background: var(--bg-surface-raised);
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.34);
+  }
+  .data-card:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 3px oklch(0.72 0.15 40 / 0.55);
+  }
+  .card-art {
+    height: 178px;
+    width: 100%;
+    background: oklch(0.145 0.012 60);
+    border-bottom: 1px solid var(--border-hairline);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .card-art svg {
+    width: 100%;
+    height: 100%;
+    transition: transform 240ms ease;
+  }
+  .data-card:hover .card-art svg {
+    transform: scale(1.025);
+  }
+  .card-body {
+    padding: 16px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 6px;
+  }
+  .card-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 17.5px;
+    font-weight: 700;
+    line-height: 1.28;
+    color: var(--text-primary);
+    margin: 0;
+  }
+  .card-desc {
+    font-size: 13.5px;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    margin: 2px 0 0;
+    flex: 1;
+  }
+  .card-foot {
+    margin-top: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--accent-ember-60);
+  }
+  .card-foot .arrow {
+    transition: transform 160ms ease;
+    display: inline-block;
+  }
+  .data-card:hover .card-foot .arrow {
+    transform: translateX(3px);
+  }
+  .home-link {
+    cursor: pointer;
+    display: inline-block;
+  }
+  .home-link:hover h1 {
+    color: var(--accent-ember-80);
+  }
+  .question-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .question-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+  .question-sub {
+    color: var(--text-secondary);
+    font-size: 14px;
+    margin: 0;
+    max-width: 760px;
+  }
+
+  /* Controls */
+  .controls-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    margin-bottom: 14px;
+    padding: 10px 14px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+  }
+  .ctrl-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .ctrl-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+  .seg button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 5px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 120ms ease, color 120ms ease;
+  }
+  .seg button:hover { color: var(--text-primary); }
+  .seg button.active {
+    background: var(--bg-surface-raised);
+    color: var(--accent-ember-80);
+  }
+  select.clean-select {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    padding: 5px 10px;
+    font-family: var(--font-body);
+    font-size: 13px;
+  }
+
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .pill-btn {
+    appearance: none;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-pill);
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pill-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+  .pill-btn.active {
+    background: var(--accent-ember-50);
+    color: var(--text-primary);
+    border-color: var(--accent-ember-60);
+  }
+
+  /* Clear Visual Key Bar */
+  .visual-key {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 22px;
+    margin-bottom: 14px;
+    padding: 9px 14px;
+    background: oklch(0.18 0.012 60);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+  .key-section {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+  }
+  .key-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .key-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .key-item strong { color: var(--text-primary); font-weight: 600; }
+  .size-ref-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .size-ref {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  /* Legend */
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    transition: opacity 120ms ease, background 120ms ease;
+  }
+  .legend-item:hover { background: var(--bg-surface-raised); }
+  .legend-item.dimmed { opacity: 0.35; }
+  .swatch {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    flex: none;
+  }
+
+  /* Chart wraps */
+  .sub-panel {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+  }
+  .sub-panel-title {
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin: 0 0 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sub-panel-title span.hint {
+    font-family: var(--font-body);
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .axis-text {
+    fill: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .lane-label {
+    fill: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+  .lane-count {
+    fill: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .grid-line {
+    stroke: var(--border-hairline);
+    stroke-dasharray: 2 3;
+    stroke-width: 1;
+  }
+  .interactive-mark { cursor: pointer; }
+
+  /* Caption */
+  .chart-caption {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-hairline);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  /* Scrubber strip for Lens 2 */
+  .scrubber-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 18px;
+    margin: 12px 0;
+    padding: 10px 14px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+  }
+  .scrubber-strip input[type="range"] {
+    flex: 1 1 200px;
+    accent-color: var(--accent-ember-60);
+    cursor: pointer;
+  }
+  .scrubber-readout {
+    flex: 2 1 360px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .scrubber-readout strong { color: var(--text-primary); }
+  .btn-action {
+    appearance: none;
+    background: var(--bg-surface-raised);
+    color: var(--accent-ember-80);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    padding: 5px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-action:hover {
+    background: var(--accent-ember-60);
+    color: var(--text-on-accent);
+    border-color: var(--accent-ember-60);
+  }
+
+  /* Lens 4: Fingerprint card */
+  .bubble-detail {
+    margin-top: 14px;
+    padding: 14px 16px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  .bubble-detail-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 22px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .bubble-detail-grid strong { color: var(--text-primary); }
+
+  /* Lens 5: Voice fingerprint table/rows */
+  .voice-table {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .voice-header, .voice-row {
+    display: grid;
+    grid-template-columns: 230px 1fr 120px 210px;
+    gap: 14px;
+    align-items: center;
+  }
+  @media (max-width: 980px) {
+    .voice-header { display: none; }
+    .voice-row { grid-template-columns: 1fr; gap: 10px; }
+  }
+  .voice-header {
+    padding: 0 14px 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .voice-dot-cols {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 5), 1fr);
+    gap: 6px;
+    text-align: center;
+  }
+  .voice-row {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    transition: border-color 140ms ease;
+  }
+  .voice-row:hover { border-color: var(--border-strong); }
+  .voice-name {
+    font-family: var(--font-display);
+    font-size: 14.5px;
+    font-weight: 700;
+    margin: 0 0 2px;
+  }
+  .voice-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin: 0 0 6px;
+  }
+  .share-bar-track {
+    height: 5px;
+    background: var(--bg-surface-raised);
+    border-radius: 99px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+  }
+  .share-bar-fill {
+    height: 100%;
+    background: var(--accent-ember-60);
+    border-radius: 99px;
+  }
+  .voice-share-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 3px;
+  }
+  .dot-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 44px;
+  }
+  .dot-cell-pct {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+  .mir-badge {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+  .song-chip-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .song-chip {
+    appearance: none;
+    text-align: left;
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-hairline);
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-size: 11.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .song-chip:hover {
+    color: var(--text-primary);
+    border-color: var(--accent-ember-60);
+  }
+  .niche-row {
+    margin-top: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    z-index: 90;
+    background: oklch(0.14 0.014 60 / 0.96);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 8px 11px;
+    font-size: 12.5px;
+    color: var(--text-primary);
+    max-width: 310px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    opacity: 0;
+    transition: opacity 90ms ease;
+  }
+  .tooltip.visible { opacity: 1; }
+  .tooltip .tt-title { font-weight: 700; margin-bottom: 2px; }
+  .tooltip .tt-meta { color: var(--text-secondary); font-size: 12px; }
+
+  /* Drawer */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: var(--bg-overlay);
+    z-index: 95;
+    display: none;
+    justify-content: flex-end;
+  }
+  .drawer-backdrop.open { display: flex; }
+  .drawer {
+    width: min(500px, 95vw);
+    height: 100%;
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border-strong);
+    display: flex;
+    flex-direction: column;
+    padding: 20px 22px;
+  }
+  .drawer-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+  .drawer-title {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 2px;
+  }
+  .drawer-sub { font-size: 12.5px; color: var(--text-muted); margin: 0; }
+  .drawer-close {
+    appearance: none;
+    background: var(--bg-surface-raised);
+    color: var(--text-primary);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    padding: 5px 10px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .drawer-list {
+    flex: 1;
+    overflow-y: auto;
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .drawer-item {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+  .drawer-item.featured {
+    border-color: var(--accent-ember-60);
+    background: oklch(0.20 0.025 45);
+  }
+  .drawer-item-title { font-weight: 700; font-size: 13.5px; }
+  .drawer-item-meta { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  .drawer-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  .dtag {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: var(--bg-surface-raised);
+    color: var(--text-secondary);
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top-bar">
+    <div class="home-link" id="home-link" title="Back to all Data views">
+      <p class="brand-eyebrow">Explore › Data</p>
+      <h1>Explore the catalogue through data</h1>
+    </div>
+    <div class="corpus-note" id="corpus-note"></div>
+  </header>
+
+  <nav class="lens-nav" id="lens-nav" aria-label="Visual Lenses"></nav>
+
+  <main class="lens-stage" id="lens-stage"></main>
+</div>
+
+<div class="tooltip" id="tooltip" role="status" aria-live="polite"></div>
+
+<div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true">
+  <aside class="drawer" role="dialog" aria-label="Matching songs">
+    <div class="drawer-head">
+      <div>
+        <h2 class="drawer-title" id="drawer-title">Matching Songs</h2>
+        <p class="drawer-sub" id="drawer-sub"></p>
+      </div>
+      <button type="button" class="drawer-close" id="drawer-close">Close</button>
+    </div>
+    <div class="drawer-list" id="drawer-list"></div>
+  </aside>
+</div>
+
+<script>
+const DATA = __SKETCHBOOK_DATA__;
+const SONGS = DATA.songs;
+const LABELS = DATA.labels;
+const CAT_COLOURS = ['#464ffc', '#859b26', '#fc2a97', '#c52f15', '#708ecd', '#057558', '#a82cc2'];
+const NEUTRAL_COLOUR = '#898781';
+const EMBER = '#e8601f';
+const PULSE = '#2a9fdc';
+
+const LENSES = [
+  { id: 'sound', num: '1', label: 'Sound Shape' },
+  { id: 'time', num: '2', label: 'Over Time' },
+  { id: 'punch', num: '3', label: 'Punchcard' },
+  { id: 'animals', num: '4', label: 'Animals & Industries' },
+  { id: 'mic', num: '5', label: 'Holding the Mic' },
+  { id: 'arcs', num: '6', label: 'Theme Arcs' },
+];
+
+const state = {
+  lens: 'home',
+  // Lens 1
+  l1Metric: 'bpm', // 'bpm' | 'lufs'
+  l1Group: 'genre', // 'genre' | 'vocal'
+  // Lens 2
+  l2Dim: 'genre', // 'genre' | 'vocal' | 'tone'
+  l2Mode: 'stream', // 'stream' | 'share'
+  l2ScrubIdx: null,
+  l2Focus: null,
+  // Lens 3
+  l3Preset: 'voice-tone',
+  l3SizeBy: 'rowPct', // 'rowPct' | 'count'
+  l3RowDim: 'avoc',
+  l3ColDim: 'tone',
+  // Lens 4
+  l4Mode: 'animals', // 'animals' | 'industries'
+  l4Highlight: 'none',
+  l4Selected: null,
+  // Lens 5
+  l5Cols: 'emotions', // 'emotions' | 'sound' | 'genres'
+  // Lens 6
+  l6Dim: 'thm', // 'thm' | 'frm'
+  l6Rank: 'lift', // 'lift' | 'count'
+  l6HoverNode: null,
+};
+
+document.getElementById('corpus-note').textContent =
+  `${DATA.meta.total.toLocaleString()} live songs · ${DATA.meta.audio.toLocaleString()} sound · ${DATA.meta.lyric.toLocaleString()} lyrics (${DATA.meta.years[0]}–${DATA.meta.years[1]})`;
+
+// Helpers
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+const fmtPct = (v, dec = 0) => `${(v * 100).toFixed(dec)}%`;
+const capGenre = g => (g ? (LABELS.genres[g] || g.charAt(0).toUpperCase() + g.slice(1)) : 'Other');
+const labelOf = (dictKey, code) => {
+  if (!code) return '—';
+  if (dictKey === 'genres') return capGenre(code);
+  return (LABELS[dictKey] && LABELS[dictKey][code]) || code;
+};
+const median = arr => {
+  if (!arr.length) return null;
+  const s = [...arr].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+
+// Tooltip
+const ttEl = document.getElementById('tooltip');
+function showTip(ev, title, meta) {
+  ttEl.innerHTML = `<div class="tt-title">${esc(title)}</div>${meta ? `<div class="tt-meta">${meta}</div>` : ''}`;
+  ttEl.classList.add('visible');
+  moveTip(ev);
+}
+function moveTip(ev) {
+  const x = Math.min(window.innerWidth - 325, ev.clientX + 14);
+  const y = Math.min(window.innerHeight - 120, ev.clientY + 14);
+  ttEl.style.left = `${Math.max(8, x)}px`;
+  ttEl.style.top = `${Math.max(8, y)}px`;
+}
+function hideTip() { ttEl.classList.remove('visible'); }
+
+// Drawer
+const drawerBackdrop = document.getElementById('drawer-backdrop');
+function openDrawer(title, sub, list, featuredId = null) {
+  document.getElementById('drawer-title').textContent = title;
+  document.getElementById('drawer-sub').textContent = sub;
+  const sorted = [...list];
+  if (featuredId != null) {
+    sorted.sort((a, b) => (b.id === featuredId ? 1 : 0) - (a.id === featuredId ? 1 : 0));
+  }
+  const shown = sorted.slice(0, 120);
+  const html = shown.map(s => {
+    const tags = [];
+    if (s.g) tags.push(capGenre(s.g));
+    if (s.bpm) tags.push(`${s.bpm} BPM`);
+    if (s.lufs != null) tags.push(`${s.lufs} LUFS`);
+    if (s.tone) tags.push(labelOf('tone', s.tone));
+    if (s.persp) tags.push(labelOf('persp', s.persp));
+    if (s.amood && s.amood[0]) tags.push(labelOf('amood', s.amood[0]));
+    return `<div class="drawer-item ${s.id === featuredId ? 'featured' : ''}">
+      <div class="drawer-item-title">${esc(s.t)}</div>
+      <div class="drawer-item-meta">${esc(s.a || 'Unknown artist')}${s.y ? ` · ${s.y}` : ''}</div>
+      <div class="drawer-tags">${tags.map(t => `<span class="dtag">${esc(t)}</span>`).join('')}</div>
+    </div>`;
+  }).join('') + (sorted.length > 120 ? `<p class="drawer-sub" style="padding:8px 2px">Showing 120 of ${sorted.length} matching songs.</p>` : '');
+  document.getElementById('drawer-list').innerHTML = html || '<p class="drawer-sub">No matching songs.</p>';
+  drawerBackdrop.classList.add('open');
+  drawerBackdrop.setAttribute('aria-hidden', 'false');
+}
+function closeDrawer() {
+  drawerBackdrop.classList.remove('open');
+  drawerBackdrop.setAttribute('aria-hidden', 'true');
+}
+document.getElementById('drawer-close').addEventListener('click', closeDrawer);
+drawerBackdrop.addEventListener('click', ev => { if (ev.target === drawerBackdrop) closeDrawer(); });
+window.addEventListener('keydown', ev => { if (ev.key === 'Escape') closeDrawer(); });
+
+// SVG element helper
+function el(tag, attrs = {}, parent = null) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v != null) node.setAttribute(k, String(v));
+  }
+  if (parent) parent.appendChild(node);
+  return node;
+}
+
+// Smooth animation helpers
+const _activeTweens = new Map();
+function cancelTween(channel) {
+  const id = _activeTweens.get(channel);
+  if (id != null) {
+    cancelAnimationFrame(id);
+    _activeTweens.delete(channel);
+  }
+}
+function cancelAllTweens() {
+  for (const id of _activeTweens.values()) cancelAnimationFrame(id);
+  _activeTweens.clear();
+}
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+function lerp(a, b, t) { return a + (b - a) * t; }
+function hexToRgb(hex) {
+  const h = hex.replace('#', '');
+  const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function lerpHex(hexA, hexB, t) {
+  if (hexA === hexB) return hexB;
+  const [r1, g1, b1] = hexToRgb(hexA);
+  const [r2, g2, b2] = hexToRgb(hexB);
+  const r = Math.round(lerp(r1, r2, t));
+  const g = Math.round(lerp(g1, g2, t));
+  const b = Math.round(lerp(b1, b2, t));
+  return `rgb(${r},${g},${b})`;
+}
+function runTween(channel, durationMs, onStep, onDone) {
+  cancelTween(channel);
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced || durationMs <= 0) {
+    onStep(1);
+    if (onDone) onDone();
+    return;
+  }
+  const t0 = performance.now();
+  function frame(now) {
+    const raw = Math.min(1, (now - t0) / durationMs);
+    onStep(easeInOutCubic(raw));
+    if (raw < 1) {
+      _activeTweens.set(channel, requestAnimationFrame(frame));
+    } else {
+      _activeTweens.delete(channel);
+      if (onDone) onDone();
+    }
+  }
+  _activeTweens.set(channel, requestAnimationFrame(frame));
+}
+
+// =========================================================================
+// LENS 1: SOUND SHAPE (Dynamic Beeswarm)
+// =========================================================================
+function renderSoundLens(root) {
+  const audioSongs = SONGS.filter(s => s.ha);
+  const w = 1080, padL = 138, padR = 26, padT = 22, padB = 34, laneH = 88;
+  const maxH = padT + 7 * laneH + padB;
+  const r = 3.1;
+  const minDist = r * 2.15;
+  const maxDy = laneH * 0.41;
+
+  root.innerHTML = `
+    <div class="question-head">
+      <div>
+        <h2 class="question-title">What does vegan music actually sound like?</h2>
+        <p class="question-sub" id="l1-sub"></p>
+      </div>
+    </div>
+    <div class="controls-bar">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Measure</span>
+        <div class="seg" id="l1-metric">
+          <button type="button" data-v="bpm">Speed (BPM)</button>
+          <button type="button" data-v="lufs">Loudness (LUFS)</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Group by</span>
+        <div class="seg" id="l1-group">
+          <button type="button" data-v="genre">Genre</button>
+          <button type="button" data-v="vocal">Vocal style</button>
+        </div>
+      </div>
+    </div>
+    <div class="sub-panel" id="l1-body"></div>
+    <div class="chart-caption">
+      <span id="l1-cap"></span>
+      <span>Hover any dot to inspect the song · click to open in drawer.</span>
+    </div>
+  `;
+
+  const svg = el('svg', { viewBox: `0 0 ${w} ${maxH}` }, root.querySelector('#l1-body'));
+  const gridLayer = el('g', {}, svg);
+  const dotsLayer = el('g', {}, svg);
+  const mediansLayer = el('g', {}, svg);
+
+  // Persistent map of key ("songId:occIdx") -> { el, meta, x, y, r, color, opacity }
+  const dotRegistry = new Map();
+
+  function updateSound(animate) {
+    const metric = state.l1Metric;
+    const groupMode = state.l1Group;
+    const isBpm = metric === 'bpm';
+    const minX = isBpm ? 55 : -30;
+    const maxX = isBpm ? 225 : -3;
+    const ticks = isBpm ? [60, 90, 120, 150, 180, 210] : [-28, -24, -20, -16, -12, -8, -4];
+    const unit = isBpm ? 'BPM' : 'LUFS';
+
+    root.querySelectorAll('#l1-metric button').forEach(b => b.classList.toggle('active', b.dataset.v === metric));
+    root.querySelectorAll('#l1-group button').forEach(b => b.classList.toggle('active', b.dataset.v === groupMode));
+    root.querySelector('#l1-sub').textContent =
+      `Every dot is a real song placed by ${isBpm ? 'speed (beats per minute)' : 'perceived loudness (LUFS)'}. Vertical white lines mark the median for each group.`;
+
+    let lanes = [];
+    if (groupMode === 'genre') {
+      const counts = new Map();
+      for (const s of audioSongs) {
+        if (s.g && s.g !== 'other') counts.set(s.g, (counts.get(s.g) || 0) + 1);
+      }
+      const topG = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7).map(x => x[0]);
+      lanes = topG.map((g, i) => ({
+        key: g,
+        label: capGenre(g),
+        colour: CAT_COLOURS[i % CAT_COLOURS.length],
+        songs: audioSongs.filter(s => s.g === g && s[metric] != null),
+      }));
+    } else {
+      const vocCodes = ['HARSH_SCREAMED_GROWL', 'RAW_SHOUTED', 'CLEAN_MELODIC', 'GANG_CHANT', 'RAP_TOASTING', 'SPOKEN_WORD'];
+      lanes = vocCodes.map((vc, i) => ({
+        key: vc,
+        label: labelOf('avoc', vc),
+        colour: CAT_COLOURS[i % CAT_COLOURS.length],
+        songs: audioSongs.filter(s => (s.avoc || []).includes(vc) && s[metric] != null),
+      }));
+    }
+    lanes = lanes.filter(l => l.songs.length >= 10);
+
+    const h = padT + lanes.length * laneH + padB;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const innerW = w - padL - padR;
+    const xOf = v => padL + ((Math.min(maxX, Math.max(minX, v)) - minX) / (maxX - minX)) * innerW;
+
+    root.querySelector('#l1-cap').textContent =
+      `Based on ${lanes.reduce((a, l) => a + l.songs.length, 0).toLocaleString()} sound-analysed song placements (${isBpm ? 'unmetered spoken tracks excluded from BPM' : 'loudness measured in EBU R128 LUFS'}).`;
+
+    // Rebuild grid & medians cleanly
+    gridLayer.innerHTML = '';
+    mediansLayer.innerHTML = '';
+    for (const tk of ticks) {
+      const gx = xOf(tk);
+      el('line', { x1: gx, x2: gx, y1: padT, y2: h - padB, class: 'grid-line' }, gridLayer);
+      const t = el('text', { x: gx, y: h - 10, 'text-anchor': 'middle', class: 'axis-text' }, gridLayer);
+      t.textContent = tk;
+    }
+    const unitTxt = el('text', { x: w - padR, y: h - 10, 'text-anchor': 'end', class: 'axis-text' }, gridLayer);
+    unitTxt.textContent = unit;
+
+    // Compute target coordinates per song occurrence ("songId:occIdx")
+    const songOcc = new Map();
+    const targets = new Map();
+
+    lanes.forEach((lane, idx) => {
+      const cy = padT + idx * laneH + laneH * 0.5;
+      el('line', { x1: padL, x2: w - padR, y1: cy, y2: cy, stroke: 'rgba(255,255,255,0.06)' }, gridLayer);
+      const lbl = el('text', { x: 6, y: cy - 3, class: 'lane-label' }, gridLayer);
+      lbl.textContent = lane.label;
+      const cnt = el('text', { x: 6, y: cy + 13, class: 'lane-count' }, gridLayer);
+      cnt.textContent = `${lane.songs.length} songs`;
+
+      const pts = lane.songs
+        .map(s => ({ s, x: xOf(s[metric]) }))
+        .sort((a, b) => a.x - b.x);
+      const placed = [];
+      for (const p of pts) {
+        let bestY = 0;
+        let found = false;
+        const candidates = [0];
+        for (let step = minDist * 0.85; step <= maxDy; step += minDist * 0.85) {
+          candidates.push(step, -step);
+        }
+        for (const dy of candidates) {
+          const yCand = cy + dy;
+          let ok = true;
+          for (let j = placed.length - 1; j >= 0; j--) {
+            const q = placed[j];
+            if (p.x - q.x > minDist) break;
+            const dx = p.x - q.x;
+            const ddy = yCand - q.y;
+            if (dx * dx + ddy * ddy < minDist * minDist) { ok = false; break; }
+          }
+          if (ok) { bestY = dy; found = true; break; }
+        }
+        if (!found) {
+          const jitter = ((p.s.id * 37) % 17) / 16 * 2 - 1;
+          bestY = jitter * maxDy * 0.82;
+        }
+        const yPos = cy + bestY;
+        placed.push({ x: p.x, y: yPos, s: p.s });
+
+        const occ = songOcc.get(p.s.id) || 0;
+        songOcc.set(p.s.id, occ + 1);
+        targets.set(`${p.s.id}:${occ}`, {
+          s: p.s, lane, x: p.x, y: yPos, r, color: lane.colour, opacity: 0.84,
+        });
+      }
+
+      const med = median(lane.songs.map(s => s[metric]));
+      if (med != null) {
+        const mx = xOf(med);
+        el('line', { x1: mx, x2: mx, y1: cy - laneH * 0.37, y2: cy + laneH * 0.37, stroke: '#f6f3ee', 'stroke-width': 2.2 }, mediansLayer);
+        const mt = el('text', { x: mx + 5, y: cy - laneH * 0.37 + 10, class: 'axis-text', style: 'fill:#f6f3ee;font-weight:700' }, mediansLayer);
+        mt.textContent = `${isBpm ? Math.round(med) : med.toFixed(1)} ${unit}`;
+      }
+    });
+
+    // Build tween list
+    const animItems = [];
+    const exiting = [];
+
+    for (const [key, tgt] of targets.entries()) {
+      let rec = dotRegistry.get(key);
+      if (!rec) {
+        const baseRec = dotRegistry.get(`${tgt.s.id}:0`);
+        const startX = animate && baseRec ? baseRec.x : tgt.x;
+        const startY = animate && baseRec ? baseRec.y : tgt.y;
+        const startR = animate && !baseRec ? 0.1 : tgt.r;
+        const startOp = animate && !baseRec ? 0 : (baseRec ? baseRec.opacity : 0);
+        const startCol = baseRec ? baseRec.color : tgt.color;
+
+        const circle = el('circle', {
+          cx: startX.toFixed(1), cy: startY.toFixed(1), r: startR.toFixed(2),
+          fill: startCol, 'fill-opacity': startOp.toFixed(2),
+          class: 'interactive-mark',
+        }, dotsLayer);
+
+        rec = { el: circle, x: startX, y: startY, r: startR, color: startCol, opacity: startOp, meta: null };
+        circle.addEventListener('mouseenter', ev => {
+          const m = rec.meta;
+          if (!m) return;
+          circle.setAttribute('r', m.r + 2.8);
+          circle.setAttribute('stroke', '#fff');
+          circle.setAttribute('stroke-width', '1.6');
+          showTip(ev, `${m.s.t} — ${m.s.a}`, `${m.s[metric]} ${unit} · ${capGenre(m.s.g)}${m.s.y ? ` · ${m.s.y}` : ''}`);
+        });
+        circle.addEventListener('mousemove', moveTip);
+        circle.addEventListener('mouseleave', () => {
+          const m = rec.meta;
+          circle.setAttribute('r', m ? m.r : r);
+          circle.removeAttribute('stroke');
+          hideTip();
+        });
+        circle.addEventListener('click', () => {
+          const m = rec.meta;
+          if (!m) return;
+          openDrawer(`${m.lane.label} (${metric.toUpperCase()})`, `${m.lane.songs.length} songs · clicked track at top`, m.lane.songs, m.s.id);
+        });
+        dotRegistry.set(key, rec);
+      }
+      rec.meta = { s: tgt.s, lane: tgt.lane, r: tgt.r };
+      animItems.push({
+        key, rec,
+        sx: rec.x, sy: rec.y, sr: rec.r, sc: rec.color, so: rec.opacity,
+        tx: tgt.x, ty: tgt.y, tr: tgt.r, tc: tgt.color, to: tgt.opacity,
+      });
+    }
+
+    for (const [key, rec] of dotRegistry.entries()) {
+      if (targets.has(key)) continue;
+      const songId = key.split(':')[0];
+      const baseTgt = targets.get(`${songId}:0`);
+      rec.meta = null;
+      exiting.push({
+        key, rec,
+        sx: rec.x, sy: rec.y, sr: rec.r, sc: rec.color, so: rec.opacity,
+        tx: baseTgt ? baseTgt.x : rec.x,
+        ty: baseTgt ? baseTgt.y : rec.y,
+        tr: 0.1, tc: rec.color, to: 0,
+      });
+    }
+
+    runTween('sound', animate ? 1050 : 0, p => {
+      for (const it of animItems) {
+        const x = lerp(it.sx, it.tx, p);
+        const y = lerp(it.sy, it.ty, p);
+        const rad = lerp(it.sr, it.tr, p);
+        const op = lerp(it.so, it.to, p);
+        const col = p >= 1 ? it.tc : (it.sc.startsWith('#') && it.tc.startsWith('#') ? lerpHex(it.sc, it.tc, p) : it.tc);
+        it.rec.x = x; it.rec.y = y; it.rec.r = rad; it.rec.opacity = op; it.rec.color = p >= 1 ? it.tc : col;
+        it.rec.el.setAttribute('cx', x.toFixed(1));
+        it.rec.el.setAttribute('cy', y.toFixed(1));
+        it.rec.el.setAttribute('r', rad.toFixed(2));
+        it.rec.el.setAttribute('fill', col);
+        it.rec.el.setAttribute('fill-opacity', op.toFixed(2));
+      }
+      for (const it of exiting) {
+        const x = lerp(it.sx, it.tx, p);
+        const y = lerp(it.sy, it.ty, p);
+        const rad = lerp(it.sr, it.tr, p);
+        const op = lerp(it.so, it.to, p);
+        it.rec.x = x; it.rec.y = y; it.rec.r = rad; it.rec.opacity = op;
+        it.rec.el.setAttribute('cx', x.toFixed(1));
+        it.rec.el.setAttribute('cy', y.toFixed(1));
+        it.rec.el.setAttribute('r', rad.toFixed(2));
+        it.rec.el.setAttribute('fill-opacity', op.toFixed(2));
+      }
+    }, () => {
+      for (const it of exiting) {
+        it.rec.el.remove();
+        dotRegistry.delete(it.key);
+      }
+    });
+  }
+
+  root.querySelectorAll('#l1-metric button').forEach(b => b.addEventListener('click', () => {
+    if (state.l1Metric !== b.dataset.v) { state.l1Metric = b.dataset.v; updateSound(true); }
+  }));
+  root.querySelectorAll('#l1-group button').forEach(b => b.addEventListener('click', () => {
+    if (state.l1Group !== b.dataset.v) { state.l1Group = b.dataset.v; updateSound(true); }
+  }));
+
+  updateSound(false);
+}
+
+// =========================================================================
+// LENS 2: OVER TIME (Dynamic Bump Chart on TOP + Scrubber + Streamgraph BELOW)
+// =========================================================================
+function renderTimeLens(root) {
+  const dated = SONGS.filter(s => s.y != null);
+  const eraDefs = [
+    { key: '1975', label: '≤1979', match: y => y <= 1979 },
+    { key: '1980', label: '1980–84', match: y => y >= 1980 && y <= 1984 },
+    { key: '1985', label: '1985–89', match: y => y >= 1985 && y <= 1989 },
+    { key: '1990', label: '1990–94', match: y => y >= 1990 && y <= 1994 },
+    { key: '1995', label: '1995–99', match: y => y >= 1995 && y <= 1999 },
+    { key: '2000', label: '2000–04', match: y => y >= 2000 && y <= 2004 },
+    { key: '2005', label: '2005–09', match: y => y >= 2005 && y <= 2009 },
+    { key: '2010', label: '2010–14', match: y => y >= 2010 && y <= 2014 },
+    { key: '2015', label: '2015–19', match: y => y >= 2015 && y <= 2019 },
+    { key: '2020', label: '2020–24', match: y => y >= 2020 && y <= 2024 },
+    { key: '2025', label: '2025–26', match: y => y >= 2025 },
+  ];
+  if (state.l2ScrubIdx == null || state.l2ScrubIdx >= eraDefs.length) {
+    state.l2ScrubIdx = eraDefs.length - 3;
+  }
+
+  root.innerHTML = `
+    <div class="question-head">
+      <div>
+        <h2 class="question-title">How has the catalogue shifted across the decades?</h2>
+        <p class="question-sub">The bump chart on top traces who held #1 in each decade; the streamgraph below shows 5-year catalogue volume and balance. Scrub or hover any era to link both views.</p>
+      </div>
+    </div>
+    <div class="controls-bar">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Track</span>
+        <div class="seg" id="l2-dim">
+          <button type="button" data-v="genre">Genres</button>
+          <button type="button" data-v="vocal">Voices</button>
+          <button type="button" data-v="tone">Attitudes</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Stream style</span>
+        <div class="seg" id="l2-mode">
+          <button type="button" data-v="stream">Flowing stream</button>
+          <button type="button" data-v="share">100% Share</button>
+        </div>
+      </div>
+    </div>
+    <div class="legend-row" id="l2-legend"></div>
+    <div class="sub-panel">
+      <div class="sub-panel-title"><span id="l2-bump-title">Bump Chart · Decade rankings</span><span class="hint">Decades with ≥10 coded songs</span></div>
+      <div id="l2-bump"></div>
+    </div>
+    <div class="scrubber-strip">
+      <span class="ctrl-label">Scrub era</span>
+      <input type="range" id="l2-scrubber" min="0" max="${eraDefs.length - 1}" value="${state.l2ScrubIdx}" />
+      <div class="scrubber-readout" id="l2-readout"></div>
+      <button type="button" class="btn-action" id="l2-open-era">View era songs</button>
+    </div>
+    <div class="sub-panel">
+      <div class="sub-panel-title"><span>Streamgraph · 5-year volume & balance</span><span class="hint">Hover or click an era</span></div>
+      <div id="l2-stream"></div>
+    </div>
+    <div class="chart-caption">
+      <span id="l2-cap"></span>
+      <span>Click any legend item to spotlight it across both charts.</span>
+    </div>
+  `;
+
+  // Bump Chart persistent SVG setup (fixed 5 decades 1980s..2020s, 6 rank slots)
+  const bw = 1080, bh = 230, bPadL = 130, bPadR = 130, bPadT = 20, bPadB = 30;
+  const bInnerW = bw - bPadL - bPadR;
+  const bInnerH = bh - bPadT - bPadB;
+  const DEC_LIST = [1980, 1990, 2000, 2010, 2020];
+  const bxOf = i => bPadL + (i / (DEC_LIST.length - 1)) * bInnerW;
+  const byOf = r => bPadT + ((r - 1) / 5) * bInnerH;
+
+  const bumpSvg = el('svg', { viewBox: `0 0 ${bw} ${bh}` }, root.querySelector('#l2-bump'));
+  const bumpGrid = el('g', {}, bumpSvg);
+  const bumpCursor = el('line', { y1: bPadT - 6, y2: bh - bPadB + 4, stroke: 'rgba(246,243,238,0.45)', 'stroke-width': 10, 'stroke-linecap': 'round' }, bumpSvg);
+  const bumpLines = el('g', {}, bumpSvg);
+  const bumpDots = el('g', {}, bumpSvg);
+  const bumpLabels = el('g', {}, bumpSvg);
+
+  const bumpSlots = Array.from({ length: 6 }, (_, idx) => {
+    const col = CAT_COLOURS[idx % CAT_COLOURS.length];
+    const path = el('path', { fill: 'none', stroke: col, 'stroke-width': 4, 'stroke-linecap': 'round' }, bumpLines);
+    const circles = DEC_LIST.map(() => el('circle', { r: 6.5, fill: col, stroke: '#1d1b18', 'stroke-width': 2, class: 'interactive-mark' }, bumpDots));
+    const leftLbl = el('text', { x: bPadL - 12, 'text-anchor': 'end', class: 'lane-label', style: `fill:${col}` }, bumpLabels);
+    const rightLbl = el('text', { x: bw - bPadR + 12, 'text-anchor': 'start', class: 'lane-label', style: `fill:${col}` }, bumpLabels);
+    return {
+      path, circles, leftLbl, rightLbl,
+      curYs: DEC_LIST.map(() => byOf(idx + 1)),
+      curColor: col, curOpacity: 0.92, curWidth: 4, curR: 6.5,
+      meta: null,
+    };
+  });
+
+  // Streamgraph persistent SVG setup (fixed 7 layer slots, 11 eras)
+  const sw = 1080, sh = 250, sPadL = 44, sPadR = 24, sPadT = 16, sPadB = 28;
+  const sInnerW = sw - sPadL - sPadR;
+  const sInnerH = sh - sPadT - sPadB;
+  const sxOf = i => sPadL + (i / (eraDefs.length - 1)) * sInnerW;
+
+  const streamSvg = el('svg', { viewBox: `0 0 ${sw} ${sh}` }, root.querySelector('#l2-stream'));
+  const streamGrid = el('g', {}, streamSvg);
+  const streamLayersG = el('g', {}, streamSvg);
+  const scrubLineStream = el('line', { y1: sPadT, y2: sh - sPadB, stroke: '#f6f3ee', 'stroke-width': 2 }, streamSvg);
+  const streamHitsG = el('g', {}, streamSvg);
+
+  eraDefs.forEach((e, i) => {
+    const gx = sxOf(i);
+    el('line', { x1: gx, x2: gx, y1: sPadT, y2: sh - sPadB, class: 'grid-line' }, streamGrid);
+    const tx = el('text', { x: gx, y: sh - 8, 'text-anchor': 'middle', class: 'axis-text' }, streamGrid);
+    tx.textContent = e.label;
+  });
+
+  const midY = sPadT + sInnerH / 2;
+  const streamSlotEls = Array.from({ length: 7 }, () => {
+    const path = el('path', { stroke: 'rgba(20,18,16,0.4)', 'stroke-width': 0.8, class: 'interactive-mark' }, streamLayersG);
+    return {
+      path,
+      curTop: eraDefs.map(() => midY),
+      curBot: eraDefs.map(() => midY),
+      curColor: NEUTRAL_COLOUR,
+      curOpacity: 0,
+      key: null,
+    };
+  });
+
+  function smoothPath(ptsTop, ptsBot) {
+    let d = `M${ptsTop[0][0].toFixed(1)},${ptsTop[0][1].toFixed(1)}`;
+    for (let i = 0; i < ptsTop.length - 1; i++) {
+      const [x0, y0] = ptsTop[i];
+      const [x1, y1] = ptsTop[i + 1];
+      const mx = (x0 + x1) / 2;
+      d += ` C${mx.toFixed(1)},${y0.toFixed(1)} ${mx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+    }
+    const lastB = ptsBot[ptsBot.length - 1];
+    d += ` L${lastB[0].toFixed(1)},${lastB[1].toFixed(1)}`;
+    for (let i = ptsBot.length - 1; i > 0; i--) {
+      const [x0, y0] = ptsBot[i];
+      const [x1, y1] = ptsBot[i - 1];
+      const mx = (x0 + x1) / 2;
+      d += ` C${mx.toFixed(1)},${y0.toFixed(1)} ${mx.toFixed(1)},${y1.toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+    }
+    return d + ' Z';
+  }
+
+  function bumpLineD(xs, ys) {
+    let d = `M${xs[0].toFixed(1)},${ys[0].toFixed(1)}`;
+    for (let i = 0; i < xs.length - 1; i++) {
+      const mx = (xs[i] + xs[i + 1]) / 2;
+      d += ` C${mx.toFixed(1)},${ys[i].toFixed(1)} ${mx.toFixed(1)},${ys[i + 1].toFixed(1)} ${xs[i + 1].toFixed(1)},${ys[i + 1].toFixed(1)}`;
+    }
+    return d;
+  }
+
+  let currentEraData = [];
+  let currentDecades = [];
+  let currentLabelFn = x => x;
+
+  const scrubInput = root.querySelector('#l2-scrubber');
+  const readoutEl = root.querySelector('#l2-readout');
+  const openEraBtn = root.querySelector('#l2-open-era');
+
+  function syncScrubber() {
+    const idx = state.l2ScrubIdx;
+    scrubInput.value = idx;
+    const e = currentEraData[idx];
+    if (!e) return;
+    const sx = sxOf(idx);
+    scrubLineStream.setAttribute('x1', sx);
+    scrubLineStream.setAttribute('x2', sx);
+
+    const top3 = e.ranked.slice(0, 3).map((r, i) => `#${i + 1} ${esc(currentLabelFn(r.key))} (${fmtPct(r.share)})`).join(' · ');
+    readoutEl.innerHTML = `<strong>${esc(e.label)}</strong> (${e.n} songs): ${top3 || 'Too few songs'}`;
+
+    const decYear = Math.max(1980, Math.min(2020, Math.floor((e.key === '1975' ? 1980 : Number(e.key)) / 10) * 10));
+    const dIdx = currentDecades.findIndex(d => d.decade === decYear);
+    if (dIdx >= 0) {
+      const bx = bxOf(dIdx);
+      bumpCursor.setAttribute('x1', bx);
+      bumpCursor.setAttribute('x2', bx);
+      bumpCursor.style.display = '';
+    } else {
+      bumpCursor.style.display = 'none';
+    }
+  }
+
+  function updateTime(animate) {
+    const dim = state.l2Dim;
+    const isShare = state.l2Mode === 'share';
+
+    root.querySelectorAll('#l2-dim button').forEach(b => b.classList.toggle('active', b.dataset.v === dim));
+    root.querySelectorAll('#l2-mode button').forEach(b => b.classList.toggle('active', b.dataset.v === state.l2Mode));
+
+    function valuesOf(s) {
+      if (dim === 'genre') return s.g ? [s.g] : [];
+      if (dim === 'vocal') return s.ha && s.avoc ? s.avoc : [];
+      return s.hl && s.tone ? [s.tone] : [];
+    }
+    const labelFn = code => {
+      if (code === '_other') return 'Other';
+      if (dim === 'genre') return capGenre(code);
+      if (dim === 'vocal') return labelOf('avoc', code);
+      return labelOf('tone', code);
+    };
+    currentLabelFn = labelFn;
+
+    const globalCounts = new Map();
+    for (const s of dated) {
+      for (const c of new Set(valuesOf(s))) globalCounts.set(c, (globalCounts.get(c) || 0) + 1);
+    }
+    const topCodes = [...globalCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]);
+    const seriesKeys = dim === 'vocal' ? topCodes : [...topCodes, '_other'];
+    const colorOf = k => (k === '_other' ? NEUTRAL_COLOUR : CAT_COLOURS[topCodes.indexOf(k) % CAT_COLOURS.length]);
+
+    const eraData = eraDefs.map(ed => {
+      const sub = dated.filter(s => ed.match(s.y) && valuesOf(s).length > 0);
+      const counts = {};
+      for (const k of seriesKeys) counts[k] = 0;
+      for (const s of sub) {
+        const vals = valuesOf(s);
+        if (dim === 'vocal') {
+          for (const v of vals) if (topCodes.includes(v)) counts[v] += 1;
+        } else {
+          const v = vals[0];
+          counts[topCodes.includes(v) ? v : '_other'] += 1;
+        }
+      }
+      const tot = Object.values(counts).reduce((a, b) => a + b, 0);
+      const ranked = topCodes
+        .map(k => ({ key: k, count: counts[k], share: sub.length ? counts[k] / sub.length : 0 }))
+        .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+      ranked.forEach((r, idx) => { r.rank = idx + 1; });
+      return { ...ed, songs: sub, n: sub.length, tot, counts, ranked };
+    });
+    currentEraData = eraData;
+
+    const decades = DEC_LIST.map(d => {
+      const sub = dated.filter(s => Math.floor(s.y / 10) * 10 === d && valuesOf(s).length > 0);
+      const counts = {};
+      for (const k of topCodes) counts[k] = 0;
+      for (const s of sub) {
+        for (const v of new Set(valuesOf(s))) {
+          if (topCodes.includes(v)) counts[v] += 1;
+        }
+      }
+      const ranked = topCodes
+        .map(k => ({ key: k, count: counts[k], share: sub.length ? counts[k] / sub.length : 0 }))
+        .sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+      const ranks = {};
+      ranked.forEach((r, idx) => { ranks[r.key] = idx + 1; });
+      return { decade: d, label: `${d}s`, songs: sub, n: sub.length, plot: sub.length >= 10, counts, ranks, ranked };
+    }).filter(d => d.plot);
+    currentDecades = decades;
+
+    root.querySelector('#l2-bump-title').textContent = `Bump Chart · Decade rankings (#1 to #${topCodes.length})`;
+    root.querySelector('#l2-cap').textContent =
+      `Bump chart covers ${decades.map(d => `${d.label} (${d.n})`).join(', ')}; Streamgraph covers ${eraData.reduce((a, e) => a + e.n, 0).toLocaleString()} dated songs.`;
+
+    // Update legend
+    const legEl = root.querySelector('#l2-legend');
+    legEl.innerHTML = '';
+    seriesKeys.forEach(k => {
+      const item = document.createElement('span');
+      item.className = `legend-item ${state.l2Focus && state.l2Focus !== k ? 'dimmed' : ''}`;
+      item.innerHTML = `<span class="swatch" style="background:${colorOf(k)}"></span>${esc(labelFn(k))}`;
+      item.addEventListener('click', () => { state.l2Focus = state.l2Focus === k ? null : k; updateTime(true); });
+      legEl.appendChild(item);
+    });
+
+    // Update Bump grid labels
+    bumpGrid.innerHTML = '';
+    decades.forEach((d, i) => {
+      const gx = bxOf(i);
+      el('line', { x1: gx, x2: gx, y1: bPadT - 6, y2: bh - bPadB + 4, class: 'grid-line' }, bumpGrid);
+      const tx = el('text', { x: gx, y: bh - 8, 'text-anchor': 'middle', class: 'axis-text' }, bumpGrid);
+      tx.textContent = `${d.label} (n=${d.n})`;
+    });
+
+    // Bump slot targets + event bindings
+    const decXs = decades.map((_, i) => bxOf(i));
+    const bumpTargets = bumpSlots.map((slot, idx) => {
+      const k = topCodes[idx];
+      const dimmed = state.l2Focus && state.l2Focus !== k;
+      const targetYs = decades.map(d => byOf(d.ranks[k]));
+      const col = colorOf(k);
+      slot.leftLbl.textContent = `#${decades[0].ranks[k]} ${labelFn(k)}`;
+      slot.rightLbl.textContent = `#${decades[decades.length - 1].ranks[k]} ${labelFn(k)}`;
+      slot.leftLbl.style.fill = col;
+      slot.rightLbl.style.fill = col;
+
+      slot.circles.forEach((c, di) => {
+        if (di >= decades.length) { c.style.display = 'none'; return; }
+        c.style.display = '';
+        c.setAttribute('cx', decXs[di].toFixed(1));
+        c.onmouseenter = ev => showTip(ev, `${labelFn(k)} · ${decades[di].label}`, `Rank #${decades[di].ranks[k]} · ${decades[di].counts[k]} songs (${fmtPct(decades[di].counts[k] / decades[di].n)})`);
+        c.onmousemove = moveTip;
+        c.onmouseleave = hideTip;
+        c.onclick = () => {
+          const match = decades[di].songs.filter(s => valuesOf(s).includes(k));
+          openDrawer(`${labelFn(k)} in the ${decades[di].label}`, `${match.length} songs`, match);
+        };
+      });
+
+      return {
+        slot,
+        startYs: [...slot.curYs],
+        endYs: targetYs,
+        startCol: slot.curColor,
+        endCol: col,
+        startOp: slot.curOpacity,
+        endOp: dimmed ? 0.22 : 0.95,
+        startW: slot.curWidth,
+        endW: dimmed ? 2 : 4,
+        startR: slot.curR,
+        endR: dimmed ? 4 : 6.5,
+      };
+    });
+
+    // Streamgraph layer targets
+    const totals = eraData.map(e => Math.max(1, e.tot));
+    const maxTot = Math.max(...totals, 1);
+    const syOf = v => sPadT + sInnerH - (isShare ? v : v / maxTot) * sInnerH;
+
+    const computedLayers = seriesKeys.map(k => ({ key: k, y0: [], y1: [] }));
+    eraData.forEach((e, i) => {
+      const vals = seriesKeys.map(k => (isShare ? e.counts[k] / totals[i] : e.counts[k]));
+      const sum = vals.reduce((a, b) => a + b, 0);
+      let base = isShare ? 0 : (maxTot - sum) / 2;
+      vals.forEach((v, li) => {
+        computedLayers[li].y0.push(base);
+        computedLayers[li].y1.push(base + v);
+        base += v;
+      });
+    });
+
+    const streamTargets = streamSlotEls.map((slot, idx) => {
+      const L = computedLayers[idx];
+      if (!L) {
+        const lastBot = computedLayers[computedLayers.length - 1].y1.map(syOf);
+        slot.path.onclick = null;
+        return {
+          slot,
+          sTop: [...slot.curTop], sBot: [...slot.curBot],
+          eTop: lastBot, eBot: lastBot,
+          sCol: slot.curColor, eCol: NEUTRAL_COLOUR,
+          sOp: slot.curOpacity, eOp: 0,
+          active: false,
+        };
+      }
+      const dimmed = state.l2Focus && state.l2Focus !== L.key;
+      const col = colorOf(L.key);
+      slot.path.onclick = () => { state.l2Focus = state.l2Focus === L.key ? null : L.key; updateTime(true); };
+      return {
+        slot,
+        sTop: [...slot.curTop], sBot: [...slot.curBot],
+        eTop: L.y1.map(syOf), eBot: L.y0.map(syOf),
+        sCol: slot.curColor, eCol: col,
+        sOp: slot.curOpacity, eOp: dimmed ? 0.16 : 0.86,
+        active: true,
+      };
+    });
+
+    // Refresh hit columns for scrubbing/clicking eras
+    streamHitsG.innerHTML = '';
+    eraData.forEach((e, i) => {
+      const colW = sInnerW / (eraData.length - 1);
+      const hit = el('rect', {
+        x: sxOf(i) - colW / 2, y: sPadT, width: colW, height: sInnerH,
+        fill: 'transparent', class: 'interactive-mark',
+      }, streamHitsG);
+      hit.addEventListener('mouseenter', () => { state.l2ScrubIdx = i; syncScrubber(); });
+      hit.addEventListener('click', () => {
+        openDrawer(`${e.label}`, `${e.n} songs in this 5-year window`, e.songs);
+      });
+    });
+
+    syncScrubber();
+
+    runTween('time', animate ? 950 : 0, p => {
+      // Animate Bump Chart
+      for (const bt of bumpTargets) {
+        const ys = bt.endYs.map((ey, i) => lerp(bt.startYs[i] ?? ey, ey, p));
+        const col = p >= 1 ? bt.endCol : lerpHex(bt.startCol, bt.endCol, p);
+        const op = lerp(bt.startOp, bt.endOp, p);
+        const wd = lerp(bt.startW, bt.endW, p);
+        const rad = lerp(bt.startR, bt.endR, p);
+
+        bt.slot.curYs = ys;
+        bt.slot.curColor = p >= 1 ? bt.endCol : col;
+        bt.slot.curOpacity = op;
+        bt.slot.curWidth = wd;
+        bt.slot.curR = rad;
+
+        bt.slot.path.setAttribute('d', bumpLineD(decXs, ys));
+        bt.slot.path.setAttribute('stroke', col);
+        bt.slot.path.setAttribute('stroke-opacity', op.toFixed(2));
+        bt.slot.path.setAttribute('stroke-width', wd.toFixed(2));
+
+        bt.slot.circles.forEach((c, di) => {
+          if (di >= ys.length) return;
+          c.setAttribute('cy', ys[di].toFixed(1));
+          c.setAttribute('fill', col);
+          c.setAttribute('fill-opacity', Math.min(1, op + 0.08).toFixed(2));
+          c.setAttribute('r', rad.toFixed(2));
+        });
+        bt.slot.leftLbl.setAttribute('y', (ys[0] + 4).toFixed(1));
+        bt.slot.leftLbl.style.opacity = Math.max(0.28, op).toFixed(2);
+        bt.slot.rightLbl.setAttribute('y', (ys[ys.length - 1] + 4).toFixed(1));
+        bt.slot.rightLbl.style.opacity = Math.max(0.28, op).toFixed(2);
+      }
+
+      // Animate Streamgraph
+      for (const st of streamTargets) {
+        const topPts = st.eTop.map((ey, i) => [sxOf(i), lerp(st.sTop[i], ey, p)]);
+        const botPts = st.eBot.map((ey, i) => [sxOf(i), lerp(st.sBot[i], ey, p)]);
+        const col = p >= 1 ? st.eCol : lerpHex(st.sCol, st.eCol, p);
+        const op = lerp(st.sOp, st.eOp, p);
+
+        st.slot.curTop = topPts.map(x => x[1]);
+        st.slot.curBot = botPts.map(x => x[1]);
+        st.slot.curColor = p >= 1 ? st.eCol : col;
+        st.slot.curOpacity = op;
+
+        st.slot.path.setAttribute('d', smoothPath(topPts, botPts));
+        st.slot.path.setAttribute('fill', col);
+        st.slot.path.setAttribute('fill-opacity', op.toFixed(2));
+        st.slot.path.style.pointerEvents = st.active ? 'auto' : 'none';
+      }
+    });
+  }
+
+  root.querySelectorAll('#l2-dim button').forEach(b => b.addEventListener('click', () => {
+    if (state.l2Dim !== b.dataset.v) { state.l2Dim = b.dataset.v; state.l2Focus = null; updateTime(true); }
+  }));
+  root.querySelectorAll('#l2-mode button').forEach(b => b.addEventListener('click', () => {
+    if (state.l2Mode !== b.dataset.v) { state.l2Mode = b.dataset.v; updateTime(true); }
+  }));
+  scrubInput.addEventListener('input', () => {
+    state.l2ScrubIdx = Number(scrubInput.value);
+    syncScrubber();
+  });
+  openEraBtn.addEventListener('click', () => {
+    const e = currentEraData[state.l2ScrubIdx];
+    if (e) openDrawer(`${e.label}`, `${e.n} songs in this 5-year window`, e.songs);
+  });
+
+  updateTime(false);
+}
+
+// =========================================================================
+// LENS 3: PUNCHCARD MATRIX (with Clear Visual Key)
+// =========================================================================
+function renderPunchLens(root) {
+  const DIMS = {
+    avoc: { label: 'Vocal style', get: s => (s.ha ? s.avoc : []), dict: 'avoc', max: 7 },
+    g: { label: 'Genre', get: s => (s.g && s.g !== 'other' ? [s.g] : []), dict: 'genres', max: 8 },
+    amood: { label: 'Musical mood', get: s => (s.ha ? s.amood : []), dict: 'amood', max: 9 },
+    aint: { label: 'Intensity', get: s => (s.ha && s.aint ? [s.aint] : []), dict: 'aint', max: 5 },
+    atex: { label: 'Production', get: s => (s.ha && s.atex ? [s.atex] : []), dict: 'atex', max: 7 },
+    dec: { label: 'Decade', get: s => (s.y != null ? [`${Math.max(1980, Math.floor(s.y / 10) * 10)}s`] : []), dict: null, max: 6, sortAlpha: true },
+    tone: { label: 'Attitude', get: s => (s.hl && s.tone ? [s.tone] : []), dict: 'tone', max: 8 },
+    persp: { label: 'Perspective', get: s => (s.hl && s.persp ? [s.persp] : []), dict: 'persp', max: 7 },
+    thm: { label: 'Themes (Top 9)', get: s => (s.hl ? s.thm : []), dict: 'thm', max: 9 },
+    act: { label: 'Actions (Top 8)', get: s => (s.hl ? s.act : []), dict: 'act', max: 8 },
+    frm: { label: 'Moral frames (Top 9)', get: s => (s.hl ? s.frm : []), dict: 'frm', max: 9 },
+    tgt: { label: 'Animals & industries (Top 10)', get: s => (s.hl ? s.tgt : []), dict: 'tgt', max: 10 },
+  };
+
+  const PRESETS = [
+    { id: 'voice-tone', label: 'Voice × Attitude', row: 'avoc', col: 'tone' },
+    { id: 'genre-tone', label: 'Genre × Attitude', row: 'g', col: 'tone' },
+    { id: 'mood-tone', label: 'Mood × Attitude', row: 'amood', col: 'tone' },
+    { id: 'dec-act', label: 'Decade × Action', row: 'dec', col: 'act' },
+    { id: 'custom', label: 'Build your own', row: null, col: null },
+  ];
+
+  const activePreset = PRESETS.find(p => p.id === state.l3Preset) || PRESETS[0];
+  const rDimKey = activePreset.row || state.l3RowDim;
+  const cDimKey = activePreset.col || state.l3ColDim;
+  const rDim = DIMS[rDimKey];
+  const cDim = DIMS[cDimKey];
+
+  const eligible = SONGS.filter(s => rDim.get(s).length > 0 && cDim.get(s).length > 0);
+  const rc = new Map();
+  const cc = new Map();
+  for (const s of eligible) {
+    for (const r of new Set(rDim.get(s))) rc.set(r, (rc.get(r) || 0) + 1);
+    for (const c of new Set(cDim.get(s))) cc.set(c, (cc.get(c) || 0) + 1);
+  }
+  const rows = [...rc.entries()]
+    .filter(([, n]) => n >= 10)
+    .sort((a, b) => (rDim.sortAlpha ? a[0].localeCompare(b[0]) : b[1] - a[1]))
+    .slice(0, rDim.max)
+    .map(([code, n]) => ({ code, n, label: rDim.dict ? labelOf(rDim.dict, code) : code }));
+  const cols = [...cc.entries()]
+    .filter(([, n]) => n >= 10)
+    .sort((a, b) => (cDim.sortAlpha ? a[0].localeCompare(b[0]) : b[1] - a[1]))
+    .slice(0, cDim.max)
+    .map(([code, n]) => ({ code, n, label: cDim.dict ? labelOf(cDim.dict, code) : code }));
+
+  const rowSet = new Set(rows.map(x => x.code));
+  const colSet = new Set(cols.map(x => x.code));
+  const cells = new Map();
+  for (const r of rows) for (const c of cols) cells.set(`${r.code}\u0001${c.code}`, []);
+  for (const s of eligible) {
+    const rs = [...new Set(rDim.get(s))].filter(x => rowSet.has(x));
+    const cs = [...new Set(cDim.get(s))].filter(x => colSet.has(x));
+    for (const r of rs) for (const c of cs) cells.get(`${r}\u0001${c}`).push(s);
+  }
+
+  const N = eligible.length || 1;
+  let maxVal = 0.001;
+  for (const r of rows) {
+    for (const c of cols) {
+      const cnt = cells.get(`${r.code}\u0001${c.code}`).length;
+      const val = state.l3SizeBy === 'rowPct' ? cnt / r.n : cnt;
+      if (val > maxVal) maxVal = val;
+    }
+  }
+
+  const padL = 175, padR = 30, padT = 115, padB = 24;
+  const cellW = Math.min(92, Math.max(66, (1080 - padL - padR) / Math.max(1, cols.length)));
+  const cellH = 54;
+  const maxR = Math.min(cellW, cellH) * 0.40;
+  const refVals = state.l3SizeBy === 'rowPct'
+    ? [{ v: 0.1, lbl: '10%' }, { v: 0.35, lbl: '35%' }, { v: Math.max(0.5, Math.round(maxVal * 10) / 10), lbl: fmtPct(Math.max(0.5, Math.round(maxVal * 10) / 10)) }]
+    : [{ v: Math.max(5, Math.round(maxVal * 0.15)), lbl: `${Math.max(5, Math.round(maxVal * 0.15))}` }, { v: Math.max(15, Math.round(maxVal * 0.45)), lbl: `${Math.max(15, Math.round(maxVal * 0.45))}` }, { v: Math.round(maxVal), lbl: `${Math.round(maxVal)} songs` }];
+
+  root.innerHTML = `
+    <div class="question-head">
+      <div>
+        <h2 class="question-title">How do sound and message meet?</h2>
+        <p class="question-sub">A punchcard grid comparing how often two traits show up in the same song. Warm orange dots call out combinations that happen noticeably more often than average.</p>
+      </div>
+    </div>
+    <div class="controls-bar">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Comparison</span>
+        <div class="seg" id="l3-presets">
+          ${PRESETS.map(p => `<button type="button" data-v="${p.id}" class="${state.l3Preset === p.id ? 'active' : ''}">${esc(p.label)}</button>`).join('')}
+        </div>
+      </div>
+      ${state.l3Preset === 'custom' ? `
+        <div class="ctrl-group">
+          <span class="ctrl-label">Rows</span>
+          <select class="clean-select" id="l3-row-sel">
+            ${Object.entries(DIMS).map(([k, d]) => `<option value="${k}" ${k === rDimKey ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}
+          </select>
+          <span class="ctrl-label">Cols</span>
+          <select class="clean-select" id="l3-col-sel">
+            ${Object.entries(DIMS).map(([k, d]) => `<option value="${k}" ${k === cDimKey ? 'selected' : ''}>${esc(d.label)}</option>`).join('')}
+          </select>
+        </div>
+      ` : ''}
+      <div class="ctrl-group">
+        <span class="ctrl-label">Dot size</span>
+        <div class="seg" id="l3-size">
+          <button type="button" data-v="rowPct" class="${state.l3SizeBy === 'rowPct' ? 'active' : ''}">% of row</button>
+          <button type="button" data-v="count" class="${state.l3SizeBy === 'count' ? 'active' : ''}">Song count</button>
+        </div>
+      </div>
+    </div>
+    <div class="visual-key">
+      <div class="key-section">
+        <span class="key-title">Dot colour</span>
+        <span class="key-item"><span class="swatch" style="background:${EMBER};width:12px;height:12px"></span><span><strong>Orange:</strong> Stands out strongly (≥1.35× catalogue average, ≥5 songs)</span></span>
+        <span class="key-item"><span class="swatch" style="background:${PULSE};opacity:0.65;width:12px;height:12px"></span><span><strong>Blue:</strong> Typical / expected share</span></span>
+      </div>
+      <div class="key-section">
+        <span class="key-title">Dot size (${state.l3SizeBy === 'rowPct' ? 'share of row' : 'songs'})</span>
+        <span class="size-ref-row">
+          ${refVals.map(rv => {
+            const rr = Math.min(13, Math.max(3.5, Math.sqrt(Math.min(1, rv.v / maxVal)) * 13));
+            return `<span class="size-ref"><svg viewBox="0 0 28 28" style="width:24px;height:24px"><circle cx="14" cy="14" r="${rr.toFixed(1)}" fill="${PULSE}" fill-opacity="0.65" /></svg>${esc(rv.lbl)}</span>`;
+          }).join('')}
+        </span>
+      </div>
+    </div>
+    <div class="sub-panel" id="l3-chart"></div>
+    <div class="chart-caption">
+      <span>Based on ${eligible.length.toLocaleString()} songs carrying both ${esc(rDim.label.toLowerCase())} and ${esc(cDim.label.toLowerCase())}.</span>
+      <span>Click any dot to inspect matching songs.</span>
+    </div>
+  `;
+
+  root.querySelectorAll('#l3-presets button').forEach(b => b.addEventListener('click', () => { state.l3Preset = b.dataset.v; render(); }));
+  root.querySelectorAll('#l3-size button').forEach(b => b.addEventListener('click', () => { state.l3SizeBy = b.dataset.v; render(); }));
+  const rSel = root.querySelector('#l3-row-sel');
+  const cSel = root.querySelector('#l3-col-sel');
+  if (rSel) rSel.addEventListener('change', () => { state.l3RowDim = rSel.value; render(); });
+  if (cSel) cSel.addEventListener('change', () => { state.l3ColDim = cSel.value; render(); });
+
+  const w = padL + cols.length * cellW + padR;
+  const h = padT + rows.length * cellH + padB;
+  const svg = el('svg', { viewBox: `0 0 ${w} ${h}` }, root.querySelector('#l3-chart'));
+
+  cols.forEach((c, ci) => {
+    const cx = padL + ci * cellW + cellW * 0.5;
+    el('line', { x1: cx, x2: cx, y1: padT, y2: h - padB, class: 'grid-line' }, svg);
+    const t = el('text', {
+      x: cx, y: padT - 12,
+      transform: `rotate(-32 ${cx} ${padT - 12})`,
+      'text-anchor': 'start',
+      class: 'lane-label',
+    }, svg);
+    t.textContent = c.label;
+  });
+
+  rows.forEach((r, ri) => {
+    const cy = padT + ri * cellH + cellH * 0.5;
+    el('line', { x1: padL, x2: w - padR, y1: cy, y2: cy, class: 'grid-line' }, svg);
+    const t = el('text', { x: padL - 12, y: cy + 4, 'text-anchor': 'end', class: 'lane-label' }, svg);
+    t.textContent = `${r.label} (${r.n})`;
+
+    cols.forEach((c, ci) => {
+      const cx = padL + ci * cellW + cellW * 0.5;
+      const list = cells.get(`${r.code}\u0001${c.code}`);
+      const cnt = list.length;
+      if (cnt === 0) {
+        el('circle', { cx, cy, r: 2, fill: 'rgba(255,255,255,0.12)' }, svg);
+        return;
+      }
+      const rowPct = cnt / r.n;
+      const lift = (cnt * N) / (r.n * c.n);
+      const val = state.l3SizeBy === 'rowPct' ? rowPct : cnt;
+      const rad = Math.max(3.5, Math.sqrt(val / maxVal) * maxR);
+      const standout = lift >= 1.35 && cnt >= 5;
+      const fill = standout ? EMBER : PULSE;
+
+      const g = el('g', { class: 'interactive-mark' }, svg);
+      const circle = el('circle', {
+        cx, cy, r: rad.toFixed(1),
+        fill, 'fill-opacity': standout ? 0.88 : 0.45,
+        stroke: standout ? '#ffb48e' : 'rgba(255,255,255,0.18)',
+        'stroke-width': standout ? 1.5 : 1,
+      }, g);
+      if (rad >= 14) {
+        const nt = el('text', { x: cx, y: cy + 3.5, 'text-anchor': 'middle', class: 'axis-text', style: 'fill:#fff;font-weight:700' }, g);
+        nt.textContent = state.l3SizeBy === 'rowPct' ? fmtPct(rowPct) : cnt;
+      }
+
+      g.addEventListener('mouseenter', ev => {
+        circle.setAttribute('stroke', '#fff');
+        circle.setAttribute('stroke-width', '2');
+        showTip(
+          ev,
+          `${r.label} × ${c.label}`,
+          `<b>${cnt} songs</b> (${fmtPct(rowPct, 1)} of ${r.label})<br>${lift.toFixed(2)}× catalogue average`
+        );
+      });
+      g.addEventListener('mousemove', moveTip);
+      g.addEventListener('mouseleave', () => {
+        circle.setAttribute('stroke', standout ? '#ffb48e' : 'rgba(255,255,255,0.18)');
+        circle.setAttribute('stroke-width', standout ? 1.5 : 1);
+        hideTip();
+      });
+      g.addEventListener('click', () => {
+        openDrawer(`${r.label} × ${c.label}`, `${cnt} matching songs`, list);
+      });
+    });
+  });
+}
+
+// =========================================================================
+// LENS 4: ANIMALS & INDUSTRIES (Dynamic Song-Dot-Packed Bubbles)
+// =========================================================================
+function renderAnimalsLens(root) {
+  const lyricSongs = SONGS.filter(s => s.hl);
+  const tGroups = LABELS.target_groups;
+
+  const HIGHLIGHTS = [
+    { id: 'none', label: 'None (Group colour)', fn: null },
+    { id: 'g:metal', label: 'Metal', fn: s => s.g === 'metal' },
+    { id: 'g:punk', label: 'Punk', fn: s => s.g === 'punk' },
+    { id: 'g:hip-hop', label: 'Hip-Hop', fn: s => s.g === 'hip-hop' },
+    { id: 'g:folk', label: 'Folk', fn: s => s.g === 'folk' },
+    { id: 't:INDICTMENT', label: 'Indictment', fn: s => s.tone === 'INDICTMENT' },
+    { id: 't:PHILOSOPHICAL', label: 'Philosophical', fn: s => s.tone === 'PHILOSOPHICAL' },
+    { id: 't:SATIRICAL', label: 'Satirical', fn: s => s.tone === 'SATIRICAL' },
+    { id: 't:LAMENTATION', label: 'Lamentation', fn: s => s.tone === 'LAMENTATION' },
+    { id: 'm:mourn', label: 'Mournful mood', fn: s => (s.amood || []).includes('MELANCHOLIC_MOURNFUL') },
+    { id: 'm:bright', label: 'Upbeat / Playful', fn: s => (s.amood || []).some(m => m === 'UPBEAT_JOYFUL' || m === 'PLAYFUL_IRONIC') },
+  ];
+
+  root.innerHTML = `
+    <div class="question-head">
+      <div>
+        <h2 class="question-title">Which animals and industries actually get sung about?</h2>
+        <p class="question-sub">Every dot inside a bubble is an individual song. Switch between Named animals and Industries—or highlight a genre or mood—to watch songs reorganize dynamically.</p>
+      </div>
+    </div>
+    <div class="controls-bar">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Show</span>
+        <div class="seg" id="l4-mode">
+          <button type="button" data-v="animals">Named animals</button>
+          <button type="button" data-v="industries">Industries</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Highlight songs</span>
+        <div class="pill-row" id="l4-hl">
+          ${HIGHLIGHTS.map(h => `<button type="button" data-v="${h.id}" class="pill-btn">${esc(h.label)}</button>`).join('')}
+        </div>
+      </div>
+    </div>
+    <div class="visual-key" id="l4-key"></div>
+    <div class="sub-panel" id="l4-canvas"></div>
+    <div class="bubble-detail" id="l4-detail"></div>
+    <div class="chart-caption">
+      <span>Out of ${lyricSongs.length.toLocaleString()} lyric-coded songs, 34% name a specific animal and 61% name an industry (minimum 3 songs shown).</span>
+      <span>Click any bubble or song dot to explore.</span>
+    </div>
+  `;
+
+  const w = 1080, h = 510;
+  const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
+  const svg = el('svg', { viewBox: `0 0 ${w} ${h}` }, root.querySelector('#l4-canvas'));
+  const headersLayer = el('g', {}, svg);
+  const ringsLayer = el('g', {}, svg);
+  const dotsLayer = el('g', {}, svg);
+  const labelsLayer = el('g', {}, svg);
+
+  // Persistent map of "songId:occIdx" -> { el, x, y, r, color, opacity, meta }
+  const dotRegistry = new Map();
+  let currentNodes = [];
+  let currentIsAnimals = true;
+  let hoverBid = null;
+
+  function renderDetailCard() {
+    const sel = currentNodes.find(n => n.id === state.l4Selected);
+    const detEl = root.querySelector('#l4-detail');
+    if (!sel) { detEl.innerHTML = ''; return; }
+
+    const topFreq = (arrFn, dict) => {
+      const c = new Map();
+      for (const s of sel.songs) for (const k of arrFn(s)) if (k) c.set(k, (c.get(k) || 0) + 1);
+      return [...c.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${labelOf(dict, k)} ${fmtPct(v / sel.songs.length)}`).join(', ') || '—';
+    };
+    const counterpartSub = currentIsAnimals ? ['exploitative_industries'] : ['farmed_domesticated', 'wild_marine'];
+    const paired = topFreq(s => (s.tgt || []).filter(t => tGroups[t] && counterpartSub.includes(tGroups[t].sub_dimension)), 'tgt');
+
+    detEl.innerHTML = `
+      <div>
+        <strong style="font-family:var(--font-display);font-size:16px">${esc(sel.label)}</strong>
+        <span style="color:var(--text-muted);font-family:var(--font-mono);font-size:12px;margin-left:8px">${sel.songs.length} songs</span>
+        <div class="bubble-detail-grid" style="margin-top:6px">
+          <div><strong>Top genres:</strong> ${esc(topFreq(s => (s.g && s.g !== 'other' ? [s.g] : []), 'genres'))}</div>
+          <div><strong>Top attitudes:</strong> ${esc(topFreq(s => (s.tone ? [s.tone] : []), 'tone'))}</div>
+          <div><strong>${currentIsAnimals ? 'Paired industries' : 'Paired animals'}:</strong> ${esc(paired)}</div>
+        </div>
+      </div>
+      <button type="button" class="btn-action" id="l4-open-songs">Open ${sel.songs.length} songs</button>
+    `;
+    detEl.querySelector('#l4-open-songs').addEventListener('click', () => {
+      openDrawer(sel.label, `${sel.songs.length} lyric-coded songs`, sel.songs);
+    });
+  }
+
+  function refreshRingSelection() {
+    ringsLayer.querySelectorAll('circle[data-bid]').forEach(c => {
+      const bid = c.dataset.bid;
+      const active = bid === state.l4Selected || bid === hoverBid;
+      const isSel = bid === state.l4Selected;
+      c.setAttribute('stroke', active ? '#fff' : c.dataset.col);
+      c.setAttribute('stroke-opacity', isSel ? '0.95' : (active ? '0.75' : '0.42'));
+      c.setAttribute('stroke-width', isSel ? '2.2' : (active ? '1.7' : '1.1'));
+    });
+    labelsLayer.querySelectorAll('g[data-bid]').forEach(lg => {
+      const bid = lg.dataset.bid;
+      const active = bid === state.l4Selected || bid === hoverBid;
+      const col = lg.dataset.col;
+      const line = lg.querySelector('line');
+      const dot = lg.querySelector('circle');
+      const txt = lg.querySelector('text');
+      if (line) {
+        line.setAttribute('stroke', active ? '#f6f3ee' : col);
+        line.setAttribute('stroke-opacity', active ? '0.85' : '0.28');
+        line.setAttribute('stroke-width', active ? '1.4' : '0.95');
+      }
+      if (dot) {
+        dot.setAttribute('fill', active ? '#f6f3ee' : col);
+        dot.setAttribute('fill-opacity', active ? '0.95' : '0.45');
+      }
+      if (txt) {
+        txt.style.fill = active ? '#f6f3ee' : '#b5afa6';
+        txt.style.opacity = active ? '1' : '0.52';
+        txt.style.fontWeight = active ? '700' : '600';
+      }
+    });
+  }
+
+  function setHoverBubble(bid) {
+    if (hoverBid !== bid) {
+      hoverBid = bid;
+      refreshRingSelection();
+    }
+  }
+
+  function updateAnimals(animate) {
+    const isAnimals = state.l4Mode === 'animals';
+    currentIsAnimals = isAnimals;
+    const activeHL = HIGHLIGHTS.find(hl => hl.id === state.l4Highlight) || HIGHLIGHTS[0];
+
+    root.querySelectorAll('#l4-mode button').forEach(b => b.classList.toggle('active', b.dataset.v === state.l4Mode));
+    root.querySelectorAll('#l4-hl button').forEach(b => b.classList.toggle('active', b.dataset.v === state.l4Highlight));
+
+    const groupDefs = isAnimals
+      ? [
+          { id: 'farmed', title: 'Farmed Animals', colour: CAT_COLOURS[0], match: g => ['mammals', 'birds'].includes(g.group) && g.sub_dimension === 'farmed_domesticated' },
+          { id: 'companion', title: 'Companion & Lab', colour: CAT_COLOURS[2], match: g => g.group === 'companions' || ['mice_rats', 'primates', 'rabbits_hares'].includes(g.id) },
+          { id: 'wildlife', title: 'Wild & Marine', colour: CAT_COLOURS[5], match: g => g.sub_dimension === 'wild_marine' && !['mice_rats', 'primates'].includes(g.id) },
+        ]
+      : [
+          { id: 'agri', title: 'Farming & Slaughter', colour: CAT_COLOURS[3], match: g => g.group === 'agriculture' },
+          { id: 'testing', title: 'Lab Testing', colour: CAT_COLOURS[6], match: g => g.group === 'testing' },
+          { id: 'other_ind', title: 'Fashion, Hunting & Captivity', colour: CAT_COLOURS[1], match: g => ['entertainment', 'materials'].includes(g.group) },
+        ];
+
+    root.querySelector('#l4-key').innerHTML = `
+      <div class="key-section">
+        <span class="key-title">Inside each bubble</span>
+        ${activeHL.fn
+          ? `<span class="key-item"><span class="swatch" style="background:${EMBER}"></span><span><strong>Orange dot:</strong> Matches <em>${esc(activeHL.label)}</em> (clustered in center)</span></span>
+             <span class="key-item"><span class="swatch" style="background:${PULSE};opacity:0.35"></span><span><strong>Muted blue dot:</strong> Other songs in that topic</span></span>`
+          : `<span class="key-item"><span class="swatch" style="background:${groupDefs[0].colour}"></span><span><strong>1 dot = 1 song</strong>, coloured by category (${groupDefs.map(g => g.title).join(' · ')})</span></span>`
+        }
+      </div>
+      <div class="key-section">
+        <span style="color:var(--text-muted)">Hover any dot for song info · click a dot to open · click a bubble ring for details</span>
+      </div>
+    `;
+
+    const byCode = new Map();
+    for (const [id, meta] of Object.entries(tGroups)) {
+      const allowedSub = isAnimals ? ['farmed_domesticated', 'wild_marine'] : ['exploitative_industries'];
+      if (allowedSub.includes(meta.sub_dimension)) {
+        byCode.set(id, { id, label: labelOf('tgt', id), ...meta, songs: [] });
+      }
+    }
+    for (const s of lyricSongs) {
+      for (const c of s.tgt || []) {
+        if (byCode.has(c)) byCode.get(c).songs.push(s);
+      }
+    }
+
+    const items = [...byCode.values()].filter(it => it.songs.length >= 3);
+    items.forEach(it => {
+      const grp = groupDefs.find(gd => gd.match(it)) || groupDefs[groupDefs.length - 1];
+      it.grpId = grp.id;
+      it.grpColour = grp.colour;
+    });
+
+    if (!state.l4Selected || !items.some(it => it.id === state.l4Selected)) {
+      state.l4Selected = [...items].sort((a, b) => b.songs.length - a.songs.length)[0]?.id || null;
+    }
+
+    const maxCnt = Math.max(...items.map(it => it.songs.length), 1);
+    const centers = {
+      [groupDefs[0].id]: { x: 195, y: 265 },
+      [groupDefs[1].id]: { x: 540, y: 265 },
+      [groupDefs[2].id]: { x: 885, y: 265 },
+    };
+
+    const nodes = items.map(it => {
+      const rad = Math.max(17, Math.sqrt(it.songs.length / maxCnt) * 76);
+      const c = centers[it.grpId];
+      const short = it.label
+        .replace(' and ', ' & ')
+        .replace('Marine Life', 'Marine')
+        .replace('Dolphins', 'Dolph.')
+        .replace('Pharmaceutical Testing', 'Pharma Lab')
+        .replace('Cosmetic Testing', 'Cosmetic Lab')
+        .replace('Minks & Furbearers', 'Furbearers');
+      return { ...it, short, r: rad, x: c.x + ((it.id.charCodeAt(0) % 7) - 3) * 4, y: c.y + ((it.id.charCodeAt(1) % 7) - 3) * 4, cx: c.x, cy: c.y };
+    }).sort((a, b) => b.r - a.r);
+
+    // Tight cohesion inside each cluster, generous margin between clusters & edges for callout labels
+    for (let step = 0; step < 300; step++) {
+      for (const n of nodes) {
+        n.x += (n.cx - n.x) * 0.05;
+        n.y += (n.cy - n.y) * 0.05;
+      }
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i], b = nodes[j];
+          const dx = b.x - a.x, dy = b.y - a.y;
+          const d = Math.hypot(dx, dy) || 0.01;
+          const minD = a.r + b.r + (a.grpId === b.grpId ? 8 : 56);
+          if (d < minD) {
+            const push = (minD - d) * 0.48;
+            const ux = dx / d, uy = dy / d;
+            a.x -= ux * push; a.y -= uy * push;
+            b.x += ux * push; b.y += uy * push;
+          }
+        }
+      }
+      for (const n of nodes) {
+        n.x = Math.max(n.r + 82, Math.min(w - n.r - 82, n.x));
+        n.y = Math.max(n.r + 58, Math.min(h - n.r - 38, n.y));
+      }
+    }
+    currentNodes = nodes;
+
+    headersLayer.innerHTML = '';
+    ringsLayer.innerHTML = '';
+    labelsLayer.innerHTML = '';
+
+    const groupCentroids = {};
+    groupDefs.forEach(gd => {
+      const grpNodes = nodes.filter(n => n.grpId === gd.id);
+      const avgX = grpNodes.length ? grpNodes.reduce((a, n) => a + n.x, 0) / grpNodes.length : centers[gd.id].x;
+      const avgY = grpNodes.length ? grpNodes.reduce((a, n) => a + n.y, 0) / grpNodes.length : centers[gd.id].y;
+      groupCentroids[gd.id] = { x: avgX, y: avgY };
+      const t = el('text', { x: avgX, y: 24, 'text-anchor': 'middle', class: 'lane-label', style: `fill:${gd.colour};font-size:13.5px` }, headersLayer);
+      t.textContent = gd.title;
+    });
+
+    const songOcc = new Map();
+    const targets = new Map();
+
+    // Helper checks for radial label placement (outer bubbles stay close; inner bubbles draw short leader lines outward)
+    const placedLabelBoxes = [];
+    function circleRectOverlap(cx, cy, rad, box) {
+      const nearX = Math.max(box.x0, Math.min(cx, box.x1));
+      const nearY = Math.max(box.y0, Math.min(cy, box.y1));
+      return Math.hypot(cx - nearX, cy - nearY) < rad;
+    }
+    function boxClear(box) {
+      if (box.x0 < 8 || box.x1 > w - 8 || box.y0 < 38 || box.y1 > h - 8) return false;
+      for (const b of nodes) {
+        if (circleRectOverlap(b.x, b.y, b.r + 6, box)) return false;
+      }
+      for (const pb of placedLabelBoxes) {
+        if (!(box.x1 + 4 < pb.x0 || box.x0 - 4 > pb.x1 || box.y1 + 3 < pb.y0 || box.y0 - 3 > pb.y1)) return false;
+      }
+      return true;
+    }
+
+    nodes.forEach((n, nodeIdx) => {
+      const matchCount = activeHL.fn ? n.songs.filter(activeHL.fn).length : 0;
+      const matchShare = n.songs.length ? matchCount / n.songs.length : 0;
+      const isSelected = state.l4Selected === n.id;
+
+      const ring = el('circle', {
+        cx: n.x.toFixed(1), cy: n.y.toFixed(1), r: n.r.toFixed(1),
+        fill: 'rgba(255,255,255,0.025)',
+        stroke: isSelected ? '#fff' : n.grpColour,
+        'stroke-opacity': isSelected ? 0.95 : 0.42,
+        'stroke-width': isSelected ? 2.2 : 1.1,
+        class: 'interactive-mark',
+        'data-bid': n.id,
+        'data-col': n.grpColour,
+      }, ringsLayer);
+      ring.addEventListener('mouseenter', ev => {
+        setHoverBubble(n.id);
+        const hlNote = activeHL.fn ? `<br>${esc(activeHL.label)}: <b>${matchCount}/${n.songs.length} (${fmtPct(matchShare)})</b>` : '';
+        showTip(ev, `${n.label} (${n.songs.length} songs)`, `Click ring to inspect profile${hlNote}`);
+      });
+      ring.addEventListener('mousemove', moveTip);
+      ring.addEventListener('mouseleave', () => { setHoverBubble(null); hideTip(); });
+      ring.addEventListener('click', () => { state.l4Selected = n.id; refreshRingSelection(); renderDetailCard(); });
+
+      const orderedSongs = activeHL.fn
+        ? [...n.songs].sort((a, b) => (activeHL.fn(b) ? 1 : 0) - (activeHL.fn(a) ? 1 : 0))
+        : n.songs;
+
+      const usableR = Math.max(6, n.r - 5);
+      const dotR = n.songs.length > 90 ? 2.5 : (n.songs.length > 35 ? 2.8 : 3.1);
+      const total = orderedSongs.length;
+
+      orderedSongs.forEach((s, idx) => {
+        const frac = (idx + 0.5) / total;
+        const rr = usableR * Math.sqrt(frac) * (total <= 6 ? 0.65 : 0.92);
+        const ang = idx * GOLDEN_ANGLE;
+        const dx = n.x + rr * Math.cos(ang);
+        const dy = n.y + rr * Math.sin(ang);
+        const isHit = activeHL.fn ? activeHL.fn(s) : false;
+
+        const dotFill = activeHL.fn ? (isHit ? EMBER : PULSE) : n.grpColour;
+        const dotOpacity = activeHL.fn ? (isHit ? 0.95 : 0.25) : 0.84;
+
+        const occ = songOcc.get(s.id) || 0;
+        songOcc.set(s.id, occ + 1);
+        targets.set(`${s.id}:${occ}`, {
+          s, node: n, x: dx, y: dy, r: dotR, color: dotFill, opacity: dotOpacity,
+        });
+      });
+
+      // Radial leader-line label placement
+      const txtLabel = activeHL.fn ? `${n.short} · ${fmtPct(matchShare)}` : `${n.short} (${n.songs.length})`;
+      const lw = txtLabel.length * 6.3 + 8;
+      const gc = groupCentroids[n.grpId];
+      const dxC = n.x - gc.x, dyC = n.y - gc.y;
+      const baseAng = Math.hypot(dxC, dyC) > 6 ? Math.atan2(dyC, dxC) : (nodeIdx % 2 === 0 ? -Math.PI / 2 : Math.PI / 2);
+
+      let chosen = null;
+      const angOffsets = [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8, 1.15, -1.15, 1.55, -1.55];
+      for (let dOut = 10; dOut <= 150 && !chosen; dOut += 8) {
+        for (const da of angOffsets) {
+          const ang = baseAng + da;
+          const ax = n.x + (n.r + dOut) * Math.cos(ang);
+          const ay = n.y + (n.r + dOut) * Math.sin(ang);
+          const anchor = Math.cos(ang) >= -0.15 ? 'start' : 'end';
+          const box = anchor === 'start'
+            ? { x0: ax, x1: ax + lw, y0: ay - 8, y1: ay + 7 }
+            : { x0: ax - lw, x1: ax, y0: ay - 8, y1: ay + 7 };
+          if (boxClear(box)) {
+            chosen = { ang, ax, ay, anchor, box };
+            break;
+          }
+        }
+      }
+      if (!chosen) {
+        const ang = baseAng;
+        const ax = Math.max(12, Math.min(w - lw - 12, n.x + (n.r + 22) * Math.cos(ang)));
+        const ay = Math.max(44, Math.min(h - 14, n.y + (n.r + 22) * Math.sin(ang)));
+        const anchor = Math.cos(ang) >= 0 ? 'start' : 'end';
+        const box = anchor === 'start'
+          ? { x0: ax, x1: ax + lw, y0: ay - 8, y1: ay + 7 }
+          : { x0: ax - lw, x1: ax, y0: ay - 8, y1: ay + 7 };
+        chosen = { ang, ax, ay, anchor, box };
+      }
+      placedLabelBoxes.push(chosen.box);
+
+      const rimX = n.x + n.r * Math.cos(chosen.ang);
+      const rimY = n.y + n.r * Math.sin(chosen.ang);
+      const endX = chosen.ax + (chosen.anchor === 'start' ? -4 : 4);
+      const endY = chosen.ay - 1;
+      const isActive = isSelected || hoverBid === n.id;
+
+      const lblG = el('g', { 'data-bid': n.id, 'data-col': n.grpColour }, labelsLayer);
+      el('line', {
+        x1: rimX.toFixed(1), y1: rimY.toFixed(1),
+        x2: endX.toFixed(1), y2: endY.toFixed(1),
+        stroke: isActive ? '#f6f3ee' : n.grpColour,
+        'stroke-opacity': isActive ? '0.85' : '0.28',
+        'stroke-width': isActive ? '1.4' : '0.95',
+        style: 'pointer-events:none',
+      }, lblG);
+      el('circle', {
+        cx: rimX.toFixed(1), cy: rimY.toFixed(1), r: 1.9,
+        fill: isActive ? '#f6f3ee' : n.grpColour,
+        'fill-opacity': isActive ? '0.95' : '0.45',
+        style: 'pointer-events:none',
+      }, lblG);
+      const lbl = el('text', {
+        x: chosen.ax.toFixed(1), y: (chosen.ay + 3).toFixed(1),
+        'text-anchor': chosen.anchor,
+        class: 'interactive-mark',
+        style: `fill:${isActive ? '#f6f3ee' : '#b5afa6'};opacity:${isActive ? '1' : '0.52'};font-size:11px;font-weight:${isActive ? '700' : '600'}`,
+      }, lblG);
+      lbl.textContent = txtLabel;
+      lbl.addEventListener('mouseenter', () => setHoverBubble(n.id));
+      lbl.addEventListener('mouseleave', () => setHoverBubble(null));
+      lbl.addEventListener('click', () => { state.l4Selected = n.id; refreshRingSelection(); renderDetailCard(); });
+    });
+
+    // Tween song dots dynamically between Animals <-> Industries and Highlights
+    const animItems = [];
+    const exiting = [];
+
+    for (const [key, tgt] of targets.entries()) {
+      let rec = dotRegistry.get(key);
+      if (!rec) {
+        const baseRec = dotRegistry.get(`${tgt.s.id}:0`);
+        const startX = animate && baseRec ? baseRec.x : tgt.x;
+        const startY = animate && baseRec ? baseRec.y : tgt.y;
+        const startR = animate && !baseRec ? 0.1 : tgt.r;
+        const startOp = animate && !baseRec ? 0 : (baseRec ? baseRec.opacity : 0);
+        const startCol = baseRec ? baseRec.color : tgt.color;
+
+        const circle = el('circle', {
+          cx: startX.toFixed(1), cy: startY.toFixed(1), r: startR.toFixed(2),
+          fill: startCol, 'fill-opacity': startOp.toFixed(2),
+          class: 'interactive-mark',
+        }, dotsLayer);
+
+        rec = { el: circle, x: startX, y: startY, r: startR, color: startCol, opacity: startOp, meta: null };
+        circle.addEventListener('mouseenter', ev => {
+          const m = rec.meta;
+          if (!m) return;
+          setHoverBubble(m.node.id);
+          circle.setAttribute('r', m.r + 2.2);
+          circle.setAttribute('stroke', '#fff');
+          circle.setAttribute('stroke-width', '1.4');
+          showTip(
+            ev,
+            `${m.s.t} — ${m.s.a}`,
+            `${m.node.label} · ${capGenre(m.s.g)}${m.s.y ? ` · ${m.s.y}` : ''}${m.s.tone ? ` · ${labelOf('tone', m.s.tone)}` : ''}`
+          );
+        });
+        circle.addEventListener('mousemove', moveTip);
+        circle.addEventListener('mouseleave', () => {
+          const m = rec.meta;
+          setHoverBubble(null);
+          circle.setAttribute('r', m ? m.r : 2.8);
+          circle.removeAttribute('stroke');
+          hideTip();
+        });
+        circle.addEventListener('click', ev => {
+          ev.stopPropagation();
+          const m = rec.meta;
+          if (!m) return;
+          state.l4Selected = m.node.id;
+          refreshRingSelection();
+          renderDetailCard();
+          openDrawer(`${m.node.label}`, `${m.node.songs.length} songs · clicked song at top`, m.node.songs, m.s.id);
+        });
+        dotRegistry.set(key, rec);
+      }
+      rec.meta = { s: tgt.s, node: tgt.node, r: tgt.r };
+      animItems.push({
+        key, rec,
+        sx: rec.x, sy: rec.y, sr: rec.r, sc: rec.color, so: rec.opacity,
+        tx: tgt.x, ty: tgt.y, tr: tgt.r, tc: tgt.color, to: tgt.opacity,
+      });
+    }
+
+    for (const [key, rec] of dotRegistry.entries()) {
+      if (targets.has(key)) continue;
+      const songId = key.split(':')[0];
+      const baseTgt = targets.get(`${songId}:0`);
+      rec.meta = null;
+      exiting.push({
+        key, rec,
+        sx: rec.x, sy: rec.y, sr: rec.r, sc: rec.color, so: rec.opacity,
+        tx: baseTgt ? baseTgt.x : rec.x,
+        ty: baseTgt ? baseTgt.y : rec.y,
+        tr: 0.1, tc: rec.color, to: 0,
+      });
+    }
+
+    renderDetailCard();
+
+    runTween('animals', animate ? 1150 : 0, p => {
+      for (const it of animItems) {
+        const x = lerp(it.sx, it.tx, p);
+        const y = lerp(it.sy, it.ty, p);
+        const rad = lerp(it.sr, it.tr, p);
+        const op = lerp(it.so, it.to, p);
+        const col = p >= 1 ? it.tc : (it.sc.startsWith('#') && it.tc.startsWith('#') ? lerpHex(it.sc, it.tc, p) : it.tc);
+        it.rec.x = x; it.rec.y = y; it.rec.r = rad; it.rec.opacity = op; it.rec.color = p >= 1 ? it.tc : col;
+        it.rec.el.setAttribute('cx', x.toFixed(1));
+        it.rec.el.setAttribute('cy', y.toFixed(1));
+        it.rec.el.setAttribute('r', rad.toFixed(2));
+        it.rec.el.setAttribute('fill', col);
+        it.rec.el.setAttribute('fill-opacity', op.toFixed(2));
+      }
+      for (const it of exiting) {
+        const x = lerp(it.sx, it.tx, p);
+        const y = lerp(it.sy, it.ty, p);
+        const rad = lerp(it.sr, it.tr, p);
+        const op = lerp(it.so, it.to, p);
+        it.rec.x = x; it.rec.y = y; it.rec.r = rad; it.rec.opacity = op;
+        it.rec.el.setAttribute('cx', x.toFixed(1));
+        it.rec.el.setAttribute('cy', y.toFixed(1));
+        it.rec.el.setAttribute('r', rad.toFixed(2));
+        it.rec.el.setAttribute('fill-opacity', op.toFixed(2));
+      }
+    }, () => {
+      for (const it of exiting) {
+        it.rec.el.remove();
+        dotRegistry.delete(it.key);
+      }
+    });
+  }
+
+  root.querySelectorAll('#l4-mode button').forEach(b => b.addEventListener('click', () => {
+    if (state.l4Mode !== b.dataset.v) {
+      state.l4Mode = b.dataset.v;
+      state.l4Selected = null;
+      updateAnimals(true);
+    }
+  }));
+  root.querySelectorAll('#l4-hl button').forEach(b => b.addEventListener('click', () => {
+    if (state.l4Highlight !== b.dataset.v) {
+      state.l4Highlight = b.dataset.v;
+      updateAnimals(true);
+    }
+  }));
+
+  updateAnimals(false);
+}
+
+// =========================================================================
+// LENS 5: HOLDING THE MIC (with Clear Visual Key)
+// =========================================================================
+function renderMicLens(root) {
+  const lyricSongs = SONGS.filter(s => s.hl && s.persp);
+  const PRIMARY_VOICES = [
+    { code: 'CRITIC_PHILOSOPHER', desc: 'Condemns society & slaughter from outside' },
+    { code: 'ACTIVIST_LIBERATOR', desc: 'Collective "we" urging rescue & confrontation' },
+    { code: 'STORYTELLER', desc: 'Personal vegan life, choices & reflections' },
+    { code: 'CAPTIVE_ANIMAL', desc: 'First-person voice inside the cage' },
+    { code: 'WITNESS', desc: 'Observer bearing witness at gates & labs' },
+    { code: 'OPPRESSOR', desc: 'Dark satire wearing the hunter/butcher mask' },
+  ];
+  const NICHE_VOICES = ['ANIMAL_REVOLUTIONARY', 'DETACHED_ANALYST'];
+
+  const COL_SETS = {
+    emotions: {
+      label: 'Emotions',
+      cols: [
+        { code: 'OUTRAGE', label: 'Outrage', fn: s => (s.emo || []).includes('OUTRAGE') },
+        { code: 'DEFIANCE', label: 'Defiance', fn: s => (s.emo || []).includes('DEFIANCE') },
+        { code: 'COMPASSION', label: 'Compassion', fn: s => (s.emo || []).includes('COMPASSION') },
+        { code: 'GRIEF', label: 'Grief', fn: s => (s.emo || []).includes('GRIEF') },
+        { code: 'DISGUST', label: 'Disgust', fn: s => (s.emo || []).includes('DISGUST') },
+      ],
+    },
+    sound: {
+      label: 'Vocal delivery',
+      cols: [
+        { code: 'HARSH_SCREAMED_GROWL', label: 'Screamed', fn: s => s.ha && (s.avoc || []).includes('HARSH_SCREAMED_GROWL') },
+        { code: 'RAW_SHOUTED', label: 'Shouted', fn: s => s.ha && (s.avoc || []).includes('RAW_SHOUTED') },
+        { code: 'GANG_CHANT', label: 'Group Chants', fn: s => s.ha && (s.avoc || []).includes('GANG_CHANT') },
+        { code: 'CLEAN_MELODIC', label: 'Melodic', fn: s => s.ha && (s.avoc || []).includes('CLEAN_MELODIC') },
+        { code: 'RAP_TOASTING', label: 'Rap / Flow', fn: s => s.ha && (s.avoc || []).includes('RAP_TOASTING') },
+      ],
+    },
+    genres: {
+      label: 'Genres',
+      cols: [
+        { code: 'metal', label: 'Metal', fn: s => s.g === 'metal' },
+        { code: 'punk', label: 'Punk', fn: s => s.g === 'punk' },
+        { code: 'hardcore', label: 'Hardcore', fn: s => s.g === 'hardcore' },
+        { code: 'hip-hop', label: 'Hip-Hop', fn: s => s.g === 'hip-hop' },
+        { code: 'folk', label: 'Folk', fn: s => s.g === 'folk' },
+      ],
+    },
+  };
+
+  const activeSet = COL_SETS[state.l5Cols];
+
+  root.innerHTML = `
+    <div class="question-head">
+      <div>
+        <h2 class="question-title">How does changing who's holding the microphone change the whole song?</h2>
+        <p class="question-sub">Scan down any column to watch emotions, vocals, and genres transform as songwriters move from outside critic to captive animal or oppressor persona.</p>
+      </div>
+    </div>
+    <div class="controls-bar">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Compare across</span>
+        <div class="seg" id="l5-cols">
+          <button type="button" data-v="emotions" class="${state.l5Cols === 'emotions' ? 'active' : ''}">Emotions</button>
+          <button type="button" data-v="sound" class="${state.l5Cols === 'sound' ? 'active' : ''}">Vocal delivery</button>
+          <button type="button" data-v="genres" class="${state.l5Cols === 'genres' ? 'active' : ''}">Genres</button>
+        </div>
+      </div>
+    </div>
+    <div class="visual-key">
+      <div class="key-section">
+        <span class="key-title">Dot colour</span>
+        <span class="key-item"><span class="swatch" style="background:${EMBER};width:12px;height:12px"></span><span><strong>Orange:</strong> Defining trait (≥40% of that voice's songs)</span></span>
+        <span class="key-item"><span class="swatch" style="background:${PULSE};opacity:0.65;width:12px;height:12px"></span><span><strong>Blue:</strong> Secondary or minor trait (&lt;40%)</span></span>
+      </div>
+      <div class="key-section">
+        <span class="key-title">Dot size (% of voice)</span>
+        <span class="size-ref-row">
+          ${[{ p: 0.10, l: '10%' }, { p: 0.40, l: '40%' }, { p: 0.80, l: '80%' }].map(x => {
+            const rr = Math.max(3, Math.sqrt(x.p) * 14);
+            return `<span class="size-ref"><svg viewBox="0 0 32 32" style="width:24px;height:24px"><circle cx="16" cy="16" r="${rr.toFixed(1)}" fill="${x.p >= 0.4 ? EMBER : PULSE}" fill-opacity="${x.p >= 0.4 ? 0.9 : 0.65}" /></svg>${x.l}</span>`;
+          }).join('')}
+        </span>
+      </div>
+    </div>
+    <div class="voice-table" id="l5-table"></div>
+    <div class="niche-row" id="l5-niches"></div>
+    <div class="chart-caption">
+      <span>Based on ${lyricSongs.length.toLocaleString()} lyric-coded songs with a coded narrative perspective (Sound column restricted to tracks with audio analysis).</span>
+      <span>Click any voice row's dots or song pills to inspect songs.</span>
+    </div>
+  `;
+
+  root.querySelectorAll('#l5-cols button').forEach(b => b.addEventListener('click', () => { state.l5Cols = b.dataset.v; render(); }));
+
+  const table = root.querySelector('#l5-table');
+  const hdr = document.createElement('div');
+  hdr.className = 'voice-header';
+  hdr.innerHTML = `
+    <div>Speaker Voice</div>
+    <div class="voice-dot-cols" style="--cols:${activeSet.cols.length}">
+      ${activeSet.cols.map(c => `<div>${esc(c.label)}</div>`).join('')}
+    </div>
+    <div>Typical Sound</div>
+    <div>Example Songs</div>
+  `;
+  table.appendChild(hdr);
+
+  PRIMARY_VOICES.forEach(pv => {
+    const subs = lyricSongs.filter(s => s.persp === pv.code);
+    const share = subs.length / lyricSongs.length;
+    const subAud = subs.filter(s => s.ha);
+    const medBpm = median(subAud.map(s => s.bpm).filter(x => x != null));
+    const medLufs = median(subAud.map(s => s.lufs).filter(x => x != null));
+    const den = state.l5Cols === 'sound' ? (subAud.length || 1) : (subs.length || 1);
+
+    const row = document.createElement('div');
+    row.className = 'voice-row';
+
+    const dotsHtml = activeSet.cols.map(c => {
+      const hit = subs.filter(c.fn);
+      const pct = hit.length / den;
+      const r = Math.max(3, Math.sqrt(pct) * 16);
+      const hot = pct >= 0.40;
+      return `
+        <div class="dot-cell interactive-mark" data-col="${c.code}" title="${esc(c.label)}: ${hit.length}/${den} (${fmtPct(pct)})">
+          <svg viewBox="0 0 38 38" style="width:36px;height:36px">
+            <circle cx="19" cy="19" r="${r.toFixed(1)}" fill="${hot ? EMBER : PULSE}" fill-opacity="${hot ? 0.9 : 0.65}" />
+          </svg>
+          <span class="dot-cell-pct">${fmtPct(pct)}</span>
+        </div>
+      `;
+    }).join('');
+
+    const examples = subs.slice(0, 2);
+    row.innerHTML = `
+      <div>
+        <h3 class="voice-name interactive-mark" data-voice="1">${esc(labelOf('persp', pv.code))}</h3>
+        <p class="voice-desc">${esc(pv.desc)}</p>
+        <div class="share-bar-track"><div class="share-bar-fill" style="width:${Math.max(4, share * 100).toFixed(1)}%"></div></div>
+        <div class="voice-share-meta">${subs.length} songs · ${fmtPct(share, 1)}</div>
+      </div>
+      <div class="voice-dot-cols" style="--cols:${activeSet.cols.length}">${dotsHtml}</div>
+      <div class="mir-badge">
+        <div>${medBpm != null ? `${Math.round(medBpm)} BPM` : '—'}</div>
+        <div>${medLufs != null ? `${medLufs.toFixed(1)} LUFS` : '—'}</div>
+      </div>
+      <div class="song-chip-list">
+        ${examples.map(ex => `<button type="button" class="song-chip" data-song-id="${ex.id}">${esc(ex.a)} — ${esc(ex.t)}</button>`).join('')}
+      </div>
+    `;
+
+    row.querySelector('[data-voice]').addEventListener('click', () => {
+      openDrawer(labelOf('persp', pv.code), `${subs.length} songs in this perspective`, subs);
+    });
+    row.querySelectorAll('.dot-cell').forEach(dc => {
+      const colObj = activeSet.cols.find(x => x.code === dc.dataset.col);
+      dc.addEventListener('click', () => {
+        const hit = subs.filter(colObj.fn);
+        openDrawer(`${labelOf('persp', pv.code)} · ${colObj.label}`, `${hit.length} matching songs`, hit);
+      });
+    });
+    row.querySelectorAll('.song-chip').forEach(btn => {
+      const sid = Number(btn.dataset.songId);
+      btn.addEventListener('click', () => {
+        openDrawer(labelOf('persp', pv.code), `${subs.length} songs · selected track at top`, subs, sid);
+      });
+    });
+
+    table.appendChild(row);
+  });
+
+  const nicheEl = root.querySelector('#l5-niches');
+  nicheEl.innerHTML = '<span>Smaller dramatic niches:</span>';
+  NICHE_VOICES.forEach(nc => {
+    const subs = lyricSongs.filter(s => s.persp === nc);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pill-btn';
+    btn.textContent = `${labelOf('persp', nc)} (${subs.length})`;
+    btn.addEventListener('click', () => openDrawer(labelOf('persp', nc), `${subs.length} songs`, subs));
+    nicheEl.appendChild(btn);
+  });
+}
+
+// =========================================================================
+// LENS 6: THEME ARCS (Fixed Thresholds + Hover Reveals All Partners)
+// =========================================================================
+function renderArcsLens(root) {
+  const lyricSongs = SONGS.filter(s => s.hl);
+  const dim = state.l6Dim;
+  const field = dim;
+
+  const counts = new Map();
+  const soloCounts = new Map();
+  for (const s of lyricSongs) {
+    const uniq = [...new Set(s[field] || [])];
+    for (const c of uniq) counts.set(c, (counts.get(c) || 0) + 1);
+    if (uniq.length === 1) soloCounts.set(uniq[0], (soloCounts.get(uniq[0]) || 0) + 1);
+  }
+  const groupOrder = { cruelty_suffering: 0, commercial_ecological: 1, psychology_barriers: 2, personal_lifestyle: 3, other: 4 };
+  const grpCol = { cruelty_suffering: CAT_COLOURS[3], commercial_ecological: CAT_COLOURS[5], psychology_barriers: CAT_COLOURS[6], personal_lifestyle: CAT_COLOURS[1], other: CAT_COLOURS[0] };
+
+  let nodes = [...counts.entries()]
+    .filter(([, n]) => n >= 15)
+    .map(([code, n]) => ({
+      code,
+      n,
+      solo: soloCounts.get(code) || 0,
+      label: labelOf(dim, code),
+      grp: dim === 'thm' ? (LABELS.thm_group[code] || 'other') : 'other',
+    }));
+
+  if (dim === 'thm') {
+    nodes.sort((a, b) => (groupOrder[a.grp] ?? 9) - (groupOrder[b.grp] ?? 9) || b.n - a.n);
+  } else {
+    nodes.sort((a, b) => b.n - a.n);
+    nodes = nodes.slice(0, 14);
+  }
+  const nodeSet = new Set(nodes.map(n => n.code));
+
+  const pairSongs = new Map();
+  for (const s of lyricSongs) {
+    const arr = [...new Set(s[field] || [])].filter(c => nodeSet.has(c)).sort();
+    for (let i = 0; i < arr.length; i++) {
+      for (let j = i + 1; j < arr.length; j++) {
+        const key = `${arr[i]}\u0001${arr[j]}`;
+        if (!pairSongs.has(key)) pairSongs.set(key, []);
+        pairSongs.get(key).push(s);
+      }
+    }
+  }
+
+  const N = lyricSongs.length || 1;
+  const allEdges = [];
+  for (const [key, list] of pairSongs.entries()) {
+    if (list.length < 5) continue;
+    const [a, b] = key.split('\u0001');
+    const lift = (list.length * N) / (counts.get(a) * counts.get(b));
+    allEdges.push({ a, b, count: list.length, lift, songs: list, key });
+  }
+
+  // Resting visible arcs: lowered floor so smaller themes (Cognitive Dissonance, Straight-Edge) keep real links
+  let restEdges = allEdges.filter(e => (state.l6Rank === 'lift' ? (e.count >= 6 && e.lift >= 1.25) : e.count >= 15));
+  restEdges.sort((x, y) => (state.l6Rank === 'lift' ? (y.lift - x.lift) : (y.count - x.count)));
+  restEdges = restEdges.slice(0, 26);
+  const restKeys = new Set(restEdges.map(e => e.key));
+
+  // Include all >=5 edges so hovering any node reveals every genuine partner
+  const drawEdges = [...restEdges];
+  for (const e of allEdges) {
+    if (!restKeys.has(e.key)) drawEdges.push({ ...e, hoverOnly: true });
+  }
+
+  root.innerHTML = `
+    <div class="question-head">
+      <div>
+        <h2 class="question-title">Which ideas travel together in vegan songs?</h2>
+        <p class="question-sub">Arcs connect ideas that share the same song. Hover any label to reveal all of its real partners (≥5 shared songs)—and see which ideas stand mostly on their own.</p>
+      </div>
+    </div>
+    <div class="controls-bar">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Ideas</span>
+        <div class="seg" id="l6-dim">
+          <button type="button" data-v="thm" class="${dim === 'thm' ? 'active' : ''}">Themes</button>
+          <button type="button" data-v="frm" class="${dim === 'frm' ? 'active' : ''}">Moral arguments</button>
+        </div>
+      </div>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Show resting arcs by</span>
+        <div class="seg" id="l6-rank">
+          <button type="button" data-v="lift" class="${state.l6Rank === 'lift' ? 'active' : ''}">Strongest pairings (lift)</button>
+          <button type="button" data-v="count" class="${state.l6Rank === 'count' ? 'active' : ''}">Most frequent</button>
+        </div>
+      </div>
+    </div>
+    <div class="visual-key">
+      <div class="key-section">
+        <span class="key-title">Arc colour & width</span>
+        <span class="key-item"><span class="swatch" style="background:${EMBER}"></span><span><strong>Orange arc:</strong> Strong affinity (≥1.8× more likely together than chance)</span></span>
+        <span class="key-item"><span class="swatch" style="background:${PULSE}"></span><span><strong>Blue arc:</strong> Moderate / common co-occurrence</span></span>
+      </div>
+      <div class="key-section">
+        <span style="color:var(--text-muted)">Resting view shows top ${restEdges.length} links; hover any dot to reveal all ≥5-song partners</span>
+      </div>
+    </div>
+    <div class="sub-panel" id="l6-chart"></div>
+    <div class="chart-caption">
+      <span>Across ${lyricSongs.length.toLocaleString()} lyric-coded songs. Note: Health &amp; Wellness appears solo in 20% of its songs and mostly pairs below average with slaughter/suffering.</span>
+      <span>Click any arc or theme dot to browse matching songs.</span>
+    </div>
+  `;
+
+  root.querySelectorAll('#l6-dim button').forEach(b => b.addEventListener('click', () => { state.l6Dim = b.dataset.v; state.l6HoverNode = null; render(); }));
+  root.querySelectorAll('#l6-rank button').forEach(b => b.addEventListener('click', () => { state.l6Rank = b.dataset.v; render(); }));
+
+  const w = 1080, h = 430, padL = 55, padR = 55, baseY = 295;
+  const innerW = w - padL - padR;
+  const xMap = new Map();
+  nodes.forEach((n, i) => {
+    xMap.set(n.code, padL + (nodes.length > 1 ? (i / (nodes.length - 1)) * innerW : innerW / 2));
+  });
+
+  const svg = el('svg', { viewBox: `0 0 ${w} ${h}` }, root.querySelector('#l6-chart'));
+  el('line', { x1: padL, x2: w - padR, y1: baseY, y2: baseY, stroke: 'rgba(255,255,255,0.12)', 'stroke-width': 1 }, svg);
+
+  const maxEdgeScore = Math.max(...restEdges.map(e => (state.l6Rank === 'lift' ? e.lift : e.count)), 1);
+
+  const arcEls = [];
+  drawEdges.forEach(e => {
+    const x1 = xMap.get(e.a), x2 = xMap.get(e.b);
+    const span = Math.abs(x2 - x1);
+    const rx = span / 2;
+    const ry = Math.min(260, Math.max(26, span * 0.42));
+    const score = state.l6Rank === 'lift' ? e.lift : e.count;
+    const sw = Math.min(6.5, 1.4 + (score / maxEdgeScore) * 4.5);
+    const pathD = `M${Math.min(x1, x2).toFixed(1)},${baseY} A${rx.toFixed(1)},${ry.toFixed(1)} 0 0,1 ${Math.max(x1, x2).toFixed(1)},${baseY}`;
+    const strokeCol = e.lift >= 1.8 ? EMBER : PULSE;
+    const arc = el('path', {
+      d: pathD, fill: 'none', stroke: strokeCol,
+      'stroke-width': sw.toFixed(1),
+      'stroke-opacity': e.hoverOnly ? 0 : 0.55,
+      style: e.hoverOnly ? 'pointer-events:none' : 'cursor:pointer',
+    }, svg);
+    arcEls.push({ arc, e, sw });
+
+    if (!e.hoverOnly) {
+      arc.addEventListener('mouseenter', ev => {
+        arc.setAttribute('stroke-opacity', '1');
+        arc.setAttribute('stroke-width', (sw + 2).toFixed(1));
+        showTip(ev, `${labelOf(dim, e.a)} + ${labelOf(dim, e.b)}`, `${e.count} songs together · ${e.lift.toFixed(2)}× vs. chance`);
+      });
+      arc.addEventListener('mousemove', moveTip);
+      arc.addEventListener('mouseleave', () => {
+        updateArcHighlight();
+        hideTip();
+      });
+      arc.addEventListener('click', () => {
+        openDrawer(`${labelOf(dim, e.a)} + ${labelOf(dim, e.b)}`, `${e.count} songs sharing both`, e.songs);
+      });
+    }
+  });
+
+  function updateArcHighlight() {
+    const hn = state.l6HoverNode;
+    arcEls.forEach(({ arc, e, sw }) => {
+      arc.setAttribute('stroke-width', sw.toFixed(1));
+      if (!hn) {
+        arc.setAttribute('stroke-opacity', e.hoverOnly ? '0' : '0.55');
+        arc.style.pointerEvents = e.hoverOnly ? 'none' : 'auto';
+      } else {
+        const hit = e.a === hn || e.b === hn;
+        arc.setAttribute('stroke-opacity', hit ? '0.92' : '0.05');
+        arc.style.pointerEvents = hit ? 'auto' : 'none';
+      }
+    });
+  }
+
+  const maxN = Math.max(...nodes.map(n => n.n), 1);
+  nodes.forEach(n => {
+    const cx = xMap.get(n.code);
+    const r = Math.max(5.5, Math.sqrt(n.n / maxN) * 14);
+    const col = dim === 'thm' ? (grpCol[n.grp] || PULSE) : CAT_COLOURS[nodes.indexOf(n) % CAT_COLOURS.length];
+    const g = el('g', { class: 'interactive-mark' }, svg);
+    const dot = el('circle', { cx, cy: baseY, r: r.toFixed(1), fill: col, stroke: '#1d1b18', 'stroke-width': 2 }, g);
+    const lbl = el('text', {
+      x: cx, y: baseY + 18,
+      transform: `rotate(38 ${cx} ${baseY + 18})`,
+      'text-anchor': 'start',
+      class: 'lane-label',
+      style: 'font-size:11.5px',
+    }, g);
+    lbl.textContent = `${n.label} (${n.n})`;
+
+    g.addEventListener('mouseenter', ev => {
+      state.l6HoverNode = n.code;
+      updateArcHighlight();
+      dot.setAttribute('stroke', '#fff');
+      const partners = allEdges
+        .filter(e => e.a === n.code || e.b === n.code)
+        .sort((x, y) => y.lift - x.lift)
+        .slice(0, 3)
+        .map(e => {
+          const other = e.a === n.code ? e.b : e.a;
+          return `${labelOf(dim, other)} (${e.count} · ${e.lift.toFixed(1)}×)`;
+        }).join(', ');
+      showTip(ev, n.label, `${n.n} songs (${fmtPct(n.n / N)}) · ${n.solo} solo<br>Top partners: ${partners || 'none ≥5 songs'}`);
+    });
+    g.addEventListener('mousemove', moveTip);
+    g.addEventListener('mouseleave', () => {
+      state.l6HoverNode = null;
+      updateArcHighlight();
+      dot.setAttribute('stroke', '#1d1b18');
+      hideTip();
+    });
+    g.addEventListener('click', () => {
+      const list = lyricSongs.filter(s => (s[field] || []).includes(n.code));
+      openDrawer(n.label, `${list.length} songs`, list);
+    });
+  });
+}
+
+// =========================================================================
+// LANDING PAGE (6 Aesthetic Cards with Live Miniature SVG Previews)
+// =========================================================================
+function buildPreviewSvg(id) {
+  if (id === 'sound') {
+    const audioSongs = SONGS.filter(s => s.ha && s.bpm != null);
+    const gs = ['metal', 'punk', 'hardcore', 'hip-hop', 'folk'];
+    let out = `<svg viewBox="0 0 320 150" aria-hidden="true">`;
+    [80, 120, 160, 200].forEach(b => {
+      const x = 18 + ((b - 55) / 170) * 284;
+      out += `<line x1="${x.toFixed(1)}" x2="${x.toFixed(1)}" y1="10" y2="140" stroke="rgba(255,255,255,0.06)" stroke-dasharray="2 3"/>`;
+    });
+    gs.forEach((g, gi) => {
+      const cy = 22 + gi * 26;
+      const col = CAT_COLOURS[gi % CAT_COLOURS.length];
+      const sub = audioSongs.filter(s => s.g === g).slice(0, 48);
+      sub.forEach((s, idx) => {
+        const x = 18 + ((Math.min(225, Math.max(55, s.bpm)) - 55) / 170) * 284;
+        const jit = (((s.id * 29 + idx * 7) % 19) / 18 - 0.5) * 16;
+        out += `<circle cx="${x.toFixed(1)}" cy="${(cy + jit).toFixed(1)}" r="2.1" fill="${col}" fill-opacity="0.82"/>`;
+      });
+      const med = median(audioSongs.filter(s => s.g === g).map(s => s.bpm));
+      if (med) {
+        const mx = 18 + ((med - 55) / 170) * 284;
+        out += `<line x1="${mx.toFixed(1)}" x2="${mx.toFixed(1)}" y1="${cy - 9}" y2="${cy + 9}" stroke="#f6f3ee" stroke-width="1.8"/>`;
+      }
+    });
+    return out + `</svg>`;
+  }
+
+  if (id === 'time') {
+    // Upper half: mini Bump ribbons; Lower half: mini Streamgraph silhouette
+    const decs = [1980, 1990, 2000, 2010, 2020];
+    const gs = ['metal', 'punk', 'hardcore', 'hip-hop'];
+    const decRanks = decs.map(d => {
+      const sub = SONGS.filter(s => s.y && Math.floor(s.y / 10) * 10 === d && s.g);
+      const counts = gs.map(g => ({ g, c: sub.filter(s => s.g === g).length })).sort((a, b) => b.c - a.c);
+      const r = {};
+      counts.forEach((x, idx) => { r[x.g] = idx; });
+      return r;
+    });
+    let out = `<svg viewBox="0 0 320 150" aria-hidden="true">`;
+    gs.forEach((g, gi) => {
+      const col = CAT_COLOURS[gi];
+      const pts = decs.map((_, di) => [28 + di * 66, 16 + decRanks[di][g] * 15]);
+      let d = `M${pts[0][0]},${pts[0][1]}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+        d += ` C${mx},${pts[i][1]} ${mx},${pts[i + 1][1]} ${pts[i + 1][0]},${pts[i + 1][1]}`;
+      }
+      out += `<path d="${d}" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round"/>`;
+      pts.forEach(([px, py]) => { out += `<circle cx="${px}" cy="${py}" r="3.2" fill="${col}" stroke="#161412" stroke-width="1.2"/>`; });
+    });
+    out += `<line x1="16" x2="304" y1="78" y2="78" stroke="rgba(255,255,255,0.08)"/>`;
+    // Mini streamgraph layers across 8 bins
+    const bins = [1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020];
+    const binTotals = bins.map(y0 => gs.map(g => SONGS.filter(s => s.y >= y0 && s.y < y0 + 5 && s.g === g).length));
+    const maxB = Math.max(...binTotals.map(a => a.reduce((x, y) => x + y, 0)), 1);
+    gs.forEach((g, gi) => {
+      const top = [], bot = [];
+      bins.forEach((_, bi) => {
+        const sum = binTotals[bi].reduce((a, b) => a + b, 0);
+        let yBase = (maxB - sum) / 2;
+        for (let k = 0; k < gi; k++) yBase += binTotals[bi][k];
+        const y1 = yBase + binTotals[bi][gi];
+        const x = 22 + (bi / (bins.length - 1)) * 276;
+        const mapY = v => 142 - (v / maxB) * 56;
+        top.push([x, mapY(y1)]);
+        bot.push([x, mapY(yBase)]);
+      });
+      let d = `M${top[0][0].toFixed(1)},${top[0][1].toFixed(1)}`;
+      for (let i = 0; i < top.length - 1; i++) {
+        const mx = (top[i][0] + top[i + 1][0]) / 2;
+        d += ` C${mx.toFixed(1)},${top[i][1].toFixed(1)} ${mx.toFixed(1)},${top[i + 1][1].toFixed(1)} ${top[i + 1][0].toFixed(1)},${top[i + 1][1].toFixed(1)}`;
+      }
+      d += ` L${bot[bot.length - 1][0].toFixed(1)},${bot[bot.length - 1][1].toFixed(1)}`;
+      for (let i = bot.length - 1; i > 0; i--) {
+        const mx = (bot[i][0] + bot[i - 1][0]) / 2;
+        d += ` C${mx.toFixed(1)},${bot[i][1].toFixed(1)} ${mx.toFixed(1)},${bot[i - 1][1].toFixed(1)} ${bot[i - 1][0].toFixed(1)},${bot[i - 1][1].toFixed(1)}`;
+      }
+      out += `<path d="${d} Z" fill="${CAT_COLOURS[gi]}" fill-opacity="0.82"/>`;
+    });
+    return out + `</svg>`;
+  }
+
+  if (id === 'punch') {
+    const rows = ['HARSH_SCREAMED_GROWL', 'RAW_SHOUTED', 'CLEAN_MELODIC', 'RAP_TOASTING'];
+    const cols = ['INDICTMENT', 'RESISTANCE', 'MOBILIZING', 'LAMENTATION', 'PHILOSOPHICAL', 'SATIRICAL'];
+    const both = SONGS.filter(s => s.ha && s.hl && s.tone);
+    const N = both.length || 1;
+    let out = `<svg viewBox="0 0 320 150" aria-hidden="true">`;
+    rows.forEach((rc, ri) => {
+      const rSub = both.filter(s => (s.avoc || []).includes(rc));
+      const cy = 26 + ri * 31;
+      out += `<line x1="28" x2="296" y1="${cy}" y2="${cy}" stroke="rgba(255,255,255,0.06)"/>`;
+      cols.forEach((cc, ci) => {
+        const cx = 42 + ci * 46;
+        const cTot = both.filter(s => s.tone === cc).length || 1;
+        const cnt = rSub.filter(s => s.tone === cc).length;
+        const pct = cnt / (rSub.length || 1);
+        const lift = (cnt * N) / ((rSub.length || 1) * cTot);
+        const r = Math.max(2.5, Math.sqrt(pct) * 14.5);
+        const hot = lift >= 1.35 && cnt >= 5;
+        out += `<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="${hot ? EMBER : PULSE}" fill-opacity="${hot ? 0.9 : 0.45}"/>`;
+      });
+    });
+    return out + `</svg>`;
+  }
+
+  if (id === 'animals') {
+    const GA = Math.PI * (3 - Math.sqrt(5));
+    const clusters = [
+      { cx: 74, cy: 76, r: 34, n: 62, col: CAT_COLOURS[0], hit: 0.45, line: [74, 42, 46, 22] },
+      { cx: 122, cy: 102, r: 21, n: 26, col: CAT_COLOURS[0], hit: 0.25, line: [138, 114, 162, 128] },
+      { cx: 174, cy: 64, r: 28, n: 42, col: CAT_COLOURS[2], hit: 0.35, line: [174, 36, 198, 22] },
+      { cx: 248, cy: 84, r: 26, n: 32, col: CAT_COLOURS[5], hit: 0.55, line: [272, 74, 296, 62] },
+      { cx: 216, cy: 112, r: 17, n: 14, col: CAT_COLOURS[5], hit: 0.2, line: [216, 129, 232, 142] },
+    ];
+    let out = `<svg viewBox="0 0 320 150" aria-hidden="true">`;
+    clusters.forEach(cl => {
+      out += `<circle cx="${cl.cx}" cy="${cl.cy}" r="${cl.r}" fill="rgba(255,255,255,0.03)" stroke="${cl.col}" stroke-opacity="0.55" stroke-width="1.1"/>`;
+      const hits = Math.round(cl.n * cl.hit);
+      for (let i = 0; i < cl.n; i++) {
+        const rr = (cl.r - 4) * Math.sqrt((i + 0.5) / cl.n) * 0.9;
+        const a = i * GA;
+        const x = cl.cx + rr * Math.cos(a);
+        const y = cl.cy + rr * Math.sin(a);
+        const isHit = i < hits;
+        out += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.9" fill="${isHit ? EMBER : cl.col}" fill-opacity="${isHit ? 0.92 : 0.48}"/>`;
+      }
+      out += `<line x1="${cl.line[0]}" y1="${cl.line[1]}" x2="${cl.line[2]}" y2="${cl.line[3]}" stroke="${cl.col}" stroke-opacity="0.45" stroke-width="1"/>`;
+      out += `<circle cx="${cl.line[0]}" cy="${cl.line[1]}" r="1.6" fill="${cl.col}" fill-opacity="0.7"/>`;
+    });
+    return out + `</svg>`;
+  }
+
+  if (id === 'mic') {
+    const voices = ['CRITIC_PHILOSOPHER', 'ACTIVIST_LIBERATOR', 'STORYTELLER', 'CAPTIVE_ANIMAL', 'OPPRESSOR'];
+    const emos = ['OUTRAGE', 'DEFIANCE', 'COMPASSION', 'GRIEF', 'DISGUST'];
+    const lyr = SONGS.filter(s => s.hl && s.persp);
+    let out = `<svg viewBox="0 0 320 150" aria-hidden="true">`;
+    voices.forEach((v, vi) => {
+      const sub = lyr.filter(s => s.persp === v);
+      const y = 22 + vi * 26;
+      const wBar = Math.max(8, (sub.length / (lyr.length || 1)) * 96);
+      out += `<rect x="20" y="${y - 4}" width="${wBar.toFixed(1)}" height="7" rx="3.5" fill="${EMBER}" fill-opacity="0.85"/>`;
+      emos.forEach((e, ei) => {
+        const cx = 132 + ei * 38;
+        const pct = sub.filter(s => (s.emo || []).includes(e)).length / (sub.length || 1);
+        const r = Math.max(2.2, Math.sqrt(pct) * 11.5);
+        const hot = pct >= 0.4;
+        out += `<circle cx="${cx}" cy="${y}" r="${r.toFixed(1)}" fill="${hot ? EMBER : PULSE}" fill-opacity="${hot ? 0.9 : 0.55}"/>`;
+      });
+    });
+    return out + `</svg>`;
+  }
+
+  // arcs
+  const lyr = SONGS.filter(s => s.hl);
+  const counts = new Map();
+  for (const s of lyr) for (const c of new Set(s.thm || [])) counts.set(c, (counts.get(c) || 0) + 1);
+  const topNodes = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 9).map(x => x[0]);
+  const nSet = new Set(topNodes);
+  const pairs = new Map();
+  for (const s of lyr) {
+    const arr = [...new Set(s.thm || [])].filter(c => nSet.has(c)).sort();
+    for (let i = 0; i < arr.length; i++) for (let j = i + 1; j < arr.length; j++) {
+      const k = `${arr[i]}\u0001${arr[j]}`;
+      pairs.set(k, (pairs.get(k) || 0) + 1);
+    }
+  }
+  const N = lyr.length || 1;
+  const edges = [...pairs.entries()]
+    .map(([k, cnt]) => { const [a, b] = k.split('\u0001'); return { a, b, cnt, lift: (cnt * N) / (counts.get(a) * counts.get(b)) }; })
+    .sort((a, b) => b.lift - a.lift)
+    .slice(0, 14);
+  const xOf = code => 26 + (topNodes.indexOf(code) / (topNodes.length - 1)) * 268;
+  let out = `<svg viewBox="0 0 320 150" aria-hidden="true">`;
+  out += `<line x1="20" x2="300" y1="126" y2="126" stroke="rgba(255,255,255,0.12)"/>`;
+  edges.forEach(e => {
+    const x1 = xOf(e.a), x2 = xOf(e.b);
+    const span = Math.abs(x2 - x1);
+    const rx = span / 2;
+    const ry = Math.min(104, Math.max(16, span * 0.42));
+    const col = e.lift >= 1.5 ? EMBER : PULSE;
+    out += `<path d="M${Math.min(x1, x2).toFixed(1)},126 A${rx.toFixed(1)},${ry.toFixed(1)} 0 0,1 ${Math.max(x1, x2).toFixed(1)},126" fill="none" stroke="${col}" stroke-opacity="0.65" stroke-width="1.8"/>`;
+  });
+  topNodes.forEach((c, idx) => {
+    out += `<circle cx="${xOf(c).toFixed(1)}" cy="126" r="4.5" fill="${CAT_COLOURS[idx % CAT_COLOURS.length]}" stroke="#161412" stroke-width="1.4"/>`;
+  });
+  return out + `</svg>`;
+}
+
+function renderLanding(root) {
+  const CARDS = [
+    {
+      id: 'sound',
+      eyebrow: `Sound · ${DATA.meta.audio.toLocaleString()} songs`,
+      title: 'What does vegan music actually sound like?',
+      desc: 'Every song placed by speed and loudness, grouped by genre or vocal delivery.',
+    },
+    {
+      id: 'time',
+      eyebrow: `History · ${DATA.meta.years[0]}–${DATA.meta.years[1]}`,
+      title: 'How has the catalogue shifted across the decades?',
+      desc: 'Follow decade rankings on top and 5-year volume below with a shared era scrubber.',
+    },
+    {
+      id: 'punch',
+      eyebrow: `Sound × Message · ${DATA.meta.both.toLocaleString()} songs`,
+      title: 'How do sound and message meet?',
+      desc: 'Compare voices, genres, and moods against lyrical attitudes—or build your own grid.',
+    },
+    {
+      id: 'animals',
+      eyebrow: `Targets · ${DATA.meta.lyric.toLocaleString()} songs`,
+      title: 'Which animals and industries get sung about?',
+      desc: 'Explore song-packed clusters and highlight how different genres focus on different targets.',
+    },
+    {
+      id: 'mic',
+      eyebrow: `Perspectives · ${DATA.meta.lyric.toLocaleString()} songs`,
+      title: "Who's holding the microphone?",
+      desc: 'See how emotions, vocals, and genres shift from outside critic to captive animal or oppressor.',
+    },
+    {
+      id: 'arcs',
+      eyebrow: `Ideas · ${DATA.meta.lyric.toLocaleString()} songs`,
+      title: 'Which ideas travel together in vegan songs?',
+      desc: 'Trace which themes and moral arguments share the same songs—and which stand alone.',
+    },
+  ];
+
+  root.innerHTML = `
+    <p class="landing-intro">Choose a question to explore the catalogue visually. Click any chart mark inside a view to inspect the matching songs.</p>
+    <div class="landing-grid" id="landing-grid"></div>
+  `;
+
+  const grid = root.querySelector('#landing-grid');
+  CARDS.forEach(c => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'data-card';
+    card.innerHTML = `
+      <div class="card-art">${buildPreviewSvg(c.id)}</div>
+      <div class="card-body">
+        <span class="card-eyebrow">${esc(c.eyebrow)}</span>
+        <h2 class="card-title">${esc(c.title)}</h2>
+        <p class="card-desc">${esc(c.desc)}</p>
+        <div class="card-foot">
+          <span>Open view</span>
+          <span class="arrow">→</span>
+        </div>
+      </div>
+    `;
+    card.addEventListener('click', () => {
+      state.lens = c.id;
+      hideTip();
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    grid.appendChild(card);
+  });
+}
+
+// =========================================================================
+// MAIN RENDER LOOP
+// =========================================================================
+document.getElementById('home-link').addEventListener('click', () => {
+  if (state.lens !== 'home') {
+    state.lens = 'home';
+    hideTip();
+    render();
+  }
+});
+
+function renderNav() {
+  const nav = document.getElementById('lens-nav');
+  if (state.lens === 'home') {
+    nav.classList.add('hidden');
+    nav.innerHTML = '';
+    return;
+  }
+  nav.classList.remove('hidden');
+  nav.innerHTML = `
+    <button type="button" class="back-btn" id="nav-back">← All views</button>
+    <span class="nav-sep" aria-hidden="true"></span>
+    ${LENSES.map(l => `
+      <button type="button" class="lens-tab ${state.lens === l.id ? 'active' : ''}" data-lens="${l.id}">
+        <span class="lens-num">${l.num}</span> ${esc(l.label)}
+      </button>
+    `).join('')}
+  `;
+  nav.querySelector('#nav-back').addEventListener('click', () => {
+    state.lens = 'home';
+    hideTip();
+    render();
+  });
+  nav.querySelectorAll('button[data-lens]').forEach(b => b.addEventListener('click', () => {
+    state.lens = b.dataset.lens;
+    hideTip();
+    render();
+  }));
+}
+
+function render() {
+  cancelAllTweens();
+  renderNav();
+  const stage = document.getElementById('lens-stage');
+  stage.innerHTML = '';
+  stage.classList.toggle('landing-mode', state.lens === 'home');
+  if (state.lens === 'home') renderLanding(stage);
+  else if (state.lens === 'sound') renderSoundLens(stage);
+  else if (state.lens === 'time') renderTimeLens(stage);
+  else if (state.lens === 'punch') renderPunchLens(stage);
+  else if (state.lens === 'animals') renderAnimalsLens(stage);
+  else if (state.lens === 'mic') renderMicLens(stage);
+  else if (state.lens === 'arcs') renderArcsLens(stage);
+}
+
+render();
+</script>
+</body>
+</html>

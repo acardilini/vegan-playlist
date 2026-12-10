@@ -1,152 +1,191 @@
-# Explore › Data Redesign Handoff: Main Project (`vegan-playlist`) Integration Spec
+# Explore › Data Redesign Handoff: 6-Card Landing Gallery + 6 Live-DB Visual Lenses (`vegan-playlist`)
 
-This specification defines the redesign of **`/explore/data`** (`DataDashboard.jsx` + `backend/routes/analytics.js`), transforming the three-chart prototype into a unified, live-data **Curated Stories + Data Sandbox** workbench matching the style, visual restraint, and modular architecture of **`ExploreMap`** and **`AudioTimeline`**.
+> **Reference Template (Data-Free):** Open **`docs/explore_data_sketchbook_template.html`** in this same `docs/` folder for the complete, curator-approved CSS, layout, miniature preview SVGs, interactive lens geometry, radial leader-line packing, and `950–1,150ms` SVG transitions. That template has `const DATA = __SKETCHBOOK_DATA__;` and contains **zero** embedded song data or private text.
 
-> **Interactive Prototype**: Open **`docs/explore_data_prototype.html`** (in this same `docs/` folder) in any browser to test the live PostgreSQL data, `Curated Stories` vs `Data Sandbox` toggle, Genre fallback switch, interactive Sankey flows, cross-tab heatmap (`Count` / `Row %` / `Lift`), Compare `A vs B` studio, and post-Part-2 artist preview layout before implementing.
+> **Live Database Guarantee:** All 6 landing card previews and all 6 interactive visualizations MUST read directly from the existing live PostgreSQL endpoint **`GET /api/analytics/dataset`** (`backend/services/dataset.js`). Never commit static JSON snapshots or hardcoded counts—whenever songs, lyric codings, or audio analyses are added or updated in PostgreSQL, every card preview and chart updates automatically.
 
-> **Privacy & Legacy Audio Invariants**:
-> 1. Never select or expose `song_lyrics.lyrics`, `song_lyrics.translation`, or `song_audio_transcripts.transcript` in any `/api/analytics/*` query (`backend/test/lyrics_privacy.test.js`).
-> 2. Never read deprecated Spotify audio features or frozen `song_lyric_analysis` acoustic columns (`backend/test/legacyAudio.test.js`). All sound metrics come strictly from `song_audio_analysis` (`audioAnalysis.LATEST_AUDIO`).
-> 3. Keep `songs.show_audio_samples === true` enforced server-side whenever reading `audio_samples`.
-
----
-
-## 1. Current Bugs & Limitations Replaced by This Redesign
-
-In the existing `frontend/src/components/DataDashboard.jsx` and `backend/routes/analytics.js`:
-1. **Hardcoded `http://localhost:5000/api/analytics/...` URLs** in `DataDashboard.jsx` (lines 62, 87) instead of relative `/api/...` paths.
-2. **`GET /api/analytics/vegan-themes` ignores filters**, and `/api/analytics/summary` ignores filters, causing KPI tiles and the themes bar chart to go out of sync with the selected genre/year filters.
-3. **Raw `s.genre` / `s.parent_genre` queries** in `analytics.js` cover only `559 / 1,343` published songs instead of effective song-or-artist genres (`1,063`) or audio-inferred fallback genres (`1,314`).
-4. **Static `max="2025"` year inputs** and `react-chartjs-2` usage that misses audio dimensions (`1,267` tracks), rhetoric pathways (`672` visible lyric codings), cross-tabs, and drill-down links into Browse Songs.
-
-**Recommendation**: Replace the client-side `DataDashboard.jsx` implementation and retire `react-chartjs-2` from `/explore/data` in favor of a single payload endpoint + pure client-side aggregations (`node:test`-verified) and lightweight hand-rolled SVG charts (matching `ExploreMap` and `AudioTimeline`). Keep existing `/api/analytics/summary` etc. untouched only if anything external calls them, or remove dead routes once unused.
+> **Privacy & Legacy Audio Invariants (Enforced by `backend/test/lyrics_privacy.test.js` & `backend/test/legacyAudio.test.js`):**
+> 1. `backend/services/dataset.js` MUST NEVER reference `song_lyrics`, `translation`, `song_audio_transcripts`, or `audio_samples`, and MUST NEVER return `evidence`, `lyric_summary`, `sonic_evidence`, or `sample_details`.
+> 2. Read lyric fields strictly through `analysis.LATEST_ANALYSIS` (which gates junk/blank/stale rows via `song_lyric_flags`).
+> 3. Read audio fields strictly through `audioAnalysis.LATEST_AUDIO` (`audio_status = 'OK'`). Never read deprecated Spotify audio columns (`s.energy`, `s.danceability`, `s.valence`) or retired `song_lyric_analysis` acoustic columns.
 
 ---
 
-## 2. Backend Contract: `GET /api/analytics/dataset`
+## 1. What Changes From the Current `/explore/data`
 
-Because the live catalogue has `1,343` published songs and `642` published artists, one read-only JSON payload (mirroring `explore.mapPayload`) lets **every filter, slider, story chart, cross-tab matrix, and Compare A vs B chart** update in `< 10 ms` client-side with zero round-trip flicker.
+The current `/explore/data` redirects to `/explore/data/over-time` and renders two stacked charts per tab (`OverTimeTab.jsx`, `ArgumentsTab.jsx`) with auto-generated prose (`insightSentences`, `strongestSentence`) and a forced global `DataFilterBar`.
 
-### 2.1 Public-Safe Data Rules & Joins
-Filter strictly on `s.status = 'included' AND s.published = true`:
-- **Genre fields (two columns per song for the UI toggle)**:
-  - `cp`: `getParentGenre(COALESCE(NULLIF(btrim(s.genre), ''), primary_artist_first_genre))` (`genreMapping.js`, `null` when neither song nor artist has a genre; `1,063` covered).
-  - `ap`: `sau.inferred_parent_genre` from `audioAnalysis.LATEST_AUDIO` (`1,267` covered; combined `cp || ap` covers `1,314 / 1,343`).
-  - **Option B provenance**: `ap` is read-only exploratory fallback and NEVER writes to `songs.genre`.
-- **Lyric analysis fields (`analysis.LATEST_ANALYSIS`)**:
-  - `hl`: boolean (`EXISTS real non-junk lyrics` AND visible `LATEST_ANALYSIS`, covering `672` tracks today).
-  - Single scalars (omitting suppressed codes `ABSENT`, `UNSPECIFIED` via `metadataCodebook.js`): `persp` (`perspective`), `tone` (`lyrical_tone`), `clar` (`clarity`), `focus` (`focus_amount`), `aud` (`target_audience`).
-  - Multi-value arrays (codebook-gated): `emo` (`emotions`), `thm` (`themes`), `thm_sd` (distinct taxonomy `sub_dimension` IDs), `tgt` (`topics`), `act` (`advocacy`, **never `tactics`**), `frm` (`moral_frames`).
-- **Audio analysis fields (`audioAnalysis.LATEST_AUDIO` — `audio_status = 'OK'`)**:
-  - `ha`: boolean (`1,267` covered).
-  - Objective MIR: `bpm` (`NULL` when `tempo_stability = 'UNMETERED'`), `lufs` (`loudness_lufs`), `key` (`musical_key`), `mode` (`musical_mode`).
-  - Qualitative dimensions: `aint` (`sonic_intensity`), `atex` (`production_texture`), `arhy` (`rhythmic_feel`), `aarc` (`dynamic_arc`), `amood` (`musical_mood`), `avoc` (`vocal_style`), `ains` (`instrumentation`), and `asmp` (`audio_samples`, **omitting `NONE` and ALWAYS `[]` unless `s.show_audio_samples IS TRUE`**).
-- **Languages**:
-  - `cl`: curator-approved `songs.language` (`126` published songs).
-  - *(Optional AI preview toggle)* `al`: deduplicated canonical names from `COALESCE(sla.detected_languages, ...)` and `sat.detected_languages` (`WHERE sat.status = 'OK'`, **NEVER reading `sat.transcript`**). Wait until curator comfort is confirmed before enabling `+ AI preview` publicly, or gate/label explicitly as experimental AI detection.
-- **Artists array (`artists`)**:
-  - Aggregate over published included songs per artist (`642` rows): `{ id, name, n, y0, y1, cp, ap, country, formed, disbanded, last_rel, active }` where `active` uses `artistFacts.activeStatus({ lastReleaseYear, disbandedYear, override })`.
-  - Keep `artist_members` vegan flags and internal curation notes (`discography_review_notes`, `thread_claims`) OUT of the public payload.
-- **Labels dictionary (`labels`)**:
-  - Build directly from `metadataCodebook.js`, `taxonomy.json` (+ `hierarchy.*.sub_dimensions`), and `acousticCodebook.js` (`HEADINGS`, omitting `hidden_in_ui: true` such as `NONE`, zero emojis — never `short_tag`).
+This redesign replaces that with the curator-approved **question-first architecture**:
+1. **Default Landing Page (`/explore/data`):** A calm **6-card editorial gallery** (`3 × 2` on desktop, `2 × 3` on tablet, `1` column on mobile). Each card renders a **live-data miniature SVG preview** of its chart, a coverage eyebrow, a plain-English question title, a 1-line subtitle, and an `Open view →` affordance.
+2. **One Question, One Spacious View:** Clicking a card opens that single full-width view with a compact top bar (`← All views` back to `/explore/data`, plus 6 quick-switch pills across the views) and only the controls tailored to that question. Remove the old forced global `DataFilterBar` and remove all canned auto-generated prose between charts.
+3. **Interactive Song Drawer + Browse Deep Links:** Clicking any dot, bubble, ribbon, era, voice, or arc opens a slide-over **Matching Songs Drawer** listing matching live songs (each linking to `/song/:songId`) plus a **"Browse matching songs ↗"** `<Link>` built with `frontend/src/utils/browseUrlState.js`.
 
-### 2.2 Short Field Schema Reference (`songs[i]`)
-Keep keys concise so the raw payload stays small (`~200–350 KB` gzipped) and add an in-process short-TTL cache or fast query (< 100 ms):
+---
+
+## 2. Backend Contract: Expanding `GET /api/analytics/dataset` (`backend/services/dataset.js`)
+
+Keep the single-response `GET /api/analytics/dataset` endpoint (`backend/routes/analytics.js`, 60s TTL cache + `_clearCache()`). Expand `buildDataset(db)` using existing services (`analysis`, `audioAnalysis`, `metadataCodebook`, `acousticCodebook`, `genres`) so every new field stays in lockstep with live PostgreSQL:
+
+### 2.1 SQL `SELECT` Additions
+In `backend/services/dataset.js`:
+- Keep existing joins (`songs s`, `LEFT JOIN albums al`, `LEFT JOIN ${analysis.LATEST_ANALYSIS} sla`, `LEFT JOIN ${audioAnalysis.LATEST_AUDIO} sau`) and filter `WHERE s.status = 'included' AND s.published = true`.
+- **Add from `sau` (`audioAnalysis.LATEST_AUDIO`):**
+  - `sau.tempo_bpm`, `sau.tempo_stability`, `sau.loudness_lufs`, `sau.musical_mode`, `sau.sonic_intensity`, `sau.production_texture`, `sau.musical_mood`
+  - *(Already selected)* `sau.vocal_style`, `sau.inferred_parent_genre`
+- **Add from `sla` (`analysis.LATEST_ANALYSIS`):**
+  - `sla.perspective`
+  - `sla.topics`
+  - *(Already selected)* `sla.lyrical_tone`, `sla.themes`, `sla.advocacy`, `sla.moral_frames`, `sla.emotions`, `sla.target_audience`
+
+### 2.2 Multi-Value Arrays (Remove `[0]` Truncation) & Per-Song Schema
+Previously `dataset.js` truncated `frm`, `act`, `emo`, and `avoc` to their first valid element (`[0] || null`). Update them to emit **full validated, deduplicated code arrays** (matching `thm` and `tgt`):
+- `act`: `validCodes(row.advocacy, 'advocacy')`
+- `frm`: `validCodes(row.moral_frames, 'moral_frames')`
+- `tgt`: `validCodes(row.topics, 'topics')`
+- `thm`: `validCodes(row.themes, 'themes')`
+- `emo`: deduped `codebook.cleanSelection('emotions', row.emotions)`
+- `avoc`: deduped `acoustic.cleanSelection('vocal_style', row.vocal_style)`
+- `amood`: deduped `acoustic.cleanSelection('musical_mood', row.musical_mood)`
+- Single scalars:
+  - `persp`: `codebook.cleanSelection('perspective', row.perspective)[0] || null`
+  - `tone`: `codebook.cleanSelection('lyrical_tone', row.lyrical_tone)[0] || null`
+  - `aud`: `codebook.cleanSelection('target_audience', row.target_audience)[0] || null`
+  - `aint`: `acoustic.cleanSelection('sonic_intensity', row.sonic_intensity)[0] || null`
+  - `atex`: `acoustic.cleanSelection('production_texture', row.production_texture)[0] || null`
+- Objective MIR:
+  - `bpm`: `row.has_audio && row.tempo_bpm != null && row.tempo_stability !== 'UNMETERED' ? Math.round(Number(row.tempo_bpm)) : null`
+  - `lufs`: `row.has_audio && row.loudness_lufs != null ? Math.round(Number(row.loudness_lufs) * 100) / 100 : null`
+  - `mode`: `row.has_audio && (row.musical_mode === 'major' || row.musical_mode === 'minor') ? row.musical_mode : null`
+
 ```ts
+// Slim public-safe song object emitted in GET /api/analytics/dataset
 {
   id: number,
-  t: string,           // songs.title
-  a: string,           // display artist string (for drawer/scatter tooltip)
-  aids: number[],      // song_artists artist IDs
-  y: number | null,    // release year
-  cp: string | null,   // curated/artist parent genre
-  ap: string | null,   // audio-inferred parent genre
-  cl: string[],        // curated songs.language
-  hl: boolean,         // has visible non-junk lyric coding
-  ha: boolean,         // has OK audio coding
-  bpm: number | null,
+  t: string,          // songs.title
+  a: string,          // comma-joined artists
+  y: number | null,   // release year
+  g: string | null,   // getParentGenre(catalogue_genre) || getParentGenre(audio_genre) || null
+  ha: boolean,        // has OK audio analysis
+  hl: boolean,        // has visible non-junk lyric analysis
+  bpm: number | null, // null when UNMETERED
   lufs: number | null,
   mode: 'major' | 'minor' | null,
-  key: string | null,
-  persp: string | null, tone: string | null, clar: string | null, focus: string | null, aud: string | null,
-  emo: string[], thm: string[], thm_sd: string[], tgt: string[], act: string[], frm: string[],
-  aint: string | null, atex: string | null, arhy: string | null, aarc: string | null,
-  amood: string[], avoc: string[], ains: string[], asmp: string[]
+  aint: string | null,
+  atex: string | null,
+  amood: string[],
+  avoc: string[],
+  persp: string | null,
+  tone: string | null,
+  aud: string | null,
+  emo: string[],
+  thm: string[],
+  tgt: string[],
+  act: string[],
+  frm: string[],
 }
 ```
-> Note: Only ship fields actively used by `/explore/data` UI.
+
+### 2.3 Payload `meta` & `labels`
+Compute dynamically on each `buildDataset(db)` run:
+- `meta`:
+  - `total`: `songs.length`
+  - `audio`: `songs.filter(s => s.ha).length`
+  - `lyric`: `songs.filter(s => s.hl).length`
+  - `both`: `songs.filter(s => s.ha && s.hl).length`
+  - `years`: `[minYear, maxYear]` over non-null `s.y` (fallback `[null, null]`)
+- `labels` (built strictly from `genres`, `codebook`, `acoustic`, and `analysis.SUBDIM` / `analysis.label` — zero emoji `short_tag`s):
+  - `genres`: `{ [g]: titleCase(g) }`
+  - `persp`, `tone`, `emo`, `aud`: maps of `{ [code]: codebook.codeLabel(dim, code) }` for all valid non-suppressed codes present or in codebook
+  - `thm`, `tgt`, `act`, `frm`: maps of `{ [code]: analysis.label(col, code) }`
+  - `thm_group`: `{ [themeId]: analysis.SUBDIM.themes.get(themeId)?.sub_dimension || 'other' }` (used to group Theme Arcs by taxonomy family)
+  - `target_groups`: `{ [topicId]: { sub_dimension, group } }` from `analysis.SUBDIM.topics` (used to separate **Named Animals** [`farmed_domesticated`, `wild_marine`] from **Industries** [`exploitative_industries`] and group them into Farmed / Companion & Lab / Wild & Marine vs. Farming & Slaughter / Lab Testing / Fashion, Hunting & Captivity)
+  - `amood`, `aint`, `atex`, `avoc`: maps of `{ [code]: acoustic.codeLabel(dim, code) }`
+
+> **Privacy Check:** Confirm `dataset.js` does not contain the words `song_lyrics`, `translation`, `song_audio_transcripts`, or `audio_samples` anywhere (including comments!) because `backend/test/lyrics_privacy.test.js` runs a substring check over `services/dataset.js`.
 
 ---
 
-## 3. Frontend Architecture (`frontend/src/components/explore/data/`)
+## 3. Routes & Frontend Architecture (`frontend/src/`)
 
-Mirror `ExploreMap`'s clean split between pure logic (`node --test` runnable) and React/SVG presentation:
+### 3.1 Routing (`App.jsx` & `DataPage.jsx`)
+Update `/explore/data` routes in `frontend/src/App.jsx` so `/explore/data` lands directly on the 6-card gallery and each visual lens has a clean bookmarkable route:
 
-1. **Pure, DOM-free modules**:
-   - `frontend/src/utils/dataUrlState.js`:
-     Owns URL query params for `/explore/data` (`mode=stories|sandbox`, `basis=curated|fallback`, `pg`, `yf`, `yt`, `era_m=count|share`, `era_b=5y|1y`, `flow`, `hm_r`, `hm_c`, `hm_m=count|rowPct|lift`, `cmp_m=genre|era`, `cmp_a`, `cmp_b`). Invalid params silently fall back to defaults.
-   - `frontend/src/utils/browseUrlState.js` (reuse existing!):
-     Build all **"Browse matching songs ↗"** and Drawer click-through links using `browseUrlState.js` vocabulary (`parent_genres`, `year_from`, `year_to`, `lyrical_tone`, `themes`, `actions`, `moral_frames`, `emotions`, `target_audience`, `sonic_intensity`, `production_texture`, `vocal_style`, `musical_mood`, `languages`).
-   - `frontend/src/components/explore/data/dataModel.js`:
-     Pure aggregation functions (`filterSongs`, `computeKpis`, `buildEraSeries`, `buildToneByDecade`, `buildSonicByDecade`, `buildRhetoricFlow`, `buildThemeCoOccurrence`, `buildCrossTab`, `buildCompareProfiles`, `buildFootprintSummary`, `buildSoundScatter`). Must include `node --test` unit tests covering edge cases (`0`-song filter slices, `n < 3` Lift suppression, genre fallback on/off, dual-year bounds).
+- `/explore/data` (`index`) → **DataLanding** (6-card gallery)
+- `/explore/data/sound` → **SoundLens** (Lens 1: Sound Shape Beeswarm)
+- `/explore/data/over-time` → **OverTimeLens** (Lens 2: Bump Chart + Scrubber + Streamgraph)
+- `/explore/data/punchcard` → **PunchcardLens** (Lens 3: Sound × Message Punchcard + Build Your Own)
+- `/explore/data/animals` → **AnimalsLens** (Lens 4: Song-Dot-Packed Animal & Industry Bubbles)
+- `/explore/data/voices` → **VoicesLens** (Lens 5: Holding the Mic Fingerprints)
+- `/explore/data/themes` → **ThemesLens** (Lens 6: Theme & Moral Argument Arcs)
+- Legacy redirects to preserve old links:
+  - `/explore/data/arguments` → `<Navigate to="/explore/data/punchcard" replace />`
+  - `/explore/data/stories` and `/explore/data/stories/:slug` → keep existing redirects to `/explore/stories`
+  - `/dashboard` → keep existing redirect to `/explore/data`
 
-2. **Top Shell & Shared Control Bar**:
-   - Inside `ExplorePage.jsx` `/explore/data` outlet.
-   - **Mode Toggle**: **`Curated Stories`** | **`Data Sandbox`** (shared filter bar persists across mode switches).
-   - **Global Control Bar**:
-     - **Genre source**: `Catalogue + audio fallback` *(default ON)* | `Catalogue genres only`.
-     - **Parent Genre** dropdown + **Dual-handle Release Year slider** (reusing styling cues from `YearStrip.jsx`).
-     - **Dynamic KPI strip** (`Songs`, `Artists`, `Release span`, `Genre covered %`, `Audio analysed %`, `Lyric coded %`) + **`Browse matching songs ↗`** `<Link>` using `browseUrlState.js`.
+Inside `DataPage.jsx`:
+- Fetch `/api/analytics/dataset` once via `useDataset()` and pass `{ data, songs, labels, meta }` down via `<Outlet context={...} />`.
+- When on `/explore/data` (landing index), hide the pill navigation bar and render the `3 × 2` card grid directly on `--bg-canvas`.
+- When on any of the 6 detail routes, show a slim navigation strip with `← All views` linking back to `/explore/data` plus the 6 quick-switch links (`Sound Shape`, `Over Time`, `Punchcard`, `Animals & Industries`, `Holding the Mic`, `Theme Arcs`).
 
-3. **Mode 1 — Curated Stories**:
-   - **Story 1: History & Eras (`1967–2025`)**:
-     - Dynamic insight strip auto-computed from the active slice (e.g. `1980s` vs `2020s` top genre shares).
-     - Interactive SVG **Stacked Area / Streamgraph** of top 6 parent genres (`--explore-cat-1..6`) + `Other / remaining` (`--explore-cat-7`) with `Song Count | % Share`, `5-Year Eras | Yearly`, clickable legend soloing, hover crosshair tooltip, and click-to-open song drawer.
-     - Two companion cards: **Lyrical Tone Shifts Across Decades** (`%` multi-line) and **Sonic Shift Across Decades** (Median BPM `--tl-pulse` vs Median LUFS `--tl-grit`).
-   - **Story 2: Rhetoric Flow (*How Artists Argue for Animals*)**:
-     - Pathway preset selector: `Genre → Lyrical Tone → Advocacy Action`, `Speaking To → Moral Frame → Advocacy Action`, `Vocal Style → Lyrical Tone → Primary Emotion`.
-     - **3-Column SVG Alluvial / Sankey**: Top 6 nodes per column + `Other`, primary code per coded dimension, SVG cubic Bezier ribbons graded by exact matching song count. Hover highlights connected paths; click opens the Matching Songs Drawer with a `browseUrlState.js` link.
-     - Companion card: **Themes That Travel Together** (top co-occurring theme pairs, clickable).
-   - **Story 3: Global & Artist Footprint** *(see §4 Progressive Activation below)*.
-   - **Story 4: Soundscape Snapshot (`1,267` Audio Tracks)**:
-     - **Tempo (BPM) × Loudness (LUFS)** Canvas/SVG scatter coloured by parent genre (`--explore-cat-1..7`) + **Major vs. Minor Key Balance by Genre** horizontal 100%-stacked bars.
-
-4. **Mode 2 — Data Sandbox**:
-   - **Cross-Tab Explorer Matrix / Heatmap**:
-     - Select any Row dimension (`Genre`, `Decade`, `Vocal Style`, `Intensity`, `Mood`, `Perspective`, `Speaking To`) × Column dimension (`Lyrical Tone`, `Themes Sub-dims`, `Themes Top 10`, `Advocacy Actions Top 10`, `Moral Frames Top 10`, `Emotions Top 10`, `Intensity`, `Production`, `Vocal Style`, `Mood`, `Dynamic Arc`).
-     - Metric switcher: **`Count`** | **`Row %`** | **`Distinctiveness (Lift)`** (fade/mark cells with `n < 3` under Lift so noisy singletons don't mislead). Clicking a cell opens the Matching Songs Drawer.
-   - **Side-by-Side "Compare A vs B" Studio**:
-     - Toggle **`Genre vs Genre`** or **`Era vs Era`** with quick presets (`Metal vs Hip-Hop`, `Punk vs Folk`, `Metal vs Punk`, `1980s–90s vs 2020s`).
-     - Synchronized mirrored butterfly bars (`--tl-grit` Orange for Group A vs `--tl-pulse` Blue for Group B — CVD-safe!) comparing Message Fingerprint (`Tone`, `Themes`, `Advocacy`) and Sound Fingerprint (`Intensity`, `Vocals`, `Mood`) + Median BPM/LUFS/% Minor summary.
+### 3.2 Pure Logic Modules (`node --test` Covered)
+Mirror `ExploreMap`'s pattern by keeping aggregation, circle-packing, radial label placement, and lift calculations in pure DOM-free JS modules under `frontend/src/components/explore/data/`:
+- `beeswarmModel.js`: lane building (`genre` top 7 / `vocal_style` 6 codes, `>= 10` floor), deterministic collision-resolved `(x, y)` placement, median computation.
+- `overTimeModel.js`: `5-year` era streamgraph series (`<=1979`, `1980–84`, ..., `2025–26` — dynamic upper bound from `meta.years[1]`) + `decade` Bump rankings (`MIN_POINT_N = 10`), supporting `Genres`, `Voices`, `Attitudes` and `Flowing stream` vs `100% Share`.
+- `punchcardModel.js`: 4 presets (`Voice × Attitude`, `Genre × Attitude`, `Mood × Attitude`, `Decade × Action`) + open-ended `Build your own` over 12 dimensions, row %, count, and distinctiveness (`lift >= 1.35 && count >= 5`).
+- `animalsModel.js`: `Named animals` vs `Industries` grouping (`>= 3` songs), deterministic cluster circle-packing (`minD = a.r + b.r + (sameGroup ? 8 : 56)`), Vogel/Fibonacci spiral song dot coordinates `(dx, dy)` sorting highlighted songs to the inner core, and radial leader-line AABB collision avoidance.
+- `voicesModel.js`: 6 primary perspectives + 2 small niche cohorts across `Emotions`, `Vocal delivery`, and `Genres` columns, median `BPM` / `LUFS`, and canonical example songs.
+- `themesModel.js`: `Themes` (grouped by `thm_group`) and `Moral frames` (`n >= 15`), solo counts, `Strongest pairings` (`count >= 6 && lift >= 1.25`) vs `Most frequent` (`count >= 15`), plus all `>= 5`-song edges stored for hover reveal.
 
 ---
 
-## 4. Progressive Activation for Global & Artist Footprint (Part 2 Readiness)
+## 4. Detailed Visual & Interaction Specs for the 6 Views
 
-At launch (`2026-11-22`), artist-level enrichment is sparse (`1 / 642` published artists have `artists.country`; `0 / 642` have `formed_year`). Design Story 3 in production to **honestly adapt without fake data**:
+Use `docs/explore_data_sketchbook_template.html` as the exact visual/geometry reference alongside the site's native tokens (`colors.css`, `typography.css`, `components.css`):
+- **Palette:** `--explore-cat-1..7` (`#464ffc`, `#859b26`, `#fc2a97`, `#c52f15`, `#708ecd`, `#057558`, `#a82cc2`), `--explore-not-coded` (`#898781`), `--tl-grit` (`#e8601f` — Orange highlight / standout), `--tl-pulse` (`#2a9fdc` — Blue baseline / typical).
+- **Motion:** Use `requestAnimationFrame` cubic ease-in-out (`1,050ms` Sound Shape, `950ms` Over Time, `1,150ms` Animals & Industries); always respect `window.matchMedia('(prefers-reduced-motion: reduce)').matches` by jumping immediately to `t = 1`.
 
-- **Live right now (100% populated)**:
-  - **Catalogue Depth & Prolific Voices**: Song-count concentration histogram (`1`, `2–4`, `5–9`, `10+` songs) + clickable Top Contributors leaderboard (`642` artists).
-  - **Language Diversity**: Ranked bar chart of curated `songs.language` (`126` published tracks). *(Note: Do NOT ship mock "Post-Part-2 Preview" data in production — that switch exists only in `docs/explore_data_prototype.html` for design review.)*
-- **Auto-activating panels (`WITH_COUNTRY_THRESHOLD = 25`)**:
-  - **Global Geography (World Map + Country Bars)** & **Active vs. Legacy Artist Cohorts**: When `artistsWithCountry < 25` (or `artistsWithActiveStatus < 25`), show a clean progress/status card (*"Collecting artist origin data — X of Y artists catalogued so far"*) paired with whatever real points exist (e.g., `USA`). Once the upcoming **Part 2 Artist Data Collection** pipeline fills `artists.country` and `formed_year` / `last_release_year` (`>= 25`), the full interactive choropleth/bubble world map and active/legacy breakdown activate automatically with zero frontend code changes.
+1. **Landing Page (`/explore/data`):**
+   - 6 cards in a `3 × 2` grid (`gap: 20px`), each with a `178px` dark canvas SVG artwork header generated **live from `dataset`** (`buildPreviewSvg`), coverage eyebrow, question headline, 1-line description, and `Open view →`.
+
+2. **Lens 1 — Sound Shape (`/explore/data/sound`):**
+   - Controls: `Measure` (`Speed (BPM)` | `Loudness (LUFS)`) and `Group by` (`Genre` | `Vocal style`).
+   - Full-width Beeswarm only (no Ridgeline). Every song is an interactive dot with a crisp white vertical median line per lane. Switching controls smoothly glides existing dots, splits secondary vocal occurrences from primary dots, and fades entering/exiting tracks (`1,050ms`).
+
+3. **Lens 2 — Over Time (`/explore/data/over-time`):**
+   - **Bump Chart on top** (`1980s`–`2020s+`, ranks `#1–#6` for decades with `>= 10` coded songs), **Shared Era Scrubber** in the middle (slider + live top-3 readout + `View era songs`), and **Streamgraph below** (`5-year` bins, `Flowing stream` | `100% Share`).
+   - Controls: `Track` (`Genres` | `Voices` | `Attitudes`), `Stream style`, and clickable legend spotlighting across both charts (`950ms` smooth transitions).
+
+4. **Lens 3 — Punchcard (`/explore/data/punchcard`):**
+   - Presets (`Voice × Attitude`, `Genre × Attitude`, `Mood × Attitude`, `Decade × Action`, `Build your own` Row/Col dropdowns) + `Dot size` (`% of row` | `Song count`).
+   - **Visual Key bar** above the matrix explaining **Orange dot** (`>= 1.35×` catalogue average & `>= 5` songs) vs. **Blue dot** (typical share) plus 3 size reference circles.
+
+5. **Lens 4 — Animals & Industries (`/explore/data/animals`):**
+   - Controls: `Show` (`Named animals` | `Industries`) + `Highlight songs` pills (`None`, `Metal`, `Punk`, `Hip-Hop`, `Folk`, `Indictment`, `Philosophical`, `Satirical`, `Lamentation`, `Mournful mood`, `Upbeat / Playful`).
+   - Tightly packed clusters where **every dot = 1 song** arranged in a Vogel spiral. Highlighted songs cluster from the center outward in **Orange**; others dim to muted **Blue**.
+   - **Radial leader-line callout labels** placed **outside** the bubble rings (outer bubbles beside their rim; inner bubbles extending a hairline leader line to clear space), dimmed (`0.52` opacity) at rest and brightening to crisp white when hovering the bubble ring, **any song dot inside it**, or its label (or when selected).
+   - Dynamic `1,150ms` song-dot flight when toggling `Named animals ↔ Industries` or changing `Highlight songs`, plus a bottom Fingerprint Card for the selected bubble.
+
+6. **Lens 5 — Holding the Mic (`/explore/data/voices`):**
+   - 6 primary perspective rows (`Third-Person Critic`, `Activist / Liberator`, `Personal Storyteller`, `Captive Animal`, `Eyewitness`, `Oppressor Persona`) + clickable chips for small niches (`Animal Revolutionary`, `Clinical Analyst`).
+   - Toggle dot columns between `Emotions`, `Vocal delivery`, and `Genres` with a **Visual Key bar** (`Orange` `>= 40%` defining trait vs `Blue` `< 40%`, plus `10% / 40% / 80%` dot-size references), median `BPM` / `LUFS`, and clickable example song chips.
+
+7. **Lens 6 — Theme Arcs (`/explore/data/themes`):**
+   - Toggle `Themes` vs `Moral arguments` and `Strongest pairings (lift)` (`count >= 6 && lift >= 1.25`) vs `Most frequent` (`count >= 15`).
+   - Clear **Arc Key bar** (`Orange` `>= 1.8×` affinity vs `Blue` moderate); hovering any label reveals all genuine `>= 5`-song partners and shows solo-song count in tooltip.
+
+### 4.1 Matching Songs Drawer & Browse Link
+- Whenever a user clicks a mark, keep the slide-over Drawer openable with:
+  - Song items linking straight to `/song/:songId`.
+  - A **"Browse these songs ↗"** `<Link>` built via `browseUrlState.js` (`parent_genres`, `year_from`, `year_to`, `vocal_style`, `musical_mood`, `lyrical_tone`, `perspective`, `emotions`, `themes`, `targets`, `actions`, `moral_frames`, `tempo_from`, `tempo_to`).
 
 ---
 
-## 5. Colour, Typography & Visual Constraints
+## 5. Verification Checklist (Main Project)
 
-- **Strictly reuse brand & validated Explore tokens** (`frontend/src/styles/tokens/{colors,typography}.css`, `components.css`):
-  - Canvas/Surfaces: `--bg-canvas`, `--bg-surface`, `--bg-surface-raised`.
-  - Categorical charts: **maximum 7 categorical slots** using `--explore-cat-1..7` + `--explore-not-coded` (`#898781`), already CVD-validated in `palette.js` + `components.css`. Collapse longer dimensions (like genres in Era Area or nodes in Sankey) to top 6 + `Other`.
-  - Diverging/Two-group visuals (Compare `A vs B`, Decade Sonic lines, Major/Minor): `--tl-grit` (`#e8601f`) vs `--tl-pulse` (`#2a9fdc`), plus `--accent-moss-60` for positive Lift highlights.
-  - Zero emojis anywhere in chart titles, dimension headings, or axis labels (`metadataCodebook.codeLabel` / `acousticCodebook.codeLabel`, never `short_tag`).
-  - Honest coverage denominators on every section caption (`1,314 genre-covered`, `1,267 audio-analysed`, `672 lyric-coded`).
-
----
-
-## 6. Verification Checklist (Main Project)
-
-1. Run `node --test backend/test/*.test.js` — specifically verify `lyrics_privacy.test.js` and `legacyAudio.test.js` pass.
-2. Add `node --test` coverage for pure `dataModel.js` and `dataUrlState.js` (checking genre fallback toggle, zero-song empty filter slices, Lift `n < 3` suppression, and `browseUrlState.js` parameter round-tripping).
-3. Run `cd frontend && npm run lint && npm run build` with 0 warnings/errors.
-4. Curator visual smoke check at `http://localhost:5173/explore/data`: toggle `Curated Stories` ↔ `Data Sandbox`, `Catalogue + audio fallback` ↔ `Catalogue genres only`, verify `YearStrip` sync, inspect mobile responsive stacking, and test Drawer click-throughs into `/?...`.
+1. `node --test backend/test/*.test.js` — specifically verify `lyrics_privacy.test.js` (zero forbidden table/column mentions in `dataset.js`) and `legacyAudio.test.js` pass, plus add/update `dataset.test.js` if present.
+2. `node --test` on the new pure frontend model modules (`beeswarmModel.js`, `overTimeModel.js`, `punchcardModel.js`, `animalsModel.js`, `voicesModel.js`, `themesModel.js`).
+3. `cd frontend && npm run lint && npm run build` with `0` warnings/errors.
+4. Live-DB smoke test at `http://localhost:5173/explore/data`:
+   - Confirm `/explore/data` opens on the 6-card landing grid with live SVG previews.
+   - Exercise every lens, smooth transition, scrubber, leader-line hover, drawer `/song/:id` link, and `browseUrlState` link.
+   - Verify mobile responsive stacking and `prefers-reduced-motion` behaviour.
