@@ -8,7 +8,21 @@ const DEFAULT_TRACK = OVER_TIME_TRACKS[0];
 const DEFAULT_STYLE = OVER_TIME_STYLES[0];
 const FOCUS_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const ERA_RE = /^\d{1,2}$/;
-const OWNED = ['trk', 'sty', 'era', 'foc'];
+// An open song drawer: e:<era> or d:<decade>, optionally :<code> (e.g. e:3, d:2:_other).
+const DRAWER_RE = /^([ed]):(\d{1,2})(?::([A-Za-z0-9_-]{1,40}))?$/;
+const OWNED = ['trk', 'sty', 'era', 'foc', 'drw'];
+
+function parseDrawer(raw) {
+  const m = raw === null ? null : DRAWER_RE.exec(raw);
+  if (!m) return null;
+  return { kind: m[1] === 'e' ? 'era' : 'decade', index: Number(m[2]), code: m[3] ?? null };
+}
+
+function drawerParam(d) {
+  if (!d || (d.kind !== 'era' && d.kind !== 'decade') || !Number.isInteger(d.index)) return null;
+  const raw = `${d.kind === 'era' ? 'e' : 'd'}:${d.index}${d.code ? `:${d.code}` : ''}`;
+  return DRAWER_RE.test(raw) ? raw : null;
+}
 
 export function deriveOverTime(params) {
   const trk = params.get('trk');
@@ -20,6 +34,7 @@ export function deriveOverTime(params) {
     style: OVER_TIME_STYLES.includes(sty) ? sty : DEFAULT_STYLE,
     era: era !== null && ERA_RE.test(era) ? Number(era) : null,
     focus: foc !== null && FOCUS_RE.test(foc) ? foc : null,
+    drawer: parseDrawer(params.get('drw')),
   };
 }
 
@@ -32,5 +47,7 @@ export function formatOverTime(state, prev = new URLSearchParams()) {
   if (state.style && state.style !== DEFAULT_STYLE) p.set('sty', state.style);
   if (Number.isInteger(state.era)) p.set('era', String(state.era));
   if (state.focus) p.set('foc', state.focus);
+  const drw = drawerParam(state.drawer);
+  if (drw) p.set('drw', drw);
   return p;
 }

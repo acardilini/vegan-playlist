@@ -2,10 +2,20 @@
 // to one code. Pure: plain strings and the song list. No React, no DOM.
 import { browseHref } from '../../../utils/browseUrlState.js';
 import { GENRE_BROWSE_NOTE, browseFilters, songsFor } from './overTimeModel.js';
-import { OTHER } from './overTimeGeometry.js';
+import { OTHER, seriesKeys } from './overTimeGeometry.js';
 import { isFiveYear } from './overTimeText.js';
 
 const songsWord = n => (n === 1 ? '1 song' : `${n} songs`);
+
+// A drawer descriptor (from the URL) that fits the current model, or null: the era or decade must exist and a code
+// must be one of the current series (the top codes, or Other for a single-valued track).
+export function resolveDrawer(model, desc) {
+  if (!model || !desc) return null;
+  const groups = desc.kind === 'era' ? model.eras : desc.kind === 'decade' ? model.decades : null;
+  if (!groups || !Number.isInteger(desc.index) || desc.index < 0 || desc.index >= groups.length) return null;
+  if (desc.code != null && !seriesKeys(model).includes(desc.code)) return null;
+  return desc;
+}
 
 // desc: { kind: 'era' | 'decade', index, code? }. Returns null for a stale descriptor.
 export function drawerContent(model, desc, labelOf) {

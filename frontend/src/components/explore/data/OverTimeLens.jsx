@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { deriveOverTime, formatOverTime } from '../../../utils/lensUrlState';
@@ -16,7 +16,7 @@ import { MIN_CHART_WIDTH, MIN_N } from './lensCommon';
 import { TRACKS, buildOverTime, eraReadout, streamLayout } from './overTimeModel';
 import { activeFocus, bumpTarget, colourFor, decadeIndexForEra, pickEra, seriesKeys, streamTarget } from './overTimeGeometry';
 import { bumpCaption, bumpTable, eraValueText, labelFor, readoutText, streamCaption, streamTable } from './overTimeText';
-import { drawerContent } from './overTimeDrawer';
+import { drawerContent, resolveDrawer } from './overTimeDrawer';
 
 const TWEEN_MS = 950;
 const NO_SONGS = [];
@@ -40,7 +40,6 @@ function OverTimeLens() {
   const track = TRACKS[state.track];
   const rootRef = useRef(null);
   const [tip, setTip] = useState(null);
-  const [drawer, setDrawer] = useState(null);
 
   const model = useMemo(() => buildOverTime(songs, { track: state.track, years: [y0, y1] }), [songs, state.track, y0, y1]);
   const layout = useMemo(() => streamLayout(model, state.style), [model, state.style]);
@@ -59,13 +58,24 @@ function OverTimeLens() {
   );
   const commitEra = useCallback(i => update({ era: i }), [update]);
   const eraDraft = useEraDraft(state.era, commitEra);
-  const closeDrawer = useCallback(() => setDrawer(null), []);
-  const open = (desc) => { eraDraft.flush(); setTip(null); setDrawer(desc); };
+  // The open drawer lives in the URL (`drw`, replace), so Back from a song reopens it. Opening writes a pending hover
+  // era in the SAME update: two writes in one tick would each start from this render's params.
+  const closeDrawer = useCallback(() => update({ drawer: null }), [update]);
+  const open = (desc) => {
+    const pending = eraDraft.take();
+    setTip(null);
+    update({ drawer: { kind: desc.kind, index: desc.index, code: desc.code ?? null }, ...(pending !== null ? { era: pending } : {}) });
+  };
   const toggleFocus = key => update({ focus: focus === key ? null : key });
 
   const eraIndex = pickEra(model.eras.length, eraDraft.era);
   const era = model.eras[eraIndex];
+  const drawer = resolveDrawer(model, state.drawer);
   const content = drawerContent(model, drawer, labelOf);
+  // A drw that does not fit the loaded data (stale index, code not in this track) is dropped from the URL.
+  const ready = Boolean(ctx && Array.isArray(ctx.songs));
+  const staleDrawer = ready && state.drawer !== null && drawer === null;
+  useEffect(() => { if (staleDrawer) update({ drawer: null }); }, [staleDrawer, update]);
   const legend = seriesKeys(model).map(key => ({ key, label: labelOf(key), colour: colourFor(model, key) }));
 
   let empty = null;
@@ -80,11 +90,11 @@ function OverTimeLens() {
       <div className="data-lens-controls">
         <div className="data-lens-ctrl">
           <span className="data-lens-ctrl-label" aria-hidden="true">Track</span>
-          <Toggle label="Track" value={state.track} options={TRACK_OPTIONS} onChange={v => update({ track: v, focus: null })} />
+          <Toggle label="Track" value={state.track} options={TRACK_OPTIONS} onChange={v => update({ track: v, focus: null, drawer: null })} />
         </div>
         <div className="data-lens-ctrl">
           <span className="data-lens-ctrl-label" aria-hidden="true">Stream style</span>
-          <Toggle label="Stream style" value={state.style} options={STYLE_OPTIONS} onChange={v => update({ style: v })} />
+          <Toggle label="Stream style" value={state.style} options={STYLE_OPTIONS} onChange={v => update({ style: v, drawer: null })} />
         </div>
       </div>
       {empty ? <p className="data-empty data-lens-empty">{empty}</p> : (

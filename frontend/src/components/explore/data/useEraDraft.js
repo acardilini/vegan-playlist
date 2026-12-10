@@ -25,6 +25,16 @@ export default function useEraDraft(urlEra, commit, ms = 300) {
     commitRef.current(value);
   }, []);
 
+  // The pending preview, handed to the caller to write in its OWN URL update (two setSearchParams calls in one tick
+  // would each start from the same render's params, so the second would undo the first). Clears the timer.
+  const take = useCallback(() => {
+    clearTimeout(timer.current);
+    timer.current = 0;
+    const value = pending.current;
+    pending.current = null;
+    return value;
+  }, []);
+
   const preview = useCallback((i) => {
     setDraft(d => startDraft(d, i, urlEra));
     pending.current = i;
@@ -44,5 +54,5 @@ export default function useEraDraft(urlEra, commit, ms = 300) {
   // and stops because resolveDraft returns the same object once nothing changes).
   const resolved = resolveDraft(draft, urlEra);
   if (resolved.draft !== draft) setDraft(resolved.draft);
-  return { era: resolved.era, preview, flush, set };
+  return { era: resolved.era, preview, flush, take, set };
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { YEARS_BROWSE_NOTE, drawerContent } from './overTimeDrawer.js';
+import { YEARS_BROWSE_NOTE, drawerContent, resolveDrawer } from './overTimeDrawer.js';
 import { GENRE_BROWSE_NOTE, buildOverTime } from './overTimeModel.js';
 
 let nextId = 1;
@@ -64,4 +64,21 @@ test('Other has no Browse link; another track has no genre note; a stale descrip
   assert.ok(t.browseHref.includes('lyrical_tone=angry'));
   assert.equal(drawerContent(genre, { kind: 'era', index: 9 }, labelOf), null);
   assert.equal(drawerContent(genre, null, labelOf), null);
+});
+
+test('resolveDrawer keeps a descriptor only when it fits the current model', () => {
+  const seven = buildOverTime(['a', 'b', 'c', 'd', 'e', 'f', 'g'].flatMap((g, i) => many(7 - i, { g })), { track: 'genre', years: [1990, 1994] });
+  const ok = [
+    { kind: 'era', index: 0, code: null }, { kind: 'era', index: 0, code: 'a' }, { kind: 'era', index: 0, code: '_other' },
+    { kind: 'decade', index: 0, code: null }, { kind: 'decade', index: 0, code: 'b' },
+  ];
+  for (const d of ok) assert.equal(resolveDrawer(seven, d), d, JSON.stringify(d));
+  const bad = [
+    null, { kind: 'era', index: 1, code: null }, { kind: 'decade', index: 1, code: null },
+    { kind: 'era', index: 0, code: 'zzz' }, { kind: 'x', index: 0, code: null },
+  ];
+  for (const d of bad) assert.equal(resolveDrawer(seven, d), null, JSON.stringify(d));
+  assert.equal(resolveDrawer(null, ok[0]), null);
+  const voice = buildOverTime(many(10, { ha: true, avoc: ['v1'] }), { track: 'voice', years: [1990, 1990] });
+  assert.equal(resolveDrawer(voice, { kind: 'era', index: 0, code: '_other' }), null);
 });
