@@ -6,7 +6,7 @@ import { legacySongs } from '../components/explore/data/legacyDataset';
 import { yearBounds, filterSongs, computeKpis, genreRanking } from '../components/explore/data/dataModel';
 import { deriveDataState, formatDataState } from '../utils/dataUrlState';
 
-// The layout for the Data views that work on a slice of the catalogue (today: Over time). One dataset fetch, one shared
+// The layout for the Data views that work on a slice of the catalogue (today: Arguments only). One dataset fetch, one shared
 // slice (genre + years in the URL) and the slice bar; each view reads them from the outlet context. Stories do not use it:
 // a story is a fixed argument over the whole catalogue, so no slice bar appears there.
 function SliceLayout() {

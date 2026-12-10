@@ -3316,10 +3316,38 @@ a.explore-card:hover { border-color: var(--border-strong); }
 /* Explore > Data (hand-rolled SVG charts, tokens only). One shared slice bar, then a card per chart. */
 .data-page { display: flex; flex-direction: column; gap: var(--space-4); }
 .data-status { color: var(--text-secondary); padding: var(--space-6) 0; }
-.data-tabs { display: flex; gap: var(--space-2); overflow-x: auto; border-bottom: 1px solid var(--border-hairline); }
-.data-tab-link { padding: var(--space-2) var(--space-3); color: var(--text-secondary); text-decoration: none; font: var(--text-label); white-space: nowrap; border-bottom: 2px solid transparent; }
-.data-tab-link:hover { color: var(--text-primary); }
-.data-tab-link.active { color: var(--text-primary); border-bottom-color: var(--accent-moss-60); }
+
+/* The strip above every Data page but the landing: a way back to the cards, then one pill per built view. Wraps on a phone. */
+.data-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-hairline); }
+.data-strip-back { margin-right: var(--space-2); color: var(--text-secondary); text-decoration: none; font: var(--text-label); white-space: nowrap; }
+.data-strip-back:hover { color: var(--text-primary); }
+.data-strip-pill { padding: var(--space-1) var(--space-3); border: 1px solid var(--border-hairline); border-radius: 999px; color: var(--text-secondary); text-decoration: none; font: var(--text-label); white-space: nowrap; }
+.data-strip-pill:hover { color: var(--text-primary); border-color: var(--border-strong); }
+.data-strip-pill.active { color: var(--text-primary); background: var(--bg-surface-raised); border-color: var(--accent-moss-60); }
+
+/* Data landing: six question cards (3 x 2, two columns under 1000 px, one under 640 px). A built card is one link with a
+   small picture drawn from the data; an unbuilt one is plain dashed "Coming soon" text, like the Explore World map card. */
+.data-landing-lead { margin: 0 0 var(--space-4); color: var(--text-secondary); max-width: 46rem; }
+.data-landing-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.data-landing-grid > li { display: flex; }
+.data-landing-card { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-lg); color: var(--text-primary); text-decoration: none; }
+a.data-landing-card:hover { background: var(--bg-surface-raised); border-color: var(--border-strong); }
+a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); outline-offset: 2px; }
+.data-landing-art-box { display: flex; align-items: center; justify-content: center; aspect-ratio: 320 / 150; width: 100%; padding: var(--space-3); background: var(--bg-canvas); border-bottom: 1px solid var(--border-hairline); overflow: hidden; }
+.data-landing-art { display: block; width: 100%; height: 100%; }
+.data-landing-body { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4) var(--space-4); }
+.data-landing-eyebrow { font-family: var(--font-mono); font-size: 0.7rem; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase; color: var(--text-muted); }
+.data-landing-title { margin: 0; font: var(--text-display-sm); }
+.data-landing-hint { margin: 0; flex: 1; font: var(--text-body-sm); color: var(--text-secondary); }
+.data-landing-open { margin-top: var(--space-2); font: var(--text-label); color: var(--accent-ember-60); }
+.data-landing-card-soon { background: transparent; border-style: dashed; cursor: default; }
+.data-landing-card-soon .data-landing-title,
+.data-landing-card-soon .data-landing-hint { color: var(--text-muted); }
+.data-landing-art-box-soon { background: transparent; border-bottom-style: dashed; }
+.data-landing-earlier { margin: var(--space-4) 0 0; font: var(--text-body-sm); color: var(--text-muted); }
+.data-landing-earlier a { color: var(--text-secondary); }
+@media (max-width: 1000px) { .data-landing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .data-landing-grid { grid-template-columns: minmax(0, 1fr); } }
 
 .data-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); font: var(--text-body-sm); color: var(--text-secondary); }
 .data-filter-genre { display: flex; align-items: center; gap: var(--space-2); }
@@ -3349,7 +3377,6 @@ a.explore-card:hover { border-color: var(--border-strong); }
 .data-grid { stroke: var(--border-hairline); stroke-width: 1; }
 .data-axis { fill: var(--text-secondary); font-size: 11px; font-family: var(--font-body); }
 .data-cross { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
-.data-band { fill: var(--bg-surface-raised); opacity: 0.6; pointer-events: none; }
 .data-tip { position: absolute; z-index: 2; min-width: 150px; padding: var(--space-2) var(--space-3); background: var(--bg-surface-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: var(--text-body-sm); color: var(--text-primary); pointer-events: none; }
 .data-tip-row { display: flex; align-items: center; gap: var(--space-2); color: var(--text-secondary); }
 .data-tip-val { margin-left: auto; color: var(--text-primary); padding-left: var(--space-3); }
@@ -3361,6 +3388,10 @@ a.explore-card:hover { border-color: var(--border-strong); }
 .data-table th, .data-table td { padding: var(--space-1) var(--space-3); text-align: right; border-bottom: 1px solid var(--border-hairline); color: var(--text-primary); }
 .data-table thead th, .data-table tbody th { text-align: left; font-weight: 600; }
 .data-table thead th { color: var(--text-secondary); }
+.data-narrow-note { margin: var(--space-3) 0 0; font: var(--text-body-sm); color: var(--text-secondary); }
+.data-table-rowbtn { background: none; border: 0; padding: 0; margin: 0; font: inherit; font-weight: inherit; text-align: left; color: var(--text-primary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.data-table-rowbtn:hover { color: var(--text-secondary); }
+.data-table-rowbtn:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; border-radius: var(--radius-sm); }
 @media (max-width: 640px) { .data-card { padding: var(--space-3); } .data-filter { padding: var(--space-3); } }
 
 /* Data > Arguments: the flow (SVG), the phone pathway list and the theme pairs. Colour sits on column-0 marks only; every
@@ -3465,3 +3496,71 @@ a.explore-card:hover { border-color: var(--border-strong); }
   .story-bars li { grid-template-columns: 1fr 3rem; grid-template-areas: "label value" "track track" "delta delta"; }
   .story-songs { grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
 }
+
+/* Data lenses: the song drawer (a modal dialog docked right; a full-width sheet under 700 px) and the hover tooltip.
+   Tokens only. The slide is a transition inside no-preference, so reduced motion simply shows and hides it. */
+.data-drawer-backdrop { position: fixed; inset: 0; z-index: 95; display: flex; justify-content: flex-end; background: var(--bg-overlay); visibility: hidden; opacity: 0; pointer-events: none; overscroll-behavior: contain; }
+.data-drawer-backdrop.is-open { visibility: visible; opacity: 1; pointer-events: auto; }
+.data-drawer { display: flex; flex-direction: column; width: min(500px, 95vw); height: 100%; box-sizing: border-box; padding: var(--space-4); background: var(--bg-surface); border-left: 1px solid var(--border-strong); color: var(--text-primary); }
+.data-drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-hairline); }
+.data-drawer-heading { min-width: 0; }
+.data-drawer-title { margin: 0 0 var(--space-1); font: var(--text-display-sm); overflow-wrap: anywhere; }
+.data-drawer-title:focus { outline: none; }
+.data-drawer-title:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.data-drawer-sub { margin: 0; font: var(--text-body-sm); color: var(--text-muted); }
+.data-drawer-note { margin: var(--space-2) 0 0; font: var(--text-body-sm); color: var(--text-secondary); }
+.data-drawer-close { flex: none; border: 1px solid var(--border-hairline); background: var(--bg-surface-raised); color: var(--text-primary); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-3); font: var(--text-label); cursor: pointer; }
+.data-drawer-close:hover { border-color: var(--border-strong); }
+.data-drawer-close:focus-visible, .data-drawer-item:focus-visible, .data-drawer-browse:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.data-drawer-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-top: var(--space-3); }
+.data-drawer-list { display: flex; flex-direction: column; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.data-drawer-item { display: block; padding: var(--space-3); background: var(--bg-canvas); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); color: inherit; text-decoration: none; }
+.data-drawer-item:hover { border-color: var(--border-strong); background: var(--bg-surface-raised); }
+.data-drawer-item-title { display: block; font: var(--text-label); color: var(--text-primary); overflow-wrap: anywhere; }
+.data-drawer-item-meta { display: block; margin-top: var(--space-1); font: var(--text-body-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
+.data-drawer-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
+.data-drawer-tags:empty { display: none; }
+.data-drawer-tag { padding: 1px var(--space-2); border: 1px solid var(--border-hairline); border-radius: var(--radius-pill); font: var(--text-meta); color: var(--text-secondary); }
+.data-drawer-empty, .data-drawer-more { margin: var(--space-3) 0 0; font: var(--text-body-sm); color: var(--text-secondary); }
+.data-drawer-browse { display: inline-block; margin-top: var(--space-3); font: var(--text-label); color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+.data-tooltip { position: fixed; z-index: 100; max-width: 260px; padding: var(--space-2) var(--space-3); background: var(--bg-surface-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: var(--text-body-sm); color: var(--text-primary); pointer-events: none; overflow-wrap: anywhere; }
+.data-tooltip-title { font-weight: 700; }
+.data-tooltip-line { color: var(--text-secondary); }
+@media (max-width: 699px) { .data-drawer { width: 100%; border-left: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .data-drawer-backdrop { transition: opacity 0.2s ease, visibility 0s linear 0.2s; }
+  .data-drawer-backdrop.is-open { transition: opacity 0.2s ease, visibility 0s; }
+  .data-drawer { transform: translateX(24px); transition: transform 0.2s ease; }
+  .data-drawer-backdrop.is-open .data-drawer { transform: none; }
+}
+
+/* Data > Over Time lens: controls, clickable legend, bump chart, era scrubber and streamgraph. Series colours arrive as
+   `color` (a --explore-cat-* or --explore-not-coded token) and marks paint with currentColor; opacity is tweened in JS. */
+.data-lens { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.data-lens:focus { outline: none; }
+.data-lens-controls { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-5); }
+.data-lens-ctrl { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.data-lens-ctrl-label { font: var(--text-label); color: var(--text-secondary); }
+.data-lens-empty { padding: var(--space-4) 0; }
+.data-lens-legend { margin: 0; }
+.data-lens-legend-btn { display: inline-flex; align-items: center; gap: var(--space-2); padding: 2px var(--space-2); background: none; border: 1px solid transparent; border-radius: var(--radius-pill); color: var(--text-primary); font: var(--text-body-sm); cursor: pointer; }
+.data-lens-legend-btn:hover { border-color: var(--border-hairline); }
+.data-lens-legend-btn[aria-pressed="true"] { border-color: var(--border-strong); background: var(--bg-surface-raised); }
+.data-lens-legend-btn.is-dim { opacity: 0.45; }
+.data-lens-legend-btn:focus-visible, .data-lens-action:focus-visible, .data-lens-range:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.data-lens-scrubber { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-canvas); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); }
+.data-lens-range { flex: 1 1 200px; min-width: 0; accent-color: var(--accent-ember-60); cursor: pointer; }
+.data-lens-readout { flex: 2 1 320px; min-width: 0; margin: 0; font: var(--text-body-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
+.data-lens-action { flex: none; padding: var(--space-1) var(--space-3); background: var(--bg-surface-raised); color: var(--text-primary); border: 1px solid var(--border-strong); border-radius: var(--radius-pill); font: var(--text-label); cursor: pointer; }
+.data-lens-action:hover { border-color: var(--text-secondary); }
+.data-lens-grid { stroke-dasharray: 2 3; }
+.data-lens-cursor { stroke: var(--bg-surface-raised); stroke-width: 12; stroke-linecap: round; pointer-events: none; }
+.data-lens-bump-line { fill: none; stroke: currentColor; stroke-linecap: round; pointer-events: none; }
+.data-lens-bump-dot { fill: currentColor; stroke: var(--bg-surface); stroke-width: 2; }
+.data-lens-mark { cursor: pointer; }
+.data-lens-overlay { touch-action: pan-y pinch-zoom; } /* a horizontal touch drag scrubs; a vertical one still scrolls the page; pinch-zoom keeps working */
+.data-lens-label { fill: currentColor; font-family: var(--font-body); font-size: 12px; font-weight: 600; pointer-events: none; }
+.data-lens-layer { fill: currentColor; stroke: var(--bg-surface); stroke-width: 0.8; stroke-opacity: 0.5; pointer-events: none; }
+.data-lens-scrub { stroke: var(--text-primary); stroke-width: 2; pointer-events: none; }
+.data-axis.data-lens-axis-on { fill: var(--text-primary); font-weight: 600; }
+@media (max-width: 640px) { .data-lens-scrubber { padding: var(--space-3); } .data-lens-readout { flex-basis: 100%; } }

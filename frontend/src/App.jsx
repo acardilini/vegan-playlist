@@ -19,7 +19,8 @@ import DataPage from './pages/DataPage';
 import SliceLayout from './pages/SliceLayout';
 import StoriesIndex from './pages/StoriesIndex';
 import StoryPage from './pages/StoryPage';
-import OverTimeTab from './components/explore/data/OverTimeTab';
+import DataLanding from './components/explore/data/DataLanding';
+import OverTimeLens from './components/explore/data/OverTimeLens';
 import ArgumentsTab from './components/explore/data/ArgumentsTab';
 import ExplorePage from './pages/ExplorePage';
 import ExploreLanding from './pages/ExploreLanding';
@@ -69,13 +70,16 @@ function App() {
             <Route path="stories" element={<StoriesIndex />} />
             <Route path="stories/:slug" element={<StoryPage />} />
             <Route path="words" element={<ExploreWords />} />
+            {/* Redirects sit beside DataPage, not inside it: DataPage shows a loading line instead of its outlet until the
+                dataset arrives, and a redirect must not wait for (or fail with) the data. A lens that is not built yet, and
+                any other subpath, land on the cards. */}
+            <Route path="data/stories" element={<Navigate to="/explore/stories" replace />} />
+            <Route path="data/stories/:slug" element={<OldStoryLink />} />
+            <Route path="data/*" element={<Navigate to="/explore/data" replace />} />
             <Route path="data" element={<DataPage />}>
-              <Route index element={<Navigate to="over-time" replace />} />
-              {/* Stories used to sit under Data; keep old shared links working. */}
-              <Route path="stories" element={<Navigate to="/explore/stories" replace />} />
-              <Route path="stories/:slug" element={<OldStoryLink />} />
+              <Route index element={<DataLanding />} />
+              <Route path="over-time" element={<OverTimeLens />} />
               <Route element={<SliceLayout />}>
-                <Route path="over-time" element={<OverTimeTab />} />
                 <Route path="arguments" element={<ArgumentsTab />} />
               </Route>
             </Route>

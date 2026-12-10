@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DATA_LENSES, LEGACY_ARGUMENTS, builtLenses } from './dataLenses.js';
+
+const META = { audio: 1294, lyric: 941, both: 921, years: [1967, 2026] };
+
+test('six lenses in order with unique ids and routes under /explore/data/', () => {
+  assert.deepEqual(DATA_LENSES.map(l => l.id), ['sound', 'time', 'punch', 'animals', 'mic', 'arcs']);
+  assert.equal(new Set(DATA_LENSES.map(l => l.id)).size, 6);
+  assert.equal(new Set(DATA_LENSES.map(l => l.to)).size, 6);
+  for (const l of DATA_LENSES) {
+    assert.ok(l.to.startsWith('/explore/data/'), l.to);
+    assert.ok(l.title && l.stripLabel && l.hint, l.id);
+    assert.equal(typeof l.eyebrow, 'function');
+  }
+});
+
+test('only the time lens is built today', () => {
+  assert.deepEqual(DATA_LENSES.filter(l => l.built).map(l => l.id), ['time']);
+  assert.deepEqual(builtLenses().map(l => l.id), ['time']);
+  assert.equal(builtLenses().find(l => l.id === 'time').to, '/explore/data/over-time');
+});
+
+test('eyebrows read the meta counts and years', () => {
+  const by = Object.fromEntries(DATA_LENSES.map(l => [l.id, l.eyebrow(META)]));
+  assert.equal(by.sound, 'Sound · 1,294 songs');
+  assert.equal(by.time, 'History · 1967–2026');
+  assert.equal(by.punch, 'Sound × Message · 921 songs');
+  assert.equal(by.animals, 'Targets · 941 songs');
+  assert.equal(by.mic, 'Perspectives · 941 songs');
+  assert.equal(by.arcs, 'Ideas · 941 songs');
+});
+
+test('eyebrows never throw on empty or missing meta', () => {
+  for (const meta of [{ audio: 0, lyric: 0, both: 0, years: [null, null] }, {}, null, undefined, { years: [1990] }]) {
+    for (const l of DATA_LENSES) assert.equal(typeof l.eyebrow(meta), 'string');
+  }
+  const time = DATA_LENSES.find(l => l.id === 'time');
+  assert.ok(!/null|undefined|NaN/.test(time.eyebrow({ years: [null, null] })));
+});
+
+test('the legacy Arguments entry is not one of the six routes', () => {
+  assert.equal(LEGACY_ARGUMENTS.to, '/explore/data/arguments');
+  assert.equal(LEGACY_ARGUMENTS.stripLabel, 'Arguments');
+  assert.ok(!DATA_LENSES.some(l => l.to === LEGACY_ARGUMENTS.to));
+});

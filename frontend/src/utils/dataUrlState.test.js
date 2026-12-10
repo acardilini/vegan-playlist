@@ -5,8 +5,8 @@ import { PRESETS } from '../components/explore/data/flowModel.js';
 
 const B = { min: 1967, max: 2025 };
 
-test('an empty URL gives the defaults: all genres, the full year range, count and 5-year', () => {
-  assert.deepEqual(deriveDataState(new URLSearchParams(), B), { pg: '', yf: 1967, yt: 2025, eraMode: 'count', eraBucket: '5y', flow: 'genre-tone-action' });
+test('an empty URL gives the defaults: all genres, the full year range and the first flow', () => {
+  assert.deepEqual(deriveDataState(new URLSearchParams(), B), { pg: '', yf: 1967, yt: 2025, flow: 'genre-tone-action' });
 });
 
 test('years are read, clamped inside the data bounds and put in order', () => {
@@ -19,8 +19,8 @@ test('years are read, clamped inside the data bounds and put in order', () => {
 });
 
 test('junk values fall back to defaults instead of producing an empty chart', () => {
-  const s = deriveDataState(new URLSearchParams('yf=abc&yt=&era_m=wide&era_b=7y'), B);
-  assert.deepEqual(s, { pg: '', yf: 1967, yt: 2025, eraMode: 'count', eraBucket: '5y', flow: 'genre-tone-action' });
+  const s = deriveDataState(new URLSearchParams('yf=abc&yt='), B);
+  assert.deepEqual(s, { pg: '', yf: 1967, yt: 2025, flow: 'genre-tone-action' });
 });
 
 test('with no bounds yet (data still loading) the years are null', () => {
@@ -30,16 +30,14 @@ test('with no bounds yet (data still loading) the years are null', () => {
 
 test('format omits every default and round-trips the rest', () => {
   assert.equal(formatDataState(deriveDataState(new URLSearchParams(), B), B).toString(), '');
-  const state = { pg: 'punk', yf: 1985, yt: 1999, eraMode: 'share', eraBucket: '1y', flow: 'voice-tone-emotion' };
+  const state = { pg: 'punk', yf: 1985, yt: 1999, flow: 'voice-tone-emotion' };
   const params = formatDataState(state, B);
   assert.equal(params.get('pg'), 'punk');
-  assert.equal(params.get('era_m'), 'share');
-  assert.equal(params.get('era_b'), '1y');
   assert.deepEqual(deriveDataState(params, B), state);
 });
 
 test('format keeps params it does not own', () => {
-  const params = formatDataState({ pg: '', yf: 1967, yt: 2025, eraMode: 'count', eraBucket: '5y' }, B, new URLSearchParams('keep=1&pg=old'));
+  const params = formatDataState({ pg: '', yf: 1967, yt: 2025 }, B, new URLSearchParams('keep=1&pg=old'));
   assert.equal(params.get('keep'), '1');
   assert.equal(params.has('pg'), false);
 });

@@ -1,27 +1,41 @@
-import { NavLink, Outlet, useLocation } from 'react-router-dom';
+import { useMemo } from 'react';
+import { Link, NavLink, Outlet, useMatch } from 'react-router-dom';
+import useDataset from '../components/explore/data/useDataset';
+import { LEGACY_ARGUMENTS, builtLenses } from '../utils/dataLenses';
 
-// A tab appears here only once it is built. Every tab works on the shared slice (genre + years in the query string), so
-// the query string travels with the user between them.
-const TABS = [
-  { to: 'over-time', label: 'Over time' },
-  { to: 'arguments', label: 'Arguments' },
-];
+const PILLS = [...builtLenses(), LEGACY_ARGUMENTS];
 
-// Explore > Data: the tab row and a route per view. The views sit inside SliceLayout, which owns the dataset fetch and the
-// slice bar. (Stories are their own Explore tab, /explore/stories.)
+// Explore > Data. /explore/data is the landing (six question cards); every other page under it gets a strip: a way back to
+// the cards, then a pill per built lens (plus the earlier Arguments view until Phase 4). The page fetches the dataset once
+// (useDataset is cached) and hands it to the lens through the outlet context. Each lens keeps its own state in its own URL
+// params, so the strip carries no query string between pages.
 function DataPage() {
-  const { search } = useLocation();
+  const { status, data } = useDataset();
+  const onLanding = Boolean(useMatch({ path: '/explore/data', end: true }));
+  const ready = status === 'ready' && data && Array.isArray(data.songs);
+  const context = useMemo(
+    () => (ready ? { data, songs: data.songs, labels: data.labels, meta: data.meta } : null),
+    [ready, data],
+  );
+
+  let body;
+  if (status === 'loading') body = <p className="data-status" role="status">Loading the catalogue&hellip;</p>;
+  else if (!ready) body = <p className="data-status" role="alert">The data could not be loaded. Please try again in a moment.</p>;
+  else body = <Outlet context={context} />;
+
   return (
     <div className="data-page">
-      <nav className="data-tabs" aria-label="Data views">
-        {TABS.map(t => (
-          <NavLink key={t.to} to={{ pathname: t.to, search }}
-            className={({ isActive }) => `data-tab-link ${isActive ? 'active' : ''}`}>
-            {t.label}
-          </NavLink>
-        ))}
-      </nav>
-      <Outlet />
+      {!onLanding && (
+        <nav className="data-strip" aria-label="Data views">
+          <Link to="/explore/data" className="data-strip-back">&larr; All views</Link>
+          {PILLS.map(p => (
+            <NavLink key={p.to} to={p.to} className={({ isActive }) => `data-strip-pill ${isActive ? 'active' : ''}`}>
+              {p.stripLabel}
+            </NavLink>
+          ))}
+        </nav>
+      )}
+      {body}
     </div>
   );
 }

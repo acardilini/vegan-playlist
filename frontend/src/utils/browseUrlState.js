@@ -132,3 +132,15 @@ export function readBrowseState(searchParams) {
 export function termHref(key, code) {
   return `/?${new URLSearchParams([[key, code]]).toString()}`;
 }
+
+// Link to a browse with several filters set at once (a lens's "Browse these songs" link).
+// `partial` holds filter keys as in EMPTY_FILTERS; arrays write one param per value. An empty
+// partial is the plain home path.
+export function browseHref(partial) {
+  const p = applyFilterState(new URLSearchParams(), {
+    searchQuery: '',
+    filters: { ...structuredClone(EMPTY_FILTERS), ...partial },
+  });
+  const qs = p.toString();
+  return qs ? `/?${qs}` : '/';
+}
