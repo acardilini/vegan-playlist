@@ -1,10 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dotDiff } from './dotFlight.js';
+import { dotDiff, sameKeys } from './dotFlight.js';
 
 function dot(id, occ, x, y, extra = {}) {
   return { key: `${id}:${occ}`, id, laneKey: 'a', x, y, r: 3, colourIndex: 0, ...extra };
 }
+
+test('sameKeys: a resize keeps the key set; a regrouping does not', () => {
+  assert.equal(sameKeys([dot(1, 0, 1, 1), dot(2, 0, 2, 2)], [dot(2, 0, 9, 9), dot(1, 0, 8, 8)]), true);
+  assert.equal(sameKeys([dot(1, 0, 1, 1)], [dot(1, 0, 1, 1), dot(1, 1, 2, 2)]), false);
+  assert.equal(sameKeys([dot(1, 0, 1, 1)], [dot(2, 0, 1, 1)]), false);
+  assert.equal(sameKeys(null, [dot(1, 0, 1, 1)]), false);
+  assert.equal(sameKeys([], []), true);
+});
 
 test('first render (before = null) has nothing entering or leaving', () => {
   const out = dotDiff(null, [dot(1, 0, 1, 2)]);

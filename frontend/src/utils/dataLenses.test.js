@@ -15,10 +15,11 @@ test('six lenses in order with unique ids and routes under /explore/data/', () =
   }
 });
 
-test('only the time lens is built today', () => {
-  assert.deepEqual(DATA_LENSES.filter(l => l.built).map(l => l.id), ['time']);
-  assert.deepEqual(builtLenses().map(l => l.id), ['time']);
+test('the sound and time lenses are built today', () => {
+  assert.deepEqual(DATA_LENSES.filter(l => l.built).map(l => l.id), ['sound', 'time']);
+  assert.deepEqual(builtLenses().map(l => l.id), ['sound', 'time']);
   assert.equal(builtLenses().find(l => l.id === 'time').to, '/explore/data/over-time');
+  assert.equal(builtLenses().find(l => l.id === 'sound').to, '/explore/data/sound');
 });
 
 test('eyebrows read the meta counts and years', () => {
