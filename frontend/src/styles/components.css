@@ -3465,3 +3465,40 @@ a.explore-card:hover { border-color: var(--border-strong); }
   .story-bars li { grid-template-columns: 1fr 3rem; grid-template-areas: "label value" "track track" "delta delta"; }
   .story-songs { grid-template-columns: repeat(2, 1fr); gap: var(--space-3); }
 }
+
+/* Data lenses: the song drawer (a modal dialog docked right; a full-width sheet under 700 px) and the hover tooltip.
+   Tokens only. The slide is a transition inside no-preference, so reduced motion simply shows and hides it. */
+.data-drawer-backdrop { position: fixed; inset: 0; z-index: 95; display: flex; justify-content: flex-end; background: var(--bg-overlay); visibility: hidden; opacity: 0; pointer-events: none; }
+.data-drawer-backdrop.is-open { visibility: visible; opacity: 1; pointer-events: auto; }
+.data-drawer { display: flex; flex-direction: column; width: min(500px, 95vw); height: 100%; box-sizing: border-box; padding: var(--space-4); background: var(--bg-surface); border-left: 1px solid var(--border-strong); color: var(--text-primary); }
+.data-drawer-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-hairline); }
+.data-drawer-heading { min-width: 0; }
+.data-drawer-title { margin: 0 0 var(--space-1); font: var(--text-display-sm); overflow-wrap: anywhere; }
+.data-drawer-title:focus { outline: none; }
+.data-drawer-title:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.data-drawer-sub { margin: 0; font: var(--text-body-sm); color: var(--text-muted); }
+.data-drawer-note { margin: var(--space-2) 0 0; font: var(--text-body-sm); color: var(--text-secondary); }
+.data-drawer-close { flex: none; border: 1px solid var(--border-hairline); background: var(--bg-surface-raised); color: var(--text-primary); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-3); font: var(--text-label); cursor: pointer; }
+.data-drawer-close:hover { border-color: var(--border-strong); }
+.data-drawer-close:focus-visible, .data-drawer-item:focus-visible, .data-drawer-browse:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.data-drawer-body { flex: 1; min-height: 0; overflow-y: auto; margin-top: var(--space-3); }
+.data-drawer-list { display: flex; flex-direction: column; gap: var(--space-2); list-style: none; margin: 0; padding: 0; }
+.data-drawer-item { display: block; padding: var(--space-3); background: var(--bg-canvas); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); color: inherit; text-decoration: none; }
+.data-drawer-item:hover { border-color: var(--border-strong); background: var(--bg-surface-raised); }
+.data-drawer-item-title { display: block; font: var(--text-label); color: var(--text-primary); overflow-wrap: anywhere; }
+.data-drawer-item-meta { display: block; margin-top: var(--space-1); font: var(--text-body-sm); color: var(--text-secondary); overflow-wrap: anywhere; }
+.data-drawer-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
+.data-drawer-tags:empty { display: none; }
+.data-drawer-tag { padding: 1px var(--space-2); border: 1px solid var(--border-hairline); border-radius: var(--radius-pill); font: var(--text-meta); color: var(--text-secondary); }
+.data-drawer-empty, .data-drawer-more { margin: var(--space-3) 0 0; font: var(--text-body-sm); color: var(--text-secondary); }
+.data-drawer-browse { display: inline-block; margin-top: var(--space-3); font: var(--text-label); color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
+.data-tooltip { position: fixed; z-index: 100; max-width: 260px; padding: var(--space-2) var(--space-3); background: var(--bg-surface-raised); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: var(--text-body-sm); color: var(--text-primary); pointer-events: none; overflow-wrap: anywhere; }
+.data-tooltip-title { font-weight: 700; }
+.data-tooltip-line { color: var(--text-secondary); }
+@media (max-width: 699px) { .data-drawer { width: 100%; border-left: 0; } }
+@media (prefers-reduced-motion: no-preference) {
+  .data-drawer-backdrop { transition: opacity 0.2s ease, visibility 0s linear 0.2s; }
+  .data-drawer-backdrop.is-open { transition: opacity 0.2s ease, visibility 0s; }
+  .data-drawer { transform: translateX(24px); transition: transform 0.2s ease; }
+  .data-drawer-backdrop.is-open .data-drawer { transform: none; }
+}
