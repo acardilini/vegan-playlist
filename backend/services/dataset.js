@@ -9,6 +9,7 @@ const codebook = require('./metadataCodebook');
 const acoustic = require('./acousticCodebook');
 const genres = require('./genres');
 const { getParentGenre } = require('../utils/genreMapping');
+const datasetGroups = require('./datasetGroups');
 
 const CACHE_MS = 60 * 1000;
 
@@ -67,6 +68,7 @@ async function buildDataset(db) {
       WHERE s.status = 'included' AND s.published = true
       ORDER BY s.id`);
 
+  const themes = datasetGroups.themeGroups(analysis.taxonomy);
   const toneLabels = {};
   const genreLabels = {};
   const labels = { aud: {}, frm: {}, act: {}, emo: {}, avoc: {}, thm: {}, persp: {}, tgt: {}, amood: {}, aint: {}, atex: {} };
@@ -121,7 +123,15 @@ async function buildDataset(db) {
   return {
     songs,
     meta: buildMeta(songs),
-    labels: { genres: genreLabels, tone: toneLabels, ...labels },
+    labels: {
+      genres: genreLabels, tone: toneLabels, ...labels,
+      // Static lens groupings from the taxonomy (not from the songs): which bubble group a target sits in, and which
+      // taxonomy family a theme belongs to.
+      target_groups: datasetGroups.targetGroups(analysis.taxonomy),
+      target_group_names: { ...datasetGroups.ANIMAL_GROUPS, ...datasetGroups.INDUSTRY_GROUPS },
+      thm_group: themes.groups,
+      thm_group_names: themes.names,
+    },
     coverage: {
       live: songs.length,
       dated: songs.filter(s => s.y != null).length,

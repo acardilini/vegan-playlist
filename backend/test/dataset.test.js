@@ -272,3 +272,21 @@ test('buildMeta counts and year range', () => {
     { total: 3, audio: 2, lyric: 2, both: 1, years: [1990, 2005] });
   assert.deepEqual(dataset.buildMeta([]), { total: 0, audio: 0, lyric: 0, both: 0, years: [null, null] });
 });
+
+// ---- Lens groupings and the reviewed label set ----
+test('payload carries the lens groupings', async () => {
+  const d = await dataset.buildDataset(pool);
+  assert.deepEqual(d.labels.target_groups.cows, { kind: 'animal', group: 'farmed' });
+  assert.equal(d.labels.target_group_names.farmed, 'Farmed Animals');
+  assert.equal(d.labels.target_group_names.other_ind, 'Fashion, Hunting & Captivity');
+  assert.equal(d.labels.thm_group[T0], tx.themes[0].sub_dimension);
+  assert.ok(d.labels.thm_group_names[tx.themes[0].sub_dimension]);
+});
+
+test('labels keys are exactly the reviewed set', async () => {
+  const d = await dataset.buildDataset(pool);
+  assert.deepEqual(Object.keys(d.labels).sort(), [
+    'act', 'aint', 'amood', 'atex', 'aud', 'avoc', 'emo', 'frm', 'genres', 'persp',
+    'target_group_names', 'target_groups', 'tgt', 'thm', 'thm_group', 'thm_group_names', 'tone',
+  ]);
+});
