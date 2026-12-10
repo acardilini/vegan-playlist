@@ -18,7 +18,7 @@ export const DATA_LENSES = [
     to: '/explore/data/sound',
     title: 'How do the genres sound?',
     stripLabel: 'Sound Shape',
-    hint: 'Every song placed by speed and loudness, grouped by genre or voice.',
+    hint: 'Every song placed by speed or loudness, grouped by genre or voice.',
     built: true,
     eyebrow: songsLine('Sound', 'audio'),
   },
