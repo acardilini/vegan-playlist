@@ -1,0 +1,2429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Who do we hear from? — Data Story Sketchbook — The Vegan Playlist</title>
+<style>
+  :root {
+    /* Native Vegan Playlist warm dark palette */
+    --bg-canvas: oklch(0.16 0.012 60);
+    --bg-surface: oklch(0.205 0.013 60);
+    --bg-surface-raised: oklch(0.255 0.014 60);
+    --bg-overlay: oklch(0.12 0.012 60 / 0.84);
+    --border-hairline: oklch(0.34 0.014 60 / 0.72);
+    --border-strong: oklch(0.45 0.016 60);
+
+    --text-primary: oklch(0.96 0.006 60);
+    --text-secondary: oklch(0.78 0.012 60);
+    --text-muted: oklch(0.58 0.014 60);
+    --text-on-accent: oklch(0.17 0.02 40);
+
+    --accent-ember-40: oklch(0.30 0.09 40);
+    --accent-ember-50: oklch(0.50 0.14 40);
+    --accent-ember-60: oklch(0.72 0.15 40);
+    --accent-ember-80: oklch(0.88 0.09 40);
+    --accent-moss-60: oklch(0.72 0.15 145);
+
+    /* Softened editorial palette (low-glare on dark canvas) */
+    --ember: #de6b38;
+    --amber: #e2aa4a;
+    --sky: #58a4cf;
+    --moss: #6eb887;
+    --rose: #d46a8c;
+    --violet: #a584d6;
+    --slate: #8a929e;
+    --stone: #8e8880;
+
+    --font-display: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-body: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 920px;
+    margin: 0 auto;
+    padding: 20px 20px 96px;
+  }
+
+  .story-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 18px;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .story-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-weight: 500;
+    cursor: default;
+  }
+  .sketch-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    color: var(--accent-ember-80);
+  }
+
+  .story {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+  }
+
+  /* Opening cover panel */
+  .story-opening {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: min(64vh, 470px);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    background: radial-gradient(circle at 30% 25%, oklch(0.24 0.03 40), oklch(0.18 0.012 60));
+    border: 1px solid var(--border-hairline);
+  }
+  .story-mosaic {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 1fr;
+    opacity: 0.36;
+  }
+  .mosaic-cell {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border: 1px solid oklch(0.30 0.014 60 / 0.35);
+    background: #1b1815;
+  }
+  .mosaic-cell img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .mosaic-fallback {
+    width: 100%;
+    height: 100%;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    background: linear-gradient(155deg, color-mix(in srgb, var(--tile-accent, #de6b38) 30%, #1d1a17) 0%, #171512 100%);
+  }
+  .mosaic-tile-artist {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-secondary);
+    opacity: 0.8;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mosaic-tile-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    line-height: 1.25;
+    color: var(--text-primary);
+    opacity: 0.85;
+  }
+  .story-opening-scrim {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, oklch(0.15 0.012 60 / 0.72) 0%, oklch(0.14 0.012 60 / 0.90) 86%);
+  }
+  .story-opening-text {
+    position: relative;
+    z-index: 2;
+    max-width: 40rem;
+    padding: 36px 24px;
+    text-align: center;
+  }
+  .story-eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-ember-60);
+    margin: 0 0 12px;
+  }
+  .story-opening-text h1 {
+    font-family: var(--font-display);
+    font-size: clamp(32px, 5.2vw, 50px);
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+    margin: 0 0 14px;
+    color: var(--text-primary);
+  }
+  .story-opening-text p {
+    margin: 0;
+    font-size: clamp(17px, 2.2vw, 20px);
+    line-height: 1.48;
+    color: var(--text-secondary);
+  }
+  .story-cue {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  /* Prose blocks — single column, calm, compact */
+  .story-prose {
+    width: 100%;
+    max-width: 38rem;
+    margin: 0 auto;
+    font-size: 18px;
+    line-height: 1.68;
+    color: var(--text-primary);
+  }
+  .story-prose p {
+    margin: 0 0 18px;
+  }
+  .story-prose p:last-child {
+    margin-bottom: 0;
+  }
+  .story-prose .muted-note {
+    font-size: 16px;
+    color: var(--text-secondary);
+  }
+  .stat-token {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--text-primary);
+    border-bottom: 1px dashed oklch(0.72 0.15 40 / 0.45);
+    padding-bottom: 1px;
+  }
+
+  /* Interactive visual panels */
+  .story-panel {
+    width: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+  }
+  .panel-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .panel-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--accent-ember-60);
+    margin: 0 0 4px;
+  }
+  .panel-title {
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    margin: 0 0 4px;
+    color: var(--text-primary);
+  }
+  .panel-sub {
+    margin: 0;
+    font-size: 14px;
+    color: var(--text-secondary);
+    max-width: 48ch;
+  }
+
+  /* Controls */
+  .control-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+  }
+  .control-label {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+  }
+  .pill-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: oklch(0.16 0.012 60 / 0.85);
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-hairline);
+  }
+  .pill-btn {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+    cursor: pointer;
+    transition: background-color 180ms ease, color 180ms ease;
+    white-space: nowrap;
+  }
+  .pill-btn:hover {
+    color: var(--text-primary);
+  }
+  .pill-btn[aria-pressed="true"] {
+    background: var(--accent-ember-60);
+    color: var(--text-on-accent);
+    font-weight: 600;
+  }
+
+  /* Summary split key inside Visual 1 */
+  .field-readout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 15px;
+    margin-bottom: 14px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border-hairline);
+  }
+  .field-split-nums {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    align-items: center;
+    font-size: 13.5px;
+  }
+  .split-key-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    margin-right: 4px;
+  }
+  .split-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text-secondary);
+  }
+  .split-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .split-val {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+  }
+  .field-hint {
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+  }
+
+  .svg-wrap {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+  }
+  svg.viz {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+
+  .panel-caption {
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-hairline);
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* Visual 2: Pass the Microphone — clearly interactive selector tray + horizontal bars */
+  .selector-tray {
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    border-radius: var(--radius-md);
+    background: oklch(0.175 0.012 60);
+    border: 1px solid var(--border-hairline);
+  }
+  .selector-tray-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .selector-tray-label {
+    font-family: var(--font-display);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .selector-tray-hint {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .voice-pills-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .voice-pill {
+    appearance: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border-strong);
+    color: var(--text-secondary);
+    font-family: var(--font-body);
+    font-size: 13.5px;
+    font-weight: 500;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+    transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 140ms ease;
+  }
+  .voice-pill:hover {
+    color: var(--text-primary);
+    border-color: var(--accent-ember-60);
+    transform: translateY(-1px);
+  }
+  .voice-pill[aria-pressed="true"] {
+    background: oklch(0.31 0.045 45);
+    border-color: var(--accent-ember-60);
+    box-shadow: 0 0 0 1px oklch(0.72 0.15 40 / 0.45);
+    color: var(--text-primary);
+    font-weight: 700;
+  }
+  .voice-pill .vp-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .voice-pill .vp-n {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .voice-pill[aria-pressed="true"] .vp-n {
+    color: var(--accent-ember-80);
+  }
+
+  .compare-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+    margin-bottom: 10px;
+    padding: 0 2px;
+  }
+  .compare-active-title {
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .compare-active-title .muted {
+    font-weight: 400;
+    color: var(--text-secondary);
+  }
+  .shift-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+    align-items: center;
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .legend-pin {
+    width: 2px;
+    height: 14px;
+    background: #f2eee8;
+    border-radius: 1px;
+  }
+  .legend-swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+  }
+
+  .voice-profile-strip {
+    margin-top: 14px;
+    padding: 16px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border-hairline);
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 16px;
+    align-items: start;
+  }
+  .vp-summary h3 {
+    margin: 0 0 6px;
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-primary);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .vp-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: oklch(0.20 0.012 60);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-hairline);
+  }
+  .vp-desc {
+    margin: 0 0 10px;
+    font-size: 14px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+  .vp-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .vp-meta-row strong {
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  .vp-examples-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+    margin: 0 0 8px;
+  }
+  .vp-examples {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mini-song {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 11px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    font-size: 13px;
+  }
+  .mini-song-main {
+    min-width: 0;
+  }
+  .mini-song-title {
+    font-weight: 600;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mini-song-sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .mini-song-badge {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    text-transform: capitalize;
+  }
+
+  /* Visual 3: Contrast Mirror Triptych */
+  .triptych {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .role-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border-hairline);
+    transition: border-color 200ms ease, transform 200ms ease, opacity 200ms ease;
+    cursor: pointer;
+  }
+  .role-card:hover {
+    border-color: var(--border-strong);
+  }
+  .role-card.is-active {
+    border-color: var(--card-accent, var(--accent-ember-60));
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--card-accent, var(--accent-ember-60)) 40%, transparent);
+  }
+  .role-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .role-card-kicker {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--card-accent, var(--accent-ember-60));
+    margin: 0 0 3px;
+  }
+  .role-card-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .role-card-count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .role-card-premise {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    line-height: 1.48;
+  }
+  .role-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .role-bar-row {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .role-bar-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12.5px;
+    gap: 6px;
+  }
+  .role-bar-name {
+    color: var(--text-secondary);
+  }
+  .role-bar-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+  .role-delta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    margin-left: 5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--bg-surface);
+  }
+  .role-delta.pos { color: var(--ember); }
+  .role-delta.neg { color: var(--sky); }
+  .role-track {
+    position: relative;
+    height: 10px;
+    border-radius: 5px;
+    background: oklch(0.16 0.012 60);
+    overflow: visible;
+  }
+  .role-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    border-radius: 5px;
+    background: var(--card-accent, var(--ember));
+    transition: width 950ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .role-critic-pin {
+    position: absolute;
+    top: -3px; bottom: -3px;
+    width: 2px;
+    background: var(--text-primary);
+    opacity: 0;
+    transform: translateX(-1px);
+    transition: opacity 280ms ease;
+    pointer-events: none;
+  }
+  .role-critic-pin.is-visible {
+    opacity: 0.78;
+  }
+  .role-foot {
+    margin-top: auto;
+    padding-top: 11px;
+    border-top: 1px solid var(--border-hairline);
+    font-size: 12.5px;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .role-foot strong {
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+
+  /* Songs row — matching StoryPage .story-songs with real album art */
+  .story-songs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    width: 100%;
+    max-width: 820px;
+    margin: 0 auto;
+  }
+  .story-song {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    color: var(--text-primary);
+    text-decoration: none;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    transition: border-color 180ms ease, transform 180ms ease;
+    cursor: pointer;
+  }
+  .story-song:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
+  .song-cover-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #1b1815;
+    border: 1px solid oklch(0.36 0.014 60 / 0.45);
+  }
+  .song-cover-wrap img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .song-cover-fallback {
+    width: 100%;
+    height: 100%;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: linear-gradient(145deg, color-mix(in srgb, var(--tile-accent, #de6b38) 32%, #1b1815) 0%, #171512 100%);
+  }
+  .song-cover-voice {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: var(--radius-pill);
+    background: oklch(0.14 0.012 60 / 0.84);
+    color: var(--text-primary);
+    border: 1px solid color-mix(in srgb, var(--tile-accent, #de6b38) 55%, transparent);
+    backdrop-filter: blur(4px);
+  }
+  .song-cover-big {
+    margin-top: auto;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 18px;
+    line-height: 1.18;
+    color: var(--text-primary);
+  }
+  .story-song-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1.28;
+    margin-top: 6px;
+    color: var(--text-primary);
+  }
+  .story-song-meta {
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+  .story-song-caption {
+    font-size: 14px;
+    color: var(--text-primary);
+    line-height: 1.45;
+    margin-top: 2px;
+  }
+
+  /* Closing button */
+  .story-closing {
+    text-align: center;
+    padding: 16px 0 8px;
+  }
+  .story-closing-btn {
+    appearance: none;
+    border: none;
+    display: inline-block;
+    padding: 13px 28px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-ember-60);
+    color: var(--text-on-accent);
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 180ms ease;
+  }
+  .story-closing-btn:hover {
+    background: var(--accent-ember-80);
+  }
+
+  /* Floating tooltip */
+  .tooltip {
+    position: fixed;
+    z-index: 90;
+    pointer-events: none;
+    max-width: 280px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: oklch(0.13 0.012 60 / 0.96);
+    border: 1px solid var(--border-strong);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    font-size: 12.5px;
+    line-height: 1.42;
+    color: var(--text-primary);
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 120ms ease, transform 120ms ease;
+  }
+  .tooltip.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  .tooltip-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13.5px;
+    margin-bottom: 2px;
+  }
+  .tooltip-meta {
+    color: var(--text-secondary);
+    margin-bottom: 4px;
+  }
+  .tooltip-tags {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent-ember-80);
+  }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(16px);
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--accent-ember-60);
+    color: var(--text-primary);
+    padding: 10px 18px;
+    border-radius: var(--radius-pill);
+    font-size: 13.5px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 100;
+    transition: opacity 220ms ease, transform 220ms ease;
+    max-width: 90vw;
+    text-align: center;
+  }
+  .toast.is-visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Sketchbook footer note */
+  .sketchbook-notes {
+    max-width: 38rem;
+    margin: 24px auto 0;
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    padding: 14px 18px;
+    font-size: 13.5px;
+    color: var(--text-secondary);
+  }
+  .sketchbook-notes summary {
+    cursor: pointer;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .sketchbook-notes ul {
+    margin: 10px 0 0;
+    padding-left: 18px;
+  }
+  .sketchbook-notes li {
+    margin-bottom: 6px;
+  }
+  .sketchbook-notes code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--accent-ember-80);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
+
+  @media (max-width: 780px) {
+    .voice-profile-strip { grid-template-columns: 1fr; }
+    .triptych { grid-template-columns: 1fr; }
+    .story-songs { grid-template-columns: 1fr; max-width: 420px; }
+    .story-mosaic { grid-template-columns: repeat(2, 1fr); }
+    .story-panel { padding: 18px 16px; }
+    .control-block { align-items: flex-start; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="story-topbar">
+    <span class="story-back">← Explore › Stories</span>
+    <span class="sketch-pill">Story 1 Sketchbook · Live DB Snapshot</span>
+  </div>
+
+  <article class="story" id="story-root">
+    <!-- Opening cover panel -->
+    <header class="story-opening">
+      <div class="story-mosaic" id="opening-mosaic" aria-hidden="true"></div>
+      <div class="story-opening-scrim" aria-hidden="true"></div>
+      <div class="story-opening-text">
+        <p class="story-eyebrow">Data Story Sketch · Model: Representation &amp; Shift</p>
+        <h1>Who do we hear from?</h1>
+        <p>From outside critics and allies to personal stories and animal viewpoints — how the narrator shapes the sound of a song.</p>
+      </div>
+      <span class="story-cue" aria-hidden="true">Scroll</span>
+    </header>
+
+    <!-- Prose 1: Hook & Method -->
+    <section class="story-prose">
+      <p>When someone writes a song for animals, they make a quiet creative choice: who is telling the story? Most songwriters naturally speak from a human vantage point — as an outside critic, an ally rallying listeners, a personal storyteller, or an eyewitness. A smaller group steps into an animal's voice, or puts on an ironic persona.</p>
+      <p class="muted-note">We read the lyric analysis for every published song in the catalogue with coded lyrics — <span class="stat-token" data-stat="total_lyric_n"></span> songs — and checked the single main point of view each track speaks from.</p>
+    </section>
+
+    <!-- Visual 1: Interactive 940-dot unit field -->
+    <section class="story-panel" aria-labelledby="v1-title">
+      <div class="panel-header">
+        <div>
+          <p class="panel-kicker">Visual 1 · Song-Dot Field</p>
+          <h2 class="panel-title" id="v1-title">Who holds the microphone across the catalogue</h2>
+          <p class="panel-sub">Each dot is one song with coded lyrics. Start with the human-to-animal split, or spread out all eight points of view.</p>
+        </div>
+        <div class="control-block">
+          <span class="control-label">Arrangement</span>
+          <div class="pill-group" role="group" aria-label="Crowd arrangement">
+            <button class="pill-btn" id="v1-mode-binary" aria-pressed="true" type="button">Human vs. Animal</button>
+            <button class="pill-btn" id="v1-mode-eight" aria-pressed="false" type="button">All eight voices</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-readout">
+        <div class="field-split-nums" id="v1-readout"></div>
+        <span class="field-hint" id="v1-hint">Hover any dot for song details</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="v1-svg" class="viz" viewBox="0 0 840 420" role="img" aria-label="Unit field of lyric-coded songs grouped by narrator perspective"></svg>
+      </div>
+
+      <p class="panel-caption" id="v1-caption"></p>
+    </section>
+
+    <!-- Prose 2: Human perspectives vs Personal Storyteller -->
+    <section class="story-prose">
+      <p>Two human viewpoints make up nearly two-thirds of the catalogue: the <strong>third-person critic</strong> (<span class="stat-token" data-stat="critic_pct"></span> of coded songs), looking at society from outside, and the <strong>activist or liberator</strong> (<span class="stat-token" data-stat="activist_pct"></span>), speaking as an ally calling listeners to act. Both tend to move fast around a median <span class="stat-token" data-stat="critic_bpm"></span> beats per minute, often with harsh screams or growls — and <span class="stat-token" data-stat="activist_chant_pct"></span> of activist tracks bring in a gang chant. The <strong>personal storyteller</strong> (<span class="stat-token" data-stat="story_pct"></span>) takes a quieter, everyday angle: tempo eases to <span class="stat-token" data-stat="story_bpm"></span>, clean singing (<span class="stat-token" data-stat="story_clean_pct"></span>) and rap (<span class="stat-token" data-stat="story_rap_pct"></span>) step forward, and <span class="stat-token" data-stat="story_vegan_pct"></span> focus on daily vegan practice.</p>
+    </section>
+
+    <!-- Songs Row 1 -->
+    <section class="story-songs" id="songs-row-1" aria-label="Three human voices"></section>
+
+    <!-- Prose 3: The Turn -->
+    <section class="story-prose">
+      <p>What stands out is how closely the music follows the point of view. In songs written from the perspective of a <strong>captive animal</strong> (<span class="stat-token" data-stat="captive_pct"></span>) or an <strong>eyewitness</strong> (<span class="stat-token" data-stat="witness_pct"></span>), outrage is much less common, grief takes the lead (<span class="stat-token" data-stat="captive_grief_pct"></span> for captive animals; <span class="stat-token" data-stat="witness_grief_pct"></span> for eyewitnesses), the pace eases, and clean melodic singing rises to <span class="stat-token" data-stat="captive_clean_pct"></span>.</p>
+    </section>
+
+    <!-- Visual 2: Pass the Microphone (Horizontal Bars + Average Line) -->
+    <section class="story-panel" aria-labelledby="v2-title">
+      <div class="panel-header">
+        <div>
+          <p class="panel-kicker">Visual 2 · Voice by Voice</p>
+          <h2 class="panel-title" id="v2-title">When the narrator changes, the sound and mood follow</h2>
+          <p class="panel-sub">Select a narrator perspective below to see how its vocal style, emotion, and tempo shift against the catalogue average.</p>
+        </div>
+        <div class="control-block">
+          <span class="control-label">Compare line</span>
+          <div class="pill-group" role="group" aria-label="Comparison reference line">
+            <button class="pill-btn" id="v2-base-avg" aria-pressed="true" type="button">Catalogue average</button>
+            <button class="pill-btn" id="v2-base-critic" aria-pressed="false" type="button">Third-Person Critic</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="selector-tray">
+        <div class="selector-tray-head">
+          <span class="selector-tray-label">Choose a perspective to inspect:</span>
+          <span class="selector-tray-hint">Click any button below · bars update smoothly</span>
+        </div>
+        <div class="voice-pills-bar" id="v2-voice-pills" role="group" aria-label="Choose narrator perspective"></div>
+      </div>
+
+      <div class="compare-banner">
+        <div class="compare-active-title" id="v2-active-banner"></div>
+        <div class="shift-legend">
+          <span class="legend-item"><span class="legend-pin"></span> <span id="v2-base-label">Catalogue average</span></span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--ember)"></span> Above reference</span>
+          <span class="legend-item"><span class="legend-swatch" style="background:var(--sky)"></span> Below reference</span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="v2-svg" class="viz" viewBox="0 0 840 318" role="img" aria-label="Animated horizontal bar comparison of vocal style, emotion, and tempo across perspectives"></svg>
+      </div>
+
+      <div class="voice-profile-strip" id="v2-profile-strip"></div>
+
+      <p class="panel-caption" id="v2-caption"></p>
+    </section>
+
+    <!-- Songs Row 2 -->
+    <section class="story-songs" id="songs-row-2" aria-label="Captive animal and eyewitness songs"></section>
+
+    <!-- Prose 4: Rare Reversals -->
+    <section class="story-prose">
+      <p>Two smaller perspectives pull the form in sharper directions. In <span class="stat-token" data-stat="oppressor_n"></span> songs (<span class="stat-token" data-stat="oppressor_pct"></span>), writers adopt an <strong>oppressor persona</strong> — speaking ironically as a hunter, butcher, or consumer, leaning on satire (<span class="stat-token" data-stat="oppressor_satire_pct"></span>) and disgust (<span class="stat-token" data-stat="oppressor_disgust_pct"></span>). And in <span class="stat-token" data-stat="revo_n"></span> tracks (<span class="stat-token" data-stat="revo_pct"></span>), an <strong>animal revolutionary</strong> speaks not in sorrow but in defiance — <span class="stat-token" data-stat="revo_res_pct"></span> resistance and <span class="stat-token" data-stat="revo_veng_pct"></span> vengeance, half aimed directly at perpetrators.</p>
+    </section>
+
+    <!-- Visual 3: When the Role Flips (3-Card Contrast Mirror) -->
+    <section class="story-panel" aria-labelledby="v3-title">
+      <div class="panel-header">
+        <div>
+          <p class="panel-kicker">Visual 3 · When the Role Flips</p>
+          <h2 class="panel-title" id="v3-title">Three dramatic masks — and opposite directions</h2>
+          <p class="panel-sub">Even between the two animal voices, mourning and rebellion pull in completely different directions.</p>
+        </div>
+        <div class="control-block">
+          <span class="control-label">View</span>
+          <div class="pill-group" role="group" aria-label="Contrast mirror mode">
+            <button class="pill-btn" id="v3-mode-sig" aria-pressed="true" type="button">Signature profile</button>
+            <button class="pill-btn" id="v3-mode-delta" aria-pressed="false" type="button">Compare vs. Critic</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="triptych" id="v3-triptych"></div>
+
+      <p class="panel-caption" id="v3-caption"></p>
+    </section>
+
+    <!-- Songs Row 3 -->
+    <section class="story-songs" id="songs-row-3" aria-label="Oppressor persona and animal revolutionary songs"></section>
+
+    <!-- Honest Closing Paragraph + Closing Panel -->
+    <section class="story-prose">
+      <p class="muted-note">This is a picture of the songs curated in this catalogue that carry a lyric coding — and, where vocal delivery and speed appear, the subset that also has a sound analysis. Every song is given one main point of view, while vocal styles and emotions can overlap. Together they show how many ways songwriters choose to stand beside — or step inside — the cause, and how distinctly each choice sounds.</p>
+    </section>
+
+    <div class="story-closing">
+      <button class="story-closing-btn" id="closing-cta" type="button">Explore the animal-voiced songs →</button>
+    </div>
+
+    <details class="sketchbook-notes">
+      <summary>Sketchbook Architecture Notes (for curator &amp; stories.js planning)</summary>
+      <ul>
+        <li><strong>Why this story breaks the timeline mold:</strong> <code>perspective</code> is nearly flat across decades, so plotting it by decade hides what makes it interesting. Instead, the scroll follows <em>who speaks</em> (crowd overview) → <em>how voice shapes sound</em> (bar comparison) → <em>dramatic reversals</em> (three-card contrast).</li>
+        <li><strong>Visual 1 (<code>unit-field</code>):</strong> Starts with an airy, single-tone human group vs. highlighted animal songs (zero unexplained colours, comfortable dot spacing), then smoothly morphs position and tint into all eight perspectives.</li>
+        <li><strong>Visual 2 (<code>profile-shift</code>):</strong> Uses horizontal percentage/BPM bars anchored to a clear vertical <em>Catalogue average</em> line (or <em>Third-Person Critic</em>), plus an explicit bordered perspective selector tray.</li>
+        <li><strong>Visual 3 (<code>contrast-mirror</code>):</strong> Reusable 2-to-4-card contrast panel for small dramatic pockets (`n = 10` to `n = 63`), keeping small groups honest without forcing them into noisy 8-way charts.</li>
+        <li><strong>Live-DB album art:</strong> This preview embeds the verified cover URLs for the exemplar songs directly from PostgreSQL (`albums.images`). In production, `@opening` and `@songs` read them dynamically via `stories.js`.</li>
+      </ul>
+    </details>
+  </article>
+</div>
+
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+const STORY_DATA = __STORY_DATA__;
+</script>
+<script>
+(function () {
+  "use strict";
+
+  const SONGS = STORY_DATA.songs; // hl === true
+  const LABELS = STORY_DATA.labels;
+  const BY_ID = new Map(SONGS.map((s) => [s.id, s]));
+  const REDUCED_MOTION = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const VOICE_ORDER = [
+    "CRITIC_PHILOSOPHER",
+    "ACTIVIST_LIBERATOR",
+    "STORYTELLER",
+    "CAPTIVE_ANIMAL",
+    "WITNESS",
+    "OPPRESSOR",
+    "ANIMAL_REVOLUTIONARY",
+    "DETACHED_ANALYST"
+  ];
+
+  const BINARY_HUMAN_HEX = "#8e8880";
+
+  const VOICE_META = {
+    CRITIC_PHILOSOPHER: {
+      color: "#8a929e",
+      isAnimal: false,
+      blurb: "Speaks from outside in third person — moral verdicts, outrage, and systemic critique."
+    },
+    ACTIVIST_LIBERATOR: {
+      color: "#58a4cf",
+      isAnimal: false,
+      blurb: "Speaks as an ally or collective ('we') — rallying listeners toward rescue, solidarity, and action."
+    },
+    STORYTELLER: {
+      color: "#6eb887",
+      isAnimal: false,
+      blurb: "Speaks in first person about daily life — turning vegan, kitchen moments, and personal change."
+    },
+    CAPTIVE_ANIMAL: {
+      color: "#de6b38",
+      isAnimal: true,
+      blurb: "Hands the mic to a caged, farmed, or lab-tested animal — sorrow, yearning, and loss."
+    },
+    WITNESS: {
+      color: "#a584d6",
+      isAnimal: false,
+      blurb: "A human observer describing what they saw firsthand — compassion and haunted grief."
+    },
+    OPPRESSOR: {
+      color: "#d46a8c",
+      isAnimal: false,
+      blurb: "Wears the mask of the hunter, butcher, or consumer — biting satire and bodily disgust."
+    },
+    ANIMAL_REVOLUTIONARY: {
+      color: "#e2aa4a",
+      isAnimal: true,
+      blurb: "An animal voice that refuses to plead — fighting back against direct perpetrators."
+    },
+    DETACHED_ANALYST: {
+      color: "#6b6761",
+      isAnimal: false,
+      blurb: "Cool, clinical, or forensic reporting — stripping emotion out of industrial processes."
+    }
+  };
+
+  // Verified exemplar songs (all non-numeric captions matching DATA_STORIES_GUIDE)
+  const SONG_ROWS = {
+    "songs-row-1": [
+      { id: 76, caption: "Third-person critic. Growled, ferocious indictment." },
+      { id: 4,  caption: "Activist ally. Growled, with a gang chant." },
+      { id: 27, caption: "Personal storyteller. Rapped, calm and practical." }
+    ],
+    "songs-row-2": [
+      { id: 2,   caption: "Captive animal. Sung cleanly, mournful grief." },
+      { id: 74,  caption: "Captive animal. Sung cleanly, quiet lamentation." },
+      { id: 100, caption: "Eyewitness. Sung cleanly, grief and compassion." }
+    ],
+    "songs-row-3": [
+      { id: 265,  caption: "Oppressor persona. Sung cleanly, sharp satire." },
+      { id: 316,  caption: "Animal revolutionary. Sung cleanly, with a gang chant." },
+      { id: 5060, caption: "Animal revolutionary. Growled, fierce defiance." }
+    ]
+  };
+
+  const MOSAIC_IDS = [76, 4, 27, 2, 74, 100, 265, 316];
+
+  // ---------- Helpers ----------
+  function pctStr(num, denom, decimals) {
+    if (!denom) return "0%";
+    const val = (num / denom) * 100;
+    return (decimals ? val.toFixed(decimals) : Math.round(val)) + "%";
+  }
+
+  function pctNum(num, denom) {
+    return denom ? (num / denom) * 100 : 0;
+  }
+
+  function median(nums) {
+    if (!nums.length) return null;
+    const s = nums.slice().sort((a, b) => a - b);
+    const mid = Math.floor(s.length / 2);
+    return s.length % 2 ? s[mid] : Math.round((s[mid - 1] + s[mid]) / 2);
+  }
+
+  function topEntries(countsObj, labelMap, limit) {
+    return Object.entries(countsObj)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, limit || 3)
+      .map(([k, v]) => ({ code: k, label: (labelMap && labelMap[k]) || k, count: v }));
+  }
+
+  function titleCase(str) {
+    return String(str || "")
+      .replace(/_/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
+  function hexToRgb(hex) {
+    const clean = hex.replace("#", "");
+    return [
+      parseInt(clean.slice(0, 2), 16),
+      parseInt(clean.slice(2, 4), 16),
+      parseInt(clean.slice(4, 6), 16)
+    ];
+  }
+
+  function lerpHex(hexA, hexB, t) {
+    const a = hexToRgb(hexA);
+    const b = hexToRgb(hexB);
+    const r = Math.round(a[0] + (b[0] - a[0]) * t);
+    const g = Math.round(a[1] + (b[1] - a[1]) * t);
+    const bl = Math.round(a[2] + (b[2] - a[2]) * t);
+    return `rgb(${r}, ${g}, ${bl})`;
+  }
+
+  function svgEl(tag, attrs, textContent) {
+    const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    if (attrs) {
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, String(v));
+      }
+    }
+    if (textContent !== undefined) el.textContent = textContent;
+    return el;
+  }
+
+  function cubicInOut(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+
+  function computeProfile(subset) {
+    const n = subset.length;
+    const audio = subset.filter((s) => s.ha);
+    const na = audio.length;
+    const has = (arr, k) => Array.isArray(arr) && arr.indexOf(k) !== -1;
+
+    const bpms = audio.map((s) => s.bpm).filter((x) => typeof x === "number" && x > 0);
+    const lufs = audio.map((s) => s.lufs).filter((x) => typeof x === "number");
+
+    const tones = {};
+    const genres = {};
+    const auds = {};
+    for (const s of subset) {
+      if (s.tone) tones[s.tone] = (tones[s.tone] || 0) + 1;
+      if (s.g) genres[s.g] = (genres[s.g] || 0) + 1;
+      if (s.aud) auds[s.aud] = (auds[s.aud] || 0) + 1;
+    }
+
+    const clean = audio.filter((s) => has(s.avoc, "CLEAN_MELODIC")).length;
+    const harsh = audio.filter((s) => has(s.avoc, "HARSH_SCREAMED_GROWL")).length;
+    const chant = audio.filter((s) => has(s.avoc, "GANG_CHANT")).length;
+    const rap = audio.filter((s) => has(s.avoc, "RAP_TOASTING")).length;
+
+    const outrage = subset.filter((s) => has(s.emo, "OUTRAGE")).length;
+    const grief = subset.filter((s) => has(s.emo, "GRIEF")).length;
+    const defiance = subset.filter((s) => has(s.emo, "DEFIANCE")).length;
+    const disgust = subset.filter((s) => has(s.emo, "DISGUST")).length;
+    const vengeance = subset.filter((s) => has(s.emo, "VENGEANCE")).length;
+    const compassion = subset.filter((s) => has(s.emo, "COMPASSION")).length;
+
+    const veganPractice = subset.filter((s) => has(s.act, "vegan_practice")).length;
+    const satire = subset.filter((s) => s.tone === "SATIRICAL").length;
+    const resistance = subset.filter((s) => s.tone === "RESISTANCE").length;
+    const lament = subset.filter((s) => s.tone === "LAMENTATION").length;
+    const directPerp = subset.filter((s) => s.aud === "DIRECT_PERPETRATORS_AND_ABUSERS").length;
+
+    return {
+      n,
+      na,
+      bpm: median(bpms) || 136,
+      lufs: median(lufs),
+      cleanPct: pctNum(clean, na),
+      harshPct: pctNum(harsh, na),
+      chantPct: pctNum(chant, na),
+      rapPct: pctNum(rap, na),
+      outragePct: pctNum(outrage, n),
+      griefPct: pctNum(grief, n),
+      defiancePct: pctNum(defiance, n),
+      disgustPct: pctNum(disgust, n),
+      vengeancePct: pctNum(vengeance, n),
+      compassionPct: pctNum(compassion, n),
+      veganPct: pctNum(veganPractice, n),
+      satirePct: pctNum(satire, n),
+      resistancePct: pctNum(resistance, n),
+      lamentPct: pctNum(lament, n),
+      directPerpPct: pctNum(directPerp, n),
+      topTones: topEntries(tones, LABELS.tone, 2),
+      topGenres: topEntries(genres, LABELS.genres, 3),
+      topAuds: topEntries(auds, LABELS.aud, 2)
+    };
+  }
+
+  // Precompute overall and per-voice profiles dynamically
+  const CAT_PROFILE = computeProfile(SONGS);
+  const VOICE_PROFILES = {};
+  for (const code of VOICE_ORDER) {
+    VOICE_PROFILES[code] = computeProfile(SONGS.filter((s) => s.persp === code));
+  }
+
+  // ---------- Populate prose {{tokens}} dynamically ----------
+  function populateTokens() {
+    const C = VOICE_PROFILES.CRITIC_PHILOSOPHER;
+    const A = VOICE_PROFILES.ACTIVIST_LIBERATOR;
+    const S = VOICE_PROFILES.STORYTELLER;
+    const CA = VOICE_PROFILES.CAPTIVE_ANIMAL;
+    const W = VOICE_PROFILES.WITNESS;
+    const OP = VOICE_PROFILES.OPPRESSOR;
+    const AR = VOICE_PROFILES.ANIMAL_REVOLUTIONARY;
+
+    const tokens = {
+      total_lyric_n: String(SONGS.length),
+      critic_pct: pctStr(C.n, SONGS.length),
+      activist_pct: pctStr(A.n, SONGS.length),
+      critic_bpm: String(C.bpm),
+      activist_chant_pct: pctStr(Math.round((A.chantPct / 100) * A.na), A.na),
+      story_pct: pctStr(S.n, SONGS.length),
+      story_bpm: String(S.bpm),
+      story_clean_pct: Math.round(S.cleanPct) + "%",
+      story_rap_pct: Math.round(S.rapPct) + "%",
+      story_vegan_pct: Math.round(S.veganPct) + "%",
+      captive_pct: pctStr(CA.n, SONGS.length),
+      witness_pct: pctStr(W.n, SONGS.length),
+      captive_grief_pct: Math.round(CA.griefPct) + "%",
+      witness_grief_pct: Math.round(W.griefPct) + "%",
+      captive_clean_pct: Math.round(CA.cleanPct) + "%",
+      oppressor_n: String(OP.n),
+      oppressor_pct: pctStr(OP.n, SONGS.length),
+      oppressor_satire_pct: Math.round(OP.satirePct) + "%",
+      oppressor_disgust_pct: Math.round(OP.disgustPct) + "%",
+      revo_n: String(AR.n),
+      revo_pct: pctStr(AR.n, SONGS.length),
+      revo_res_pct: Math.round(AR.resistancePct) + "%",
+      revo_veng_pct: Math.round(AR.vengeancePct) + "%"
+    };
+
+    document.querySelectorAll("[data-stat]").forEach((el) => {
+      const k = el.getAttribute("data-stat");
+      if (k in tokens) el.textContent = tokens[k];
+    });
+  }
+
+  // ---------- Tooltip & Toast ----------
+  const tooltipEl = document.getElementById("tooltip");
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("is-visible");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("is-visible"), 3600);
+  }
+
+  function showTooltip(evt, song) {
+    const pLabel = LABELS.persp[song.persp] || song.persp;
+    const toneLabel = LABELS.tone[song.tone] || song.tone || "";
+    const vocLabels = (song.avoc || []).slice(0, 2).map((v) => LABELS.avoc[v] || v).join(" · ");
+    const genre = (LABELS.genres && LABELS.genres[song.g]) || titleCase(song.g || "");
+    const parts = [song.a, song.y || ""].filter(Boolean).join(" · ");
+
+    tooltipEl.replaceChildren();
+    const t = document.createElement("div");
+    t.className = "tooltip-title";
+    t.textContent = song.t;
+    const m = document.createElement("div");
+    m.className = "tooltip-meta";
+    m.textContent = parts + (genre ? " · " + genre : "");
+    const g = document.createElement("div");
+    g.className = "tooltip-tags";
+    g.textContent = [pLabel, toneLabel, vocLabels].filter(Boolean).join(" · ");
+    tooltipEl.append(t, m, g);
+
+    positionTooltip(evt);
+    tooltipEl.classList.add("is-visible");
+  }
+
+  function positionTooltip(evt) {
+    const pad = 14;
+    const w = 270;
+    const x = evt.clientX + w + pad > window.innerWidth ? evt.clientX - w - pad : evt.clientX + pad;
+    const y = Math.max(12, Math.min(window.innerHeight - 100, evt.clientY - 12));
+    tooltipEl.style.left = x + "px";
+    tooltipEl.style.top = y + "px";
+  }
+
+  function hideTooltip() {
+    tooltipEl.classList.remove("is-visible");
+  }
+
+  // ---------- Fallback tile builder & Real Cover Mosaic / Song Rows ----------
+  function makeMosaicFallback(s, color) {
+    const tile = document.createElement("div");
+    tile.className = "mosaic-fallback";
+    tile.style.setProperty("--tile-accent", color);
+    const artist = document.createElement("div");
+    artist.className = "mosaic-tile-artist";
+    artist.textContent = s.a;
+    const title = document.createElement("div");
+    title.className = "mosaic-tile-title";
+    title.textContent = s.t;
+    tile.append(artist, title);
+    return tile;
+  }
+
+  function renderMosaic() {
+    const mosaic = document.getElementById("opening-mosaic");
+    MOSAIC_IDS.forEach((id) => {
+      const s = BY_ID.get(id);
+      if (!s) return;
+      const meta = VOICE_META[s.persp] || { color: "#de6b38" };
+      const cell = document.createElement("div");
+      cell.className = "mosaic-cell";
+
+      if (s.art) {
+        const img = document.createElement("img");
+        img.src = s.art;
+        img.alt = "";
+        img.loading = "eager";
+        img.addEventListener("error", () => {
+          cell.replaceChildren(makeMosaicFallback(s, meta.color));
+        });
+        cell.appendChild(img);
+      } else {
+        cell.appendChild(makeMosaicFallback(s, meta.color));
+      }
+      mosaic.appendChild(cell);
+    });
+  }
+
+  function makeCardFallback(s, color) {
+    const fb = document.createElement("div");
+    fb.className = "song-cover-fallback";
+    fb.style.setProperty("--tile-accent", color);
+    const big = document.createElement("div");
+    big.className = "song-cover-big";
+    big.textContent = s.t;
+    fb.appendChild(big);
+    return fb;
+  }
+
+  function renderSongRows() {
+    for (const [containerId, rows] of Object.entries(SONG_ROWS)) {
+      const container = document.getElementById(containerId);
+      rows.forEach((row) => {
+        const s = BY_ID.get(row.id);
+        if (!s) return;
+        const meta = VOICE_META[s.persp] || { color: "#de6b38" };
+        const pLabel = LABELS.persp[s.persp] || s.persp;
+
+        const card = document.createElement("div");
+        card.className = "story-song";
+        card.tabIndex = 0;
+        card.setAttribute("role", "button");
+        card.addEventListener("click", () => {
+          showToast(`Opens /song/${s.id} (${s.a} — ${s.t}) in the live catalogue`);
+        });
+        card.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            card.click();
+          }
+        });
+
+        const coverWrap = document.createElement("div");
+        coverWrap.className = "song-cover-wrap";
+        coverWrap.style.setProperty("--tile-accent", meta.color);
+
+        if (s.art) {
+          const img = document.createElement("img");
+          img.src = s.art;
+          img.alt = `${s.a} — ${s.t} album art`;
+          img.loading = "lazy";
+          img.addEventListener("error", () => {
+            coverWrap.replaceChildren(makeCardFallback(s, meta.color), badge);
+          });
+          coverWrap.appendChild(img);
+        } else {
+          coverWrap.appendChild(makeCardFallback(s, meta.color));
+        }
+
+        const badge = document.createElement("span");
+        badge.className = "song-cover-voice";
+        badge.textContent = pLabel;
+        coverWrap.appendChild(badge);
+
+        const titleEl = document.createElement("span");
+        titleEl.className = "story-song-title";
+        titleEl.textContent = s.t;
+
+        const metaEl = document.createElement("span");
+        metaEl.className = "story-song-meta";
+        metaEl.textContent = [s.a, s.y].filter(Boolean).join(" · ");
+
+        const capEl = document.createElement("span");
+        capEl.className = "story-song-caption";
+        capEl.textContent = row.caption;
+
+        card.append(coverWrap, titleEl, metaEl, capEl);
+        container.appendChild(card);
+      });
+    }
+  }
+
+  // ---------- VISUAL 1: The 940 Voices (Airy Two-Block Field -> 8 Voice Bands) ----------
+  function initVisual1() {
+    const svg = document.getElementById("v1-svg");
+    const btnBinary = document.getElementById("v1-mode-binary");
+    const btnEight = document.getElementById("v1-mode-eight");
+    const readoutEl = document.getElementById("v1-readout");
+    const hintEl = document.getElementById("v1-hint");
+    const captionEl = document.getElementById("v1-caption");
+
+    let mode = "binary"; // "binary" | "eight"
+    let focusedVoice = null;
+    let animId = null;
+
+    const humanSongs = VOICE_ORDER
+      .filter((v) => !VOICE_META[v].isAnimal)
+      .flatMap((v) => SONGS.filter((s) => s.persp === v));
+    const captiveSongs = SONGS.filter((s) => s.persp === "CAPTIVE_ANIMAL");
+    const revoSongs = SONGS.filter((s) => s.persp === "ANIMAL_REVOLUTIONARY");
+    const animalSongs = captiveSongs.concat(revoSongs);
+    const animalTotal = animalSongs.length;
+
+    // 1. Precompute airy Two-Block layout (viewBox 840 x 420)
+    const binPos = new Map();
+    const binCols = 50;
+    const binStartX = 44;
+    const binStepX = 15.2;
+    const binStepY = 12.6;
+    const humanStartY = 44;
+
+    humanSongs.forEach((s, idx) => {
+      const c = idx % binCols;
+      const r = Math.floor(idx / binCols);
+      binPos.set(s.id, {
+        x: binStartX + c * binStepX,
+        y: humanStartY + r * binStepY
+      });
+    });
+
+    const humanRows = Math.ceil(humanSongs.length / binCols); // 18 rows
+    const humanBottomY = humanStartY + (humanRows - 1) * binStepY; // ~258.2
+    const dividerY = humanBottomY + 26;
+    const animalHeaderY = dividerY + 28;
+    const animalStartY = animalHeaderY + 22;
+
+    animalSongs.forEach((s, idx) => {
+      const c = idx % binCols;
+      const r = Math.floor(idx / binCols);
+      binPos.set(s.id, {
+        x: binStartX + c * binStepX,
+        y: animalStartY + r * binStepY
+      });
+    });
+
+    // 2. Precompute Eight-Voices positions (8 clean horizontal dot bands)
+    const eightPos = new Map();
+    const bandTop = 26;
+    const bandLabelX = 16;
+    const bandDotsStartX = 232;
+    const bandStepX = 10.8;
+    const maxColsPerRow = 54;
+    const bandRowH = 10.8;
+    const bandMeta = [];
+
+    let curY = bandTop;
+    VOICE_ORDER.forEach((v) => {
+      const items = SONGS.filter((s) => s.persp === v);
+      const rowsNeeded = Math.max(1, Math.ceil(items.length / maxColsPerRow));
+      bandMeta.push({
+        code: v,
+        label: LABELS.persp[v] || v,
+        count: items.length,
+        pct: pctStr(items.length, SONGS.length),
+        yCenter: curY + ((rowsNeeded - 1) * bandRowH) / 2,
+        yTop: curY,
+        rows: rowsNeeded,
+        isAnimal: VOICE_META[v].isAnimal,
+        color: VOICE_META[v].color
+      });
+      items.forEach((s, i) => {
+        const c = i % maxColsPerRow;
+        const r = Math.floor(i / maxColsPerRow);
+        eightPos.set(s.id, {
+          x: bandDotsStartX + c * bandStepX,
+          y: curY + r * bandRowH
+        });
+      });
+      curY += rowsNeeded * bandRowH + 19;
+    });
+
+    // Build SVG layers
+    const layerBands = svgEl("g", { id: "v1-bands", opacity: "0" });
+    const layerBinaryLabels = svgEl("g", { id: "v1-bin-labels", opacity: "1" });
+    const layerDots = svgEl("g", { id: "v1-dots" });
+
+    layerBinaryLabels.appendChild(
+      svgEl("text", {
+        x: binStartX, y: 24,
+        fill: "#d2ccc3", "font-size": "12", "font-family": "IBM Plex Mono, monospace"
+      }, `HUMAN PERSPECTIVES · ${humanSongs.length} SONGS (${pctStr(humanSongs.length, SONGS.length)})`)
+    );
+    layerBinaryLabels.appendChild(
+      svgEl("line", {
+        x1: binStartX, y1: dividerY,
+        x2: binStartX + (binCols - 1) * binStepX, y2: dividerY,
+        stroke: "rgba(255,255,255,0.12)", "stroke-width": "1"
+      })
+    );
+    layerBinaryLabels.appendChild(
+      svgEl("text", {
+        x: binStartX, y: animalHeaderY,
+        fill: "#de6b38", "font-size": "12", "font-family": "IBM Plex Mono, monospace"
+      }, `ANIMAL PERSPECTIVES · ${animalTotal} SONGS (${pctStr(animalTotal, SONGS.length)}) — CAPTIVE ANIMAL (${captiveSongs.length}) + ANIMAL REVOLUTIONARY (${revoSongs.length})`)
+    );
+
+    // Eight-voice band labels (clickable to focus)
+    const bandRowEls = new Map();
+    bandMeta.forEach((b) => {
+      const g = svgEl("g", {
+        style: "cursor:pointer",
+        "data-voice": b.code
+      });
+      const hit = svgEl("rect", {
+        x: bandLabelX - 6, y: b.yTop - 9,
+        width: 210, height: b.rows * bandRowH + 14,
+        rx: 6, fill: "transparent"
+      });
+      const swatch = svgEl("circle", {
+        cx: bandLabelX + 4, cy: b.yCenter - 1, r: 4.5,
+        fill: b.color
+      });
+      const lbl = svgEl("text", {
+        x: bandLabelX + 16, y: b.yCenter + 3,
+        fill: b.isAnimal ? "#f7ebe4" : "#d8d3cc",
+        "font-size": "12.5",
+        "font-weight": b.isAnimal ? "700" : "500",
+        "font-family": "Public Sans, sans-serif"
+      }, b.label);
+
+      const statTxt = svgEl("text", {
+        x: bandLabelX + 208, y: b.yCenter + 3,
+        "text-anchor": "end",
+        fill: b.isAnimal ? b.color : "#8c8780",
+        "font-size": "11.5",
+        "font-family": "IBM Plex Mono, monospace"
+      }, `${b.count} (${b.pct})`);
+
+      g.append(hit, swatch, lbl, statTxt);
+      g.addEventListener("click", () => {
+        if (mode !== "eight") return;
+        focusedVoice = focusedVoice === b.code ? null : b.code;
+        applyFocusStyles();
+      });
+      layerBands.appendChild(g);
+      bandRowEls.set(b.code, g);
+    });
+
+    function dotColorForMode(song, m) {
+      const meta = VOICE_META[song.persp] || { color: "#8a929e", isAnimal: false };
+      if (m === "binary") {
+        return meta.isAnimal ? meta.color : BINARY_HUMAN_HEX;
+      }
+      return meta.color;
+    }
+
+    // Create one circle per song
+    const curCoords = new Map();
+    const dotEls = new Map();
+    SONGS.forEach((s) => {
+      const p = binPos.get(s.id);
+      curCoords.set(s.id, { x: p.x, y: p.y });
+      const meta = VOICE_META[s.persp] || { isAnimal: false };
+      const c = svgEl("circle", {
+        cx: p.x.toFixed(1),
+        cy: p.y.toFixed(1),
+        r: "3.6",
+        fill: dotColorForMode(s, "binary"),
+        opacity: meta.isAnimal ? "0.94" : "0.56"
+      });
+      c.style.cursor = "pointer";
+      c.addEventListener("mouseenter", (evt) => {
+        c.setAttribute("r", "6.4");
+        c.setAttribute("stroke", "#faf7f2");
+        c.setAttribute("stroke-width", "1.6");
+        showTooltip(evt, s);
+      });
+      c.addEventListener("mousemove", positionTooltip);
+      c.addEventListener("mouseleave", () => {
+        c.setAttribute("r", mode === "binary" ? "3.6" : "3.9");
+        c.removeAttribute("stroke");
+        hideTooltip();
+      });
+      c.addEventListener("click", () => {
+        showToast(`${s.a} — "${s.t}" (${LABELS.persp[s.persp] || s.persp})`);
+      });
+      layerDots.appendChild(c);
+      dotEls.set(s.id, c);
+    });
+
+    svg.append(layerBands, layerBinaryLabels, layerDots);
+
+    function applyFocusStyles() {
+      SONGS.forEach((s) => {
+        const el = dotEls.get(s.id);
+        const meta = VOICE_META[s.persp] || { isAnimal: false };
+        let op;
+        if (mode === "binary") {
+          op = meta.isAnimal ? 0.94 : 0.56;
+        } else if (focusedVoice) {
+          op = s.persp === focusedVoice ? 0.98 : 0.14;
+        } else {
+          op = meta.isAnimal ? 0.96 : 0.80;
+        }
+        el.setAttribute("opacity", op);
+      });
+      bandRowEls.forEach((g, code) => {
+        g.setAttribute("opacity", !focusedVoice || focusedVoice === code ? "1" : "0.35");
+      });
+      updateReadout();
+    }
+
+    function updateReadout() {
+      readoutEl.replaceChildren();
+      const keyTitle = document.createElement("span");
+      keyTitle.className = "split-key-title";
+      keyTitle.textContent = "Key";
+      readoutEl.appendChild(keyTitle);
+
+      const chips = mode === "binary"
+        ? [
+            { color: BINARY_HUMAN_HEX, label: "All human perspectives", val: `${humanSongs.length} (${pctStr(humanSongs.length, SONGS.length)})` },
+            { color: VOICE_META.CAPTIVE_ANIMAL.color, label: "Captive Animal", val: `${captiveSongs.length}` },
+            { color: VOICE_META.ANIMAL_REVOLUTIONARY.color, label: "Animal Revolutionary", val: `${revoSongs.length}` }
+          ]
+        : [
+            { color: VOICE_META.CRITIC_PHILOSOPHER.color, label: "Critic", val: `${VOICE_PROFILES.CRITIC_PHILOSOPHER.n}` },
+            { color: VOICE_META.ACTIVIST_LIBERATOR.color, label: "Activist", val: `${VOICE_PROFILES.ACTIVIST_LIBERATOR.n}` },
+            { color: VOICE_META.STORYTELLER.color, label: "Storyteller", val: `${VOICE_PROFILES.STORYTELLER.n}` },
+            { color: VOICE_META.CAPTIVE_ANIMAL.color, label: "Captive Animal", val: `${captiveSongs.length}` },
+            { color: VOICE_META.WITNESS.color, label: "Eyewitness", val: `${VOICE_PROFILES.WITNESS.n}` },
+            { color: VOICE_META.OPPRESSOR.color, label: "Oppressor", val: `${VOICE_PROFILES.OPPRESSOR.n}` },
+            { color: VOICE_META.ANIMAL_REVOLUTIONARY.color, label: "Animal Revo.", val: `${revoSongs.length}` }
+          ];
+
+      chips.forEach((ch) => {
+        const span = document.createElement("span");
+        span.className = "split-chip";
+        const sw = document.createElement("span");
+        sw.className = "split-swatch";
+        sw.style.background = ch.color;
+        const lbl = document.createElement("span");
+        lbl.textContent = ch.label + ":";
+        const val = document.createElement("span");
+        val.className = "split-val";
+        val.textContent = ch.val;
+        span.append(sw, lbl, val);
+        readoutEl.appendChild(span);
+      });
+
+      hintEl.textContent = mode === "binary"
+        ? "Hover any dot for song details"
+        : focusedVoice
+          ? `Showing ${LABELS.persp[focusedVoice]} · click label again to reset`
+          : "Click any voice label to isolate · hover dots";
+    }
+
+    function switchMode(nextMode) {
+      if (mode === nextMode) return;
+      const prevMode = mode;
+      mode = nextMode;
+      if (mode === "binary") focusedVoice = null;
+      btnBinary.setAttribute("aria-pressed", String(mode === "binary"));
+      btnEight.setAttribute("aria-pressed", String(mode === "eight"));
+
+      const targetMap = mode === "binary" ? binPos : eightPos;
+      const startR = prevMode === "binary" ? 3.6 : 3.9;
+      const targetR = mode === "binary" ? 3.6 : 3.9;
+      const startCoords = new Map();
+      curCoords.forEach((v, k) => startCoords.set(k, { x: v.x, y: v.y }));
+
+      layerBinaryLabels.setAttribute("opacity", mode === "binary" ? "1" : "0");
+      layerBands.setAttribute("opacity", mode === "eight" ? "1" : "0");
+      applyFocusStyles();
+
+      if (animId) cancelAnimationFrame(animId);
+      const dur = REDUCED_MOTION ? 0 : 1050;
+      const t0 = performance.now();
+
+      function frame(now) {
+        const p = dur === 0 ? 1 : Math.min(1, (now - t0) / dur);
+        const e = cubicInOut(p);
+        const r = startR + (targetR - startR) * e;
+        SONGS.forEach((s) => {
+          const a = startCoords.get(s.id);
+          const b = targetMap.get(s.id);
+          const x = a.x + (b.x - a.x) * e;
+          const y = a.y + (b.y - a.y) * e;
+          curCoords.set(s.id, { x, y });
+          const el = dotEls.get(s.id);
+          el.setAttribute("cx", x.toFixed(1));
+          el.setAttribute("cy", y.toFixed(1));
+          el.setAttribute("r", r.toFixed(2));
+          el.setAttribute("fill", lerpHex(dotColorForMode(s, prevMode), dotColorForMode(s, mode), e));
+        });
+        if (p < 1) {
+          animId = requestAnimationFrame(frame);
+        } else {
+          animId = null;
+        }
+      }
+      animId = requestAnimationFrame(frame);
+    }
+
+    btnBinary.addEventListener("click", () => switchMode("binary"));
+    btnEight.addEventListener("click", () => switchMode("eight"));
+    updateReadout();
+
+    captionEl.textContent = `Based on all ${SONGS.length} published songs with coded lyrics; each song is assigned one primary point of view.`;
+  }
+
+  // ---------- VISUAL 2: Voice by Voice (Horizontal Bars vs Reference Line) ----------
+  function initVisual2() {
+    const MAIN_VOICES = [
+      "CRITIC_PHILOSOPHER",
+      "ACTIVIST_LIBERATOR",
+      "STORYTELLER",
+      "CAPTIVE_ANIMAL",
+      "WITNESS",
+      "OPPRESSOR"
+    ];
+
+    const METRICS = [
+      { key: "cleanPct", label: "Clean singing", unit: "%", min: 0, max: 100, note: "sound" },
+      { key: "harshPct", label: "Growls & screams", unit: "%", min: 0, max: 100, note: "sound" },
+      { key: "outragePct", label: "Outrage", unit: "%", min: 0, max: 100, note: "lyrics" },
+      { key: "griefPct", label: "Grief", unit: "%", min: 0, max: 100, note: "lyrics" },
+      { key: "bpm", label: "Median speed", unit: " BPM", min: 80, max: 170, note: "sound" }
+    ];
+
+    const pillsBar = document.getElementById("v2-voice-pills");
+    const btnAvg = document.getElementById("v2-base-avg");
+    const btnCritic = document.getElementById("v2-base-critic");
+    const baseLabelEl = document.getElementById("v2-base-label");
+    const activeBannerEl = document.getElementById("v2-active-banner");
+    const svg = document.getElementById("v2-svg");
+    const stripEl = document.getElementById("v2-profile-strip");
+    const captionEl = document.getElementById("v2-caption");
+
+    let activeVoice = "CAPTIVE_ANIMAL";
+    let refKey = "avg"; // "avg" | "critic"
+    let animId = null;
+
+    const currentVals = METRICS.map((m) => VOICE_PROFILES[activeVoice][m.key]);
+
+    // Build clearly interactive voice selector pills
+    const pillEls = new Map();
+    MAIN_VOICES.forEach((v) => {
+      const prof = VOICE_PROFILES[v];
+      const meta = VOICE_META[v];
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "voice-pill";
+      btn.setAttribute("aria-pressed", String(v === activeVoice));
+
+      const dot = document.createElement("span");
+      dot.className = "vp-dot";
+      dot.style.background = meta.color;
+
+      const txt = document.createElement("span");
+      txt.textContent = LABELS.persp[v] || v;
+
+      const cnt = document.createElement("span");
+      cnt.className = "vp-n";
+      cnt.textContent = `${prof.n}`;
+
+      btn.append(dot, txt, cnt);
+      btn.addEventListener("click", () => {
+        if (activeVoice === v) return;
+        activeVoice = v;
+        pillEls.forEach((b, k) => b.setAttribute("aria-pressed", String(k === v)));
+        updateBanner();
+        animateBars();
+        renderProfileStrip();
+      });
+      pillsBar.appendChild(btn);
+      pillEls.set(v, btn);
+    });
+
+    // Horizontal Bar layout in viewBox="0 0 840 318"
+    const barLeft = 178;
+    const barRight = 682;
+    const barMaxW = barRight - barLeft; // 504
+    const rowTop = 44;
+    const rowGap = 54;
+    const barH = 18;
+
+    function scaleW(val, m) {
+      const clamped = Math.max(m.min, Math.min(m.max, val));
+      return ((clamped - m.min) / (m.max - m.min)) * barMaxW;
+    }
+
+    function getRefVal(m) {
+      return refKey === "avg" ? CAT_PROFILE[m.key] : VOICE_PROFILES.CRITIC_PHILOSOPHER[m.key];
+    }
+
+    // Header pill over Row 1 showing the reference line label
+    const refPillGroup = svgEl("g");
+    const refPillRect = svgEl("rect", {
+      x: barLeft, y: 8, width: 108, height: 19, rx: 9.5,
+      fill: "#2c2824", stroke: "rgba(255,255,255,0.28)", "stroke-width": "1"
+    });
+    const refPillText = svgEl("text", {
+      x: barLeft + 54, y: 20.5, "text-anchor": "middle",
+      fill: "#f2eee8", "font-size": "10.5", "font-weight": "600",
+      "font-family": "IBM Plex Mono, monospace"
+    }, "Catalogue avg");
+    refPillGroup.append(refPillRect, refPillText);
+    svg.appendChild(refPillGroup);
+
+    const rowControls = METRICS.map((m, idx) => {
+      const y = rowTop + idx * rowGap;
+      const g = svgEl("g");
+
+      // Metric title & quiet reference sub-text on left
+      g.appendChild(svgEl("text", {
+        x: barLeft - 14, y: y + 7,
+        "text-anchor": "end", fill: "#f2eee8",
+        "font-size": "13.5", "font-weight": "600", "font-family": "Manrope, sans-serif"
+      }, m.label));
+      const refSubText = svgEl("text", {
+        x: barLeft - 14, y: y + 21,
+        "text-anchor": "end", fill: "#8c8780",
+        "font-size": "11", "font-family": "IBM Plex Mono, monospace"
+      }, "");
+      g.appendChild(refSubText);
+
+      // Background bar track
+      g.appendChild(svgEl("rect", {
+        x: barLeft, y: y, width: barMaxW, height: barH, rx: 5,
+        fill: "rgba(255,255,255,0.06)", stroke: "rgba(255,255,255,0.06)", "stroke-width": "1"
+      }));
+
+      // Scale ticks under last row & subtle bounds on all rows
+      g.appendChild(svgEl("text", {
+        x: barLeft, y: y + 32, fill: "#6f6b65",
+        "font-size": "10", "font-family": "IBM Plex Mono, monospace"
+      }, `${m.min}${m.unit}`));
+      g.appendChild(svgEl("text", {
+        x: barRight, y: y + 32, "text-anchor": "end", fill: "#6f6b65",
+        "font-size": "10", "font-family": "IBM Plex Mono, monospace"
+      }, `${m.max}${m.unit}`));
+
+      // Filled horizontal bar
+      const fillRect = svgEl("rect", {
+        x: barLeft, y: y, width: 0, height: barH, rx: 5,
+        fill: "#de6b38"
+      });
+
+      // Vertical reference line through the bar
+      const refLine = svgEl("line", {
+        x1: barLeft, y1: y - 4, x2: barLeft, y2: y + barH + 4,
+        stroke: "#f5f1ea", "stroke-width": "2.2", "stroke-linecap": "round"
+      });
+
+      // Right-side value & plain-English delta
+      const valText = svgEl("text", {
+        x: barRight + 16, y: y + 10,
+        fill: "#faf7f2", "font-size": "15.5", "font-weight": "700",
+        "font-family": "Manrope, sans-serif"
+      }, "");
+      const diffText = svgEl("text", {
+        x: barRight + 16, y: y + 25,
+        fill: "#8c8780", "font-size": "11",
+        "font-family": "IBM Plex Mono, monospace"
+      }, "");
+
+      g.append(fillRect, refLine, valText, diffText);
+      svg.appendChild(g);
+      return { m, refSubText, fillRect, refLine, valText, diffText, y };
+    });
+
+    function updateBanner() {
+      const pLabel = LABELS.persp[activeVoice] || activeVoice;
+      const prof = VOICE_PROFILES[activeVoice];
+      const refName = refKey === "avg" ? "Catalogue average" : "Third-Person Critic";
+      activeBannerEl.replaceChildren();
+
+      const strongName = document.createElement("span");
+      strongName.style.color = VOICE_META[activeVoice].color;
+      strongName.textContent = `${pLabel} (${prof.n} songs)`;
+
+      const mid = document.createElement("span");
+      mid.className = "muted";
+      mid.textContent = ` compared to `;
+
+      const strongRef = document.createElement("span");
+      strongRef.textContent = refName;
+
+      activeBannerEl.append(strongName, mid, strongRef);
+    }
+
+    function drawFrame(vals, refVals) {
+      const refShort = refKey === "avg" ? "Catalogue avg" : "Critic";
+      const refTag = refKey === "avg" ? "avg" : "critic";
+      const pillW = refKey === "avg" ? 104 : 68;
+      const pillX = Math.max(barLeft, Math.min(barRight - pillW, barLeft + scaleW(refVals[0], METRICS[0]) - pillW / 2));
+      refPillRect.setAttribute("x", pillX.toFixed(1));
+      refPillRect.setAttribute("width", String(pillW));
+      refPillText.setAttribute("x", (pillX + pillW / 2).toFixed(1));
+      refPillText.textContent = refShort;
+
+      rowControls.forEach((rc, i) => {
+        const val = vals[i];
+        const rVal = refVals[i];
+        const w = scaleW(val, rc.m);
+        const xRef = barLeft + scaleW(rVal, rc.m);
+        const d = Math.round(val) - Math.round(rVal);
+        const barColor = Math.abs(d) < 2 ? "#8a929e" : (d > 0 ? "#de6b38" : "#58a4cf");
+
+        rc.refSubText.textContent = `${refTag} ${Math.round(rVal)}${rc.m.unit}`;
+        rc.fillRect.setAttribute("width", Math.max(4, w).toFixed(1));
+        rc.fillRect.setAttribute("fill", barColor);
+
+        rc.refLine.setAttribute("x1", xRef.toFixed(1));
+        rc.refLine.setAttribute("x2", xRef.toFixed(1));
+
+        rc.valText.textContent = `${Math.round(val)}${rc.m.unit}`;
+        if (d === 0) {
+          rc.diffText.textContent = `same as ${refTag}`;
+          rc.diffText.setAttribute("fill", "#8c8780");
+        } else if (rc.m.unit === " BPM") {
+          const dir = d > 0 ? "faster" : "slower";
+          rc.diffText.textContent = `${Math.abs(d)} BPM ${dir}`;
+          rc.diffText.setAttribute("fill", d > 0 ? "#de6b38" : "#58a4cf");
+        } else {
+          const dir = d > 0 ? "above" : "below";
+          rc.diffText.textContent = `${Math.abs(d)} pts ${dir}`;
+          rc.diffText.setAttribute("fill", d > 0 ? "#de6b38" : "#58a4cf");
+        }
+      });
+    }
+
+    function animateBars() {
+      const startVals = currentVals.slice();
+      const targetVals = METRICS.map((m) => VOICE_PROFILES[activeVoice][m.key]);
+      const refVals = METRICS.map(getRefVal);
+
+      if (animId) cancelAnimationFrame(animId);
+      const dur = REDUCED_MOTION ? 0 : 950;
+      const t0 = performance.now();
+
+      function frame(now) {
+        const p = dur === 0 ? 1 : Math.min(1, (now - t0) / dur);
+        const e = cubicInOut(p);
+        for (let i = 0; i < METRICS.length; i++) {
+          currentVals[i] = startVals[i] + (targetVals[i] - startVals[i]) * e;
+        }
+        drawFrame(currentVals, refVals);
+        if (p < 1) {
+          animId = requestAnimationFrame(frame);
+        } else {
+          animId = null;
+        }
+      }
+      animId = requestAnimationFrame(frame);
+    }
+
+    function pickRepresentativeSongs(v) {
+      const pool = SONGS.filter((s) => s.persp === v && s.ha);
+      const seenGenres = new Set();
+      const chosen = [];
+      for (const s of pool) {
+        if (s.g && !seenGenres.has(s.g)) {
+          chosen.push(s);
+          seenGenres.add(s.g);
+          if (chosen.length === 2) break;
+        }
+      }
+      while (chosen.length < 2 && chosen.length < pool.length) {
+        const next = pool.find((s) => !chosen.includes(s));
+        if (!next) break;
+        chosen.push(next);
+      }
+      return chosen;
+    }
+
+    function renderProfileStrip() {
+      const prof = VOICE_PROFILES[activeVoice];
+      const meta = VOICE_META[activeVoice];
+      const topTone = prof.topTones[0] ? prof.topTones[0].label : "—";
+      const topGenres = prof.topGenres.map((g) => `${g.label} (${Math.round((g.count / prof.n) * 100)}%)`).join(", ");
+      const topAud = prof.topAuds[0] ? prof.topAuds[0].label : "—";
+
+      stripEl.replaceChildren();
+
+      const summary = document.createElement("div");
+      summary.className = "vp-summary";
+      const h3 = document.createElement("h3");
+      h3.textContent = LABELS.persp[activeVoice] || activeVoice;
+      const tag = document.createElement("span");
+      tag.className = "vp-tag";
+      tag.textContent = `${prof.n} songs · ${pctStr(prof.n, SONGS.length)}`;
+      h3.appendChild(tag);
+
+      const desc = document.createElement("p");
+      desc.className = "vp-desc";
+      desc.textContent = meta.blurb;
+
+      const metaRow = document.createElement("div");
+      metaRow.className = "vp-meta-row";
+      metaRow.innerHTML = `<span>Top tone: <strong></strong></span><span>Genres: <strong></strong></span><span>Addressed to: <strong></strong></span>`;
+      const strongs = metaRow.querySelectorAll("strong");
+      strongs[0].textContent = topTone;
+      strongs[1].textContent = topGenres || "Mixed";
+      strongs[2].textContent = topAud;
+
+      summary.append(h3, desc, metaRow);
+
+      const exBox = document.createElement("div");
+      const exHdr = document.createElement("p");
+      exHdr.className = "vp-examples-label";
+      exHdr.textContent = "Example tracks in this voice";
+      const list = document.createElement("div");
+      list.className = "vp-examples";
+
+      pickRepresentativeSongs(activeVoice).forEach((s) => {
+        const card = document.createElement("div");
+        card.className = "mini-song";
+        const main = document.createElement("div");
+        main.className = "mini-song-main";
+        const t = document.createElement("div");
+        t.className = "mini-song-title";
+        t.textContent = s.t;
+        const sub = document.createElement("div");
+        sub.className = "mini-song-sub";
+        sub.textContent = [s.a, s.y].filter(Boolean).join(" · ");
+        main.append(t, sub);
+        const badge = document.createElement("span");
+        badge.className = "mini-song-badge";
+        badge.textContent = (LABELS.genres[s.g] || s.g || "") + (s.bpm ? ` · ${s.bpm}` : "");
+        card.append(main, badge);
+        list.appendChild(card);
+      });
+
+      exBox.append(exHdr, list);
+      stripEl.append(summary, exBox);
+    }
+
+    function setRef(nextRef) {
+      if (refKey === nextRef) return;
+      refKey = nextRef;
+      btnAvg.setAttribute("aria-pressed", String(refKey === "avg"));
+      btnCritic.setAttribute("aria-pressed", String(refKey === "critic"));
+      baseLabelEl.textContent = refKey === "avg" ? "Catalogue average" : "Third-Person Critic";
+      updateBanner();
+      animateBars();
+    }
+
+    btnAvg.addEventListener("click", () => setRef("avg"));
+    btnCritic.addEventListener("click", () => setRef("critic"));
+
+    updateBanner();
+    drawFrame(currentVals, METRICS.map(getRefVal));
+    renderProfileStrip();
+
+    const bothN = SONGS.filter((s) => s.ha).length;
+    captionEl.textContent = `Lyric emotions span all ${SONGS.length} lyric-coded songs; vocal delivery and median speed use the ${bothN} songs that carry both lyric and sound analyses. Songs can carry more than one vocal style or emotion.`;
+  }
+
+  // ---------- VISUAL 3: When the Role Flips (3-Card Contrast Mirror) ----------
+  function initVisual3() {
+    const CARDS = [
+      {
+        code: "CAPTIVE_ANIMAL",
+        kicker: "Inside the cage",
+        accent: "#de6b38",
+        premise: "First-person voice of a farmed, hunted, or lab-tested animal — mourning captivity rather than rallying crowds.",
+        bars: [
+          { key: "griefPct", label: "Grief" },
+          { key: "cleanPct", label: "Clean singing" },
+          { key: "lamentPct", label: "Lamentation tone" },
+          { key: "outragePct", label: "Outrage" }
+        ]
+      },
+      {
+        code: "ANIMAL_REVOLUTIONARY",
+        kicker: "When the animal fights back",
+        accent: "#e2aa4a",
+        premise: "The rarest perspective in the catalogue: an animal refusing victimhood, speaking straight at hunters or abusers.",
+        bars: [
+          { key: "resistancePct", label: "Resistance tone" },
+          { key: "vengeancePct", label: "Vengeance" },
+          { key: "defiancePct", label: "Defiance" },
+          { key: "directPerpPct", label: "Aimed at perpetrators" }
+        ]
+      },
+      {
+        code: "OPPRESSOR",
+        kicker: "Putting on the mask",
+        accent: "#d46a8c",
+        premise: "Artists role-playing ironically as the butcher, hunter, or meat consumer — using grotesque exaggeration or parody.",
+        bars: [
+          { key: "satirePct", label: "Satirical tone" },
+          { key: "disgustPct", label: "Disgust" },
+          { key: "harshPct", label: "Growls & screams" },
+          { key: "outragePct", label: "Outrage" }
+        ]
+      }
+    ];
+
+    const triptych = document.getElementById("v3-triptych");
+    const btnSig = document.getElementById("v3-mode-sig");
+    const btnDelta = document.getElementById("v3-mode-delta");
+    const captionEl = document.getElementById("v3-caption");
+
+    let compareCritic = false;
+    let activeCardCode = "ANIMAL_REVOLUTIONARY";
+    const C = VOICE_PROFILES.CRITIC_PHILOSOPHER;
+
+    const cardWidgets = [];
+
+    CARDS.forEach((cfg) => {
+      const prof = VOICE_PROFILES[cfg.code];
+      const card = document.createElement("div");
+      card.className = "role-card" + (cfg.code === activeCardCode ? " is-active" : "");
+      card.style.setProperty("--card-accent", cfg.accent);
+      card.tabIndex = 0;
+
+      card.addEventListener("click", () => {
+        activeCardCode = cfg.code;
+        cardWidgets.forEach((w) => w.card.classList.toggle("is-active", w.cfg.code === activeCardCode));
+      });
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          card.click();
+        }
+      });
+
+      const head = document.createElement("div");
+      head.className = "role-card-head";
+      const hLeft = document.createElement("div");
+      const kicker = document.createElement("p");
+      kicker.className = "role-card-kicker";
+      kicker.textContent = cfg.kicker;
+      const title = document.createElement("h3");
+      title.className = "role-card-title";
+      title.textContent = LABELS.persp[cfg.code] || cfg.code;
+      hLeft.append(kicker, title);
+
+      const cnt = document.createElement("span");
+      cnt.className = "role-card-count";
+      cnt.textContent = `${prof.n} songs`;
+      head.append(hLeft, cnt);
+
+      const premise = document.createElement("p");
+      premise.className = "role-card-premise";
+      premise.textContent = cfg.premise;
+
+      const barsWrap = document.createElement("div");
+      barsWrap.className = "role-bars";
+
+      const barRefs = cfg.bars.map((b) => {
+        const val = prof[b.key];
+        const cVal = C[b.key];
+        const row = document.createElement("div");
+        row.className = "role-bar-row";
+
+        const top = document.createElement("div");
+        top.className = "role-bar-top";
+        const name = document.createElement("span");
+        name.className = "role-bar-name";
+        name.textContent = b.label;
+
+        const right = document.createElement("span");
+        const num = document.createElement("span");
+        num.className = "role-bar-num";
+        num.textContent = `${Math.round(val)}%`;
+
+        const delta = document.createElement("span");
+        delta.className = "role-delta";
+        delta.style.display = "none";
+        const dPts = Math.round(val) - Math.round(cVal);
+        delta.textContent = `${dPts >= 0 ? "+" : ""}${dPts} vs Critic`;
+        delta.classList.add(dPts >= 0 ? "pos" : "neg");
+
+        right.append(num, delta);
+        top.append(name, right);
+
+        const track = document.createElement("div");
+        track.className = "role-track";
+        const fill = document.createElement("div");
+        fill.className = "role-fill";
+        fill.style.width = `${Math.min(100, Math.round(val))}%`;
+        const pin = document.createElement("div");
+        pin.className = "role-critic-pin";
+        pin.style.left = `${Math.min(100, Math.round(cVal))}%`;
+
+        track.append(fill, pin);
+        row.append(top, track);
+        barsWrap.appendChild(row);
+        return { delta, pin };
+      });
+
+      const foot = document.createElement("div");
+      foot.className = "role-foot";
+      const audLine = document.createElement("span");
+      const topAud = prof.topAuds[0] ? prof.topAuds[0].label : "—";
+      audLine.innerHTML = `Speaks to: <strong></strong>`;
+      audLine.querySelector("strong").textContent = topAud;
+
+      const genLine = document.createElement("span");
+      const topG = prof.topGenres.slice(0, 2).map((g) => g.label).join(", ");
+      genLine.innerHTML = `Led by: <strong></strong> · ${prof.bpm} BPM`;
+      genLine.querySelector("strong").textContent = topG;
+
+      foot.append(audLine, genLine);
+      card.append(head, premise, barsWrap, foot);
+      triptych.appendChild(card);
+      cardWidgets.push({ cfg, card, barRefs });
+    });
+
+    function setCompare(next) {
+      compareCritic = next;
+      btnSig.setAttribute("aria-pressed", String(!compareCritic));
+      btnDelta.setAttribute("aria-pressed", String(compareCritic));
+      cardWidgets.forEach((w) => {
+        w.barRefs.forEach((br) => {
+          br.pin.classList.toggle("is-visible", compareCritic);
+          br.delta.style.display = compareCritic ? "inline-block" : "none";
+        });
+      });
+    }
+
+    btnSig.addEventListener("click", () => setCompare(false));
+    btnDelta.addEventListener("click", () => setCompare(true));
+
+    captionEl.textContent = `Caution with small numbers: Animal Revolutionary (${VOICE_PROFILES.ANIMAL_REVOLUTIONARY.n} songs) and Oppressor Persona (${VOICE_PROFILES.OPPRESSOR.n} songs) are tiny pockets in the catalogue, so their percentages move quickly as new tracks arrive.`;
+  }
+
+  // ---------- Wire Closing Button ----------
+  document.getElementById("closing-cta").addEventListener("click", () => {
+    showToast("Opens Browse filtered to Captive Animal + Animal Revolutionary songs");
+  });
+
+  // Initialize story
+  populateTokens();
+  renderMosaic();
+  renderSongRows();
+  initVisual1();
+  initVisual2();
+  initVisual3();
+})();
+</script>
+</body>
+</html>

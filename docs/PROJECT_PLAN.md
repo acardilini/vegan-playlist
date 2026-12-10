@@ -551,6 +551,10 @@ Items intentionally deferred until needed (from the PRD and the Session 0.1
   starting points: the Explore map and Data charts are canvas/SVG; Explore > Words ships with a hidden-button mirror of the
   canvas (the pattern to reuse).
 
+### To implement later (curator, 2026-12-10): stories from the analysis project
+
+- ☐ **Data Story 1, "Who do we hear from?"** (`perspective`: who speaks in songs about animals, and how the narrator changes the sound and emotion). The analysis project has written the handoff [`MAIN_PROJECT_STORY_WHO_DO_WE_HEAR_FROM_HANDOFF.md`](./MAIN_PROJECT_STORY_WHO_DO_WE_HEAR_FROM_HANDOFF.md) (story draft, backend spec for `backend/services/stories.js`: new dimensions and cross-dimensional tokens, three new non-time `@chart` variants `unit-field` / `profile-shift` / `contrast-mirror`; frontend panel spec; verification checklist) and a data-free layout reference [`story1_who_do_we_hear_from_template.html`](./story1_who_do_we_hear_from_template.html) (a reference to match, never code to port). The analysis project is making more stories for **Explore > Stories**. **Order (curator): finish Explore > Data (Phases 3-7) first, then come back to the stories**, each brainstormed and planned like the Data phases. Before building, check the handoff against the current code (its figures are a 2026-12-10 snapshot, `stories.js` privacy rules in `lyrics_privacy.test.js`, `DATA_STORIES_GUIDE.md`, and that Browse can express each story's closing link).
+
 ### Deferred
 
 - **Curator-editable lyric and audio summaries (parked 2026-12-07; needs its own brainstorm, one open question first).** The
