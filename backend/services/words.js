@@ -43,8 +43,8 @@ const SONGS_SQL = `SELECT s.id,
                           s.language,
                           ${genres.EFFECTIVE_GENRE_SUBQUERY} AS catalogue_genre,
                           sau.inferred_parent_genre AS audio_genre,
-                          sla.lyric_summary,
-                          sau.sonic_summary,
+                          CASE WHEN sla.song_id IS NULL THEN NULL ELSE COALESCE(ssl.text, sla.lyric_summary) END AS lyric_summary,
+                          CASE WHEN sau.song_id IS NULL THEN NULL ELSE COALESCE(ssn.text, sau.sonic_summary) END AS sonic_summary,
                           swc.words,
                           swc.word_counts,
                           swc.source_kind,
@@ -54,6 +54,8 @@ const SONGS_SQL = `SELECT s.id,
                      LEFT JOIN albums al ON al.id = s.album_id
                      LEFT JOIN ${analysis.LATEST_ANALYSIS} sla ON sla.song_id = s.id
                      LEFT JOIN ${audioAnalysis.LATEST_AUDIO} sau ON sau.song_id = s.id
+                     LEFT JOIN song_summaries ssl ON ssl.song_id = s.id AND ssl.side = 'lyrics'
+                     LEFT JOIN song_summaries ssn ON ssn.song_id = s.id AND ssn.side = 'sound'
                     WHERE s.status = 'included' AND s.published = true
                     ORDER BY release_year DESC NULLS LAST, s.id`;
 

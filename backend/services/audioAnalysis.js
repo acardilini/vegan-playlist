@@ -4,6 +4,7 @@
 // songs.show_audio_samples (NULL = not reviewed = hidden, TRUE = show, FALSE = hidden after review).
 // Functions take `db` (pool or client) first, mirroring services/analysis.js.
 const acoustic = require('./acousticCodebook');
+const { curatorText } = require('./summaryOverlay');
 const { unpackConstraint, countByCode } = require('./facetSql');
 
 // A song's audio = its OK row with the latest analyzed_at. A newer non-OK row (an ERROR retry, say) never hides
@@ -166,7 +167,9 @@ function buildSamples(row, { sources = new Map(), admin = false } = {}) {
   };
 }
 
-function buildBlock(row, { withSamples, sources, admin }) {
+// `summaryOverride` is the curator's wording of the sound summary (song_summaries); it only changes the text of a block
+// that exists, so a song with no OK audio row never gets a block from it.
+function buildBlock(row, { withSamples, sources, admin, summaryOverride = null }) {
   const rows = [];
   for (const d of acoustic.DIMENSIONS) {
     const values = asArray(row[d.key]).map((code) => ({
@@ -175,7 +178,7 @@ function buildBlock(row, { withSamples, sources, admin }) {
     if (values.length) rows.push({ key: d.key, label: d.heading, description: d.description, values });
   }
   return {
-    summary: (row.sonic_summary || '').trim() || null,
+    summary: summaryOverride || (row.sonic_summary || '').trim() || null,
     rows,
     // The tempo of a beatless track is a median of noise: hide it rather than state it.
     tempo_bpm: row.tempo_bpm != null && row.tempo_stability !== 'UNMETERED' ? row.tempo_bpm : null,
@@ -197,7 +200,10 @@ async function getSongAudio(db, songId) {
   const row = r.rows[0];
   if (!row) return null;
   const withSamples = row.show_audio_samples === true;
-  return buildBlock(row, { withSamples, sources: withSamples ? await loadSampleSources(db, songId) : undefined, admin: false });
+  return buildBlock(row, {
+    withSamples, sources: withSamples ? await loadSampleSources(db, songId) : undefined, admin: false,
+    summaryOverride: (await curatorText(db, songId)).sound,
+  });
 }
 
 // The curator's view: the same block with samples whatever the gate says, plus the row's status and the decision.
@@ -212,7 +218,10 @@ async function getAdminAudio(db, songId) {
   if (!row) return null;
   const ok = row.audio_status === 'OK';
   const block = ok
-    ? buildBlock(row, { withSamples: true, sources: await loadSampleSources(db, songId), admin: true })
+    ? buildBlock(row, {
+      withSamples: true, sources: await loadSampleSources(db, songId), admin: true,
+      summaryOverride: (await curatorText(db, songId)).sound,
+    })
     : { summary: null, rows: [], tempo_bpm: null, key: null, timeline: null, sections: [], samples: null };
   return {
     ...block,

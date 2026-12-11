@@ -5,6 +5,7 @@
 const taxonomy = require('../data/taxonomy.json');
 const codebook = require('./metadataCodebook');
 const audioAnalysis = require('./audioAnalysis');
+const { curatorText } = require('./summaryOverlay');
 const { unpackConstraint, countByCode } = require('./facetSql');
 
 // The site shows each song's latest analysis pass (see LATEST_ANALYSIS below).
@@ -153,7 +154,9 @@ async function getSongAnalysis(db, songId) {
     perspective: a.perspective ?? null, clarity: a.clarity ?? null,
     focus_amount: a.focus_amount ?? null, lyrical_tone: a.lyrical_tone ?? null,
     target_audience: a.target_audience ?? null,
-    emotions, summary: a.lyric_summary ?? null,
+    // The curator's wording (song_summaries) replaces the AI summary, but only when this lyric analysis is visible (a
+    // row exists): an overlay never makes a hidden side appear, and it never counts as content on its own (hasContent).
+    emotions, summary: (r.rows[0] && (await curatorText(db, songId)).lyrics) || a.lyric_summary || null,
     ...dims,
     attributes,
     audio,
