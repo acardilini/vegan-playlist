@@ -110,7 +110,7 @@ const TRANSCRIPT_JOIN_SQL = `LEFT JOIN LATERAL (
        ORDER BY sat.transcribed_at DESC NULLS LAST LIMIT 1) tr ON true`;
 const QUEUE_NAMES = ['to-process','to-transcribe','lyrics-on-hold','remind-later','needs-lyrics','check-transcripts',
   'needs-cover','needs-album','needs-released','needs-language','language-suggested','needs-genre','genre-from-artist','genre-from-audio','genre-conflicts',
-  'needs-video','no-video','broken-video','junk-lyrics','needs-analysis','needs-sample-approval','check-links','to-finalise','live','all','featured'];
+  'needs-video','no-video','broken-video','junk-lyrics','needs-analysis','needs-sample-approval','check-links','polish-summaries','to-finalise','live','all','featured'];
 
 function queueWhere(queue) {
   switch (queue) {
@@ -185,6 +185,9 @@ function queueWhere(queue) {
     // site until the curator approves them per song. This lists live-eligible songs that have real samples and no decision yet.
     case 'needs-sample-approval':
       return `s.status='included' AND ${audioAnalysis.SAMPLES_PENDING_SQL('s')}`;
+    // The AI "In short" summaries the curator has not yet rewritten or accepted (live songs only; see services/summaries.js).
+    case 'polish-summaries':
+      return summaries.queueWhere('s');
     case 'to-finalise':
       return `s.status='included' AND s.published=false`;
     case 'live':

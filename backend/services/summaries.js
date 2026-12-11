@@ -69,4 +69,18 @@ async function write(db, songId, { side, action, text } = {}) {
     [songId, side, value]);
 }
 
-module.exports = { MAX_LENGTH, cleanText, adminView, write };
+// The Polish summaries queue: a live song where, on at least one side, the page shows a non-blank AI summary and the
+// curator has made no decision (no song_summaries row). A junk-hidden lyric analysis is not in LATEST_ANALYSIS, so it
+// never queues the lyrics side. `alias` is the songs table alias of the caller's query.
+function queueWhere(alias = 's') {
+  const undecided = (side) =>
+    `NOT EXISTS (SELECT 1 FROM song_summaries ds WHERE ds.song_id = ${alias}.id AND ds.side = '${side}')`;
+  return `${alias}.status = 'included' AND ${alias}.published = true AND (
+    (EXISTS (SELECT 1 FROM ${analysis.LATEST_ANALYSIS} sla WHERE sla.song_id = ${alias}.id AND btrim(COALESCE(sla.lyric_summary, '')) <> '')
+       AND ${undecided('lyrics')})
+    OR
+    (EXISTS (SELECT 1 FROM ${audioAnalysis.LATEST_AUDIO} sau WHERE sau.song_id = ${alias}.id AND btrim(COALESCE(sau.sonic_summary, '')) <> '')
+       AND ${undecided('sound')}))`;
+}
+
+module.exports = { MAX_LENGTH, cleanText, adminView, write, queueWhere };
