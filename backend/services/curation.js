@@ -3,6 +3,7 @@
 const { hasAnalysisExists, getSongAnalysis } = require('./analysis');
 const junkLyrics = require('./junkLyrics');
 const audioAnalysis = require('./audioAnalysis');
+const summaries = require('./summaries');
 const { getParentGenre } = require('../utils/genreMapping');
 const { parentSql } = require('./genres');
 const PARK_REASONS = ['awaiting_community', 'needs_transcription', 'listened_unclear'];
@@ -449,6 +450,7 @@ async function getWorkbench(db, id) {
     translation: lyricsRow ? lyricsRow.translation : null,
     junk_kind: lyricsRow ? lyricsRow.junk_kind : null,
     processing, analysed, analysis: analysisObj, audio,
+    summaries: await summaries.adminView(db, id),
     language_suggestions: await languageSuggestions(db, id, s.language),
     draft_transcript: await draftTranscript(db, id),
     completeness: { lyrics: !!(lyricsRow && lyricsRow.lyrics && lyricsRow.lyrics.trim() && !lyricsRow.junk_kind), cover, video: videos.length > 0, play_link, analysis: analysed },
@@ -613,6 +615,14 @@ async function setAudioSamples(db, id, { show } = {}) {
     const e = new Error('show must be true, false or null'); e.code = 'BAD_INPUT'; throw e;
   }
   await db.query('UPDATE songs SET show_audio_samples=$2, updated_at=CURRENT_TIMESTAMP WHERE id=$1', [id, show]);
+  return getWorkbench(db, id);
+}
+
+// The curator's decision on one side of the AI "In short" summaries (lyrics | sound): save their own wording, keep the AI
+// text as it is, or revert to undecided. The AI text is read server-side; the client only names a side, an action and text.
+async function setSummary(db, id, body = {}) {
+  await assertSong(db, id);
+  await summaries.write(db, id, body);
   return getWorkbench(db, id);
 }
 
@@ -811,5 +821,5 @@ async function quickCapture(db, { title, artist } = {}) {
 
 module.exports = { PARK_REASONS, QUEUE_NAMES, LYRICS_STATUSES, HAS_LYRICS_SQL, TRANSCRIPT_TIERS,
   getProcessing, setProcessing, listCurationQueue, queueCounts, catalogueStats, recentlyEdited, getWorkbench, hasArt,
-  saveDetails, saveLyrics, saveHighlights, saveLinks, saveAlbum, setCover, setNoVideo, setAudioSamples, setDraftRejected, setSampleSource, quickCapture, setFeatured, listLanguages,
+  saveDetails, saveLyrics, saveHighlights, saveLinks, saveAlbum, setCover, setNoVideo, setAudioSamples, setDraftRejected, setSampleSource, setSummary, quickCapture, setFeatured, listLanguages,
   chooseGenre, chooseLanguage, genreConflictPairs, audioSourceFor };

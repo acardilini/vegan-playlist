@@ -1945,6 +1945,7 @@ router.put('/workbench/:id/no-video',   panelSave(curation.setNoVideo));
 router.put('/workbench/:id/audio-samples', panelSave(curation.setAudioSamples));
 router.put('/workbench/:id/draft-rejected', panelSave(curation.setDraftRejected));
 router.put('/workbench/:id/sample-source', panelSave(curation.setSampleSource));
+router.put('/workbench/:id/summary',       panelSave(curation.setSummary));
 
 router.post('/workbench/:id/videos', async (req, res) => {
   try {
