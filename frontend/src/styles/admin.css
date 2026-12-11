@@ -386,6 +386,14 @@ a.band-chip:hover { text-decoration: underline; }
 .wb-audio-choices { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-1) 0; }
 .wb-audio-hint { font-size: 0.78rem; color: var(--text-muted); }
 
+/* Workbench Summaries panel: the AI text beside the curator's own wording, per side */
+.wb-sum-side { margin-bottom: var(--space-3); }
+.wb-sum-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); }
+.wb-sum-ai { margin: var(--space-1) 0; font-size: 0.85rem; color: var(--text-secondary); }
+.wb-sum-ai-label { margin-right: var(--space-2); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+.wb-sum-text { width: 100%; font-size: 0.85rem; }
+.wb-sum-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-1); }
+
 /* Artist workbench: merge dialog */
 .aw-backdrop { position: fixed; inset: 0; background: var(--bg-overlay); display: flex; align-items: flex-start; justify-content: center; padding: 8vh var(--space-3) var(--space-3); z-index: 60; overflow-y: auto; }
 .aw-dialog { width: 100%; max-width: 34rem; background: var(--bg-surface); border: 1px solid var(--border-strong); border-radius: var(--radius-lg); box-shadow: var(--shadow-raised); padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }

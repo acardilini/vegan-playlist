@@ -8,6 +8,7 @@ import LyricsPanel from './LyricsPanel';
 import VideoPanel from './VideoPanel';
 import LinksPanel from './LinksPanel';
 import AnalysisPanel from './AnalysisPanel';
+import SummariesPanel from './SummariesPanel';
 import NotesPanel from './NotesPanel';
 import { songsBackLink, songsBackLabel } from '../../utils/songsBackLink';
 
@@ -128,6 +129,7 @@ function Workbench() {
         <div className="wb-col wb-col-main">
           <LyricsPanel wb={wb} savePanel={savePanel} saveProcessing={saveProcessing} reload={reload} />
           <AnalysisPanel wb={wb} />
+          <SummariesPanel wb={wb} savePanel={savePanel} />
         </div>
         <div className="wb-col wb-col-side">
           <DetailsPanel wb={wb} savePanel={savePanel} />
