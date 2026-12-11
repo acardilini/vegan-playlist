@@ -18,6 +18,7 @@ const PUBLIC_TABLES = [
   'song_lyric_flags',
   'song_platform_links',
   'song_sample_sources',
+  'song_summaries',
   'song_word_cloud',
   'songs',
   'word_cloud_words',
