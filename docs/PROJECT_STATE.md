@@ -576,9 +576,20 @@ _See [`PROJECT_PLAN.md`](./PROJECT_PLAN.md) for the full roadmap._
 
 _Rewritten 2026-12-09. The previous, accumulated notes (2026-07 to 2026-12: superseded NEXT lines, smoke steps, deferred minors from sub-projects C/D/F, the enrichment recon) are kept verbatim in [`NEXT_TASKS_ARCHIVE.md`](./NEXT_TASKS_ARCHIVE.md). Detailed history of each piece is in the Current State bullets above, the Decision Log and the Changelog._
 
+**SEQUENCE TO LAUNCH (curator agreed 2026-12-12; work in this order, do not jump ahead; goal: public by end of year).** Each step is its own branch with a curator smoke and an explicit "Merge".
+0. ☑ Tidy this list (this edit).
+1. **Editable lyric and audio "In short" summaries** (brainstorm then build; see item 5 for the decided purpose). Goes first because it adds a table the public site reads, which changes the data boundary and the snapshot.
+2. **Data lens "Which sounds carry which messages?"** (Phase 4).
+3. **Data lens "Which animals and industries do songs talk about?"** (Phase 5).
+4. **Data lenses "Who is holding the mic?" and "Which ideas travel together?"** (Phase 6).
+5. **Data Phase 7 cleanup** (delete the old Arguments tab and `legacyDataset.js`).
+6. **WEBSITE FEATURE FREEZE on 23 December 2026.** Anything not merged by then ships as a "Coming soon" card (the Data landing already supports it) or waits until after launch.
+7. **Phase 5.2: host on Render** (item 1 below). The curator-only parts (Render account, database check, snapshot restore) must land in the 23-31 December window.
+After launch: Data Stories 1 and 2, Tidal links, public suggestions, accessibility review, the remaining admin-panel tidy-ups.
+
 **Queued after Explore > Data (curator, 2026-12-10): new stories for Explore > Stories.** The analysis project is creating stories; the first handoff (Data Story 1, "Who do we hear from?") and its data-free template are committed in `docs/` (`MAIN_PROJECT_STORY_WHO_DO_WE_HEAR_FROM_HANDOFF.md`, `story1_who_do_we_hear_from_template.html`), and so is Data Story 2, "Who gets named?" (`MAIN_PROJECT_STORY_WHO_GETS_NAMED_HANDOFF.md`, `story2_who_gets_named_template.html`; it overlaps Data Phase 5, so reuse that grouping); both are tracked in `PROJECT_PLAN.md` under "To implement later (curator, 2026-12-10)". Come back to them once the Explore > Data phases (4-7) are done; brainstorm and plan first, as for the Data phases.
 
-**1. Phase 5.2: host on Render (NEXT; designed and planned 2026-12-09, no code written yet).**
+**1. Phase 5.2: host on Render (sequence step 7, AFTER the website work above; designed and planned 2026-12-09, no code written yet).**
 - Spec [`specs/2026-12-09-render-hosting-design.md`](./superpowers/specs/2026-12-09-render-hosting-design.md) (approved), plan [`plans/2026-12-09-render-hosting.md`](./superpowers/plans/2026-12-09-render-hosting.md) (written; **the curator has not yet chosen the execution method: recommended Native, as for the Explore landing**). Branch `session-render-hosting` not yet created.
 - Eight tasks: (1) curator-assisted check of what Render's database allows (free throwaway DB: can the login `CREATE ROLE` and grant on columns, verified TLS, storage); (2) `DB_SSL=private`; (3) explicit Content-Security-Policy; (4) `SERVE_FRONTEND` (server serves the built site + page fallback); (5) `render.yaml`; (6) conditional private-column fallback; (7) docs; (8) first deploy, snapshot restore and browser smoke with the curator.
 - **Curator does:** create the Render account and connect GitHub, run the Task 1 SQL in their own terminal (paste back outputs only, never the connection string), set the restricted role's password in the dashboard, restore the snapshot from their PC. Region defaults to `singapore` (service and database must match; the curator may change it before Task 8).
@@ -593,12 +604,11 @@ _Rewritten 2026-12-09. The previous, accumulated notes (2026-07 to 2026-12: supe
 - Confirm `frontend/public/` is still clean after the analysis project's next `process_new_*` run (`npm run build` runs `checkPublic.js`).
 
 **3. Feature queue (each on its own branch with a curator smoke and an explicit "Merge").**
-- **Explore > Data > Sound** (phase 3): tempo vs loudness scatter coloured by parent genre (top 6 + grey Other), and a major/minor balance by genre. Curator rulings: the tempo axis spans ALL songs (no clipping); call mode an estimate; do not filter on `key_confidence`; `bpm`, `lufs` and `mode` go back into the dataset payload.
-- Then Compare (+ Advanced cross-tab), then Artists, then a Data World Map once artist countries are filled.
+- **Explore > Data:** Phases 1-3 are merged (payload, Over Time, Sound Shape). The sequence above covers Phases 4-7. Later (post-launch): a Data World Map once artist countries are filled.
 - **Tidal platform links:** waiting for the curator to register a Tidal developer app and put the credentials in `backend/.env` (never typed or seen by me). The adapter is untested.
 
 **4. Waiting on the analysis project.**
-- Full Lyric V2 run (about 682 lyric tracks still without `detected_languages`); the Language suggested rail then fills with no code change.
+- ~~Full Lyric V2 run~~ **done** (checked 2026-12-12: 1,012 of 1,036 live songs have `detected_languages` on their latest pass; the Language suggested rail fills with no code change).
 - Step C: Explore map on the new audio (needs regenerated `audio_2d/3d` and `holistic_*` coordinates).
 - MusicBrainz member roles for Fill from MusicBrainz (the curator will report how it goes).
 - Artist enrichment V2: do not let the analysis project overwrite the live staging rows until we have confirmed the pilot and dry-run results (additive-only contract in `docs/ARTIST_ENRICHMENT_V2_MAIN_PROJECT_REPLY.md`).
@@ -606,7 +616,7 @@ _Rewritten 2026-12-09. The previous, accumulated notes (2026-07 to 2026-12: supe
 
 **5. Backlog and ideas (each needs its own brainstorm; the list with detail is in `PROJECT_PLAN.md` > Backlog / Deferred).**
 - Site-wide accessibility review (WCAG 2.2 AA; reuse Words' hidden-button mirror for the canvas and SVG charts).
-- Curator-editable lyric and audio "In short" summaries (open question: why the edits are wanted).
+- **Curator-editable lyric and audio "In short" summaries: now SEQUENCE STEP 1.** Curator's purpose (2026-12-12): make the AI summaries sound better and make sure they convey the key things that matter about each song (polish and emphasis, not mainly error correction). Still to decide in the brainstorm: whether an edit must survive an analysis re-run (leading idea: a web-owned overlay table, see `PROJECT_PLAN.md` > Deferred).
 - Public suggestions system, after the read-only launch.
 - Better artist search and filters; artist analysis section; conversational / semantic search; Next/Back on the song page; Reddit thread song finder; more data stories; public playlist creation with accounts.
 - Bring the Links, Platform links, Lyrics and Details admin panels in line with `docs/ADMIN_UI.md` (each its own small session).
