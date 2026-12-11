@@ -559,7 +559,7 @@ Items intentionally deferred until needed (from the PRD and the Session 0.1
 
 ### Deferred
 
-- **Curator-editable lyric and audio summaries (parked 2026-12-07; needs its own brainstorm, one open question first).** The
+- **◐ Curator-editable lyric and audio summaries: BUILT 2026-12-12 on `session-curator-summaries`, awaiting the curator's smoke and "Merge" (design `docs/superpowers/specs/2026-12-12-curator-summaries-design.md`, plan `docs/superpowers/plans/2026-12-12-curator-summaries.md`; launch sequence step 1). Original notes (parked 2026-12-07):** The
   curator wants to edit the two AI-written "In short" summaries on a song: `song_lyric_analysis.lyric_summary` (lyrics side of
   Song analysis) and `song_audio_analysis.sonic_summary` (The Sound side). Both tables belong to the analysis project and are
   read-only here, and a re-run would overwrite a direct edit. Leading idea (a proposal, not agreed): a **web-owned overlay table**,

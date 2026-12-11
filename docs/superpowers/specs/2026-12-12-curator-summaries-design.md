@@ -81,7 +81,7 @@ A row is the curator's **decision** for that song and side:
 
 ### Queue
 
-New rail queue **`polish-summaries`** ("Polish summaries") in the Songs area (add to `QUEUE_NAMES`, `queueWhere`, `QueueRail`, `SongQueueList` titles, `SongsArea`, and the Dashboard queue list/counts like the other queues). A song is listed when it is **live** (`status='included' AND published=true`) and, for at least one side, the page would show an AI summary and the curator has no row:
+New rail queue **`polish-summaries`** ("Polish summaries") in the Songs area (add to `QUEUE_NAMES`, `queueWhere`, `QueueRail`, `SongQueueList` titles, `SongsArea`; the rail shows the count, and there is **no Dashboard row**: the Dashboard's four-row cap would push the existing priority rows out; add one later if wanted). A song is listed when it is **live** (`status='included' AND published=true`) and, for at least one side, the page would show an AI summary and the curator has no row:
 
 - lyrics: the song's `LATEST_ANALYSIS` row (already gated, so junk/stale are excluded) has a non-blank `lyric_summary`, and no `song_summaries` row for `lyrics`;
 - sound: the song's `LATEST_AUDIO` OK row has a non-blank `sonic_summary`, and no row for `sound`.

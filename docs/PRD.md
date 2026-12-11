@@ -366,6 +366,7 @@ keep/rebuild/drop/defer decisions are recorded in
   (Genre, Year + Length, Themes, The lyrics, Sound, Show only, Language). ✅ _(Presentation batch, 2026-07-22; simplified 2026-12-09.)_
 - **Featured songs:** curated highlighting on the homepage (`featured` field). ✅
 - **Song detail:** coding categories, platform links, similar-songs navigation. ✅
+- **Curator-edited "In short" summaries (2026-12-12):** the curator can rewrite or accept the AI summary on each side of a song from the **Polish summaries** queue (workbench **Summaries** panel); the site, the Words blurb and the workbench show their wording, which survives analysis re-runs; Revert to AI returns to the AI text. ✅ _(built on `session-curator-summaries`, awaiting the curator's smoke)_
 - **Lyrical analysis on the song page (Option C):** a conditional **"In short"** summary (from
   `lyric_summary`, shown only when present) above two labelled sections — **"Style & tone"** (the six
   metadata components incl. **"Speaking to"** + Emotions) and **"What it's about"** (five thematic
