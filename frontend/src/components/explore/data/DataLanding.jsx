@@ -2,6 +2,7 @@ import { Link, useOutletContext } from 'react-router-dom';
 import { DATA_LENSES, LEGACY_ARGUMENTS } from '../../../utils/dataLenses';
 import OverTimePreview from './OverTimePreview';
 import SoundPreview from './SoundPreview';
+import PunchcardPreview from './PunchcardPreview';
 
 // /explore/data (the index route; reads the dataset from DataPage's outlet context): one card per lens. A built lens is a single link with a small picture drawn from the real data; an
 // unbuilt one is plain "Coming soon" text, nothing to click or tab to. Same look as the Explore landing's cards.
@@ -21,6 +22,7 @@ function DataLanding() {
                 <div className="data-landing-art-box">
                   {lens.id === 'time' && <OverTimePreview songs={songs} years={years} />}
                   {lens.id === 'sound' && <SoundPreview songs={songs} />}
+                  {lens.id === 'punch' && <PunchcardPreview songs={songs} />}
                 </div>
                 <div className="data-landing-body">
                   <span className="data-landing-eyebrow">{lens.eyebrow(meta)}</span>

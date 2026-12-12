@@ -3,6 +3,7 @@
 import { buildOverTime, streamLayout } from './overTimeModel.js';
 import { areaPath, spreadX } from './overTimeGeometry.js';
 import { buildLanes, layoutSound } from './beeswarmModel.js';
+import { DEFAULT_PRESET, buildPunchcard, comparisonFor } from './punchcardModel.js';
 
 const SOUND_LANES = 4;
 const round1 = n => Math.round(n * 10) / 10;
@@ -45,6 +46,25 @@ export function soundPreview(songs, { w = 320, h = 150 } = {}) {
       key: lane.key,
       colourIndex: lane.colourIndex,
       d: layout.dots.filter(dot => dot.laneKey === lane.key).map(dot => `M${round1(dot.x)} ${round1(dot.y)}h0`).join(''),
+    })),
+  };
+}
+
+// The Punchcard card's miniature: the default comparison's grid as dots (size = share of the row, standouts flagged),
+// evenly spread over the picture. Decorative, so no labels. Empty when too few songs carry both traits.
+export function punchcardPreview(songs, { w = 320, h = 150 } = {}) {
+  const built = buildPunchcard(songs || [], comparisonFor({ preset: DEFAULT_PRESET }));
+  if (built.rows.length === 0 || built.cols.length === 0) return { dots: [] };
+  const pad = 10;
+  const cellW = (w - 2 * pad) / built.cols.length;
+  const cellH = (h - 2 * pad) / built.rows.length;
+  const maxR = Math.max(1.2, Math.min(cellW, cellH) / 2 - 1);
+  return {
+    dots: built.cells.map(c => ({
+      x: round1(pad + (c.c + 0.5) * cellW),
+      y: round1(pad + (c.r + 0.5) * cellH),
+      r: round1(Math.max(1.2, Math.sqrt(built.maxPct > 0 ? c.pct / built.maxPct : 0) * maxR)),
+      standout: c.standout,
     })),
   };
 }
