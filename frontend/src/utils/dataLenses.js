@@ -46,7 +46,7 @@ export const DATA_LENSES = [
     title: 'Which animals and industries do songs talk about?',
     stripLabel: 'Animals & Industries',
     hint: 'Song-packed clusters, with the genres that focus on each target highlighted.',
-    built: false,
+    built: true,
     eyebrow: songsLine('Targets', 'lyric'),
   },
   {

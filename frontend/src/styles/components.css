@@ -3551,3 +3551,47 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-punch-key { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .data-punch-key-item { display: inline-flex; align-items: center; gap: var(--space-2); }
 .data-punch-select { background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); font: inherit; }
+
+/* Animals & Industries lens: a ring per subject, song dots packed inside. Dots are placed by CSS transform (cx/cy 0) so a
+   Show or Highlight change flies them without per-frame renders; the flight is 1150 ms. */
+.data-animals-controls { display: flex; flex-direction: column; gap: var(--space-3); }
+.data-animals-pills .data-toggle { flex-wrap: wrap; }
+.data-animals-key { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
+.data-animals-key-item { display: inline-flex; align-items: center; gap: var(--space-2); }
+.data-animals-sw { fill: currentColor; }
+.data-animals-sw.is-hl, .data-animals-dots circle.is-hl { fill: var(--accent-ember-60); }
+.data-animals-sw.is-dim, .data-animals-dots circle.is-dim { fill: var(--explore-cat-5); }
+.data-animals-dots circle {
+  fill: currentColor;
+  opacity: 0.88;
+  pointer-events: none;
+  transition: transform 1150ms cubic-bezier(0.65, 0, 0.35, 1), opacity 1150ms cubic-bezier(0.65, 0, 0.35, 1), fill 600ms ease;
+}
+.data-animals-dots circle.is-dim { opacity: 0.5; }
+.data-animals-dots circle.is-hl { opacity: 1; }
+.data-animals-dots circle[data-leaving] { opacity: 0; }
+/* An entering dot starts where its song was (--from-x/--from-y), or fades in at its own place (--x/--y) when it had none. */
+.data-animals-dots circle[data-entering] { animation: data-animals-dot-in 1150ms cubic-bezier(0.65, 0, 0.35, 1) both; }
+@keyframes data-animals-dot-in {
+  from { transform: translate(var(--from-x, var(--x)), var(--from-y, var(--y))); opacity: 0; }
+}
+.data-animals-ring { fill: currentColor; fill-opacity: 0.07; stroke: currentColor; stroke-opacity: 0.45; stroke-width: 1.2; pointer-events: none; }
+.data-animals-ring.is-hover { fill-opacity: 0.12; stroke-opacity: 0.8; }
+.data-animals-ring.is-selected { stroke: var(--text-primary); stroke-opacity: 0.95; stroke-width: 2.2; }
+.data-animals-group { fill: currentColor; font-family: var(--font-body); font-size: 13px; font-weight: 700; pointer-events: none; }
+.data-animals-label { fill: var(--text-secondary); font-family: var(--font-body); font-size: 12px; font-weight: 600; opacity: 0.8; pointer-events: none; paint-order: stroke; stroke: var(--bg-surface); stroke-width: 3px; stroke-linejoin: round; }
+.data-animals-labelg.is-active .data-animals-label { fill: var(--text-primary); opacity: 1; }
+.data-animals-leader { stroke: var(--text-secondary); stroke-opacity: 0.5; stroke-width: 1; pointer-events: none; }
+.data-animals-labelg.is-active .data-animals-leader { stroke-opacity: 0.95; }
+.data-animals-dotring { fill: none; stroke: var(--text-primary); stroke-width: 1.6; pointer-events: none; }
+.data-animals-card { display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; }
+.data-animals-card .data-card-head { align-self: stretch; }
+.data-animals-fp-count { font: var(--text-label); color: var(--text-secondary); }
+.data-animals-fp { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); align-self: stretch; }
+.data-animals-fp-col h4 { margin: 0 0 var(--space-2); font: var(--text-label); color: var(--text-secondary); }
+.data-animals-fp-col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-1); font: var(--text-body-sm); }
+.data-animals-fp-n { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  .data-animals-dots circle { transition: none; }
+  .data-animals-dots circle[data-entering] { animation: none; }
+}
