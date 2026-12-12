@@ -29,15 +29,9 @@ export function dotDiff(before, after) {
     if (afterByKey.has(d.key)) continue;
     const target = afterByKey.get(`${d.id}:0`);
     leaving.push({
-      key: d.key,
-      id: d.id,
-      laneKey: d.laneKey,
-      colourIndex: d.colourIndex,
-      x: d.x,
-      y: d.y,
+      ...d,
       toX: target ? target.x : d.x,
       toY: target ? target.y : d.y,
-      r: d.r,
     });
   }
 

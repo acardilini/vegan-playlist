@@ -62,3 +62,11 @@ test('the same input gives deep-equal output', () => {
   const after = [dot(2, 0, 3, 4), dot(1, 0, 1, 2), dot(1, 1, 7, 8)];
   assert.deepEqual(dotDiff(before, after), dotDiff(before, after));
 });
+
+test('a leaving dot keeps the extra fields it carried', () => {
+  const before = [{ key: '5:0', id: 5, laneKey: 'a', colourIndex: 1, x: 1, y: 2, r: 3, highlighted: true, colourClass: 'x' }];
+  const out = dotDiff(before, []);
+  assert.deepEqual(out.leaving, [
+    { key: '5:0', id: 5, laneKey: 'a', colourIndex: 1, x: 1, y: 2, r: 3, highlighted: true, colourClass: 'x', toX: 1, toY: 2 },
+  ]);
+});
