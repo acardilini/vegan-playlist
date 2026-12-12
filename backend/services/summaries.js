@@ -14,8 +14,11 @@ const bad = (msg) => { const e = new Error(msg); e.code = 'BAD_INPUT'; return e;
 function cleanText(text) {
   if (typeof text !== 'string') throw bad('text must be a string');
   const t = text.replace(/\s+/g, ' ').trim();
+  // Invisible-only text (zero-width spaces, BOM) would save as a blank public summary; control characters (NUL...) and a lone
+  // surrogate are not text and would reach Postgres as an error. A zero-width joiner inside real text (emoji) is fine.
+  if (!t.replace(/[\p{Cf}\p{Cc}]/gu, '')) throw bad('text must not be empty');
+  if (/\p{Cc}/u.test(t) || !t.isWellFormed()) throw bad('text has characters that cannot be stored');
   const n = [...t].length;
-  if (n === 0) throw bad('text must not be empty');
   if (n > MAX_LENGTH) throw bad(`text must be at most ${MAX_LENGTH} characters`);
   return t;
 }

@@ -17,15 +17,21 @@ export function counterText(text) {
   return `${[...clean(text)].length} / ${MAX_LENGTH}`;
 }
 
-// Save needs a side that is on the page and 1-300 characters. An edited side must also have changed; an undecided or
-// kept side may save the AI text as it stands (that is a valid edit: the curator is choosing those exact words).
+// Save needs a side that is on the page and 1-300 characters that differ from what is stored: the curator's text on an
+// edited side, the AI text otherwise (keeping the AI text as it stands is the "AI text is fine" button, which, unlike a
+// saved copy, lets a better AI re-run show later).
 export function canSave(side, text) {
   if (!side || !side.available) return false;
   const t = clean(text);
   const n = [...t].length;
   if (n < 1 || n > MAX_LENGTH) return false;
   if (side.decision === 'edited') return t !== side.curator;
-  return true;
+  return t !== clean(side.ai);
+}
+
+// The curator has typed something: the box differs from where it started (used to save on leaving the box).
+export function isDirty(side, text) {
+  return clean(text) !== clean(startText(side));
 }
 
 export function tagText(side) {

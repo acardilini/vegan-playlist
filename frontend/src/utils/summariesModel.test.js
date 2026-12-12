@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_LENGTH, startText, counterText, canSave, tagText, allDecided } from './summariesModel.js';
+import { MAX_LENGTH, startText, counterText, canSave, isDirty, tagText, allDecided } from './summariesModel.js';
 
 const side = (o = {}) => ({ available: true, ai: 'AI text.', curator: null, decision: null, ...o });
 
@@ -36,8 +36,23 @@ test('canSave on an edited side needs a change; an undecided or kept side may sa
   assert.equal(canSave(edited, 'Mine.'), false);
   assert.equal(canSave(edited, '  Mine.  '), false);
   assert.equal(canSave(edited, 'Mine, better.'), true);
-  assert.equal(canSave(side(), 'AI text.'), true);
-  assert.equal(canSave(side({ decision: 'kept' }), 'AI text.'), true);
+  assert.equal(canSave(side(), 'AI text, reworded.'), true);
+});
+
+test('canSave is off while the text still equals the AI text on an undecided or kept side (that is what "AI text is fine" is for)', () => {
+  assert.equal(canSave(side(), 'AI text.'), false);
+  assert.equal(canSave(side(), '  AI   text. '), false);
+  assert.equal(canSave(side({ decision: 'kept' }), 'AI text.'), false);
+  assert.equal(canSave(side({ decision: 'kept' }), 'AI text!'), true);
+});
+
+test('isDirty is true when the box differs from where it started (the curator typed something)', () => {
+  assert.equal(isDirty(side(), 'AI text.'), false);
+  assert.equal(isDirty(side(), ' AI  text. '), false);
+  assert.equal(isDirty(side(), 'Changed.'), true);
+  assert.equal(isDirty(side({ decision: 'edited', curator: 'Mine.' }), 'Mine.'), false);
+  assert.equal(isDirty(side({ decision: 'edited', curator: 'Mine.' }), 'Mine more.'), true);
+  assert.equal(isDirty(side({ ai: null }), ''), false);
 });
 
 test('tagText names the decision', () => {

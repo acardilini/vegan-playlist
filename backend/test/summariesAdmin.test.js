@@ -64,6 +64,15 @@ test('exactly 300 characters saves; 301, empty, whitespace-only, undefined and n
   assert.deepStrictEqual((await rows(id)).map((r) => r.side), ['lyrics'], 'a rejected save wrote nothing');
 });
 
+test('text that is only invisible characters, or holds a control character or a lone surrogate, is BAD_INPUT', async () => {
+  const id = await mkBoth('ZZZSUMC Invisible');
+  for (const bad of ['\u200b', ' \u200b\u2060 ', '\ufeff', 'has\u0000nul', 'bell\u0007', 'lone\ud800surrogate']) {
+    await assert.rejects(() => save(id, 'lyrics', bad), badInput, `rejects ${JSON.stringify(bad)}`);
+  }
+  await save(id, 'lyrics', 'Family \u{1F468}\u200D\u{1F469} emoji joiner stays');
+  assert.deepStrictEqual((await rows(id)).length, 1, 'a zero-width joiner inside real text is fine');
+});
+
 test('accept stores a NULL-text row (decision "kept"); it is BAD_INPUT when the AI summary is blank', async () => {
   const id = await mkBoth('ZZZSUMC Accept');
   const wb = await curation.setSummary(pool, id, { side: 'sound', action: 'accept' });
