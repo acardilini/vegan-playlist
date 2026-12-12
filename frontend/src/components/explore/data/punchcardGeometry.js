@@ -2,7 +2,7 @@
 // No React, no DOM.
 
 // Starting values; the widths a grid needs were checked in the browser (see the Punchcard lens).
-export const ROW_LABEL_W = 150;
+export const ROW_LABEL_W = 168;
 export const COL_HEAD_H = 96;
 export const MIN_CELL_W = 48;
 export const ROW_H = 40;

@@ -37,7 +37,7 @@ export const DATA_LENSES = [
     title: 'Which sounds carry which messages?',
     stripLabel: 'Punchcard',
     hint: 'Compare voices, genres and moods against lyrical attitudes, or build your own grid.',
-    built: false,
+    built: true,
     eyebrow: songsLine('Sound × Message', 'both'),
   },
   {

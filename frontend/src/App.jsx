@@ -22,6 +22,7 @@ import StoryPage from './pages/StoryPage';
 import DataLanding from './components/explore/data/DataLanding';
 import OverTimeLens from './components/explore/data/OverTimeLens';
 import SoundLens from './components/explore/data/SoundLens';
+import PunchcardLens from './components/explore/data/PunchcardLens';
 import ArgumentsTab from './components/explore/data/ArgumentsTab';
 import ExplorePage from './pages/ExplorePage';
 import ExploreLanding from './pages/ExploreLanding';
@@ -81,6 +82,7 @@ function App() {
               <Route index element={<DataLanding />} />
               <Route path="over-time" element={<OverTimeLens />} />
               <Route path="sound" element={<SoundLens />} />
+              <Route path="punchcard" element={<PunchcardLens />} />
               <Route element={<SliceLayout />}>
                 <Route path="arguments" element={<ArgumentsTab />} />
               </Route>
