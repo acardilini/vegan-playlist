@@ -51,6 +51,47 @@ export function formatSound(state, prev = new URLSearchParams()) {
   return p;
 }
 
+// Punchcard lens state: pre (comparison), row / col (only for pre=custom), siz (dot size), drw (the open cell, as
+// <rowCode>:<colCode>). The allow-lists repeat the model's (a test pins them) so this util imports nothing from components.
+export const PUNCH_PRESETS = ['voice-tone', 'genre-tone', 'mood-tone', 'dec-act', 'custom'];
+export const PUNCH_DIMS = ['avoc', 'g', 'amood', 'aint', 'atex', 'dec', 'tone', 'persp', 'thm', 'act', 'frm', 'tgt'];
+export const PUNCH_SIZES = ['pct', 'count'];
+
+const PUNCH_OWNED = ['pre', 'row', 'col', 'siz', 'drw'];
+const PUNCH_CUSTOM = { row: 'g', col: 'thm' };
+const CELL_RE = /^[A-Za-z0-9_-]{1,40}:[A-Za-z0-9_-]{1,40}$/;
+const validPair = (row, col) => PUNCH_DIMS.includes(row) && PUNCH_DIMS.includes(col) && row !== col;
+
+export function derivePunchcard(params) {
+  const pre = params.get('pre');
+  const siz = params.get('siz');
+  const drw = params.get('drw');
+  const preset = PUNCH_PRESETS.includes(pre) ? pre : PUNCH_PRESETS[0];
+  const row = params.get('row');
+  const col = params.get('col');
+  const custom = preset === 'custom' && validPair(row, col);
+  return {
+    preset,
+    row: custom ? row : PUNCH_CUSTOM.row,
+    col: custom ? col : PUNCH_CUSTOM.col,
+    size: PUNCH_SIZES.includes(siz) ? siz : PUNCH_SIZES[0],
+    drawer: drw !== null && CELL_RE.test(drw) ? drw : null,
+  };
+}
+
+export function formatPunchcard(state, prev = new URLSearchParams()) {
+  const p = new URLSearchParams(prev);
+  for (const k of PUNCH_OWNED) p.delete(k);
+  if (PUNCH_PRESETS.includes(state.preset) && state.preset !== PUNCH_PRESETS[0]) p.set('pre', state.preset);
+  if (state.preset === 'custom' && validPair(state.row, state.col)) {
+    p.set('row', state.row);
+    p.set('col', state.col);
+  }
+  if (PUNCH_SIZES.includes(state.size) && state.size !== PUNCH_SIZES[0]) p.set('siz', state.size);
+  if (typeof state.drawer === 'string' && CELL_RE.test(state.drawer)) p.set('drw', state.drawer);
+  return p;
+}
+
 export function deriveOverTime(params) {
   const trk = params.get('trk');
   const sty = params.get('sty');

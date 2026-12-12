@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {
   OVER_TIME_TRACKS, OVER_TIME_STYLES, deriveOverTime, formatOverTime,
   SOUND_METRICS, SOUND_GROUPS, deriveSound, formatSound,
+  PUNCH_PRESETS, PUNCH_DIMS, PUNCH_SIZES, derivePunchcard, formatPunchcard,
 } from './lensUrlState.js';
+import { DIM_KEYS, PRESETS } from '../components/explore/data/punchcardModel.js';
 
 const DEFAULTS = { track: 'genre', style: 'stream', era: null, focus: null, drawer: null };
 
@@ -129,4 +131,70 @@ test('no drawer writes no drw; other params are kept when the drawer changes', (
   const opened = formatOverTime({ ...deriveOverTime(prev), drawer: { kind: 'decade', index: 1, code: 'x' } }, prev);
   assert.equal(opened.get('drw'), 'd:1:x');
   assert.equal(opened.get('q'), '1');
+});
+
+// ---- Punchcard ----
+const P = q => new URLSearchParams(q);
+const PUNCH_DEFAULTS = { preset: 'voice-tone', row: 'g', col: 'thm', size: 'pct', drawer: null };
+
+test('the Punchcard allow-lists match the model', () => {
+  assert.deepEqual(PUNCH_PRESETS, PRESETS.map(p => p.id));
+  assert.deepEqual(PUNCH_DIMS, DIM_KEYS);
+  assert.deepEqual(PUNCH_SIZES, ['pct', 'count']);
+});
+
+test('derivePunchcard: defaults, and invalid values fall back', () => {
+  assert.deepEqual(derivePunchcard(P('')), PUNCH_DEFAULTS);
+  assert.equal(derivePunchcard(P('pre=bogus')).preset, 'voice-tone');
+  assert.equal(derivePunchcard(P('siz=x')).size, 'pct');
+  assert.equal(derivePunchcard(P('pre=dec-act&siz=count')).preset, 'dec-act');
+  assert.equal(derivePunchcard(P('pre=dec-act&siz=count')).size, 'count');
+});
+
+test('derivePunchcard: row and col are read only for pre=custom and only when valid and different', () => {
+  const ok = derivePunchcard(P('pre=custom&row=amood&col=tone'));
+  assert.deepEqual([ok.preset, ok.row, ok.col], ['custom', 'amood', 'tone']);
+  for (const q of ['pre=custom&row=g&col=g', 'pre=custom&row=nope&col=tone', 'pre=custom&row=tone', 'row=amood&col=tone', 'pre=genre-tone&row=amood&col=frm']) {
+    const s = derivePunchcard(P(q));
+    assert.deepEqual([s.row, s.col], ['g', 'thm'], q);
+  }
+});
+
+test('derivePunchcard: drw is kept only when it looks like <row>:<col>', () => {
+  assert.equal(derivePunchcard(P('drw=rock:indictment')).drawer, 'rock:indictment');
+  assert.equal(derivePunchcard(P('drw=1990s:protest')).drawer, '1990s:protest');
+  for (const bad of ['zzz', 'a:b:c', ':b', 'a:', `${'a'.repeat(41)}:b`, 'a b:c', '<x>:y']) {
+    assert.equal(derivePunchcard(P(`drw=${encodeURIComponent(bad)}`)).drawer, null, bad);
+  }
+});
+
+test('formatPunchcard omits defaults and writes row/col only for custom', () => {
+  assert.equal(formatPunchcard(PUNCH_DEFAULTS, P('')).toString(), '');
+  const custom = formatPunchcard({ ...PUNCH_DEFAULTS, preset: 'custom', row: 'amood', col: 'tone', size: 'count', drawer: 'a:b' }, P(''));
+  assert.equal(custom.get('pre'), 'custom');
+  assert.equal(custom.get('row'), 'amood');
+  assert.equal(custom.get('col'), 'tone');
+  assert.equal(custom.get('siz'), 'count');
+  assert.equal(custom.get('drw'), 'a:b');
+  const preset = formatPunchcard({ ...PUNCH_DEFAULTS, preset: 'dec-act', row: 'amood', col: 'tone' }, P(''));
+  assert.equal(preset.get('pre'), 'dec-act');
+  assert.equal(preset.has('row'), false);
+  assert.equal(preset.has('col'), false);
+  const bad = formatPunchcard({ ...PUNCH_DEFAULTS, preset: 'custom', row: 'g', col: 'g' }, P(''));
+  assert.equal(bad.has('row'), false);
+  assert.equal(bad.has('col'), false);
+});
+
+test('formatPunchcard clears drw when the drawer is null and keeps foreign params', () => {
+  const prev = P('page=3&drw=a:b&pre=custom&row=g&col=tone');
+  const out = formatPunchcard({ ...derivePunchcard(prev), drawer: null }, prev);
+  assert.equal(out.has('drw'), false);
+  assert.equal(out.get('page'), '3');
+});
+
+test('formatPunchcard(derivePunchcard(p), p) is stable', () => {
+  const prev = P('pre=custom&row=amood&col=tone&siz=count&drw=rock:ind&x=1');
+  const once = formatPunchcard(derivePunchcard(prev), prev);
+  assert.deepEqual([...once.entries()].sort(), [...prev.entries()].sort());
+  assert.equal(formatPunchcard(derivePunchcard(once), once).toString(), once.toString());
 });
