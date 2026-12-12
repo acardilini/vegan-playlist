@@ -3344,19 +3344,9 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-landing-card-soon .data-landing-title,
 .data-landing-card-soon .data-landing-hint { color: var(--text-muted); }
 .data-landing-art-box-soon { background: transparent; border-bottom-style: dashed; }
-.data-landing-earlier { margin: var(--space-4) 0 0; font: var(--text-body-sm); color: var(--text-muted); }
-.data-landing-earlier a { color: var(--text-secondary); }
 @media (max-width: 1000px) { .data-landing-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .data-landing-grid { grid-template-columns: minmax(0, 1fr); } }
 
-.data-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); padding: var(--space-3) var(--space-4); background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); font: var(--text-body-sm); color: var(--text-secondary); }
-.data-filter-genre { display: flex; align-items: center; gap: var(--space-2); }
-.data-filter-genre select { background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); font: inherit; }
-.data-filter-years { display: flex; align-items: center; gap: var(--space-3); flex: 1 1 220px; min-width: 180px; }
-.data-filter-years-label { color: var(--text-primary); min-width: 6.5em; font: var(--text-label); }
-.data-filter-count { margin: 0; flex: 1 1 100%; color: var(--text-secondary); }
-.data-filter-count strong { color: var(--text-primary); }
-.data-filter-browse { color: var(--text-primary); font: var(--text-label); }
 
 .data-tab { display: flex; flex-direction: column; gap: var(--space-4); }
 .data-card { padding: var(--space-4); background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); }
@@ -3366,7 +3356,6 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-table-toggle:hover, .data-toggle button:hover { color: var(--text-primary); }
 .data-table-toggle:focus-visible, .data-toggle button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 1px; }
 .data-toggle button.active { background: var(--bg-surface-raised); color: var(--text-primary); }
-.data-controls { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); }
 .data-toggle { display: inline-flex; gap: var(--space-1); }
 .data-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); list-style: none; margin: var(--space-3) 0 0; padding: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .data-legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
@@ -3382,7 +3371,6 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-tip-val { margin-left: auto; color: var(--text-primary); padding-left: var(--space-3); }
 .data-caption { margin: var(--space-3) 0 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .data-empty { margin: 0; color: var(--text-secondary); font: var(--text-body-sm); }
-.data-insights p { margin: 0 0 var(--space-2); font: var(--text-body-md); color: var(--text-primary); }
 .data-table-wrap { overflow-x: auto; }
 .data-table { width: 100%; border-collapse: collapse; font: var(--text-body-sm); }
 .data-table th, .data-table td { padding: var(--space-1) var(--space-3); text-align: right; border-bottom: 1px solid var(--border-hairline); color: var(--text-primary); }
@@ -3392,52 +3380,9 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-table-rowbtn { background: none; border: 0; padding: 0; margin: 0; font: inherit; font-weight: inherit; text-align: left; color: var(--text-primary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .data-table-rowbtn:hover { color: var(--text-secondary); }
 .data-table-rowbtn:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; border-radius: var(--radius-sm); }
-@media (max-width: 640px) { .data-card { padding: var(--space-3); } .data-filter { padding: var(--space-3); } }
+@media (max-width: 640px) { .data-card { padding: var(--space-3); } }
 /* A phone-width card keeps every Data table inside it (no sideways scroll): tighter cells and type. */
 @media (max-width: 640px) { .data-table { font-size: 0.75rem; } .data-table th, .data-table td { padding: var(--space-1) 4px; } }
-
-/* Data > Arguments: the flow (SVG), the phone pathway list and the theme pairs. Colour sits on column-0 marks only; every
-   label is a text token. Opacity steps are the only emphasis (no animation). */
-.data-arg-ribbon { fill: none; pointer-events: none; }
-.data-arg-ribbon.is-c0 { opacity: 0.5; }
-.data-arg-ribbon.is-c1 { opacity: 0.22; }
-.data-arg-ribbon.is-on { opacity: 0.85; }
-.data-arg-ribbon.is-faded { opacity: 0.06; }
-.data-arg-casing { stroke: var(--text-primary); opacity: 0.9; pointer-events: none; }
-.data-arg-hit { stroke: transparent; cursor: pointer; }
-.data-arg-hit:focus, .data-arg-hit:focus-visible { outline: none; } /* a ribbon's focus ring would be its whole bounding box; focus shows as the ribbon lighting up with a casing instead */
-.data-arg-node:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 1px; }
-.data-arg-node { cursor: pointer; }
-.data-arg-node.is-pinned { stroke: var(--text-primary); stroke-width: 2; }
-.data-arg-label { fill: var(--text-primary); font: var(--text-meta); paint-order: stroke; stroke: var(--bg-surface); stroke-width: 3px; stroke-linejoin: round; pointer-events: none; }
-.data-arg-count { fill: var(--text-secondary); }
-.data-arg-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.data-arg-pair { position: relative; }
-.data-arg-detail { margin-top: var(--space-3); padding: var(--space-3); background: var(--bg-surface-raised); border-radius: var(--radius-sm); font: var(--text-body-sm); color: var(--text-primary); }
-.data-arg-detail-line { margin: 0; }
-.data-arg-detail a { color: var(--text-primary); font-weight: 600; }
-.data-arg-clear { background: none; border: 0; padding: 0; margin-left: var(--space-2); color: var(--text-secondary); font: var(--text-label); text-decoration: underline; cursor: pointer; }
-.data-arg-clear:hover { color: var(--text-primary); }
-.data-arg-note { margin: var(--space-2) 0 0; font: var(--text-body-sm); color: var(--text-secondary); }
-.data-arg-paths, .data-arg-pairs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.data-arg-path { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); width: 100%; padding: var(--space-2) var(--space-3); text-align: left; background: none; border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); color: var(--text-primary); font: var(--text-body-sm); cursor: pointer; }
-.data-arg-path:hover, .data-arg-path[aria-pressed="true"] { background: var(--bg-surface-raised); }
-.data-arg-path:focus-visible, .data-arg-pair:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 1px; }
-.data-arg-path[aria-pressed="true"] { border-color: var(--text-primary); }
-.data-arg-path-label { min-width: 0; overflow-wrap: anywhere; }
-.data-arg-path-count { color: var(--text-secondary); white-space: nowrap; }
-.data-arg-path .data-arg-bar { grid-column: 1 / -1; }
-.data-arg-bar { display: block; height: 6px; background: var(--bg-surface-raised); border-radius: 3px; overflow: hidden; }
-.data-arg-bar > span { display: block; height: 100%; background: var(--text-muted); border-radius: 3px; }
-.data-arg-pair { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(60px, 1fr) 3em 3.5em; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-2); color: var(--text-primary); text-decoration: none; font: var(--text-body-sm); border-radius: var(--radius-sm); }
-.data-arg-pair:hover { background: var(--bg-surface-raised); }
-.data-arg-pair-label { min-width: 0; overflow-wrap: anywhere; }
-.data-arg-pair-count, .data-arg-pair-share { text-align: right; }
-.data-arg-pair-share { color: var(--text-secondary); }
-@media (max-width: 640px) {
-  .data-arg-pair { grid-template-columns: 1fr 3em 3.5em; }
-  .data-arg-pair .data-arg-bar { grid-column: 1 / -1; grid-row: 2; }
-}
 
 /* Data stories: narrative that emerges between full-width visual panels. The hidden state exists only while an element is
    .is-pending (the observer is waiting), so content is readable if the reveal never runs. */

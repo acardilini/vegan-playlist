@@ -16,14 +16,12 @@ import ArtistSearchResults from './components/ArtistSearchResults';
 import ArtistDetailPage from './components/ArtistDetailPage';
 import SongSubmissionForm from './components/SongSubmissionForm';
 import DataPage from './pages/DataPage';
-import SliceLayout from './pages/SliceLayout';
 import StoriesIndex from './pages/StoriesIndex';
 import StoryPage from './pages/StoryPage';
 import DataLanding from './components/explore/data/DataLanding';
 import OverTimeLens from './components/explore/data/OverTimeLens';
 import SoundLens from './components/explore/data/SoundLens';
 import PunchcardLens from './components/explore/data/PunchcardLens';
-import ArgumentsTab from './components/explore/data/ArgumentsTab';
 import ExplorePage from './pages/ExplorePage';
 import ExploreLanding from './pages/ExploreLanding';
 import ExploreMap from './components/explore/ExploreMap';
@@ -76,6 +74,7 @@ function App() {
                 dataset arrives, and a redirect must not wait for (or fail with) the data. A lens that is not built yet, and
                 any other subpath, land on the cards. */}
             <Route path="data/stories" element={<Navigate to="/explore/stories" replace />} />
+            <Route path="data/arguments" element={<Navigate to="/explore/data/punchcard" replace />} />
             <Route path="data/stories/:slug" element={<OldStoryLink />} />
             <Route path="data/*" element={<Navigate to="/explore/data" replace />} />
             <Route path="data" element={<DataPage />}>
@@ -83,9 +82,6 @@ function App() {
               <Route path="over-time" element={<OverTimeLens />} />
               <Route path="sound" element={<SoundLens />} />
               <Route path="punchcard" element={<PunchcardLens />} />
-              <Route element={<SliceLayout />}>
-                <Route path="arguments" element={<ArgumentsTab />} />
-              </Route>
             </Route>
             <Route path="*" element={<Navigate to="/explore" replace />} />
           </Route>

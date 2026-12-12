@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DATA_LENSES, LEGACY_ARGUMENTS, builtLenses } from './dataLenses.js';
+import * as lenses from './dataLenses.js';
+
+const { DATA_LENSES, builtLenses } = lenses;
 
 const META = { audio: 1294, lyric: 941, both: 921, years: [1967, 2026] };
 
@@ -42,8 +44,10 @@ test('eyebrows never throw on empty or missing meta', () => {
   assert.ok(!/null|undefined|NaN/.test(time.eyebrow({ years: [null, null] })));
 });
 
-test('the legacy Arguments entry is not one of the six routes', () => {
-  assert.equal(LEGACY_ARGUMENTS.to, '/explore/data/arguments');
-  assert.equal(LEGACY_ARGUMENTS.stripLabel, 'Arguments');
-  assert.ok(!DATA_LENSES.some(l => l.to === LEGACY_ARGUMENTS.to));
+test('no lens points at the retired Arguments route', () => {
+  assert.ok(!DATA_LENSES.some(l => l.to === '/explore/data/arguments'));
+});
+
+test('the retired Arguments entry is gone', () => {
+  assert.equal('LEGACY_ARGUMENTS' in lenses, false);
 });

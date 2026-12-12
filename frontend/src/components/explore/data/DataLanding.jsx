@@ -1,5 +1,5 @@
 import { Link, useOutletContext } from 'react-router-dom';
-import { DATA_LENSES, LEGACY_ARGUMENTS } from '../../../utils/dataLenses';
+import { DATA_LENSES } from '../../../utils/dataLenses';
 import OverTimePreview from './OverTimePreview';
 import SoundPreview from './SoundPreview';
 import PunchcardPreview from './PunchcardPreview';
@@ -44,7 +44,6 @@ function DataLanding() {
           </li>
         ))}
       </ul>
-      <p className="data-landing-earlier">Earlier view: <Link to={LEGACY_ARGUMENTS.to}>{LEGACY_ARGUMENTS.stripLabel}</Link></p>
     </section>
   );
 }

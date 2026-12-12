@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { Link, NavLink, Outlet, useMatch } from 'react-router-dom';
 import useDataset from '../components/explore/data/useDataset';
-import { LEGACY_ARGUMENTS, builtLenses } from '../utils/dataLenses';
+import { builtLenses } from '../utils/dataLenses';
 
-const PILLS = [...builtLenses(), LEGACY_ARGUMENTS];
+const PILLS = builtLenses();
 
 // Explore > Data. /explore/data is the landing (six question cards); every other page under it gets a strip: a way back to
-// the cards, then a pill per built lens (plus the earlier Arguments view until Phase 4). The page fetches the dataset once
+// the cards, then a pill per built lens. The page fetches the dataset once
 // (useDataset is cached) and hands it to the lens through the outlet context. Each lens keeps its own state in its own URL
 // params, so the strip carries no query string between pages.
 function DataPage() {

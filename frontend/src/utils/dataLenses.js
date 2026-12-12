@@ -70,6 +70,3 @@ export const DATA_LENSES = [
 ];
 
 export const builtLenses = () => DATA_LENSES.filter(l => l.built);
-
-// The earlier Arguments view: kept in the strip and as a plain text link under the cards until Phase 4 removes it.
-export const LEGACY_ARGUMENTS = { to: '/explore/data/arguments', stripLabel: 'Arguments' };
