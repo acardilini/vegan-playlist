@@ -76,14 +76,16 @@ function PunchcardLens() {
 
   return (
     <div className="data-lens" ref={rootRef} tabIndex={-1}>
-      <div className="data-lens-controls">
-        <div className="data-lens-ctrl">
-          <span className="data-lens-ctrl-label" aria-hidden="true">Comparison</span>
-          <Toggle label="Comparison" value={state.preset} options={PRESET_OPTIONS}
-            onChange={v => change({ preset: v, ...(v === 'custom' ? { row: state.row, col: state.col } : {}) })} />
+      <div className="data-punch-controls">
+        <div className="data-lens-controls">
+          <div className="data-lens-ctrl">
+            <span className="data-lens-ctrl-label" aria-hidden="true">Comparison</span>
+            <Toggle label="Comparison" value={state.preset} options={PRESET_OPTIONS}
+              onChange={v => change({ preset: v, ...(v === 'custom' ? { row: state.row, col: state.col } : {}) })} />
+          </div>
         </div>
         {custom && (
-          <>
+          <div className="data-lens-controls">
             <label className="data-lens-ctrl">
               <span className="data-lens-ctrl-label">Rows</span>
               <select className="data-punch-select" value={state.row} onChange={e => change({ row: e.target.value })}>
@@ -96,11 +98,13 @@ function PunchcardLens() {
                 {DIM_KEYS.filter(k => k !== state.row).map(k => <option key={k} value={k}>{DIMENSIONS[k].label}</option>)}
               </select>
             </label>
-          </>
+          </div>
         )}
-        <div className="data-lens-ctrl">
-          <span className="data-lens-ctrl-label" aria-hidden="true">Dot size</span>
-          <Toggle label="Dot size" value={state.size} options={SIZE_OPTIONS} onChange={v => change({ size: v })} />
+        <div className="data-lens-controls">
+          <div className="data-lens-ctrl">
+            <span className="data-lens-ctrl-label" aria-hidden="true">Dot size</span>
+            <Toggle label="Dot size" value={state.size} options={SIZE_OPTIONS} onChange={v => change({ size: v })} />
+          </div>
         </div>
       </div>
       <ChartFrame

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { fitText, pct as pctText } from './overTimeText';
+import useTweenedArray from './useTweenedArray';
 import { COL_HEAD_H, ROW_LABEL_W, cellAt, dotRadius, punchLayout } from './punchcardGeometry';
 import { DIMENSIONS } from './punchcardModel';
 import { cellKey, cellTip, codeLabel } from './punchcardText';
@@ -7,6 +8,7 @@ import { cellKey, cellTip, codeLabel } from './punchcardText';
 const CHAR_PX = 7;
 const COL_CHARS = 17;
 const TEXT_MIN_R = 12;
+const GROW_MS = 450; // a gentle grow / shrink when the dot size, comparison or width changes
 
 // Punchcard: one dot per row x column cell, its area the share of the row (or the song count). Orange dots (with a
 // ring, so colour is never the only signal) stand out from the average; blue ones are typical; an empty cell is a tiny
@@ -15,6 +17,9 @@ const TEXT_MIN_R = 12;
 function PunchcardChart({ width, built, size, labels, onTip, onOpenCell }) {
   const layout = useMemo(() => punchLayout(built, width, size), [built, width, size]);
   const [hover, setHover] = useState(null);
+  // Dot radii glide to their new sizes (instantly under reduced motion). The targets are memoised on the layout.
+  const targetRadii = useMemo(() => layout.cells.map(c => c.radius), [layout]);
+  const radii = useTweenedArray(targetRadii, GROW_MS);
   const byCount = size === 'count';
   const rowLabelChars = Math.floor((ROW_LABEL_W - 14) / CHAR_PX);
   const gridRight = ROW_LABEL_W + layout.cellW * built.cols.length;
@@ -53,7 +58,9 @@ function PunchcardChart({ width, built, size, labels, onTip, onOpenCell }) {
   const rowDim = DIMENSIONS[built.rowDim];
   const colDim = DIMENSIONS[built.colDim];
   const max = byCount ? built.maxCount : built.maxPct;
-  const refs = [max / 4, max / 2, max].map(v => ({ v, r: dotRadius(v, max, layout.maxR), text: byCount ? String(Math.round(v)) : pctText(v) }));
+  const refTargets = useMemo(() => [max / 4, max / 2, max].map(v => dotRadius(v, max, layout.maxR)), [max, layout.maxR]);
+  const refRadii = useTweenedArray(refTargets, GROW_MS);
+  const refs = [max / 4, max / 2, max].map(v => ({ text: byCount ? String(Math.round(v)) : pctText(v) }));
   const refX = [22, 64, 106];
   const hovered = hover ? layout.cells.find(c => c.key === hover) : null;
 
@@ -64,7 +71,7 @@ function PunchcardChart({ width, built, size, labels, onTip, onOpenCell }) {
         <text className="data-axis" x={6} y={14}>{byCount ? 'Dot size: songs' : 'Dot size: % of row'}</text>
         {refs.map((ref, i) => (
           <g key={i} aria-hidden="true">
-            <circle className="data-punch-ref" cx={refX[i]} cy={44} r={ref.r} />
+            <circle className="data-punch-ref" cx={refX[i]} cy={44} r={refRadii[i]} />
             <text className="data-axis" x={refX[i]} y={COL_HEAD_H - 14} textAnchor="middle">{ref.text}</text>
           </g>
         ))}
@@ -97,8 +104,8 @@ function PunchcardChart({ width, built, size, labels, onTip, onOpenCell }) {
             const cls = c.n === 0 ? 'data-punch-dot is-empty' : c.standout ? 'data-punch-dot is-standout' : 'data-punch-dot';
             return (
               <g key={c.key}>
-                <circle className={cls} cx={c.cx} cy={c.cy} r={c.radius} />
-                {c.standout && <circle className="data-punch-ring" cx={c.cx} cy={c.cy} r={c.radius + 2.5} />}
+                <circle className={cls} cx={c.cx} cy={c.cy} r={radii[i]} />
+                {c.standout && <circle className="data-punch-ring" cx={c.cx} cy={c.cy} r={radii[i] + 2.5} />}
                 {c.n > 0 && c.radius >= TEXT_MIN_R && (
                   <text className="data-punch-value" x={c.cx} y={c.cy + 4} textAnchor="middle">
                     {byCount ? c.n : `${Math.round(cell.pct * 100)}%`}

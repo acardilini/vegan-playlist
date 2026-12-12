@@ -3547,6 +3547,7 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-punch-rowlabel { fill: var(--text-primary); font-family: var(--font-body); font-size: 12px; font-weight: 600; pointer-events: none; }
 .data-punch-collabel { fill: var(--text-primary); font-family: var(--font-body); font-size: 12px; pointer-events: none; }
 .data-punch-value { fill: var(--text-primary); font-family: var(--font-body); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; pointer-events: none; paint-order: stroke; stroke: var(--bg-surface); stroke-width: 3px; stroke-linejoin: round; }
+.data-punch-controls { display: flex; flex-direction: column; gap: var(--space-3); } /* comparison, then rows and columns, then dot size: one line each */
 .data-punch-key { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .data-punch-key-item { display: inline-flex; align-items: center; gap: var(--space-2); }
 .data-punch-select { background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-2); font: inherit; }
