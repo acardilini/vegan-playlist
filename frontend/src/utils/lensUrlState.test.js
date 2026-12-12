@@ -4,6 +4,7 @@ import {
   OVER_TIME_TRACKS, OVER_TIME_STYLES, deriveOverTime, formatOverTime,
   SOUND_METRICS, SOUND_GROUPS, deriveSound, formatSound,
   PUNCH_PRESETS, PUNCH_DIMS, PUNCH_SIZES, derivePunchcard, formatPunchcard,
+  ANIMALS_SHOWS, deriveAnimals, formatAnimals,
 } from './lensUrlState.js';
 import { DIM_KEYS, PRESETS } from '../components/explore/data/punchcardModel.js';
 
@@ -197,4 +198,50 @@ test('formatPunchcard(derivePunchcard(p), p) is stable', () => {
   const once = formatPunchcard(derivePunchcard(prev), prev);
   assert.deepEqual([...once.entries()].sort(), [...prev.entries()].sort());
   assert.equal(formatPunchcard(derivePunchcard(once), once).toString(), once.toString());
+});
+
+test('deriveAnimals defaults for empty params', () => {
+  assert.deepEqual(ANIMALS_SHOWS, ['animals', 'industries']);
+  assert.deepEqual(deriveAnimals(P('')), { show: 'animals', highlight: 'none', selected: null, drawer: null });
+});
+
+test('deriveAnimals reads valid values and rejects forged ones', () => {
+  assert.equal(deriveAnimals(P('shw=industries')).show, 'industries');
+  assert.equal(deriveAnimals(P('shw=bogus')).show, 'animals');
+  for (const v of ['g:rock', 't:INDICTMENT', 'm:UPBEAT_JOYFUL']) assert.equal(deriveAnimals(P(`hl=${v}`)).highlight, v);
+  const bad = ['x:rock', 'g:', 'g:a b', '<script>', `g:${'a'.repeat(41)}`, 'none', 'g', ':rock'];
+  for (const v of bad) assert.equal(deriveAnimals(new URLSearchParams({ hl: v })).highlight, 'none', v);
+  assert.equal(deriveAnimals(P('sel=cows&drw=mass_slaughter')).selected, 'cows');
+  assert.equal(deriveAnimals(P('sel=cows&drw=mass_slaughter')).drawer, 'mass_slaughter');
+  for (const v of ['a b', '', 'a:b', 'a'.repeat(41)]) {
+    const s = deriveAnimals(new URLSearchParams({ sel: v, drw: v }));
+    assert.equal(s.selected, null, v);
+    assert.equal(s.drawer, null, v);
+  }
+});
+
+test('formatAnimals omits defaults and writes the rest', () => {
+  assert.equal(formatAnimals({ show: 'animals', highlight: 'none', selected: null, drawer: null }).toString(), '');
+  const out = formatAnimals({ show: 'industries', highlight: 'g:rock', selected: 'cows', drawer: 'cows' });
+  assert.equal(out.get('shw'), 'industries');
+  assert.equal(out.get('hl'), 'g:rock');
+  assert.equal(out.get('sel'), 'cows');
+  assert.equal(out.get('drw'), 'cows');
+});
+
+test('formatAnimals refuses invalid values and clears a closed drawer', () => {
+  const out = formatAnimals({ show: 'nope', highlight: '<x>', selected: 'a b', drawer: 'a:b' });
+  assert.equal(out.toString(), '');
+  const prev = P('drw=cows&sel=cows&page=3');
+  const closed = formatAnimals({ ...deriveAnimals(prev), drawer: null }, prev);
+  assert.equal(closed.has('drw'), false);
+  assert.equal(closed.get('sel'), 'cows');
+  assert.equal(closed.get('page'), '3');
+});
+
+test('formatAnimals(deriveAnimals(p), p) is stable and keeps foreign params', () => {
+  const prev = P('shw=industries&hl=m:URGENT&sel=a_b&drw=a_b&x=1');
+  const once = formatAnimals(deriveAnimals(prev), prev);
+  assert.deepEqual([...once.entries()].sort(), [...prev.entries()].sort());
+  assert.equal(formatAnimals(deriveAnimals(once), once).toString(), once.toString());
 });

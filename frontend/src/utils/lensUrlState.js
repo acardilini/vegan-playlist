@@ -92,6 +92,36 @@ export function formatPunchcard(state, prev = new URLSearchParams()) {
   return p;
 }
 
+// Animals & Industries lens state: shw (which subjects), hl (the Highlight, <g|t|m>:<code>), sel (the selected bubble's
+// code), drw (the open bubble drawer's code). Whether a hl / sel / drw fits the loaded data is for the lens to check.
+export const ANIMALS_SHOWS = ['animals', 'industries'];
+
+const ANIMALS_OWNED = ['shw', 'hl', 'sel', 'drw'];
+const HIGHLIGHT_RE = /^[gtm]:[A-Za-z0-9_-]{1,40}$/;
+
+export function deriveAnimals(params) {
+  const shw = params.get('shw');
+  const hl = params.get('hl');
+  const sel = params.get('sel');
+  const drw = params.get('drw');
+  return {
+    show: ANIMALS_SHOWS.includes(shw) ? shw : ANIMALS_SHOWS[0],
+    highlight: hl !== null && HIGHLIGHT_RE.test(hl) ? hl : 'none',
+    selected: sel !== null && FOCUS_RE.test(sel) ? sel : null,
+    drawer: drw !== null && FOCUS_RE.test(drw) ? drw : null,
+  };
+}
+
+export function formatAnimals(state, prev = new URLSearchParams()) {
+  const p = new URLSearchParams(prev);
+  for (const k of ANIMALS_OWNED) p.delete(k);
+  if (ANIMALS_SHOWS.includes(state.show) && state.show !== ANIMALS_SHOWS[0]) p.set('shw', state.show);
+  if (typeof state.highlight === 'string' && HIGHLIGHT_RE.test(state.highlight)) p.set('hl', state.highlight);
+  if (typeof state.selected === 'string' && FOCUS_RE.test(state.selected)) p.set('sel', state.selected);
+  if (typeof state.drawer === 'string' && FOCUS_RE.test(state.drawer)) p.set('drw', state.drawer);
+  return p;
+}
+
 export function deriveOverTime(params) {
   const trk = params.get('trk');
   const sty = params.get('sty');
