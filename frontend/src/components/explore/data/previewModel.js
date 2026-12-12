@@ -4,6 +4,7 @@ import { buildOverTime, streamLayout } from './overTimeModel.js';
 import { areaPath, spreadX } from './overTimeGeometry.js';
 import { buildLanes, layoutSound } from './beeswarmModel.js';
 import { DEFAULT_PRESET, buildPunchcard, comparisonFor } from './punchcardModel.js';
+import { buildAnimals } from './animalsModel.js';
 
 const SOUND_LANES = 4;
 const round1 = n => Math.round(n * 10) / 10;
@@ -67,4 +68,31 @@ export function punchcardPreview(songs, { w = 320, h = 150 } = {}) {
       standout: c.standout,
     })),
   };
+}
+
+// The Animals & Industries card's miniature: the named animals' bubbles, three columns (one per group) with up to four
+// bubbles each, the biggest first, sized by song count. Decorative, so no labels. Empty when no subject has a bubble.
+const ANIMALS_PER_COLUMN = 4;
+export function animalsPreview(songs, labels, { w = 320, h = 150 } = {}) {
+  const built = buildAnimals(songs, labels, { mode: 'animals' });
+  if (built.bubbles.length === 0) return { bubbles: [] };
+  const pad = 8;
+  const colW = w / 3;
+  const rowH = (h - 2 * pad) / ANIMALS_PER_COLUMN;
+  const maxR = Math.min(colW / 2 - 12, rowH / 2 - 0.5);
+  const maxN = Math.max(...built.bubbles.map(b => b.n));
+  const out = [];
+  built.groups.forEach((g) => {
+    const slot = Math.max(0, ['farmed', 'companion', 'wildlife'].indexOf(g.id));
+    const mine = built.bubbles.filter(b => b.group === g.id).sort((a, b) => b.n - a.n).slice(0, ANIMALS_PER_COLUMN);
+    mine.forEach((b, i) => {
+      out.push({
+        x: round1(colW * (slot + 0.5) + (i % 2 === 0 ? -1 : 1) * 14),
+        y: round1(pad + (i + 0.5) * rowH),
+        r: round1(Math.max(3, Math.sqrt(b.n / maxN) * maxR)),
+        colourIndex: b.colourIndex,
+      });
+    });
+  });
+  return { bubbles: out };
 }

@@ -3575,6 +3575,7 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 @keyframes data-animals-dot-in {
   from { transform: translate(var(--from-x, var(--x)), var(--from-y, var(--y))); opacity: 0; }
 }
+.data-animals-mini { fill: currentColor; fill-opacity: 0.4; stroke: currentColor; stroke-opacity: 0.8; stroke-width: 1; }
 .data-animals-ring { fill: currentColor; fill-opacity: 0.07; stroke: currentColor; stroke-opacity: 0.45; stroke-width: 1.2; pointer-events: none; }
 .data-animals-ring.is-hover { fill-opacity: 0.12; stroke-opacity: 0.8; }
 .data-animals-ring.is-selected { stroke: var(--text-primary); stroke-opacity: 0.95; stroke-width: 2.2; }

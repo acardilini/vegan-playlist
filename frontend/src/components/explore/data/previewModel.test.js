@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { overTimePreview, punchcardPreview, soundPreview } from './previewModel.js';
+import { animalsPreview, overTimePreview, punchcardPreview, soundPreview } from './previewModel.js';
 
 // Two genres across 1985-2024, 6 songs a year each, so every decade and era clears the floor.
 function songs() {
@@ -98,4 +98,38 @@ test('punchcardPreview is empty without eligible songs and never throws', () => 
   assert.deepEqual(punchcardPreview([]), { dots: [] });
   assert.deepEqual(punchcardPreview(undefined), { dots: [] });
   assert.deepEqual(punchcardPreview([{ id: 1, ha: true, hl: true, avoc: ['a'], tone: 'x' }]), { dots: [] });
+});
+
+// Three groups of subjects with 3 to 40 songs each, for the Animals & Industries card.
+function animalData() {
+  const subjects = [['cow', 'farmed', 40], ['pig', 'farmed', 20], ['dog', 'companion', 30], ['cat', 'companion', 8], ['fox', 'wildlife', 12], ['owl', 'wildlife', 3]];
+  const labels = { tgt: {}, target_groups: {}, target_group_names: {} };
+  const out = [];
+  let id = 1;
+  for (const [code, group, n] of subjects) {
+    labels.target_groups[code] = { kind: 'animal', group };
+    for (let i = 0; i < n; i += 1) out.push({ id: id++, hl: true, tgt: [code] });
+  }
+  return { songs: out, labels };
+}
+
+test('animalsPreview draws bubbles inside the picture, the biggest largest, in the group colours', () => {
+  const { songs: s, labels } = animalData();
+  const { bubbles } = animalsPreview(s, labels, { w: 320, h: 150 });
+  assert.equal(bubbles.length, 6);
+  assert.ok(bubbles.length <= 12);
+  for (const b of bubbles) {
+    assert.ok(b.x - b.r >= 0 && b.x + b.r <= 320, 'x inside');
+    assert.ok(b.y - b.r >= 0 && b.y + b.r <= 150, 'y inside');
+  }
+  const biggest = bubbles.reduce((m, b) => (b.r > m.r ? b : m));
+  assert.equal(bubbles.indexOf(biggest), 0);
+  assert.deepEqual([...new Set(bubbles.map(b => b.colourIndex))].sort(), [0, 2, 5]);
+  assert.deepEqual(animalsPreview(s, labels), animalsPreview(s, labels));
+});
+
+test('animalsPreview with no data, no labels or no groups draws nothing and does not throw', () => {
+  assert.deepEqual(animalsPreview([], { target_groups: {} }), { bubbles: [] });
+  assert.deepEqual(animalsPreview(undefined, undefined), { bubbles: [] });
+  assert.deepEqual(animalsPreview(animalData().songs, {}), { bubbles: [] });
 });
