@@ -85,15 +85,6 @@ test('a song with no album has a null year', async () => {
   assert.equal(find(d, 'noalbum').y, null);
 });
 
-test('coverage counts agree with the songs array', async () => {
-  const d = await dataset.buildDataset(pool);
-  assert.equal(d.coverage.live, d.songs.length);
-  assert.equal(d.coverage.dated, d.songs.filter(s => s.y != null).length);
-  assert.equal(d.coverage.genre, d.songs.filter(s => s.g).length);
-  assert.equal(d.coverage.audio, d.songs.filter(s => s.ha).length);
-  assert.equal(d.coverage.lyric, d.songs.filter(s => s.hl).length);
-});
-
 test('the payload carries no provenance, text or sample fields', async () => {
   const d = await dataset.buildDataset(pool);
   const json = JSON.stringify(d).toLowerCase();
@@ -101,8 +92,8 @@ test('the payload carries no provenance, text or sample fields', async () => {
     assert.ok(!json.includes(`"${word}`) && !json.includes(`${word}"`), `payload must not mention ${word}`);
   }
   assert.deepEqual(Object.keys(d.songs[0]).sort(),
-    ['a', 'act', 'aint', 'amood', 'atex', 'aud', 'avoc', 'bpm', 'emo', 'frm', 'g', 'ha', 'hl', 'id', 'lufs', 'persp', 't', 'tgt', 'thm', 'tone', 'y']);
-  assert.deepEqual(Object.keys(d).sort(), ['coverage', 'labels', 'meta', 'songs']);
+    ['a', 'act', 'aint', 'amood', 'atex', 'avoc', 'bpm', 'emo', 'frm', 'g', 'ha', 'hl', 'id', 'lufs', 'persp', 't', 'tgt', 'thm', 'tone', 'y']);
+  assert.deepEqual(Object.keys(d).sort(), ['labels', 'meta', 'songs']);
 });
 
 test('getDataset is cached until cleared', async () => {
@@ -115,7 +106,7 @@ test('getDataset is cached until cleared', async () => {
   assert.notStrictEqual(a, c);
 });
 
-// ---- Arguments fields (aud, frm, act, emo, avoc, thm) ----
+// ---- Arguments fields (frm, act, emo, avoc, thm) ----
 const analysis = require('../services/analysis');
 const tx = analysis.taxonomy;
 const T0 = tx.themes[0].id, T1 = tx.themes[1].id;
@@ -153,21 +144,19 @@ test('frm and act keep every valid code in listed order, deduplicated', async ()
   assert.deepEqual(find(d, 'noact').act, []);
 });
 
-test('emo and avoc keep every codebook-valid value, deduplicated; aud stays the first valid code', async () => {
+test('emo and avoc keep every codebook-valid value, deduplicated', async () => {
   const id = await mkSong('scalars');
   await mkLyricFull(id, { emotions: ['ZZZ_BOGUS', 'GRIEF', 'OUTRAGE', 'GRIEF'], audience: 'COMPLACENT_AND_INDIFFERENT_PUBLIC' });
   await mkVocal(id, ['ZZZ_BOGUS', 'RAW_SHOUTED', 'CLEAN_MELODIC', 'RAW_SHOUTED']);
   const d = await dataset.buildDataset(pool);
   assert.deepEqual(find(d, 'scalars').emo, ['GRIEF', 'OUTRAGE']);
-  assert.equal(find(d, 'scalars').aud, 'COMPLACENT_AND_INDIFFERENT_PUBLIC');
   assert.deepEqual(find(d, 'scalars').avoc, ['RAW_SHOUTED', 'CLEAN_MELODIC']);
 });
 
-test('a song with no lyric analysis has a null aud and empty code arrays', async () => {
+test('a song with no lyric analysis has empty code arrays', async () => {
   await mkSong('nolyric');
   const d = await dataset.buildDataset(pool);
   const s = find(d, 'nolyric');
-  assert.equal(s.aud, null);
   for (const k of ['frm', 'act', 'emo', 'avoc', 'thm']) assert.deepEqual(s[k], [], k);
 });
 
@@ -200,7 +189,7 @@ test('labels carry a label for each code that appears', async () => {
   await mkLyricFull(id, { themes: [T0], advocacy: [A0], moralFrames: [F0], emotions: ['GRIEF'], audience: 'COMPLACENT_AND_INDIFFERENT_PUBLIC' });
   await mkVocal(id, ['RAW_SHOUTED']);
   const d = await dataset.buildDataset(pool);
-  const pairs = [['thm', T0], ['frm', F0], ['act', A0], ['emo', 'GRIEF'], ['aud', 'COMPLACENT_AND_INDIFFERENT_PUBLIC'], ['avoc', 'RAW_SHOUTED']];
+  const pairs = [['thm', T0], ['frm', F0], ['act', A0], ['emo', 'GRIEF'], ['avoc', 'RAW_SHOUTED']];
   for (const [k, code] of pairs) {
     assert.ok(typeof d.labels[k][code] === 'string' && d.labels[k][code].length > 0, `${k}.${code}`);
   }
@@ -286,7 +275,7 @@ test('payload carries the lens groupings', async () => {
 test('labels keys are exactly the reviewed set', async () => {
   const d = await dataset.buildDataset(pool);
   assert.deepEqual(Object.keys(d.labels).sort(), [
-    'act', 'aint', 'amood', 'atex', 'aud', 'avoc', 'emo', 'frm', 'genres', 'persp',
+    'act', 'aint', 'amood', 'atex', 'avoc', 'emo', 'frm', 'genres', 'persp',
     'target_group_names', 'target_groups', 'tgt', 'thm', 'thm_group', 'thm_group_names', 'tone',
   ]);
 });

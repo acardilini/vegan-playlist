@@ -58,7 +58,7 @@ async function buildDataset(db) {
             sau.inferred_parent_genre AS audio_genre,
             sla.song_id IS NOT NULL AS has_lyric,
             sla.lyrical_tone,
-            sla.themes, sla.advocacy, sla.moral_frames, sla.emotions, sla.target_audience,
+            sla.themes, sla.advocacy, sla.moral_frames, sla.emotions,
             sau.vocal_style, sau.tempo_bpm, sau.tempo_stability, sau.loudness_lufs,
             sau.sonic_intensity, sau.production_texture, sau.musical_mood,
             sla.perspective, sla.topics
@@ -72,19 +72,18 @@ async function buildDataset(db) {
   const themes = datasetGroups.themeGroups(analysis.taxonomy);
   const toneLabels = {};
   const genreLabels = {};
-  const labels = { aud: {}, frm: {}, act: {}, emo: {}, avoc: {}, thm: {}, persp: {}, tgt: {}, amood: {}, aint: {}, atex: {} };
+  const labels = { frm: {}, act: {}, emo: {}, avoc: {}, thm: {}, persp: {}, tgt: {}, amood: {}, aint: {}, atex: {} };
   const songs = r.rows.map(row => {
     const g = getParentGenre(row.catalogue_genre) || getParentGenre(row.audio_genre) || null;
     const [tone] = codebook.cleanSelection('lyrical_tone', row.lyrical_tone);
     if (g) genreLabels[g] = titleCase(g);
     if (tone) toneLabels[tone] = codebook.codeLabel('lyrical_tone', tone);
 
-    // Every field is the song's full code list after gating (listed order, repeats removed); aud stays the first code.
+    // Every field is the song's full code list after gating (listed order, repeats removed).
     const thm = validCodes(row.themes, 'themes');
     const frm = validCodes(row.moral_frames, 'moral_frames');
     const act = validCodes(row.advocacy, 'advocacy');
     const emo = uniq(codebook.cleanSelection('emotions', row.emotions));
-    const [aud = null] = codebook.cleanSelection('target_audience', row.target_audience);
     const avoc = uniq(acoustic.cleanSelection('vocal_style', row.vocal_style));
     const tgt = validCodes(row.topics, 'topics');
     const [persp = null] = codebook.cleanSelection('perspective', row.perspective);
@@ -100,7 +99,6 @@ async function buildDataset(db) {
     for (const c of frm) labels.frm[c] = analysis.label('moral_frames', c);
     for (const c of act) labels.act[c] = analysis.label('advocacy', c);
     for (const c of emo) labels.emo[c] = codebook.codeLabel('emotions', c);
-    if (aud) labels.aud[aud] = codebook.codeLabel('target_audience', aud);
     for (const c of avoc) labels.avoc[c] = acoustic.codeLabel('vocal_style', c);
 
     return {
@@ -117,7 +115,7 @@ async function buildDataset(db) {
       aint, atex, amood,
       persp,
       tone: tone || null,
-      aud, frm, act, emo, avoc, thm, tgt,
+      frm, act, emo, avoc, thm, tgt,
     };
   });
 
@@ -132,13 +130,6 @@ async function buildDataset(db) {
       target_group_names: { ...datasetGroups.ANIMAL_GROUPS, ...datasetGroups.INDUSTRY_GROUPS },
       thm_group: themes.groups,
       thm_group_names: themes.names,
-    },
-    coverage: {
-      live: songs.length,
-      dated: songs.filter(s => s.y != null).length,
-      genre: songs.filter(s => s.g).length,
-      audio: songs.filter(s => s.ha).length,
-      lyric: songs.filter(s => s.hl).length,
     },
   };
 }
