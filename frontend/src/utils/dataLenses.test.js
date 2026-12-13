@@ -17,15 +17,17 @@ test('six lenses in order with unique ids and routes under /explore/data/', () =
   }
 });
 
-test('the sound, time, punchcard and animals lenses are built today', () => {
-  assert.deepEqual(DATA_LENSES.filter(l => l.built).map(l => l.id), ['sound', 'time', 'punch', 'animals']);
-  assert.deepEqual(builtLenses().map(l => l.id), ['sound', 'time', 'punch', 'animals']);
+test('the sound, time, punchcard, animals and mic lenses are built today', () => {
+  assert.deepEqual(DATA_LENSES.filter(l => l.built).map(l => l.id), ['sound', 'time', 'punch', 'animals', 'mic']);
+  assert.deepEqual(builtLenses().map(l => l.id), ['sound', 'time', 'punch', 'animals', 'mic']);
   assert.equal(builtLenses().find(l => l.id === 'time').to, '/explore/data/over-time');
   assert.equal(builtLenses().find(l => l.id === 'sound').to, '/explore/data/sound');
   assert.equal(builtLenses().find(l => l.id === 'punch').to, '/explore/data/punchcard');
   assert.equal(builtLenses().find(l => l.id === 'punch').stripLabel, 'Punchcard');
   assert.equal(builtLenses().find(l => l.id === 'animals').to, '/explore/data/animals');
   assert.equal(builtLenses().find(l => l.id === 'animals').stripLabel, 'Animals & Industries');
+  assert.equal(builtLenses().find(l => l.id === 'mic').to, '/explore/data/voices');
+  assert.equal(builtLenses().find(l => l.id === 'mic').stripLabel, 'Holding the Mic');
 });
 
 test('eyebrows read the meta counts and years', () => {

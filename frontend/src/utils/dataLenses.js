@@ -55,7 +55,7 @@ export const DATA_LENSES = [
     title: 'Who is holding the mic?',
     stripLabel: 'Holding the Mic',
     hint: 'How emotions, vocals and genres shift from outside critic to captive animal or oppressor.',
-    built: false,
+    built: true,
     eyebrow: songsLine('Perspectives', 'lyric'),
   },
   {

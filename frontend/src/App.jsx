@@ -22,6 +22,7 @@ import DataLanding from './components/explore/data/DataLanding';
 import OverTimeLens from './components/explore/data/OverTimeLens';
 import SoundLens from './components/explore/data/SoundLens';
 import AnimalsLens from './components/explore/data/AnimalsLens';
+import MicLens from './components/explore/data/MicLens';
 import PunchcardLens from './components/explore/data/PunchcardLens';
 import ExplorePage from './pages/ExplorePage';
 import ExploreLanding from './pages/ExploreLanding';
@@ -84,6 +85,7 @@ function App() {
               <Route path="sound" element={<SoundLens />} />
               <Route path="punchcard" element={<PunchcardLens />} />
               <Route path="animals" element={<AnimalsLens />} />
+              <Route path="voices" element={<MicLens />} />
             </Route>
             <Route path="*" element={<Navigate to="/explore" replace />} />
           </Route>
