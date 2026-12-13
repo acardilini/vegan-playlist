@@ -6,6 +6,7 @@ import {
   PUNCH_PRESETS, PUNCH_DIMS, PUNCH_SIZES, derivePunchcard, formatPunchcard,
   ANIMALS_SHOWS, deriveAnimals, formatAnimals,
   MIC_CMPS, deriveMic, formatMic,
+  THEME_IDEAS, deriveThemes, formatThemes,
 } from './lensUrlState.js';
 import { DIM_KEYS, PRESETS } from '../components/explore/data/punchcardModel.js';
 
@@ -291,4 +292,57 @@ test('formatMic(deriveMic(p), p) is stable', () => {
   const once = formatMic(deriveMic(prev), prev);
   assert.deepEqual([...once.entries()].sort(), [...prev.entries()].sort());
   assert.equal(formatMic(deriveMic(once), once).toString(), once.toString());
+});
+
+test('THEME_IDEAS is themes then moral arguments', () => {
+  assert.deepEqual(THEME_IDEAS, ['thm', 'frm']);
+});
+
+test('deriveThemes defaults for an empty query', () => {
+  assert.deepEqual(deriveThemes(P('')), { idea: 'thm', selected: null, drawer: null });
+});
+
+test('deriveThemes reads a valid ide and falls back on a bad one', () => {
+  assert.equal(deriveThemes(P('ide=frm')).idea, 'frm');
+  assert.equal(deriveThemes(P('ide=thm')).idea, 'thm');
+  assert.equal(deriveThemes(P('ide=bogus')).idea, 'thm');
+  assert.equal(deriveThemes(P('ide=')).idea, 'thm');
+});
+
+test('deriveThemes validates sel and drw', () => {
+  assert.equal(deriveThemes(P('sel=animal_suffering')).selected, 'animal_suffering');
+  for (const v of ['a b', 'a:b', '', 'a'.repeat(41), '<script>']) {
+    assert.equal(deriveThemes(new URLSearchParams({ sel: v })).selected, null, v);
+  }
+  for (const v of ['a', 'a:b', 'moral_duty:care_ethics']) {
+    assert.equal(deriveThemes(new URLSearchParams({ drw: v })).drawer, v, v);
+  }
+  for (const v of ['a b', 'a:b:c', ':x', 'x:', '', '<script>']) {
+    assert.equal(deriveThemes(new URLSearchParams({ drw: v })).drawer, null, v);
+  }
+});
+
+test('formatThemes omits defaults, writes the rest and refuses invalid values', () => {
+  assert.equal(formatThemes({ idea: 'thm', selected: null, drawer: null }).toString(), '');
+  const out = formatThemes({ idea: 'frm', selected: 'moral_duty', drawer: 'moral_duty:care_ethics' });
+  assert.equal(out.get('ide'), 'frm');
+  assert.equal(out.get('sel'), 'moral_duty');
+  assert.equal(out.get('drw'), 'moral_duty:care_ethics');
+  assert.equal(formatThemes({ idea: 'nope', selected: 'a b', drawer: 'a:b:c' }).toString(), '');
+});
+
+test('formatThemes clears a closed drawer and a cleared selection, keeping foreign params', () => {
+  const prev = P('ide=frm&sel=a&drw=a&page=3');
+  const out = formatThemes({ ...deriveThemes(prev), selected: null, drawer: null }, prev);
+  assert.equal(out.has('sel'), false);
+  assert.equal(out.has('drw'), false);
+  assert.equal(out.get('ide'), 'frm');
+  assert.equal(out.get('page'), '3');
+});
+
+test('formatThemes(deriveThemes(p), p) is stable', () => {
+  const prev = P('ide=frm&sel=ecocentrism&drw=ecocentrism:stewardship&x=1');
+  const once = formatThemes(deriveThemes(prev), prev);
+  assert.deepEqual([...once.entries()].sort(), [...prev.entries()].sort());
+  assert.equal(formatThemes(deriveThemes(once), once).toString(), once.toString());
 });

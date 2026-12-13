@@ -146,6 +146,32 @@ export function formatMic(state, prev = new URLSearchParams()) {
   return p;
 }
 
+// Theme Arcs lens state: ide (which ideas; thm is the default and is left out of the URL), sel (the selected idea's
+// code) and drw (the open drawer: <code> or <codeA>:<codeB>). Whether a sel / drw fits the loaded data is for the lens.
+export const THEME_IDEAS = ['thm', 'frm'];
+
+const THEMES_OWNED = ['ide', 'sel', 'drw'];
+
+export function deriveThemes(params) {
+  const ide = params.get('ide');
+  const sel = params.get('sel');
+  const drw = params.get('drw');
+  return {
+    idea: THEME_IDEAS.includes(ide) ? ide : THEME_IDEAS[0],
+    selected: sel !== null && FOCUS_RE.test(sel) ? sel : null,
+    drawer: drw !== null && MIC_DRAWER_RE.test(drw) ? drw : null,
+  };
+}
+
+export function formatThemes(state, prev = new URLSearchParams()) {
+  const p = new URLSearchParams(prev);
+  for (const k of THEMES_OWNED) p.delete(k);
+  if (THEME_IDEAS.includes(state.idea) && state.idea !== THEME_IDEAS[0]) p.set('ide', state.idea);
+  if (typeof state.selected === 'string' && FOCUS_RE.test(state.selected)) p.set('sel', state.selected);
+  if (typeof state.drawer === 'string' && MIC_DRAWER_RE.test(state.drawer)) p.set('drw', state.drawer);
+  return p;
+}
+
 export function deriveOverTime(params) {
   const trk = params.get('trk');
   const sty = params.get('sty');
