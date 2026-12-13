@@ -5,6 +5,7 @@ import { areaPath, spreadX } from './overTimeGeometry.js';
 import { buildLanes, layoutSound } from './beeswarmModel.js';
 import { DEFAULT_PRESET, buildPunchcard, comparisonFor } from './punchcardModel.js';
 import { buildAnimals } from './animalsModel.js';
+import { buildMic, micDotRadius } from './micModel.js';
 
 const SOUND_LANES = 4;
 const round1 = n => Math.round(n * 10) / 10;
@@ -95,4 +96,33 @@ export function animalsPreview(songs, labels, { w = 320, h = 150 } = {}) {
     });
   });
   return { bubbles: out };
+}
+
+// The Holding the Mic card's miniature: a share bar per voice (scaled to the biggest) and its five Emotions dots (size =
+// share of the voice, standouts flagged). Decorative, so no labels. Empty when fewer than two voices are drawn.
+const MIC_BAR_MAX = 70;
+const MIC_DOT_R_MAX = 16; // micDotRadius' own ceiling, scaled down to fit a row
+export function micPreview(songs, { w = 320, h = 150 } = {}) {
+  const model = buildMic(songs, { cmp: 'emo' });
+  if (model.voices.length < 2) return { rows: [] };
+  const pad = 10;
+  const rowH = (h - 2 * pad) / model.voices.length;
+  const maxR = Math.max(1.2, Math.min(rowH / 2 - 1, 8));
+  const dotsLeft = pad + MIC_BAR_MAX + 14;
+  const colW = (w - pad - dotsLeft) / Math.max(1, model.cols.length);
+  const maxShare = Math.max(...model.voices.map(v => v.share));
+  return {
+    rows: model.voices.map((v, i) => ({
+      y: round1(pad + (i + 0.5) * rowH),
+      bar: round1(Math.max(2, (v.share / maxShare) * MIC_BAR_MAX)),
+      dots: model.cols.map((_, ci) => {
+        const cell = v.cells.find(c => c.c === ci);
+        return {
+          x: round1(dotsLeft + (ci + 0.5) * colW),
+          r: round1(Math.max(1.2, Math.min(micDotRadius(cell ? cell.pct : 0) * (maxR / MIC_DOT_R_MAX), maxR))),
+          standout: Boolean(cell && cell.standout),
+        };
+      }),
+    })),
+  };
 }

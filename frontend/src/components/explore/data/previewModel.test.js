@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { animalsPreview, overTimePreview, punchcardPreview, soundPreview } from './previewModel.js';
+import { animalsPreview, micPreview, overTimePreview, punchcardPreview, soundPreview } from './previewModel.js';
 
 // Two genres across 1985-2024, 6 songs a year each, so every decade and era clears the floor.
 function songs() {
@@ -132,4 +132,52 @@ test('animalsPreview with no data, no labels or no groups draws nothing and does
   assert.deepEqual(animalsPreview([], { target_groups: {} }), { bubbles: [] });
   assert.deepEqual(animalsPreview(undefined, undefined), { bubbles: [] });
   assert.deepEqual(animalsPreview(animalData().songs, {}), { bubbles: [] });
+});
+
+// Three voices: A 20 songs all Outrage, B 12 songs all Grief, C 11 songs split, so A x Outrage and B x Grief stand out.
+function micSongs() {
+  const out = [];
+  let id = 1;
+  const add = (n, persp, emo) => { for (let i = 0; i < n; i += 1) out.push({ id: id++, hl: true, persp, emo: [...emo] }); };
+  add(20, 'A', ['OUTRAGE']);
+  add(12, 'B', ['GRIEF']);
+  add(6, 'C', ['OUTRAGE']);
+  add(5, 'C', ['GRIEF']);
+  return out;
+}
+
+test('micPreview draws a row per voice with a bar and dots inside the box', () => {
+  const { rows } = micPreview(micSongs(), { w: 320, h: 150 });
+  assert.equal(rows.length, 3);
+  for (const row of rows) {
+    assert.ok(row.bar > 0 && row.bar <= 70, String(row.bar));
+    assert.ok(row.y >= 0 && row.y <= 150);
+    assert.ok(row.dots.length > 0);
+    for (const d of row.dots) {
+      assert.ok(d.r > 0 && d.x - d.r >= 0 && d.x + d.r <= 320, JSON.stringify(d));
+      assert.ok(row.y - d.r >= 0 && row.y + d.r <= 150, JSON.stringify(d));
+    }
+  }
+});
+
+test('micPreview: the first (biggest) row has the longest bar and a standout dot is flagged', () => {
+  const { rows } = micPreview(micSongs());
+  assert.equal(rows[0].bar, Math.max(...rows.map(r => r.bar)));
+  assert.ok(rows.some(r => r.dots.some(d => d.standout)));
+  assert.deepEqual(micPreview(micSongs()), micPreview(micSongs()));
+});
+
+test('micPreview draws at most seven rows', () => {
+  const many = [];
+  let id = 1;
+  for (let v = 0; v < 9; v += 1) for (let i = 0; i < 10 + v; i += 1) many.push({ id: id++, hl: true, persp: `V${v}`, emo: [i % 2 ? 'GRIEF' : 'OUTRAGE'] });
+  assert.equal(micPreview(many).rows.length, 7);
+});
+
+test('micPreview is empty (and does not throw) with too few voices', () => {
+  assert.deepEqual(micPreview([]), { rows: [] });
+  assert.deepEqual(micPreview(undefined), { rows: [] });
+  const one = [];
+  for (let i = 0; i < 15; i += 1) one.push({ id: i + 1, hl: true, persp: 'A', emo: ['GRIEF'] });
+  assert.deepEqual(micPreview(one), { rows: [] });
 });

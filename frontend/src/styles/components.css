@@ -3634,3 +3634,4 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-mic-grid.is-stacked .data-mic-voice { grid-column: 1 / -1; }
 .data-mic-grid.is-stacked .data-mic-sound { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
 .data-mic-grid.is-stacked .data-mic-dot-trait { display: block; font-size: 0.7rem; line-height: 1.2; text-align: center; color: var(--text-secondary); overflow-wrap: anywhere; max-width: 100%; }
+.data-mic-prev-bar { fill: var(--explore-cat-1); fill-opacity: 0.55; }

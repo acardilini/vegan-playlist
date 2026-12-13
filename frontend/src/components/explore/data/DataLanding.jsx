@@ -4,6 +4,7 @@ import OverTimePreview from './OverTimePreview';
 import SoundPreview from './SoundPreview';
 import PunchcardPreview from './PunchcardPreview';
 import AnimalsPreview from './AnimalsPreview';
+import MicPreview from './MicPreview';
 
 // /explore/data (the index route; reads the dataset from DataPage's outlet context): one card per lens. A built lens is a single link with a small picture drawn from the real data; an
 // unbuilt one is plain "Coming soon" text, nothing to click or tab to. Same look as the Explore landing's cards.
@@ -26,6 +27,7 @@ function DataLanding() {
                   {lens.id === 'sound' && <SoundPreview songs={songs} />}
                   {lens.id === 'punch' && <PunchcardPreview songs={songs} />}
                   {lens.id === 'animals' && <AnimalsPreview songs={songs} labels={labels} />}
+                  {lens.id === 'mic' && <MicPreview songs={songs} />}
                 </div>
                 <div className="data-landing-body">
                   <span className="data-landing-eyebrow">{lens.eyebrow(meta)}</span>
