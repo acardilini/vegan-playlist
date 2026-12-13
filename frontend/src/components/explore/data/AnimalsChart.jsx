@@ -1,6 +1,6 @@
 import { memo, useMemo, useState } from 'react';
 import { hitTest, layoutAnimals } from './animalsGeometry';
-import { bubbleTip, dotTip } from './animalsText';
+import { bubbleTip, clickAction, dotAction, dotTip } from './animalsText';
 import useDotFlight from './useDotFlight';
 
 // Longer than the Sound Shape flight: the dots cross between bubbles, not along a lane.
@@ -78,7 +78,8 @@ function AnimalsChart({ width, built, selected, labels, onTip, onSelect, onOpenS
     }
     if (hit.kind === 'dot') {
       setHover({ layout, code: hit.dot.laneKey, ring: { x: hit.dot.x, y: hit.dot.y, r: hit.dot.r } });
-      onTip({ x: e.clientX, y: e.clientY, ...dotTip(songs.get(hit.dot.id), labels) });
+      const tip = dotTip(songs.get(hit.dot.id), labels);
+      onTip({ x: e.clientX, y: e.clientY, title: tip.title, lines: [...tip.lines, dotAction(built, hit.dot.laneKey, selected)] });
     } else {
       setHover({ layout, code: hit.bubble.code, ring: null });
       onTip({ x: e.clientX, y: e.clientY, ...bubbleTip(built, bubbleByCode.get(hit.bubble.code)) });
@@ -89,8 +90,9 @@ function AnimalsChart({ width, built, selected, labels, onTip, onSelect, onOpenS
     const hit = hitTest(layout, p.x, p.y);
     if (!hit) return;
     clear();
-    if (hit.kind === 'dot') onOpenSong(hit.dot.id);
-    else onSelect(hit.bubble.code);
+    const action = clickAction(hit, selected);
+    if (action.type === 'song') onOpenSong(action.id);
+    else onSelect(action.code);
   };
 
   const live = hover && hover.layout === layout ? hover : null;

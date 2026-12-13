@@ -6,7 +6,7 @@ export const DESIGN_W = 1080;
 export const DESIGN_H = 510;
 export const BASE_R = 76;
 export const MIN_R = 17;
-export const GAP_SAME = 8;
+export const GAP_SAME = 14;
 export const GAP_OTHER = 56;
 export const ANIMALS_MIN_WIDTH = 760;
 export const LABEL_CHAR_PX = 7;
@@ -128,7 +128,7 @@ function placeBubbles(built, width, height, scale) {
 }
 
 const OFFSETS = [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6, 7, -7, 8].map((k) => (k * Math.PI) / 8);
-const REACH = [14, 28, 44, 62, 84, 110];
+const REACH = [14, 28, 44, 62, 84, 110, 140, 175, 215];
 
 function boxAround(point, dir, w, h) {
   let anchor = 'middle';
@@ -149,13 +149,48 @@ function boxesOverlap(a, b, padX, padY) {
   return a.x < b.x + b.w + padX && b.x < a.x + a.w + padX && a.y < b.y + b.h + padY && b.y < a.y + a.h + padY;
 }
 
+// A leader is a short straight segment; these three tests keep it from running through anything else.
+function segmentHitsBox(l, b, pad) {
+  const steps = Math.max(2, Math.ceil(Math.hypot(l.x2 - l.x1, l.y2 - l.y1) / 2));
+  for (let k = 0; k <= steps; k += 1) {
+    const x = l.x1 + ((l.x2 - l.x1) * k) / steps;
+    const y = l.y1 + ((l.y2 - l.y1) * k) / steps;
+    if (x >= b.x - pad && x <= b.x + b.w + pad && y >= b.y - pad && y <= b.y + b.h + pad) return true;
+  }
+  return false;
+}
+
+function segmentHitsCircle(l, cx, cy, r) {
+  const dx = l.x2 - l.x1;
+  const dy = l.y2 - l.y1;
+  const len2 = dx * dx + dy * dy;
+  const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((cx - l.x1) * dx + (cy - l.y1) * dy) / len2));
+  return Math.hypot(l.x1 + t * dx - cx, l.y1 + t * dy - cy) < r;
+}
+
+function segmentsCross(a, b) {
+  const d = (a.x2 - a.x1) * (b.y2 - b.y1) - (a.y2 - a.y1) * (b.x2 - b.x1);
+  if (Math.abs(d) < 1e-9) return false;
+  const t = ((b.x1 - a.x1) * (b.y2 - b.y1) - (b.y1 - a.y1) * (b.x2 - b.x1)) / d;
+  const u = ((b.x1 - a.x1) * (a.y2 - a.y1) - (b.y1 - a.y1) * (a.x2 - a.x1)) / d;
+  return t > 0 && t < 1 && u > 0 && u < 1;
+}
+
 function placeLabels(items, width, height, centres) {
   const result = new Array(items.length);
   const taken = [];
+  const leaders = [];
   const inside = (box) => box.x >= LABEL_EDGE && box.x + box.w <= width - LABEL_EDGE && box.y >= LABEL_TOP && box.y + box.h <= height - LABEL_EDGE;
-  const clear = (box, self) => inside(box)
+  // A box must clear every ring, label and earlier leader; a leader must clear every other ring, label and leader.
+  const clear = (box, self, leader) => inside(box)
     && !items.some((o, i) => boxHitsCircle(box, o.x, o.y, o.r + (i === self ? 4 : 6)))
-    && !taken.some((t) => boxesOverlap(box, t, 4, 3));
+    && !taken.some((t) => boxesOverlap(box, t, 4, 3))
+    && !leaders.some((l) => segmentHitsBox(l, box, 2))
+    && (!leader || (
+      !items.some((o, i) => i !== self && segmentHitsCircle(leader, o.x, o.y, o.r + 2))
+      && !taken.some((t) => segmentHitsBox(leader, t, 2))
+      && !leaders.some((l) => segmentsCross(leader, l))
+    ));
   const order = items.map((_, i) => i).sort((a, b) => items[b].b.n - items[a].b.n || a - b);
 
   for (const i of order) {
@@ -193,9 +228,10 @@ function placeLabels(items, width, height, centres) {
           const dir = { x: Math.cos(a), y: Math.sin(a) };
           const end = { x: it.x + dir.x * (it.r + reach), y: it.y + dir.y * (it.r + reach) };
           const { anchor, box } = boxAround(end, dir, w, h);
-          if (!clear(box, i)) continue;
           const start = { x: it.x + dir.x * it.r, y: it.y + dir.y * it.r };
-          found = make(anchor, box, { x1: start.x, y1: start.y, x2: end.x, y2: end.y });
+          const leader = { x1: start.x, y1: start.y, x2: end.x, y2: end.y };
+          if (!clear(box, i, leader)) continue;
+          found = make(anchor, box, leader);
           break search;
         }
       }
@@ -203,6 +239,7 @@ function placeLabels(items, width, height, centres) {
 
     if (found) {
       taken.push(found.box);
+      if (found.leader) leaders.push(found.leader);
       result[i] = found;
     } else {
       result[i] = { code: it.b.code, text, anchor: 'middle', leader: null, placed: false, box: null, x: it.x, y: it.y };

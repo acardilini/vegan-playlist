@@ -120,3 +120,19 @@ export function bubbleDrawer(built, code) {
     note: BROWSE_NOTE,
   };
 }
+
+// What a click on a hit does. A click inside a ring selects that ring first, even when it lands on a dot (the dots fill
+// the ring, so a dot is nearly always under the pointer); a dot opens its song only once its ring is the selected one.
+export function clickAction(hit, selected) {
+  if (!hit) return null;
+  if (hit.kind === 'dot') {
+    return hit.dot.laneKey === selected ? { type: 'song', id: hit.dot.id } : { type: 'select', code: hit.dot.laneKey };
+  }
+  return { type: 'select', code: hit.bubble.code };
+}
+
+// The last line of a dot's tooltip: what a click will do.
+export function dotAction(built, code, selected) {
+  const b = resolveBubble(built, code);
+  return code === selected || !b ? 'Click to open the song.' : `Click to select ${b.label}.`;
+}

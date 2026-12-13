@@ -211,3 +211,63 @@ test('min width', () => {
   assert.equal(animalsMinWidth(), ANIMALS_MIN_WIDTH);
   assert.equal(ANIMALS_MIN_WIDTH, 760);
 });
+
+// A fixture shaped like the live catalogue: 8 + 6 + 11 subjects, from 120 songs down to 3.
+const DENSE = [
+  ...[['c1', 120], ['c2', 67], ['c3', 40], ['c4', 25], ['c5', 12], ['c6', 8], ['c7', 5], ['c8', 3]].map(([c, n]) => [c, c.toUpperCase() + ' Farm', 'animal', 'farmed', n]),
+  ...[['d1', 73], ['d2', 20], ['d3', 12], ['d4', 9], ['d5', 6], ['d6', 3]].map(([c, n]) => [c, c.toUpperCase() + ' Pets', 'animal', 'companion', n]),
+  ...[['w1', 25], ['w2', 15], ['w3', 12], ['w4', 9], ['w5', 8], ['w6', 7], ['w7', 6], ['w8', 5], ['w9', 4], ['w10', 3], ['w11', 3]].map(([c, n]) => [c, c.toUpperCase() + ' Wild', 'animal', 'wildlife', n]),
+];
+
+function segmentTouchesCircle(l, c, pad) {
+  const dx = l.x2 - l.x1;
+  const dy = l.y2 - l.y1;
+  const t = Math.max(0, Math.min(1, ((c.x - l.x1) * dx + (c.y - l.y1) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(l.x1 + t * dx - c.x, l.y1 + t * dy - c.y) < c.r + pad;
+}
+function segmentTouchesBox(l, b) {
+  for (let t = 0; t <= 1; t += 0.01) {
+    const x = l.x1 + t * (l.x2 - l.x1);
+    const y = l.y1 + t * (l.y2 - l.y1);
+    if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return true;
+  }
+  return false;
+}
+function segmentsCross(a, b) {
+  const d = (a.x2 - a.x1) * (b.y2 - b.y1) - (a.y2 - a.y1) * (b.x2 - b.x1);
+  if (Math.abs(d) < 1e-9) return false;
+  const t = ((b.x1 - a.x1) * (b.y2 - b.y1) - (b.y1 - a.y1) * (b.x2 - b.x1)) / d;
+  const u = ((b.x1 - a.x1) * (a.y2 - a.y1) - (b.y1 - a.y1) * (a.x2 - a.x1)) / d;
+  return t > 0 && t < 1 && u > 0 && u < 1;
+}
+
+test('a leader line never crosses another ring, another label or another leader', () => {
+  const built = build(DENSE);
+  for (const w of [760, 1024, 1080, 1280]) {
+    const L = layoutAnimals(built, w);
+    const placed = L.labels.filter((l) => l.placed);
+    const leaders = placed.filter((l) => l.leader);
+    assert.ok(leaders.length > 0, `some leaders at ${w}`);
+    for (const l of leaders) {
+      for (const b of L.bubbles) {
+        if (b.code === l.code) continue;
+        assert.ok(!segmentTouchesCircle(l.leader, b, 0), `${l.code} leader crosses ring ${b.code} at ${w}`);
+      }
+      for (const o of placed) {
+        if (o.code === l.code) continue;
+        assert.ok(!segmentTouchesBox(l.leader, o.box), `${l.code} leader crosses label ${o.code} at ${w}`);
+        if (o.leader) assert.ok(!segmentsCross(l.leader, o.leader), `${l.code} leader crosses leader ${o.code} at ${w}`);
+      }
+    }
+  }
+});
+
+test('a label box never sits on another label\'s leader line', () => {
+  const L = layoutAnimals(build(DENSE), 760);
+  const placed = L.labels.filter((l) => l.placed);
+  for (const l of placed) {
+    for (const o of placed) {
+      if (o.code !== l.code && o.leader) assert.ok(!segmentTouchesBox(o.leader, l.box), `${l.code} label on ${o.code} leader`);
+    }
+  }
+});

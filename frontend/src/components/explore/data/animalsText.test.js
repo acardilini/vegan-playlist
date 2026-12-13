@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAnimals } from './animalsModel.js';
 import {
-  EMPTY_MESSAGE, countOf, animalsCaption, animalsTable, resolveBubble, defaultSelected, bubbleTip, dotTip, fingerprint, bubbleDrawer,
+  EMPTY_MESSAGE, countOf, animalsCaption, animalsTable, resolveBubble, defaultSelected, bubbleTip, dotTip, fingerprint, bubbleDrawer, clickAction, dotAction,
 } from './animalsText.js';
 
 const labels = {
@@ -157,4 +157,19 @@ test('drawer: title, count, Browse link and note', () => {
   assert.equal(bubbleDrawer(built(), 'cow', labels).sub, '21 songs');
   assert.equal(bubbleDrawer(built(), 'nope', labels), null);
   assert.equal(bubbleDrawer(built(), null, labels), null);
+});
+
+test('a click inside a ring selects it first; a dot opens its song only once the ring is selected', () => {
+  const dot = { id: 7, laneKey: 'pig' };
+  assert.deepEqual(clickAction({ kind: 'dot', dot }, 'cow'), { type: 'select', code: 'pig' });
+  assert.deepEqual(clickAction({ kind: 'dot', dot }, 'pig'), { type: 'song', id: 7 });
+  assert.deepEqual(clickAction({ kind: 'bubble', bubble: { code: 'dog' } }, 'cow'), { type: 'select', code: 'dog' });
+  assert.deepEqual(clickAction({ kind: 'bubble', bubble: { code: 'cow' } }, 'cow'), { type: 'select', code: 'cow' });
+  assert.equal(clickAction(null, 'cow'), null);
+});
+
+test('the dot tooltip says what a click will do', () => {
+  const b = built();
+  assert.equal(dotAction(b, 'pig', 'cow'), 'Click to select Pigs.');
+  assert.equal(dotAction(b, 'pig', 'pig'), 'Click to open the song.');
 });
