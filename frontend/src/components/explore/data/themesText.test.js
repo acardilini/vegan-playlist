@@ -4,7 +4,7 @@ import { buildArcs } from './themesModel.js';
 import { browseHref } from '../../../utils/browseUrlState.js';
 import {
   EMPTY_MESSAGE, KEY_STANDOUT, KEY_PARTNER, KEY_SIZE, BACKDROP, themesCaption, chanceText, relationText,
-  arcTip, nodeTip, ideaCard, resolveNode, themesDrawer, themesTable,
+  arcTip, nodeTip, ideaCard, resolveNode, themesDrawer, themesTable, dotLabel,
 } from './themesText.js';
 
 let nextId = 1;
@@ -136,4 +136,12 @@ test('table: one row per arc in model order, with the key behind each row', () =
   assert.deepEqual(t.head, ['Pair', 'Songs', 'Times chance', 'Stands out']);
   assert.deepEqual(t.rows, [['Bravo + Alpha', 30, '1.5×', 'Yes'], ['Bravo + Charlie', 20, '0.7×', 'No']]);
   assert.deepEqual(t.arcKeys, ['b:a', 'b:c']);
+});
+
+test('dotLabel always keeps the whole song count and shortens only the name', () => {
+  assert.equal(dotLabel({ label: 'Animal Suffering', n: 456 }, 20), 'Animal Suffer… (456)');
+  const long = dotLabel({ label: 'Commercialization & Environmental Damage', n: 129 }, 20);
+  assert.ok(long.endsWith(' (129)'));
+  assert.ok(long.length <= 20);
+  assert.equal(dotLabel({ label: 'Care', n: 7 }, 20), 'Care (7)');
 });

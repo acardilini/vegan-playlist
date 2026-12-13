@@ -2,7 +2,7 @@
 
 export const ARCS_MIN_WIDTH = 720;
 export const BASE_Y = 295;
-export const HEIGHT = 430;
+export const HEIGHT = 445;
 export const PAD = 55;
 
 const MIN_R = 5.5;
@@ -59,9 +59,12 @@ export function layoutArcs(model, width) {
 
 function arcDistance(arc, x, y) {
   const cx = (arc.x1 + arc.x2) / 2;
+  // About one sample per 2 px of the curve (a half-ellipse is at most pi * the larger radius long), so a wide arc is
+  // as easy to point at as a short one.
+  const samples = Math.max(SAMPLES, Math.ceil((Math.PI * Math.max(arc.rx, arc.ry)) / 2));
   let best = Infinity;
-  for (let i = 0; i <= SAMPLES; i += 1) {
-    const t = (Math.PI * i) / SAMPLES;
+  for (let i = 0; i <= samples; i += 1) {
+    const t = (Math.PI * i) / samples;
     const px = cx - arc.rx * Math.cos(t);
     const py = BASE_Y - arc.ry * Math.sin(t);
     const d = Math.hypot(px - x, py - y);
@@ -90,4 +93,9 @@ export function hitTest(layout, x, y, visibleKeys) {
     if (d < hitD - 1e-9 || (Math.abs(d - hitD) <= 1e-9 && a.stands && !hit.stands)) { hit = a; hitD = d; }
   }
   return hit ? { kind: 'arc', key: hit.key } : null;
+}
+
+// While the pointer is on one of the hovered idea's own arcs, the idea stays hovered (so its partner arcs do not vanish).
+export function keepHover(hoverCode, arc) {
+  return hoverCode && arc && (arc.a === hoverCode || arc.b === hoverCode) ? hoverCode : null;
 }

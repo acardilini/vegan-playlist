@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { arcsFor } from './themesModel';
-import { BASE_Y, HEIGHT, hitTest, layoutArcs } from './themesGeometry';
-import { arcTip, nodeTip } from './themesText';
+import { BASE_Y, HEIGHT, hitTest, keepHover, layoutArcs } from './themesGeometry';
+import { arcTip, dotLabel, nodeTip } from './themesText';
 
 const MAX_LABEL = 20;
 const HEADING_PX = 6.4;
@@ -68,9 +68,11 @@ function ThemesChart({ width, model, layout: given, selected, onTip, onSelect, o
       setHoverArc(null);
       onTip({ x: e.clientX, y: e.clientY, ...nodeTip(model, nodeByCode.get(hit.code)) });
     } else {
-      setHoverCode(null);
+      const arc = model.arcs.find(a => a.key === hit.key);
+      // On one of the hovered idea's own arcs, that idea stays hovered so its partner arcs do not vanish.
+      setHoverCode(keepHover(hoverCode, arc));
       setHoverArc(hit.key);
-      onTip({ x: e.clientX, y: e.clientY, ...arcTip(model, model.arcs.find(a => a.key === hit.key)) });
+      onTip({ x: e.clientX, y: e.clientY, ...arcTip(model, arc) });
     }
   };
   const onClick = (e) => {
@@ -140,7 +142,7 @@ function ThemesChart({ width, model, layout: given, selected, onTip, onSelect, o
           return (
             <text key={l.code} className={`data-arcs-label${dim ? ' is-dim' : ''}${l.code === activeKnown ? ' is-active' : ''}`}
               x={l.x} y={l.y} textAnchor="end" transform={`rotate(-70 ${l.x} ${l.y})`}>
-              {shorten(`${node.label} (${node.n})`, MAX_LABEL)}
+              {dotLabel(node, MAX_LABEL)}
             </text>
           );
         })}

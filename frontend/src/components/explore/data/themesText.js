@@ -129,3 +129,11 @@ export function themesTable(model) {
     arcKeys: model.arcs.map(x => x.key),
   };
 }
+
+// The label under a dot: the name is shortened to fit `max` characters, the song count is always whole.
+export function dotLabel(node, max = 20) {
+  const suffix = ` (${node.n})`;
+  const room = Math.max(1, max - suffix.length);
+  const name = node.label.length > room ? `${node.label.slice(0, Math.max(1, room - 1))}…` : node.label;
+  return `${name}${suffix}`;
+}

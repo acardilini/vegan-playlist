@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildArcs } from './themesModel.js';
 import {
-  ARCS_MIN_WIDTH, arcsMinWidth, BASE_Y, HEIGHT, PAD, layoutArcs, hitTest,
+  ARCS_MIN_WIDTH, arcsMinWidth, BASE_Y, HEIGHT, PAD, layoutArcs, hitTest, keepHover,
 } from './themesGeometry.js';
 
 let nextId = 1;
@@ -23,7 +23,7 @@ test('constants', () => {
   assert.equal(ARCS_MIN_WIDTH, 720);
   assert.equal(arcsMinWidth(), 720);
   assert.equal(BASE_Y, 295);
-  assert.equal(HEIGHT, 430);
+  assert.equal(HEIGHT, 445);
   assert.equal(PAD, 55);
 });
 
@@ -96,4 +96,27 @@ test('hitTest: a dot under an arc wins over the arc, and bad input is null', () 
   assert.equal(hitTest(l, NaN, 0, new Set()), null);
   assert.equal(hitTest(l, 10, undefined, new Set()), null);
   assert.equal(hitTest(l, 10, 10, undefined), null);
+});
+
+test('hitTest: every point along a wide arc hits it, not just the sampled ones', () => {
+  const l = layoutArcs(model(), 1280);
+  const arc = l.arcs[0];
+  const keys = new Set([arc.key]);
+  const cx = (arc.x1 + arc.x2) / 2;
+  let missed = 0;
+  for (let i = 3; i <= 197; i += 1) {
+    const t = (Math.PI * i) / 200;
+    const x = cx - arc.rx * Math.cos(t);
+    const y = BASE_Y - arc.ry * Math.sin(t);
+    const hit = hitTest(l, x, y, keys);
+    if (!hit || (hit.kind === 'arc' && hit.key !== arc.key)) missed += 1;
+  }
+  assert.equal(missed, 0);
+});
+
+test('keepHover keeps the hovered idea while the pointer is on one of its arcs', () => {
+  assert.equal(keepHover('a', { a: 'a', b: 'b' }), 'a');
+  assert.equal(keepHover('b', { a: 'a', b: 'b' }), 'b');
+  assert.equal(keepHover('c', { a: 'a', b: 'b' }), null);
+  assert.equal(keepHover(null, { a: 'a', b: 'b' }), null);
 });
