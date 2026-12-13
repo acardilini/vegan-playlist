@@ -64,7 +64,7 @@ export const DATA_LENSES = [
     title: 'Which ideas travel together?',
     stripLabel: 'Theme Arcs',
     hint: 'Which themes and moral arguments share the same songs, and which stand alone.',
-    built: false,
+    built: true,
     eyebrow: songsLine('Ideas', 'lyric'),
   },
 ];

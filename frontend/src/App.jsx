@@ -23,6 +23,7 @@ import OverTimeLens from './components/explore/data/OverTimeLens';
 import SoundLens from './components/explore/data/SoundLens';
 import AnimalsLens from './components/explore/data/AnimalsLens';
 import MicLens from './components/explore/data/MicLens';
+import ThemesLens from './components/explore/data/ThemesLens';
 import PunchcardLens from './components/explore/data/PunchcardLens';
 import ExplorePage from './pages/ExplorePage';
 import ExploreLanding from './pages/ExploreLanding';
@@ -86,6 +87,7 @@ function App() {
               <Route path="punchcard" element={<PunchcardLens />} />
               <Route path="animals" element={<AnimalsLens />} />
               <Route path="voices" element={<MicLens />} />
+              <Route path="themes" element={<ThemesLens />} />
             </Route>
             <Route path="*" element={<Navigate to="/explore" replace />} />
           </Route>
