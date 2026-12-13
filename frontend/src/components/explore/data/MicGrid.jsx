@@ -1,6 +1,6 @@
 import { MIC_STACK_W, micDotRadius } from './micModel';
 import { cellKey } from './punchcardText';
-import { shareLine, soundLines, micTip, traitLabel, voiceLabel, voiceNote } from './micText';
+import { shareLine, soundLines, micTip, traitLabel, unmeasuredNote, voiceLabel, voiceNote } from './micText';
 import { pct } from './overTimeText';
 
 // One dot: a circle sized by the share of the voice's songs; orange and ringed when it stands out (never colour only).
@@ -30,6 +30,7 @@ function MicGrid({ width, model, labels, onTip, onOpen }) {
       {model.voices.map((voice) => {
         const note = voiceNote(voice.code);
         const sound = soundLines(voice);
+        const unmeasured = unmeasuredNote(model, voice);
         return (
           <div key={voice.code} className="data-mic-row">
             <div className="data-mic-voice">
@@ -40,7 +41,8 @@ function MicGrid({ width, model, labels, onTip, onOpen }) {
                 <span className="data-mic-share-text">{shareLine(voice)}</span>
               </div>
             </div>
-            {model.cols.map((col, ci) => {
+            {unmeasured && <p className="data-mic-unmeasured">{unmeasured}</p>}
+            {!unmeasured && model.cols.map((col, ci) => {
               const cell = voice.cells.find(c => c.c === ci) || null;
               const traitName = traitLabel(model, labels, col.key);
               if (!cell || cell.n === 0) {

@@ -44,6 +44,17 @@ export function soundLines(voice) {
   };
 }
 
+// A listed voice the comparison cannot measure (fewer than 10 of its songs carry the compared trait) gets this line
+// instead of five misleading 0% dots; a measured voice gets null.
+const UNMEASURED = new Map([
+  ['emo', 'Too few songs with an emotion to compare'],
+  ['avoc', 'Too few songs with audio analysis to compare'],
+  ['g', 'Too few songs with a genre to compare'],
+]);
+export function unmeasuredNote(model, voice) {
+  return voice && voice.denom === 0 ? UNMEASURED.get(model.cmp) || null : null;
+}
+
 export const voiceLabel = (labels, code) => labelFor(labels, 'persp', code);
 export const traitLabel = (model, labels, code) => codeLabel(labels, model.cmp, code);
 

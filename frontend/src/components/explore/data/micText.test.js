@@ -4,7 +4,7 @@ import { buildMic } from './micModel.js';
 import { punchTable } from './punchcardText.js';
 import {
   EMPTY_MESSAGE, VOICE_NOTES, voiceNote, KEY_STANDOUT, KEY_TYPICAL, sizeRefLabels,
-  micCaption, shareLine, soundLines, voiceLabel, traitLabel, micTable, micTip, micDrawer,
+  micCaption, shareLine, soundLines, voiceLabel, traitLabel, micTable, micTip, micDrawer, unmeasuredNote,
 } from './micText.js';
 
 const labels = {
@@ -111,4 +111,24 @@ test('forged, stale and malformed keys give nothing', () => {
   }
   // a trait the other comparison draws is not drawn here
   assert.equal(micDrawer(m, 'CRITIC_PHILOSOPHER:RAW_SHOUTED', labels), null);
+});
+
+test('unmeasuredNote: a listed voice with too little data for the comparison says so, a measured one has none', () => {
+  // CAPTIVE_ANIMAL has 12 songs but only 5 with audio, so Vocal delivery cannot measure it (the grid needs 10).
+  const songs = [
+    ...many(30, { persp: 'CRITIC_PHILOSOPHER' }),
+    ...many(5, { persp: 'CAPTIVE_ANIMAL', emo: ['GRIEF'] }),
+    ...many(7, { persp: 'CAPTIVE_ANIMAL', emo: ['GRIEF'], ha: false, avoc: [] }),
+  ];
+  const avoc = built('avoc', songs);
+  const captive = avoc.voices.find(v => v.code === 'CAPTIVE_ANIMAL');
+  assert.ok(captive, 'still listed');
+  assert.equal(captive.denom, 0);
+  assert.equal(unmeasuredNote(avoc, captive), 'Too few songs with audio analysis to compare');
+  assert.equal(unmeasuredNote(avoc, avoc.voices.find(v => v.code === 'CRITIC_PHILOSOPHER')), null);
+  assert.equal(unmeasuredNote(built('emo', songs), built('emo', songs).voices[1]), null);
+  const g = built('g', [...many(30, { persp: 'CRITIC_PHILOSOPHER' }), ...many(12, { persp: 'CAPTIVE_ANIMAL', g: 'other' })]);
+  assert.equal(unmeasuredNote(g, g.voices.find(v => v.code === 'CAPTIVE_ANIMAL')), 'Too few songs with a genre to compare');
+  const emo = built('emo', [...many(30, { persp: 'CRITIC_PHILOSOPHER' }), ...many(12, { persp: 'CAPTIVE_ANIMAL', emo: [] })]);
+  assert.equal(unmeasuredNote(emo, emo.voices.find(v => v.code === 'CAPTIVE_ANIMAL')), 'Too few songs with an emotion to compare');
 });
