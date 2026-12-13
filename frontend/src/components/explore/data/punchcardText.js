@@ -12,7 +12,7 @@ export const EMPTY_MESSAGE = `Not enough songs carry both traits yet (needs ${MI
 // The Browse filter behind each dimension that has one (a decade is a year range, handled separately).
 export const BROWSE_KEYS = {
   avoc: 'vocal_style', g: 'parent_genres', amood: 'musical_mood', aint: 'sonic_intensity', atex: 'production_texture',
-  tone: 'lyrical_tone', persp: 'perspective', thm: 'themes', act: 'actions', frm: 'moral_frames', tgt: 'targets',
+  tone: 'lyrical_tone', persp: 'perspective', emo: 'emotions', thm: 'themes', act: 'actions', frm: 'moral_frames', tgt: 'targets',
 };
 
 const BROWSE_NOTE = 'Browse counts a code anywhere on a song, so it can list more songs than this cell.';

@@ -175,3 +175,38 @@ test('comparisonFor', () => {
   assert.deepEqual(comparisonFor({ preset: 'bogus' }), { rowDim: 'avoc', colDim: 'tone' });
   assert.deepEqual(comparisonFor(undefined), { rowDim: 'avoc', colDim: 'tone' });
 });
+
+test('emo is valued from lyric songs only, deduplicated, and stays out of the Build your own menu', () => {
+  assert.deepEqual(DIMENSIONS.emo.valuesOf(song({ emo: ['OUTRAGE', 'OUTRAGE', 'GRIEF'] })), ['OUTRAGE', 'GRIEF']);
+  assert.deepEqual(DIMENSIONS.emo.valuesOf(song({ hl: false, emo: ['OUTRAGE'] })), []);
+  assert.deepEqual(DIMENSIONS.emo.valuesOf(song({ emo: null })), []);
+  assert.equal(DIMENSIONS.emo.label, 'Emotions');
+  assert.equal(DIMENSIONS.emo.labelKey, 'emo');
+  assert.deepEqual(DIM_KEYS, ['avoc', 'g', 'amood', 'aint', 'atex', 'dec', 'tone', 'persp', 'thm', 'act', 'frm', 'tgt']);
+});
+
+function persEmoGrid() {
+  const out = [];
+  for (let p = 0; p < 6; p += 1) for (let e = 0; e < 6; e += 1) for (let k = 0; k < 3; k += 1) out.push(song({ persp: `P${p}`, emo: [`E${e}`] }));
+  return out;
+}
+
+test('rowMax and colMax cap the axes and count the rest as cut', () => {
+  const capped = buildPunchcard(persEmoGrid(), { rowDim: 'persp', colDim: 'emo', rowMax: 3, colMax: 2 });
+  assert.equal(capped.rows.length, 3);
+  assert.equal(capped.cols.length, 2);
+  assert.equal(capped.cut.rows, 3);
+  assert.equal(capped.cut.cols, 4);
+  const plain = buildPunchcard(persEmoGrid(), { rowDim: 'persp', colDim: 'emo' });
+  assert.equal(plain.rows.length, 6);
+  assert.equal(plain.cols.length, 6);
+  assert.deepEqual(plain.cut, { rows: 0, cols: 0 });
+});
+
+test('an invalid cap falls back to the dimension max', () => {
+  for (const bad of [0, -1, 2.5, 'x', null, NaN]) {
+    const b = buildPunchcard(persEmoGrid(), { rowDim: 'persp', colDim: 'emo', rowMax: bad, colMax: bad });
+    assert.equal(b.rows.length, 6, String(bad));
+    assert.equal(b.cols.length, 6, String(bad));
+  }
+});

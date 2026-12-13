@@ -142,3 +142,11 @@ test('drawer note says Browse counts a code anywhere on a song, and adds the gen
   assert.ok(gd.note.includes(GENRE_BROWSE_NOTE));
   assert.match(gd.browseHref, /parent_genres=rock/);
 });
+
+test('cellBrowseHref pairs a perspective with an emotion, a vocal style or a genre', () => {
+  const emo = cellBrowseHref('persp', 'CAPTIVE_ANIMAL', 'emo', 'GRIEF');
+  assert.ok(emo.includes('perspective=CAPTIVE_ANIMAL') && emo.includes('emotions=GRIEF'));
+  assert.equal(BROWSE_KEYS.emo, 'emotions');
+  assert.ok(cellBrowseHref('persp', 'X', 'avoc', 'RAW_SHOUTED').includes('vocal_style=RAW_SHOUTED'));
+  assert.ok(cellBrowseHref('persp', 'X', 'g', 'punk').includes('parent_genres=punk'));
+});

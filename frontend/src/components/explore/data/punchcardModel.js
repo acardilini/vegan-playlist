@@ -27,6 +27,7 @@ export const DIMENSIONS = {
   aint: { key: 'aint', label: 'Intensity', labelKey: 'aint', max: 5, valuesOf: audio(s => one(s.aint)) },
   atex: { key: 'atex', label: 'Production', labelKey: 'atex', max: 7, valuesOf: audio(s => one(s.atex)) },
   dec: { key: 'dec', label: 'Decade', labelKey: null, max: 6, valuesOf: decadeOf },
+  emo: { key: 'emo', label: 'Emotions', labelKey: 'emo', max: 6, valuesOf: lyric(s => distinct(s.emo)) }, // used by Holding the Mic; not in DIM_KEYS, so Build your own does not offer it
   tone: { key: 'tone', label: 'Attitude', labelKey: 'tone', max: 8, valuesOf: lyric(s => one(s.tone)) },
   persp: { key: 'persp', label: 'Perspective', labelKey: 'persp', max: 7, valuesOf: lyric(s => one(s.persp)) },
   thm: { key: 'thm', label: 'Themes', labelKey: 'thm', max: 9, valuesOf: lyric(s => distinct(s.thm)) },
@@ -66,16 +67,17 @@ const EMPTY = (rowDim, colDim) => ({
 
 // Rank, apply the floor (counted as omitted), then the per-dimension maximum (counted as cut). Decades are shown
 // oldest to newest after the cut.
-function axis(dim, counts) {
+function axis(dim, counts, cap) {
   const ranked = rankKeys(counts, [...counts.keys()]);
   const passing = ranked.filter(r => r.count >= MIN_N);
-  const kept = passing.slice(0, dim.max);
+  const kept = passing.slice(0, Number.isInteger(cap) && cap > 0 ? cap : dim.max);
   const items = kept.map(r => ({ key: r.key, n: r.count }));
   if (dim.key === 'dec') items.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   return { items, omitted: ranked.length - passing.length, cut: passing.length - kept.length };
 }
 
-export function buildPunchcard(songs, { rowDim, colDim } = {}) {
+// rowMax / colMax (optional positive integers) cap how many rows / columns are drawn, in place of the dimension's own maximum.
+export function buildPunchcard(songs, { rowDim, colDim, rowMax, colMax } = {}) {
   if (!isDim(rowDim) || !isDim(colDim) || rowDim === colDim) return EMPTY(rowDim, colDim);
   const rd = DIMENSIONS[rowDim];
   const cd = DIMENSIONS[colDim];
@@ -83,8 +85,8 @@ export function buildPunchcard(songs, { rowDim, colDim } = {}) {
   const N = eligible.length;
   if (N === 0) return EMPTY(rowDim, colDim);
 
-  const r = axis(rd, countSongsBy(eligible, rd.valuesOf));
-  const c = axis(cd, countSongsBy(eligible, cd.valuesOf));
+  const r = axis(rd, countSongsBy(eligible, rd.valuesOf), rowMax);
+  const c = axis(cd, countSongsBy(eligible, cd.valuesOf), colMax);
 
   const cells = [];
   r.items.forEach((row, ri) => {
