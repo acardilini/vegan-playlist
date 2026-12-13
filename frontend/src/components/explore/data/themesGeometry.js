@@ -1,0 +1,93 @@
+// Theme Arcs geometry: dots on a baseline, arcs over the top. Pure and deterministic.
+
+export const ARCS_MIN_WIDTH = 720;
+export const BASE_Y = 295;
+export const HEIGHT = 430;
+export const PAD = 55;
+
+const MIN_R = 5.5;
+const MAX_R = 14;
+const MAX_RY = 260;
+const MIN_RY = 26;
+const STANDOUT_MAX_SW = 6.5;
+const STANDOUT_MIN_SW = 1.4;
+const PARTNER_SW = 1.6;
+const LABEL_GAP = 20;
+const SAMPLES = 24;
+
+export function arcsMinWidth() { return ARCS_MIN_WIDTH; }
+
+export function layoutArcs(model, width) {
+  const w = Number.isFinite(width) && width > 0 ? width : ARCS_MIN_WIDTH;
+  const nodesIn = (model && model.nodes) || [];
+  const arcsIn = (model && model.arcs) || [];
+  const maxN = nodesIn.reduce((m, n) => Math.max(m, n.n), 1);
+  const span = Math.max(0, w - 2 * PAD);
+  const count = nodesIn.length;
+
+  const nodes = nodesIn.map((n, i) => ({
+    code: n.code,
+    x: count === 1 ? w / 2 : PAD + (span * i) / (count - 1),
+    y: BASE_Y,
+    r: Math.max(MIN_R, Math.sqrt(n.n / maxN) * MAX_R),
+  }));
+  const at = new Map(nodes.map(n => [n.code, n]));
+
+  const maxLift = arcsIn.reduce((m, a) => (a.stands ? Math.max(m, a.lift) : m), 0) || 1;
+  const arcs = [];
+  for (const a of arcsIn) {
+    const na = at.get(a.a);
+    const nb = at.get(a.b);
+    if (!na || !nb) continue;
+    const x1 = Math.min(na.x, nb.x);
+    const x2 = Math.max(na.x, nb.x);
+    const width2 = x2 - x1;
+    const rx = width2 / 2;
+    const ry = Math.min(MAX_RY, Math.max(MIN_RY, width2 * 0.42));
+    const sw = a.stands
+      ? Math.min(STANDOUT_MAX_SW, STANDOUT_MIN_SW + (a.lift / maxLift) * 4.5)
+      : PARTNER_SW;
+    arcs.push({
+      key: a.key, a: a.a, b: a.b, x1, x2, rx, ry, sw, stands: !!a.stands,
+      d: `M ${x1},${BASE_Y} A ${rx},${ry} 0 0,1 ${x2},${BASE_Y}`,
+    });
+  }
+
+  const labels = nodes.map(n => ({ code: n.code, x: n.x, y: BASE_Y + LABEL_GAP + n.r }));
+  return { w, h: HEIGHT, baseY: BASE_Y, nodes, arcs, labels };
+}
+
+function arcDistance(arc, x, y) {
+  const cx = (arc.x1 + arc.x2) / 2;
+  let best = Infinity;
+  for (let i = 0; i <= SAMPLES; i += 1) {
+    const t = (Math.PI * i) / SAMPLES;
+    const px = cx - arc.rx * Math.cos(t);
+    const py = BASE_Y - arc.ry * Math.sin(t);
+    const d = Math.hypot(px - x, py - y);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+export function hitTest(layout, x, y, visibleKeys) {
+  if (!layout || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  let node = null;
+  let nodeD = Infinity;
+  for (const n of layout.nodes) {
+    const d = Math.hypot(n.x - x, n.y - y);
+    if (d <= n.r + 4 && d < nodeD) { node = n; nodeD = d; }
+  }
+  if (node) return { kind: 'node', code: node.code };
+  if (!visibleKeys || typeof visibleKeys.has !== 'function') return null;
+  let hit = null;
+  let hitD = Infinity;
+  for (const a of layout.arcs) {
+    if (!visibleKeys.has(a.key)) continue;
+    const d = arcDistance(a, x, y);
+    const reach = Math.max(6, a.sw / 2 + 4);
+    if (d > reach) continue;
+    if (d < hitD - 1e-9 || (Math.abs(d - hitD) <= 1e-9 && a.stands && !hit.stands)) { hit = a; hitD = d; }
+  }
+  return hit ? { kind: 'arc', key: hit.key } : null;
+}

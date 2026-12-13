@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildArcs } from './themesModel.js';
+import {
+  ARCS_MIN_WIDTH, arcsMinWidth, BASE_Y, HEIGHT, PAD, layoutArcs, hitTest,
+} from './themesGeometry.js';
+
+let nextId = 1;
+const song = (over = {}) => ({ id: nextId++, hl: true, thm: [], frm: [], ...over });
+const many = (n, over) => Array.from({ length: n }, () => song(over));
+const fixture = () => [
+  ...many(30, { thm: ['a', 'b'] }), ...many(10, { thm: ['a'] }), ...many(20, { thm: ['b', 'c'] }), ...many(40, { thm: ['c'] }),
+];
+const model = () => buildArcs(fixture(), undefined, { idea: 'thm' });
+const wide = () => {
+  const songs = [];
+  for (let i = 0; i < 19; i += 1) songs.push(...many(16, { frm: [`k${i}`] }));
+  for (let i = 0; i < 18; i += 1) songs.push(...many(6, { frm: [`k${i}`, `k${i + 1}`] }));
+  return buildArcs(songs, undefined, { idea: 'frm' });
+};
+
+test('constants', () => {
+  assert.equal(ARCS_MIN_WIDTH, 720);
+  assert.equal(arcsMinWidth(), 720);
+  assert.equal(BASE_Y, 295);
+  assert.equal(HEIGHT, 430);
+  assert.equal(PAD, 55);
+});
+
+test('nodes sit on the baseline, spread inside the padding, with a minimum radius', () => {
+  for (const [m, width] of [[model(), 720], [model(), 1080], [wide(), 720], [wide(), 1080]]) {
+    const l = layoutArcs(m, width);
+    assert.equal(l.w, width);
+    assert.equal(l.nodes.length, m.nodes.length);
+    for (let i = 0; i < l.nodes.length; i += 1) {
+      assert.equal(l.nodes[i].y, BASE_Y);
+      assert.ok(l.nodes[i].x >= PAD && l.nodes[i].x <= width - PAD);
+      assert.ok(l.nodes[i].r >= 5.5);
+      if (i > 0) assert.ok(l.nodes[i].x > l.nodes[i - 1].x);
+    }
+  }
+});
+
+test('arcs run left to right over the top with capped height and bounded widths', () => {
+  const l = layoutArcs(model(), 1080);
+  assert.equal(l.arcs.length, 2);
+  for (const a of l.arcs) {
+    assert.ok(a.x1 < a.x2);
+    assert.ok(a.d.startsWith('M'));
+    assert.ok(a.d.includes(' A '));
+    assert.ok(a.ry <= 260 && a.ry >= 26);
+  }
+  const stand = l.arcs.find(a => a.stands);
+  const rest = l.arcs.find(a => !a.stands);
+  assert.ok(stand.sw >= 1.4 && stand.sw <= 6.5);
+  assert.equal(rest.sw, 1.6);
+});
+
+test('layout is deterministic and finite at a tiny width and for an empty model', () => {
+  assert.equal(JSON.stringify(layoutArcs(model(), 900)), JSON.stringify(layoutArcs(model(), 900)));
+  const tiny = layoutArcs(model(), 300);
+  for (const n of tiny.nodes) assert.ok(Number.isFinite(n.x) && Number.isFinite(n.r));
+  const empty = layoutArcs(buildArcs([], undefined, {}), 800);
+  assert.deepEqual(empty.nodes, []);
+  assert.deepEqual(empty.arcs, []);
+  const single = layoutArcs(buildArcs(many(20, { thm: ['x'] }), undefined, {}), 800);
+  assert.equal(single.nodes.length, 1);
+  assert.ok(Number.isFinite(single.nodes[0].x));
+});
+
+test('labels sit under each dot', () => {
+  const l = layoutArcs(model(), 1000);
+  assert.equal(l.labels.length, l.nodes.length);
+  assert.equal(l.labels[0].code, l.nodes[0].code);
+  assert.equal(l.labels[0].x, l.nodes[0].x);
+  assert.ok(l.labels[0].y > BASE_Y);
+});
+
+test('hitTest: a dot, an arc only when visible, and nothing far away', () => {
+  const l = layoutArcs(model(), 1080);
+  const n = l.nodes[1];
+  assert.deepEqual(hitTest(l, n.x, n.y, new Set()), { kind: 'node', code: n.code });
+  assert.deepEqual(hitTest(l, n.x + n.r + 2, n.y, new Set()), { kind: 'node', code: n.code });
+  const arc = l.arcs[0];
+  const apex = [(arc.x1 + arc.x2) / 2, BASE_Y - arc.ry];
+  assert.deepEqual(hitTest(l, apex[0], apex[1], new Set([arc.key])), { kind: 'arc', key: arc.key });
+  assert.equal(hitTest(l, apex[0], apex[1], new Set()), null);
+  assert.equal(hitTest(l, 5, 5, new Set(l.arcs.map(a => a.key))), null);
+});
+
+test('hitTest: a dot under an arc wins over the arc, and bad input is null', () => {
+  const l = layoutArcs(model(), 1080);
+  const arc = l.arcs.find(a => a.x1 === l.nodes[0].x) || l.arcs[0];
+  const start = l.nodes.find(nd => nd.x === arc.x1);
+  assert.deepEqual(hitTest(l, start.x, start.y, new Set([arc.key])), { kind: 'node', code: start.code });
+  assert.equal(hitTest(l, NaN, 0, new Set()), null);
+  assert.equal(hitTest(l, 10, undefined, new Set()), null);
+  assert.equal(hitTest(l, 10, 10, undefined), null);
+});
