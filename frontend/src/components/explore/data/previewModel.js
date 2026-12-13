@@ -6,6 +6,7 @@ import { buildLanes, layoutSound } from './beeswarmModel.js';
 import { DEFAULT_PRESET, buildPunchcard, comparisonFor } from './punchcardModel.js';
 import { buildAnimals } from './animalsModel.js';
 import { buildMic, micDotRadius } from './micModel.js';
+import { buildArcs } from './themesModel.js';
 
 const SOUND_LANES = 4;
 const round1 = n => Math.round(n * 10) / 10;
@@ -125,4 +126,30 @@ export function micPreview(songs, { w = 320, h = 150 } = {}) {
       }),
     })),
   };
+}
+
+// The Theme Arcs card's picture: every drawn theme as a dot on a line, an arc over each pairing that stands out. Same
+// half-ellipse shape as the lens (`layoutArcs`), scaled to fit the box. Fewer than two drawn ideas -> nothing.
+export function themesPreview(songs, labels, { w = 320, h = 150 } = {}) {
+  const model = buildArcs(Array.isArray(songs) ? songs : [], labels, { idea: 'thm' });
+  if (model.nodes.length < 2) return { dots: [], arcs: [] };
+  const pad = 12;
+  const y = round1(h * 0.7);
+  const step = (w - 2 * pad) / (model.nodes.length - 1);
+  const maxN = Math.max(...model.nodes.map(n => n.n));
+  const at = new Map();
+  const dots = model.nodes.map((n, i) => {
+    const dot = { x: round1(pad + i * step), y, r: round1(2 + 3 * Math.sqrt(n.n / maxN)), colourIndex: n.groupIndex };
+    at.set(n.code, dot);
+    return dot;
+  });
+  const maxLift = Math.max(1, ...model.arcs.filter(a => a.stands).map(a => a.lift));
+  const arcs = model.arcs.filter(a => a.stands).map((a) => {
+    const x1 = Math.min(at.get(a.a).x, at.get(a.b).x);
+    const x2 = Math.max(at.get(a.a).x, at.get(a.b).x);
+    const sw = round1(1 + 2 * (a.lift / maxLift));
+    const ry = round1(Math.min(y - 4 - sw / 2, Math.max(8, (x2 - x1) * 0.42)));
+    return { d: `M ${x1},${y} A ${round1((x2 - x1) / 2)},${ry} 0 0,1 ${x2},${y}`, sw };
+  });
+  return { dots, arcs };
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { animalsPreview, micPreview, overTimePreview, punchcardPreview, soundPreview } from './previewModel.js';
+import { animalsPreview, micPreview, overTimePreview, punchcardPreview, soundPreview, themesPreview } from './previewModel.js';
 
 // Two genres across 1985-2024, 6 songs a year each, so every decade and era clears the floor.
 function songs() {
@@ -180,4 +180,53 @@ test('micPreview is empty (and does not throw) with too few voices', () => {
   const one = [];
   for (let i = 0; i < 15; i += 1) one.push({ id: i + 1, hl: true, persp: 'A', emo: ['GRIEF'] });
   assert.deepEqual(micPreview(one), { rows: [] });
+});
+
+// Themes fixture: a (40 songs), b (50), c (60); a+b share 30 songs (stands out), b+c share 20 (does not).
+const themeSongs = () => {
+  const out = [];
+  let id = 1;
+  const add = (n, thm) => { for (let i = 0; i < n; i += 1) out.push({ id: id++, hl: true, thm }); };
+  add(30, ['a', 'b']); add(10, ['a']); add(20, ['b', 'c']); add(40, ['c']);
+  return out;
+};
+const themeLabels = { thm: { a: 'A', b: 'B', c: 'C' }, thm_group: { a: 'f1', b: 'f1', c: 'f2' }, thm_group_names: { f1: 'Family one', f2: 'Family two' } };
+
+test('themesPreview draws every idea on a line, inside the box including radii', () => {
+  const { dots } = themesPreview(themeSongs(), themeLabels, { w: 320, h: 150 });
+  assert.equal(dots.length, 3);
+  for (const d of dots) {
+    assert.ok(d.r >= 2 && d.r <= 5);
+    assert.ok(d.x - d.r >= 0 && d.x + d.r <= 320);
+    assert.ok(d.y - d.r >= 0 && d.y + d.r <= 150);
+    assert.equal(d.y, 105);
+  }
+  assert.ok(dots[0].x < dots[1].x && dots[1].x < dots[2].x);
+});
+
+test('themesPreview draws only the standout arcs, inside the box', () => {
+  const { arcs } = themesPreview(themeSongs(), themeLabels, { w: 320, h: 150 });
+  assert.equal(arcs.length, 1);
+  const m = /^M ([\d.]+),([\d.]+) A ([\d.]+),([\d.]+) 0 0,1 ([\d.]+),([\d.]+)$/.exec(arcs[0].d);
+  assert.ok(m, arcs[0].d);
+  const [x1, y1, rx, ry, x2, y2] = m.slice(1).map(Number);
+  assert.ok(x1 >= 0 && x2 <= 320 && x1 < x2);
+  assert.equal(y1, y2);
+  assert.ok(y1 - ry - arcs[0].sw / 2 >= 0);
+  assert.ok(rx > 0 && ry > 0);
+  assert.ok(arcs[0].sw >= 1 && arcs[0].sw <= 3);
+});
+
+test('themesPreview colours a dot by its family and is deterministic', () => {
+  const { dots } = themesPreview(themeSongs(), themeLabels);
+  assert.deepEqual(dots.map(d => d.colourIndex), [0, 0, 1]);
+  assert.deepEqual(themesPreview(themeSongs(), themeLabels), themesPreview(themeSongs(), themeLabels));
+});
+
+test('themesPreview is empty (and does not throw) with too few ideas', () => {
+  assert.deepEqual(themesPreview([]), { dots: [], arcs: [] });
+  assert.deepEqual(themesPreview(undefined), { dots: [], arcs: [] });
+  const one = [];
+  for (let i = 0; i < 20; i += 1) one.push({ id: i + 1, hl: true, thm: ['a'] });
+  assert.deepEqual(themesPreview(one, undefined), { dots: [], arcs: [] });
 });
