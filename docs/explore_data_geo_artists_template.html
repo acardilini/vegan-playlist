@@ -1,0 +1,3095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Explore › Data — Geography &amp; Artists Sketchbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@500;600;700;800&family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-canvas: oklch(0.16 0.012 60);
+    --bg-surface: oklch(0.205 0.013 60);
+    --bg-surface-raised: oklch(0.255 0.014 60);
+    --bg-overlay: oklch(0.12 0.012 60 / 0.80);
+    --border-hairline: oklch(0.34 0.014 60 / 0.72);
+    --border-strong: oklch(0.45 0.016 60);
+    --text-primary: oklch(0.96 0.006 60);
+    --text-secondary: oklch(0.76 0.012 60);
+    --text-muted: oklch(0.57 0.014 60);
+    --text-on-accent: oklch(0.17 0.02 40);
+    --accent-ember-50: oklch(0.50 0.14 40);
+    --accent-ember-60: oklch(0.72 0.15 40);
+    --accent-ember-80: oklch(0.88 0.09 40);
+    --accent-moss-60: oklch(0.72 0.15 145);
+    --font-display: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-body: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Harmonized Warm Dark Categorical Palette */
+    --cat-1: oklch(0.72 0.15 40);   /* Ember / Metal / Explicit Vegan */
+    --cat-2: oklch(0.72 0.14 145);  /* Moss / Punk / Veg-AR */
+    --cat-3: oklch(0.74 0.13 215);  /* Teal / Hardcore / Vegan Members */
+    --cat-4: oklch(0.77 0.14 85);   /* Amber / Rock / Thematic */
+    --cat-5: oklch(0.69 0.14 310);  /* Plum / Hip-Hop / Search Unverified */
+    --cat-6: oklch(0.72 0.14 25);   /* Rust / Folk */
+    --cat-7: oklch(0.70 0.12 255);  /* Cobalt / Electronic */
+    --cat-8: oklch(0.74 0.13 175);  /* Seafoam / Pop / Reggae */
+    --cat-other: oklch(0.50 0.015 60);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  button, input, select {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  a {
+    color: var(--accent-ember-60);
+    text-decoration: none;
+  }
+  a:hover { color: var(--accent-ember-80); }
+
+  .shell {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 20px 28px 64px;
+  }
+
+  /* Top Navigation Bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 14px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .top-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .brand-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+    padding: 5px 10px;
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+  }
+  .brand-pill:hover {
+    border-color: var(--border-strong);
+  }
+
+  .brand-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent-ember-60);
+    box-shadow: 0 0 10px var(--accent-ember-60);
+  }
+
+  .back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .back-btn:hover {
+    background: var(--bg-surface-raised);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+  .back-btn[hidden] { display: none; }
+
+  .nav-sep {
+    width: 1px;
+    height: 20px;
+    background: var(--border-hairline);
+  }
+
+  .lens-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .lens-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .lens-tab:hover {
+    color: var(--text-primary);
+    background: oklch(0.24 0.013 60);
+  }
+  .lens-tab.active {
+    background: var(--bg-surface-raised);
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+
+  .lens-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--accent-ember-60);
+    background: oklch(0.72 0.15 40 / 0.14);
+    padding: 1px 6px;
+    border-radius: 5px;
+  }
+
+  .top-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .atlas-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding: 6px 11px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    background: oklch(0.185 0.012 60);
+    transition: all 0.15s ease;
+  }
+  .atlas-link:hover {
+    color: var(--accent-ember-80);
+    border-color: var(--accent-ember-60);
+    background: oklch(0.72 0.15 40 / 0.08);
+  }
+
+  /* Landing Gallery View */
+  .landing-intro {
+    margin-bottom: 24px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent-ember-60);
+    margin-bottom: 6px;
+  }
+
+  h1.page-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(24px, 3vw, 32px);
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+
+  .lead-copy {
+    margin: 8px 0 0;
+    color: var(--text-secondary);
+    max-width: 70ch;
+    font-size: 14.5px;
+  }
+
+  .stat-strip {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    padding: 10px 16px;
+  }
+
+  .stat-chip {
+    display: flex;
+    flex-direction: column;
+  }
+  .stat-val {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--text-primary);
+    line-height: 1.2;
+  }
+  .stat-lbl {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  @media (max-width: 900px) {
+    .gallery-grid { grid-template-columns: 1fr; }
+  }
+
+  .lens-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 16px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+  .lens-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent-ember-60);
+    background: oklch(0.22 0.014 60);
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .card-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--accent-ember-60);
+  }
+
+  .card-open-hint {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    transition: color 0.15s ease;
+  }
+  .lens-card:hover .card-open-hint { color: var(--accent-ember-80); }
+
+  .card-question {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .card-sub {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+
+  .card-preview {
+    background: oklch(0.17 0.012 60);
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    padding: 14px;
+    min-height: 196px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .card-modes {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .mode-tag {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border-hairline);
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+
+  /* Single-Question Lens Stage */
+  .lens-stage {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 18px;
+    padding: 26px 28px 30px;
+  }
+  @media (max-width: 720px) {
+    .lens-stage { padding: 18px 16px 22px; }
+  }
+
+  .stage-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border-hairline);
+    margin-bottom: 18px;
+  }
+
+  .stage-question {
+    margin: 2px 0 6px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(22px, 2.5vw, 28px);
+    letter-spacing: -0.022em;
+    line-height: 1.18;
+  }
+
+  .stage-lead {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--text-secondary);
+    max-width: 74ch;
+  }
+
+  .stage-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  @media (max-width: 820px) {
+    .stage-actions { align-items: flex-start; }
+  }
+
+  /* Sub-mode Segmented Pills */
+  .segmented {
+    display: inline-flex;
+    background: oklch(0.16 0.012 60);
+    border: 1px solid var(--border-hairline);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+
+  .seg-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .seg-btn:hover { color: var(--text-primary); }
+  .seg-btn.active {
+    background: var(--bg-surface-raised);
+    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+
+  /* Unified Minimal Card Grammar */
+  .viz-card {
+    background: oklch(0.175 0.012 60);
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+    padding: 18px 20px;
+    position: relative;
+  }
+  .viz-card + .viz-card {
+    margin-top: 16px;
+  }
+
+  .viz-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .viz-title-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .viz-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .viz-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1.25;
+  }
+
+  .viz-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .inline-controls {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .viz-legend {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin: 12px 0 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid oklch(0.28 0.012 60 / 0.6);
+  }
+
+  .viz-body-gap {
+    margin-top: 12px;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .ctrl-label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .pill-row {
+    display: inline-flex;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+
+  .mini-pill {
+    border: 1px solid var(--border-hairline);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.13s ease;
+  }
+  .mini-pill:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+  .mini-pill.active {
+    background: var(--accent-ember-60);
+    border-color: var(--accent-ember-60);
+    color: var(--text-on-accent);
+    font-weight: 700;
+  }
+
+  .ctrl-select {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  /* Interactive Inline Legend */
+  .legend-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .legend-hint {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    margin-left: auto;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border-hairline);
+    background: oklch(0.185 0.012 60);
+    font-size: 12px;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.13s ease;
+    user-select: none;
+  }
+  .legend-item:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+  .legend-item.solo {
+    border-color: var(--accent-ember-60);
+    background: oklch(0.72 0.15 40 / 0.14);
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  .legend-item.dimmed { opacity: 0.35; }
+
+  .legend-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+  .legend-count {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+
+  /* Chart Surfaces */
+  .chart-frame {
+    background: oklch(0.175 0.012 60);
+    border: 1px solid var(--border-hairline);
+    border-radius: 14px;
+    padding: 18px 20px;
+    position: relative;
+  }
+
+  .chart-caption-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Country Profile Rows */
+  .profile-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .profile-row {
+    display: grid;
+    grid-template-columns: 185px minmax(120px, 1fr) 150px;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: background 0.13s ease;
+  }
+  .profile-row:hover {
+    background: oklch(0.23 0.014 60);
+  }
+  @media (max-width: 720px) {
+    .profile-row {
+      grid-template-columns: 130px 1fr;
+      gap: 8px;
+    }
+    .profile-meta { display: none; }
+  }
+
+  .profile-name-col {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .profile-country {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .profile-iso {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .bar-track {
+    height: 22px;
+    background: oklch(0.145 0.01 60);
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    align-items: stretch;
+    border: 1px solid oklch(0.28 0.012 60 / 0.6);
+  }
+
+  .bar-seg {
+    height: 100%;
+    transition: width 0.28s ease, opacity 0.15s ease;
+    position: relative;
+    min-width: 1px;
+  }
+  .bar-seg.dimmed { opacity: 0.18; }
+  .bar-seg:hover { filter: brightness(1.14); }
+
+  .profile-meta {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+
+  .ratio-badge {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border-hairline);
+    color: var(--text-secondary);
+  }
+  .ratio-badge.high {
+    color: var(--accent-ember-80);
+    border-color: oklch(0.72 0.15 40 / 0.45);
+    background: oklch(0.72 0.15 40 / 0.14);
+  }
+
+  /* Artists: Alluvial + Beeswarm */
+  .alluvial-box {
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .section-mini-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+
+  .section-mini-title h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .section-mini-title span {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Prolific & Long Tail */
+  .bucket-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 820px) {
+    .bucket-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
+  .bucket-card {
+    background: oklch(0.19 0.012 60);
+    border: 1px solid var(--border-hairline);
+    border-radius: 12px;
+    padding: 13px 15px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bucket-card:hover {
+    border-color: var(--border-strong);
+    background: oklch(0.225 0.013 60);
+  }
+  .bucket-card.active {
+    border-color: var(--accent-ember-60);
+    background: oklch(0.72 0.15 40 / 0.11);
+  }
+
+  .bucket-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .bucket-range {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--accent-ember-60);
+  }
+  .bucket-pct {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .bucket-num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 24px;
+    line-height: 1.1;
+    color: var(--text-primary);
+  }
+  .bucket-sub {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+  .bucket-stance-bar {
+    height: 6px;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    background: oklch(0.14 0.01 60);
+  }
+
+  .leader-row {
+    display: grid;
+    grid-template-columns: 32px 245px minmax(100px, 1fr) 74px;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+  .leader-row:hover { background: oklch(0.23 0.014 60); }
+  @media (max-width: 720px) {
+    .leader-row {
+      grid-template-columns: 28px 150px 1fr 48px;
+      gap: 8px;
+    }
+  }
+
+  .leader-rank {
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-muted);
+    text-align: right;
+  }
+
+  .leader-artist {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .leader-name {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .leader-country {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    padding: 1px 5px;
+    border: 1px solid var(--border-hairline);
+    border-radius: 4px;
+    flex-shrink: 0;
+  }
+
+  .leader-bar-wrap {
+    height: 18px;
+    background: oklch(0.145 0.01 60);
+    border-radius: 5px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+  }
+  .leader-bar-fill {
+    height: 100%;
+    border-radius: 5px;
+    transition: width 0.25s ease;
+  }
+
+  .leader-count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-primary);
+    text-align: right;
+  }
+
+  /* SVG Helpers */
+  svg.chart-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+
+  .svg-clickable { cursor: pointer; }
+  .alluvial-band path { transition: fill-opacity 0.14s ease; }
+  .alluvial-band:hover path { fill-opacity: 0.66; }
+  .bee-dot circle { transition: stroke 0.12s ease, stroke-width 0.12s ease; }
+  .bee-dot:hover circle { stroke: var(--text-primary); stroke-width: 1.6; }
+  .svg-grid-line {
+    stroke: oklch(0.32 0.012 60 / 0.45);
+    stroke-dasharray: 2 4;
+  }
+  .svg-guide-line {
+    stroke: oklch(0.65 0.02 60 / 0.28);
+    stroke-dasharray: 4 4;
+  }
+  .svg-axis-label {
+    fill: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+  .svg-annotation {
+    fill: var(--text-secondary);
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .svg-lane-title {
+    fill: var(--text-primary);
+    font-family: var(--font-display);
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .svg-lane-sub {
+    fill: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+  }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed;
+    z-index: 1200;
+    pointer-events: none;
+    background: oklch(0.13 0.012 60 / 0.96);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    padding: 10px 12px;
+    box-shadow: 0 12px 32px oklch(0 0 0 / 0.55);
+    max-width: 290px;
+    font-size: 12px;
+    color: var(--text-primary);
+    backdrop-filter: blur(8px);
+  }
+  .tooltip[hidden] { display: none; }
+  .tt-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    margin-bottom: 4px;
+    color: var(--text-primary);
+  }
+  .tt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    color: var(--text-secondary);
+    font-size: 11.5px;
+    margin-top: 2px;
+  }
+  .tt-row strong {
+    font-family: var(--font-mono);
+    color: var(--text-primary);
+    font-weight: 600;
+  }
+  .tt-foot {
+    margin-top: 6px;
+    padding-top: 5px;
+    border-top: 1px solid var(--border-hairline);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--accent-ember-60);
+  }
+
+  /* Slide-over Matching Songs Drawer */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: var(--bg-overlay);
+    backdrop-filter: blur(4px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .drawer-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1001;
+    width: min(480px, 100vw);
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border-strong);
+    box-shadow: -16px 0 48px oklch(0 0 0 / 0.55);
+    transform: translateX(100%);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    display: flex;
+    flex-direction: column;
+  }
+  .drawer.open { transform: translateX(0); }
+
+  .drawer-head {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border-hairline);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .drawer-kicker {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent-ember-60);
+    margin-bottom: 3px;
+  }
+
+  .drawer-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 19px;
+    line-height: 1.2;
+  }
+
+  .drawer-sub {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    color: var(--text-secondary);
+  }
+
+  .drawer-close {
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    font-size: 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+    color: var(--text-secondary);
+  }
+  .drawer-close:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+  }
+
+  .drawer-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    padding: 12px 20px;
+    background: oklch(0.18 0.012 60);
+    border-bottom: 1px solid var(--border-hairline);
+  }
+
+  .kpi-box {
+    display: flex;
+    flex-direction: column;
+  }
+  .kpi-v {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--text-primary);
+  }
+  .kpi-l {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .drawer-tools {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border-hairline);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .drawer-search {
+    flex: 1;
+    background: oklch(0.155 0.011 60);
+    border: 1px solid var(--border-hairline);
+    border-radius: 8px;
+    padding: 7px 11px;
+    font-size: 13px;
+    color: var(--text-primary);
+    outline: none;
+  }
+  .drawer-search:focus {
+    border-color: var(--accent-ember-60);
+  }
+
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .song-card {
+    background: oklch(0.18 0.012 60);
+    border: 1px solid var(--border-hairline);
+    border-radius: 11px;
+    padding: 11px 13px;
+    transition: border-color 0.13s ease;
+  }
+  .song-card:hover {
+    border-color: var(--border-strong);
+  }
+
+  .song-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .song-title-link {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text-primary);
+  }
+  .song-title-link:hover {
+    color: var(--accent-ember-80);
+    text-decoration: underline;
+  }
+
+  .song-year {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .song-artists {
+    margin-top: 5px;
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .artist-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    background: var(--bg-surface-raised);
+    border: 1px solid var(--border-hairline);
+    border-radius: 6px;
+    padding: 2px 7px;
+    cursor: pointer;
+  }
+  .artist-chip:hover {
+    border-color: var(--accent-ember-60);
+    color: var(--text-primary);
+  }
+
+  .artist-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+  }
+
+  .song-tags {
+    margin-top: 7px;
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .song-tag {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    background: oklch(0.15 0.01 60);
+    border: 1px solid oklch(0.29 0.012 60);
+    border-radius: 4px;
+    padding: 1px 6px;
+  }
+
+  .drawer-empty {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 32px 12px;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="top-bar">
+    <div class="top-left">
+      <button type="button" class="brand-pill" id="brandBtn" title="Return to Gallery"><span class="brand-dot"></span>Explore › Data Sketchbook</button>
+      <button type="button" class="back-btn" id="backBtn" hidden>← All views</button>
+      <span class="nav-sep"></span>
+      <nav class="lens-nav" aria-label="Exploration lenses">
+        <button type="button" class="lens-tab" data-view="geography">
+          <span class="lens-num">07</span> Geography
+        </button>
+        <button type="button" class="lens-tab" data-view="artists">
+          <span class="lens-num">08</span> Artists
+        </button>
+      </nav>
+    </div>
+    <div class="top-right">
+      <a class="atlas-link" href="./explore_world_v7.html" target="_blank" rel="noopener">Open World Atlas ↗</a>
+    </div>
+  </header>
+
+  <main id="appRoot"></main>
+</div>
+
+<div class="tooltip" id="tooltip" hidden></div>
+
+<div class="drawer-backdrop" id="drawerBackdrop"></div>
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <div>
+      <div class="drawer-kicker" id="drawerKicker">Selection</div>
+      <h2 class="drawer-title" id="drawerTitle">Matching Songs</h2>
+      <p class="drawer-sub" id="drawerSub"></p>
+    </div>
+    <button type="button" class="drawer-close" id="drawerClose" aria-label="Close drawer">×</button>
+  </div>
+  <div class="drawer-kpis" id="drawerKpis"></div>
+  <div class="drawer-tools">
+    <input type="search" class="drawer-search" id="drawerSearch" placeholder="Filter songs or artists...">
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<script id="sketchbook-data" type="application/json">__DATA_JSON__</script>
+<script>
+(function () {
+  "use strict";
+
+  const DATA = JSON.parse(document.getElementById("sketchbook-data").textContent);
+
+  const PALETTE = [
+    "oklch(0.72 0.15 40)",
+    "oklch(0.72 0.14 145)",
+    "oklch(0.74 0.13 215)",
+    "oklch(0.77 0.14 85)",
+    "oklch(0.69 0.14 310)",
+    "oklch(0.72 0.14 25)",
+    "oklch(0.70 0.12 255)",
+    "oklch(0.74 0.13 175)",
+    "oklch(0.76 0.11 115)",
+    "oklch(0.66 0.12 345)"
+  ];
+  const OTHER_COLOR = "oklch(0.50 0.015 60)";
+  const UNCODED_COLOR = "oklch(0.42 0.012 60)";
+
+  const STANCE_ORDER = [
+    "EXPLICIT_VEGAN_BAND",
+    "VEGETARIAN_OR_ANIMAL_RIGHTS",
+    "VEGAN_MEMBERS",
+    "THEMATIC_OR_SINGLE_SONG",
+    "SEARCHED_UNVERIFIED",
+    "UNKNOWN"
+  ];
+  const STANCE_COLORS = {
+    EXPLICIT_VEGAN_BAND: "oklch(0.72 0.15 40)",
+    VEGETARIAN_OR_ANIMAL_RIGHTS: "oklch(0.72 0.14 145)",
+    VEGAN_MEMBERS: "oklch(0.74 0.13 215)",
+    THEMATIC_OR_SINGLE_SONG: "oklch(0.77 0.14 85)",
+    SEARCHED_UNVERIFIED: "oklch(0.62 0.03 60)",
+    UNKNOWN: "oklch(0.45 0.015 60)"
+  };
+
+  const SCENE_COLORS = {
+    straight_edge: "oklch(0.72 0.15 40)",
+    anarcho_punk: "oklch(0.72 0.14 145)",
+    hardline: "oklch(0.74 0.13 215)",
+    none: "oklch(0.46 0.015 60)"
+  };
+
+  const VOCAL_SHORT = {
+    HARSH_SCREAMED_GROWL: "Harsh / Screamed",
+    RAW_SHOUTED: "Raw Shouted",
+    GANG_CHANT: "Gang Chant",
+    CLEAN_MELODIC: "Clean Melodic",
+    RAP_TOASTING: "Rap / Toasting",
+    SPOKEN_WORD: "Spoken Word",
+    INSTRUMENTAL: "Instrumental",
+    UNCODED: "Uncoded"
+  };
+
+  const TONE_SHORT = {
+    INDICTMENT: "Indictment",
+    MOBILIZING: "Mobilizing",
+    RESISTANCE: "Resistance",
+    LAMENTATION: "Lamentation",
+    PHILOSOPHICAL: "Philosophical",
+    SATIRICAL: "Satirical",
+    INTROSPECTIVE: "Introspective",
+    OTHER: "Other",
+    UNCODED: "Uncoded"
+  };
+
+  const US_UK_IDS = new Set(["840", "826"]);
+  const OTHER_ANGLO_IDS = new Set(["036", "124", "554", "372"]);
+  const ANGLO_IDS = new Set(["840", "826", "036", "124", "554", "372"]);
+
+  // Build Indexes
+  const countryById = new Map();
+  DATA.geo.countries.forEach(c => countryById.set(c.id, c));
+
+  const artistById = new Map();
+  DATA.artists.forEach(a => {
+    artistById.set(a.id, Object.assign({}, a, {
+      songs: [],
+      genreCounts: {},
+      vocalCounts: {},
+      toneCounts: {}
+    }));
+  });
+
+  const songsEnriched = DATA.songs.map(s => {
+    const uniqueAids = Array.from(new Set(s.aids || []));
+    const primaryGenre = s.g || "other";
+    const primaryVocal = (s.vocs && s.vocs.length > 0) ? s.vocs[0] : (s.vb || "UNCODED");
+    const primaryTone = s.tone || "UNCODED";
+    const stSet = new Set();
+
+    uniqueAids.forEach(aid => {
+      const a = artistById.get(aid);
+      if (!a) return;
+      a.songs.push(s.id);
+      a.genreCounts[primaryGenre] = (a.genreCounts[primaryGenre] || 0) + 1;
+      a.vocalCounts[primaryVocal] = (a.vocalCounts[primaryVocal] || 0) + 1;
+      a.toneCounts[primaryTone] = (a.toneCounts[primaryTone] || 0) + 1;
+      stSet.add(a.st || "UNKNOWN");
+    });
+
+    // Primary stance on a song for Country Stance coloring
+    let primaryStance = "UNKNOWN";
+    for (const k of STANCE_ORDER) {
+      if (stSet.has(k)) {
+        primaryStance = k;
+        break;
+      }
+    }
+
+    return Object.assign({}, s, {
+      uniqueAids,
+      primaryGenre,
+      primaryVocal,
+      primaryTone,
+      primaryStance
+    });
+  });
+
+  const songById = new Map();
+  songsEnriched.forEach(s => songById.set(s.id, s));
+
+  function topKey(counts, fallback) {
+    let best = fallback;
+    let bestN = -1;
+    Object.keys(counts).sort().forEach(k => {
+      if (counts[k] > bestN) {
+        bestN = counts[k];
+        best = k;
+      }
+    });
+    return best;
+  }
+
+  const artistsEnriched = Array.from(artistById.values()).map(a => {
+    const domGenre = topKey(a.genreCounts, "other");
+    const domVocal = topKey(a.vocalCounts, "UNCODED");
+    const domTone = topKey(a.toneCounts, "UNCODED");
+    const cObj = a.c ? countryById.get(a.c) : null;
+    const primaryScene = (a.sc && a.sc.length > 0) ? a.sc[0] : "none";
+    return Object.assign({}, a, {
+      songCount: a.songs.length,
+      domGenre,
+      domVocal,
+      domTone,
+      primaryScene,
+      countryName: cObj ? cObj.name : "Unmapped",
+      countryIso3: cObj ? cObj.iso3 : "—",
+      region: cObj ? cObj.region : "Unmapped"
+    });
+  });
+
+  // Active Stance list present in dataset
+  const activeStances = STANCE_ORDER.filter(st => artistsEnriched.some(a => a.st === st));
+
+  // Genre ordering by total frequency
+  const genreTotals = {};
+  songsEnriched.forEach(s => {
+    genreTotals[s.primaryGenre] = (genreTotals[s.primaryGenre] || 0) + 1;
+  });
+  const genreOrder = Object.keys(genreTotals).sort((a, b) => genreTotals[b] - genreTotals[a]);
+  const topGenreOrder = genreOrder.slice(0, 7);
+  const genreColorMap = {};
+  topGenreOrder.forEach((g, idx) => { genreColorMap[g] = PALETTE[idx % PALETTE.length]; });
+  genreOrder.slice(7).forEach(g => { genreColorMap[g] = OTHER_COLOR; });
+
+  const vocalOrder = Object.keys(DATA.labels.vocals || {}).concat(["UNCODED"]);
+  const vocalColorMap = {};
+  vocalOrder.forEach((v, idx) => {
+    vocalColorMap[v] = v === "UNCODED" ? UNCODED_COLOR : PALETTE[idx % PALETTE.length];
+  });
+
+  const toneOrder = Object.keys(DATA.labels.tones || {}).concat(["UNCODED"]);
+  const toneColorMap = {};
+  toneOrder.forEach((t, idx) => {
+    toneColorMap[t] = t === "UNCODED" ? UNCODED_COLOR : (t === "OTHER" ? OTHER_COLOR : PALETTE[idx % PALETTE.length]);
+  });
+
+  // Country stats aggregation
+  const countryStatsMap = new Map();
+  function ensureCountryStat(cid) {
+    if (!countryStatsMap.has(cid)) {
+      const c = countryById.get(cid) || { id: cid, iso3: cid, name: cid, region: "Other" };
+      countryStatsMap.set(cid, {
+        id: cid,
+        iso3: c.iso3,
+        name: c.name,
+        region: c.region || "Other",
+        songs: [],
+        artists: []
+      });
+    }
+    return countryStatsMap.get(cid);
+  }
+
+  songsEnriched.forEach(s => {
+    (s.cs || []).forEach(cid => {
+      ensureCountryStat(cid).songs.push(s);
+    });
+  });
+  artistsEnriched.forEach(a => {
+    if (a.c) ensureCountryStat(a.c).artists.push(a);
+  });
+
+  const countryStats = Array.from(countryStatsMap.values())
+    .filter(cs => cs.songs.length > 0 || cs.artists.length > 0)
+    .map(cs => {
+      const gCounts = {};
+      cs.songs.forEach(s => { gCounts[s.primaryGenre] = (gCounts[s.primaryGenre] || 0) + 1; });
+      const domGenre = topKey(gCounts, "other");
+      const vegArtists = cs.artists.filter(a => a.st === "EXPLICIT_VEGAN_BAND").length;
+      const vegPct = cs.artists.length > 0 ? (vegArtists / cs.artists.length) * 100 : 0;
+      const ratio = cs.artists.length > 0 ? cs.songs.length / cs.artists.length : cs.songs.length;
+      return Object.assign({}, cs, {
+        songCount: cs.songs.length,
+        artistCount: cs.artists.length,
+        domGenre,
+        vegArtists,
+        vegPct,
+        ratio
+      });
+    })
+    .sort((a, b) => b.songCount - a.songCount || b.artistCount - a.artistCount);
+
+  const regionOrder = Array.from(new Set(countryStats.map(c => c.region))).sort();
+  const regionColorMap = {};
+  regionOrder.forEach((r, idx) => { regionColorMap[r] = PALETTE[idx % PALETTE.length]; });
+
+  // Labels helpers
+  function labelGenre(k) { return (DATA.labels.genres && DATA.labels.genres[k]) || (k === "other_group" ? "Other Genres" : k); }
+  function labelVocal(k) { return VOCAL_SHORT[k] || (DATA.labels.vocals && DATA.labels.vocals[k]) || k; }
+  function labelTone(k) { return TONE_SHORT[k] || (DATA.labels.tones && DATA.labels.tones[k]) || k; }
+  function labelStance(k) { return (DATA.labels.stances && DATA.labels.stances[k]) || k; }
+  function labelScene(k) { return k === "none" ? "No tagged scene" : ((DATA.labels.scenes && DATA.labels.scenes[k]) || k); }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // Application State
+  const state = {
+    view: "gallery", // gallery | geography | artists
+    geoMode: "profiles", // profiles | scatter | spread
+    geoProfiles: {
+      colorBy: "genre", // genre | vocals | tone | stance
+      metric: "songs", // songs | artists
+      scale: "volume", // volume | share
+      soloKey: null
+    },
+    geoScatter: {
+      scale: "log", // log | linear
+      colorBy: "genre", // genre | vegan | region
+      soloKey: null
+    },
+    geoSpread: {
+      scale: "volume", // volume | share
+      soloKey: null
+    },
+    artistMode: "commitment", // commitment | tail
+    artistCommitment: {
+      colorBy: "stance", // stance | genre | scene
+      scale: "sqrt", // sqrt | linear
+      soloKey: null,
+      hoverStance: null
+    },
+    artistTail: {
+      bucket: "all", // all | 1 | 2-4 | 5-9 | 10+
+      stance: "all",
+      genre: "all"
+    },
+    drawer: {
+      open: false,
+      kicker: "",
+      title: "",
+      subtitle: "",
+      songs: [],
+      artistCard: null,
+      search: ""
+    }
+  };
+
+  // Tooltip controls
+  const tooltipEl = document.getElementById("tooltip");
+  function showTooltip(ev, html) {
+    tooltipEl.innerHTML = html;
+    tooltipEl.hidden = false;
+    moveTooltip(ev);
+  }
+  function moveTooltip(ev) {
+    if (tooltipEl.hidden) return;
+    const pad = 14;
+    const rect = tooltipEl.getBoundingClientRect();
+    let x = ev.clientX + pad;
+    let y = ev.clientY + pad;
+    if (x + rect.width > window.innerWidth - 10) x = ev.clientX - rect.width - pad;
+    if (y + rect.height > window.innerHeight - 10) y = ev.clientY - rect.height - pad;
+    tooltipEl.style.left = Math.max(8, x) + "px";
+    tooltipEl.style.top = Math.max(8, y) + "px";
+  }
+  function hideTooltip() {
+    tooltipEl.hidden = true;
+  }
+
+  // Drawer controls
+  const drawerEl = document.getElementById("drawer");
+  const backdropEl = document.getElementById("drawerBackdrop");
+  const drawerSearchEl = document.getElementById("drawerSearch");
+
+  function openSongsDrawer(opts) {
+    state.drawer.open = true;
+    state.drawer.kicker = opts.kicker || "Filtered Selection";
+    state.drawer.title = opts.title || "Matching Songs";
+    state.drawer.subtitle = opts.subtitle || "";
+    state.drawer.songs = opts.songs || [];
+    state.drawer.artistCard = opts.artistCard || null;
+    state.drawer.search = "";
+    drawerSearchEl.value = "";
+    renderDrawer();
+    drawerEl.classList.add("open");
+    backdropEl.classList.add("open");
+    drawerEl.setAttribute("aria-hidden", "false");
+  }
+
+  function openArtistDrawer(artistId) {
+    const a = artistsEnriched.find(x => x.id === artistId);
+    if (!a) return;
+    const list = a.songs.map(sid => songById.get(sid)).filter(Boolean)
+      .sort((x, y) => (y.y || 0) - (x.y || 0) || x.t.localeCompare(y.t));
+    const scenesStr = (a.sc && a.sc.length) ? a.sc.map(labelScene).join(" · ") : "No tagged scene";
+    openSongsDrawer({
+      kicker: "Artist Spotlight",
+      title: a.n,
+      subtitle: `${a.countryName} · ${labelStance(a.st)} · ${scenesStr}`,
+      songs: list,
+      artistCard: a
+    });
+  }
+
+  function closeDrawer() {
+    state.drawer.open = false;
+    drawerEl.classList.remove("open");
+    backdropEl.classList.remove("open");
+    drawerEl.setAttribute("aria-hidden", "true");
+  }
+
+  document.getElementById("drawerClose").addEventListener("click", closeDrawer);
+  backdropEl.addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && state.drawer.open) closeDrawer();
+  });
+  drawerSearchEl.addEventListener("input", e => {
+    state.drawer.search = e.target.value.trim().toLowerCase();
+    renderDrawerBody();
+  });
+
+  function renderDrawer() {
+    document.getElementById("drawerKicker").textContent = state.drawer.kicker;
+    document.getElementById("drawerTitle").textContent = state.drawer.title;
+    document.getElementById("drawerSub").textContent = state.drawer.subtitle;
+
+    const songs = state.drawer.songs;
+    const aidSet = new Set();
+    const cidSet = new Set();
+    songs.forEach(s => {
+      (s.uniqueAids || []).forEach(id => aidSet.add(id));
+      (s.cs || []).forEach(c => cidSet.add(c));
+    });
+    const uniqueArtists = Array.from(aidSet).map(id => artistById.get(id)).filter(Boolean);
+    const vegCount = uniqueArtists.filter(a => a.st === "EXPLICIT_VEGAN_BAND").length;
+    const vegPct = uniqueArtists.length ? Math.round((vegCount / uniqueArtists.length) * 100) : 0;
+
+    document.getElementById("drawerKpis").innerHTML = `
+      <div class="kpi-box"><span class="kpi-v">${songs.length}</span><span class="kpi-l">Songs</span></div>
+      <div class="kpi-box"><span class="kpi-v">${uniqueArtists.length}</span><span class="kpi-l">Artists</span></div>
+      <div class="kpi-box"><span class="kpi-v">${cidSet.size}</span><span class="kpi-l">Countries</span></div>
+      <div class="kpi-box"><span class="kpi-v">${vegPct}%</span><span class="kpi-l">Vegan Bands</span></div>
+    `;
+    renderDrawerBody();
+  }
+
+  function renderDrawerBody() {
+    const q = state.drawer.search;
+    const body = document.getElementById("drawerBody");
+    const filtered = state.drawer.songs.filter(s => {
+      if (!q) return true;
+      if (s.t.toLowerCase().includes(q)) return true;
+      const names = (s.uniqueAids || []).map(id => (artistById.get(id) || {}).n || "").join(" ").toLowerCase();
+      if (names.includes(q)) return true;
+      if (labelGenre(s.primaryGenre).toLowerCase().includes(q)) return true;
+      return false;
+    });
+
+    if (!filtered.length) {
+      body.innerHTML = `<div class="drawer-empty">No matching songs for "${escapeHtml(q)}".</div>`;
+      return;
+    }
+
+    const cap = 150;
+    const slice = filtered.slice(0, cap);
+    let html = slice.map(s => {
+      const artistsHtml = (s.uniqueAids || []).map(aid => {
+        const a = artistById.get(aid);
+        if (!a) return "";
+        const col = STANCE_COLORS[a.st] || OTHER_COLOR;
+        return `<button type="button" class="artist-chip" data-artist-id="${a.id}" title="${escapeHtml(labelStance(a.st))}">
+          <span class="artist-dot" style="background:${col}"></span>${escapeHtml(a.n)}
+        </button>`;
+      }).join("");
+
+      const cBadges = (s.cs || []).map(cid => {
+        const c = countryById.get(cid);
+        return c ? c.iso3 : cid;
+      }).join(", ");
+
+      return `
+        <div class="song-card">
+          <div class="song-top">
+            <a class="song-title-link" href="/song/${s.id}" target="_blank" rel="noopener">${escapeHtml(s.t)} ↗</a>
+            <span class="song-year">${s.y || "—"}${cBadges ? " · " + escapeHtml(cBadges) : ""}</span>
+          </div>
+          <div class="song-artists">${artistsHtml}</div>
+          <div class="song-tags">
+            <span class="song-tag">${escapeHtml(labelGenre(s.primaryGenre))}</span>
+            <span class="song-tag">${escapeHtml(labelVocal(s.primaryVocal))}</span>
+            ${s.primaryTone !== "UNCODED" ? `<span class="song-tag">${escapeHtml(labelTone(s.primaryTone))}</span>` : ""}
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    if (filtered.length > cap) {
+      html += `<div class="drawer-empty">Showing first ${cap} of ${filtered.length} matching songs. Use search above to narrow.</div>`;
+    }
+
+    body.innerHTML = html;
+    body.querySelectorAll("[data-artist-id]").forEach(btn => {
+      btn.addEventListener("click", () => openArtistDrawer(Number(btn.dataset.artistId)));
+    });
+  }
+
+  // Navigation
+  const backBtn = document.getElementById("backBtn");
+  function setView(view) {
+    state.view = view;
+    hideTooltip();
+    document.querySelectorAll(".lens-tab").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.view === view);
+    });
+    backBtn.hidden = view === "gallery";
+    render();
+  }
+
+  document.querySelectorAll(".lens-tab").forEach(btn => {
+    btn.addEventListener("click", () => setView(btn.dataset.view));
+  });
+  document.getElementById("brandBtn").addEventListener("click", () => setView("gallery"));
+  backBtn.addEventListener("click", () => setView("gallery"));
+
+  // Category resolution helper for Geography Profiles
+  function getGeoCategorySpec(colorBy) {
+    if (colorBy === "genre") {
+      const keys = topGenreOrder.concat(["other_group"]);
+      const colors = {};
+      topGenreOrder.forEach(k => { colors[k] = genreColorMap[k]; });
+      colors.other_group = OTHER_COLOR;
+      return {
+        keys,
+        colors,
+        label: labelGenre,
+        songKey: s => topGenreOrder.includes(s.primaryGenre) ? s.primaryGenre : "other_group",
+        artistKey: a => topGenreOrder.includes(a.domGenre) ? a.domGenre : "other_group"
+      };
+    }
+    if (colorBy === "vocals") {
+      return {
+        keys: vocalOrder,
+        colors: vocalColorMap,
+        label: labelVocal,
+        songKey: s => vocalColorMap[s.primaryVocal] ? s.primaryVocal : "UNCODED",
+        artistKey: a => vocalColorMap[a.domVocal] ? a.domVocal : "UNCODED"
+      };
+    }
+    if (colorBy === "tone") {
+      return {
+        keys: toneOrder,
+        colors: toneColorMap,
+        label: labelTone,
+        songKey: s => toneColorMap[s.primaryTone] ? s.primaryTone : "UNCODED",
+        artistKey: a => toneColorMap[a.domTone] ? a.domTone : "UNCODED"
+      };
+    }
+    // stance
+    return {
+      keys: activeStances,
+      colors: STANCE_COLORS,
+      label: labelStance,
+      songKey: s => activeStances.includes(s.primaryStance) ? s.primaryStance : "UNKNOWN",
+      artistKey: a => activeStances.includes(a.st) ? a.st : "UNKNOWN"
+    };
+  }
+
+  // Render Gallery Landing
+  function renderGallery(root) {
+    const m = DATA.meta;
+    const vegExplicit = artistsEnriched.filter(a => a.st === "EXPLICIT_VEGAN_BAND");
+    const vegMean = vegExplicit.length
+      ? (vegExplicit.reduce((acc, a) => acc + a.songCount, 0) / vegExplicit.length).toFixed(2)
+      : "0.00";
+    const singleSongs = artistsEnriched.filter(a => a.songCount === 1).length;
+    const singlePct = Math.round((singleSongs / m.totalArtists) * 100);
+
+    // Live miniature SVG previews
+    const top6 = countryStats.slice(0, 6);
+    const maxCountrySongs = top6[0] ? top6[0].songCount : 1;
+    const geoPreviewBars = top6.map((c, idx) => {
+      const y = 8 + idx * 24;
+      const totalW = Math.max(4, (c.songCount / maxCountrySongs) * 240);
+      const spec = getGeoCategorySpec("genre");
+      const counts = {};
+      c.songs.forEach(s => {
+        const k = spec.songKey(s);
+        counts[k] = (counts[k] || 0) + 1;
+      });
+      let xOff = 88;
+      const segs = spec.keys.map(k => {
+        const n = counts[k] || 0;
+        if (!n) return "";
+        const w = (n / c.songCount) * totalW;
+        const rect = `<rect x="${xOff.toFixed(1)}" y="${y}" width="${Math.max(1, w).toFixed(1)}" height="14" rx="2" fill="${spec.colors[k]}"/>`;
+        xOff += w;
+        return rect;
+      }).join("");
+      return `
+        <text x="4" y="${y + 11}" class="svg-axis-label" style="fill:var(--text-secondary)">${escapeHtml(c.iso3)}</text>
+        <rect x="88" y="${y}" width="240" height="14" rx="3" fill="oklch(0.14 0.01 60)"/>
+        ${segs}
+        <text x="336" y="${y + 11}" class="svg-axis-label">${c.songCount}</text>
+      `;
+    }).join("");
+
+    // Live Artist Stance Mini Preview
+    const totalCredits = artistsEnriched.reduce((acc, a) => acc + a.songCount, 0);
+    const artistPreviewRows = activeStances.slice(0, 5).map((st, idx) => {
+      const group = artistsEnriched.filter(a => a.st === st);
+      const credits = group.reduce((acc, a) => acc + a.songCount, 0);
+      const aPct = (group.length / artistsEnriched.length) * 100;
+      const cPct = (credits / totalCredits) * 100;
+      const y = 12 + idx * 29;
+      return `
+        <text x="4" y="${y + 10}" class="svg-axis-label" style="fill:var(--text-secondary)">${escapeHtml(labelStance(st).split("/")[0].slice(0, 16))}</text>
+        <rect x="132" y="${y}" width="${(aPct * 1.9).toFixed(1)}" height="8" rx="3" fill="${STANCE_COLORS[st]}" opacity="0.55"/>
+        <rect x="132" y="${y + 10}" width="${(cPct * 1.9).toFixed(1)}" height="8" rx="3" fill="${STANCE_COLORS[st]}"/>
+        <text x="332" y="${y + 12}" class="svg-axis-label">${(credits / Math.max(1, group.length)).toFixed(2)} avg</text>
+      `;
+    }).join("");
+
+    root.innerHTML = `
+      <div class="landing-intro">
+        <div>
+          <div class="eyebrow">Explore › Data · Candidate Lenses</div>
+          <h1 class="page-title">Geography &amp; Artists</h1>
+          <p class="lead-copy">
+            Two live-data sketchbooks pairing with the spatial World Atlas: one tracing where vegan &amp; animal-liberation songs originate and how local scenes sound, and one testing whether explicit vegan bands carry disproportionate catalog output.
+          </p>
+        </div>
+        <div class="stat-strip">
+          <div class="stat-chip"><span class="stat-val">${m.totalSongs.toLocaleString()}</span><span class="stat-lbl">Songs</span></div>
+          <div class="stat-chip"><span class="stat-val">${m.totalArtists}</span><span class="stat-lbl">Artists</span></div>
+          <div class="stat-chip"><span class="stat-val">${m.countryCount}</span><span class="stat-lbl">Countries</span></div>
+          <div class="stat-chip"><span class="stat-val">${vegMean}×</span><span class="stat-lbl">Vegan Mean</span></div>
+        </div>
+      </div>
+
+      <div class="gallery-grid">
+        <button type="button" class="lens-card" data-open="geography">
+          <div class="card-head">
+            <span class="card-kicker">07 · GEOGRAPHY</span>
+            <span class="card-open-hint">Open lens →</span>
+          </div>
+          <h2 class="card-question">Where does this music come from — and how does each place sound?</h2>
+          <p class="card-sub">
+            Compare top scenes across ${m.countryCount} countries (${m.mappedSongs.toLocaleString()} mapped songs), separate scene breadth from individual prolificacy, and track the non-Anglosphere wave since 2000.
+          </p>
+          <div class="card-preview">
+            <svg class="chart-svg" viewBox="0 0 380 156">${geoPreviewBars}</svg>
+            <div class="card-modes">
+              <span class="mode-tag">Country Profiles</span>
+              <span class="mode-tag">Breadth vs. Depth</span>
+              <span class="mode-tag">Global Spread</span>
+            </div>
+          </div>
+        </button>
+
+        <button type="button" class="lens-card" data-open="artists">
+          <div class="card-head">
+            <span class="card-kicker">08 · ARTISTS</span>
+            <span class="card-open-hint">Open lens →</span>
+          </div>
+          <h2 class="card-question">Who makes this music — and do vegan bands write more of it?</h2>
+          <p class="card-sub">
+            Compare artist share vs. song-credit share across 5 stance tiers (${vegExplicit.length} Explicit Vegan Bands average ${vegMean} credits) and inspect the ${singlePct}% single-song long tail.
+          </p>
+          <div class="card-preview">
+            <svg class="chart-svg" viewBox="0 0 390 156">${artistPreviewRows}</svg>
+            <div class="card-modes">
+              <span class="mode-tag">Commitment vs. Output</span>
+              <span class="mode-tag">Prolific &amp; Long Tail</span>
+            </div>
+          </div>
+        </button>
+      </div>
+    `;
+
+    root.querySelectorAll("[data-open]").forEach(card => {
+      card.addEventListener("click", () => setView(card.dataset.open));
+    });
+  }
+
+  // Render Lens 7 · Geography
+  function renderGeography(root) {
+    const m = DATA.meta;
+    root.innerHTML = `
+      <section class="lens-stage">
+        <div class="stage-header">
+          <div>
+            <div class="eyebrow">Lens 07 · Geography</div>
+            <h1 class="stage-question">Where does this music come from — and how does each place sound?</h1>
+            <p class="stage-lead">
+              ${m.mappedSongs.toLocaleString()} mapped songs · ${m.mappedArtists} artists · ${m.countryCount} countries (${m.unmappedSongs} unmapped) · Click any bar, bubble, or decade to inspect songs.
+            </p>
+          </div>
+          <div class="stage-actions">
+            <div class="segmented" role="tablist" aria-label="Geography views">
+              <button type="button" class="seg-btn ${state.geoMode === "profiles" ? "active" : ""}" data-geo-mode="profiles">Country Profiles</button>
+              <button type="button" class="seg-btn ${state.geoMode === "scatter" ? "active" : ""}" data-geo-mode="scatter">Breadth vs. Depth</button>
+              <button type="button" class="seg-btn ${state.geoMode === "spread" ? "active" : ""}" data-geo-mode="spread">Global Spread</button>
+            </div>
+          </div>
+        </div>
+        <div id="geoBody"></div>
+      </section>
+    `;
+
+    root.querySelectorAll("[data-geo-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.geoMode = btn.dataset.geoMode;
+        hideTooltip();
+        renderGeography(root);
+      });
+    });
+
+    const body = document.getElementById("geoBody");
+    if (state.geoMode === "profiles") renderGeoProfiles(body);
+    else if (state.geoMode === "scatter") renderGeoScatter(body);
+    else renderGeoSpread(body);
+  }
+
+  function renderGeoProfiles(container) {
+    const cfg = state.geoProfiles;
+    const spec = getGeoCategorySpec(cfg.colorBy);
+
+    // Compute counts per country under current metric
+    const top15 = countryStats.slice(0, 15);
+    const rest = countryStats.slice(15);
+
+    function tallyItems(csList, labelOverride, idOverride) {
+      const items = cfg.metric === "songs"
+        ? csList.flatMap(cs => cs.songs)
+        : csList.flatMap(cs => cs.artists);
+      // Deduplicate by id if aggregated across 'rest'
+      const seen = new Set();
+      const uniqueItems = [];
+      items.forEach(it => {
+        if (!seen.has(it.id)) {
+          seen.add(it.id);
+          uniqueItems.push(it);
+        }
+      });
+      const counts = {};
+      uniqueItems.forEach(it => {
+        const k = cfg.metric === "songs" ? spec.songKey(it) : spec.artistKey(it);
+        counts[k] = (counts[k] || 0) + 1;
+      });
+      const total = uniqueItems.length;
+      const songTot = csList.reduce((a, c) => a + c.songCount, 0);
+      const artTot = csList.reduce((a, c) => a + c.artistCount, 0);
+      return {
+        id: idOverride || csList[0].id,
+        iso3: csList.length === 1 ? csList[0].iso3 : `${csList.length} CTRY`,
+        name: labelOverride || csList[0].name,
+        total,
+        counts,
+        ratio: artTot > 0 ? songTot / artTot : songTot,
+        csList,
+        uniqueItems
+      };
+    }
+
+    const rows = top15.map(c => tallyItems([c]));
+    if (rest.length > 0) {
+      rows.push(tallyItems(rest, `Other (${rest.length} countries)`, "OTHER_COUNTRIES"));
+    }
+
+    const maxTotal = Math.max(1, ...rows.map(r => r.total));
+
+    // Global category counts across active rows for legend
+    const legendTotals = {};
+    rows.forEach(r => {
+      spec.keys.forEach(k => {
+        legendTotals[k] = (legendTotals[k] || 0) + (r.counts[k] || 0);
+      });
+    });
+
+    const legendHtml = spec.keys.filter(k => (legendTotals[k] || 0) > 0).map(k => {
+      const isSolo = cfg.soloKey === k;
+      const isDim = cfg.soloKey && !isSolo;
+      return `
+        <button type="button" class="legend-item ${isSolo ? "solo" : ""} ${isDim ? "dimmed" : ""}" data-legend-key="${escapeHtml(k)}">
+          <span class="legend-swatch" style="background:${spec.colors[k]}"></span>
+          <span>${escapeHtml(spec.label(k))}</span>
+          <span class="legend-count">${legendTotals[k]}</span>
+        </button>
+      `;
+    }).join("");
+
+    const rowsHtml = rows.map(r => {
+      const trackPct = cfg.scale === "share" ? 100 : Math.max(2, (r.total / maxTotal) * 100);
+      const segsHtml = spec.keys.map(k => {
+        const n = r.counts[k] || 0;
+        if (!n) return "";
+        const wPct = (n / Math.max(1, r.total)) * 100;
+        const dim = cfg.soloKey && cfg.soloKey !== k ? "dimmed" : "";
+        return `<div class="bar-seg ${dim}" data-seg-key="${escapeHtml(k)}" data-seg-n="${n}" style="width:${wPct.toFixed(3)}%;background:${spec.colors[k]}"></div>`;
+      }).join("");
+
+      const ratioStr = r.ratio.toFixed(1) + "×";
+      const isHighRatio = r.ratio >= 4.0;
+      const unitLbl = cfg.metric === "songs" ? "songs" : "artists";
+      return `
+        <div class="profile-row" data-row-id="${escapeHtml(r.id)}">
+          <div class="profile-name-col">
+            <span class="profile-country">${escapeHtml(r.name)}</span>
+            <span class="profile-iso">${escapeHtml(r.iso3)}</span>
+          </div>
+          <div class="bar-track" style="width:100%">
+            <div style="width:${trackPct.toFixed(2)}%;display:flex;height:100%">${segsHtml}</div>
+          </div>
+          <div class="profile-meta">
+            <span><strong>${r.total}</strong> ${unitLbl}</span>
+            <span class="ratio-badge ${isHighRatio ? "high" : ""}" title="Songs per artist ratio">${ratioStr}</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    container.innerHTML = `
+      <div class="viz-card">
+        <div class="viz-head">
+          <div class="viz-title-wrap">
+            <h3 class="viz-title">Top 15 Countries + Tail (${rest.length} countries)</h3>
+            <span class="viz-sub">Ranked by song count · Right badge shows songs/artist ratio</span>
+          </div>
+          <div class="inline-controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label">Color</span>
+              <div class="pill-row">
+                ${[["genre", "Genre"], ["vocals", "Vocals"], ["tone", "Tone"], ["stance", "Stance"]].map(([v, l]) =>
+                  `<button type="button" class="mini-pill ${cfg.colorBy === v ? "active" : ""}" data-color="${v}">${l}</button>`
+                ).join("")}
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label">Metric</span>
+              <div class="pill-row">
+                ${[["songs", "Songs"], ["artists", "Artists"]].map(([v, l]) =>
+                  `<button type="button" class="mini-pill ${cfg.metric === v ? "active" : ""}" data-metric="${v}">${l}</button>`
+                ).join("")}
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label">Scale</span>
+              <div class="pill-row">
+                ${[["volume", "Volume"], ["share", "100% Share"]].map(([v, l]) =>
+                  `<button type="button" class="mini-pill ${cfg.scale === v ? "active" : ""}" data-scale="${v}">${l}</button>`
+                ).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="viz-legend">
+          ${legendHtml}
+          <span class="legend-hint">Click legend to solo · Click row for songs</span>
+        </div>
+
+        <div class="profile-list">${rowsHtml}</div>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-color]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        cfg.colorBy = btn.dataset.color;
+        cfg.soloKey = null;
+        renderGeoProfiles(container);
+      });
+    });
+    container.querySelectorAll("[data-metric]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        cfg.metric = btn.dataset.metric;
+        renderGeoProfiles(container);
+      });
+    });
+    container.querySelectorAll("[data-scale]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        cfg.scale = btn.dataset.scale;
+        renderGeoProfiles(container);
+      });
+    });
+    container.querySelectorAll("[data-legend-key]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.legendKey;
+        cfg.soloKey = cfg.soloKey === k ? null : k;
+        renderGeoProfiles(container);
+      });
+    });
+
+    const rowMap = new Map(rows.map(r => [r.id, r]));
+    container.querySelectorAll(".profile-row").forEach(rowEl => {
+      const r = rowMap.get(rowEl.dataset.rowId);
+      if (!r) return;
+
+      rowEl.querySelectorAll(".bar-seg").forEach(seg => {
+        seg.addEventListener("mousemove", ev => {
+          const k = seg.dataset.segKey;
+          const n = Number(seg.dataset.segN);
+          const pct = ((n / Math.max(1, r.total)) * 100).toFixed(1);
+          showTooltip(ev, `
+            <div class="tt-title">${escapeHtml(r.name)} · ${escapeHtml(spec.label(k))}</div>
+            <div class="tt-row"><span>${cfg.metric === "songs" ? "Songs" : "Artists"} in segment</span><strong>${n} (${pct}%)</strong></div>
+            <div class="tt-row"><span>Country total</span><strong>${r.total}</strong></div>
+            <div class="tt-row"><span>Songs / artist</span><strong>${r.ratio.toFixed(1)}×</strong></div>
+            <div class="tt-foot">Click segment to inspect matching songs</div>
+          `);
+        });
+        seg.addEventListener("mouseleave", hideTooltip);
+        seg.addEventListener("click", ev => {
+          ev.stopPropagation();
+          const k = seg.dataset.segKey;
+          const matchingSongs = collectCountrySongs(r.csList, spec, k);
+          openSongsDrawer({
+            kicker: "Geography · Country + Filter",
+            title: `${r.name} — ${spec.label(k)}`,
+            subtitle: `${matchingSongs.length} songs matching ${spec.label(k)}`,
+            songs: matchingSongs
+          });
+        });
+      });
+
+      rowEl.addEventListener("click", () => {
+        const matchingSongs = collectCountrySongs(r.csList, spec, cfg.soloKey);
+        openSongsDrawer({
+          kicker: "Geography · Country Profile",
+          title: r.name,
+          subtitle: cfg.soloKey
+            ? `${matchingSongs.length} songs filtered by ${spec.label(cfg.soloKey)}`
+            : `${matchingSongs.length} mapped songs across ${r.csList.reduce((a, c) => a + c.artistCount, 0)} artists`,
+          songs: matchingSongs
+        });
+      });
+    });
+  }
+
+  function collectCountrySongs(csList, spec, filterKey) {
+    const seen = new Set();
+    const out = [];
+    csList.forEach(cs => {
+      cs.songs.forEach(s => {
+        if (seen.has(s.id)) return;
+        if (filterKey) {
+          if (spec.songKey(s) !== filterKey) return;
+        }
+        seen.add(s.id);
+        out.push(s);
+      });
+    });
+    return out.sort((a, b) => (b.y || 0) - (a.y || 0) || a.t.localeCompare(b.t));
+  }
+
+  function renderGeoScatter(container) {
+    const cfg = state.geoScatter;
+    const W = 940, H = 470;
+    const pad = { l: 64, r: 34, t: 28, b: 52 };
+    const iw = W - pad.l - pad.r;
+    const ih = H - pad.t - pad.b;
+
+    const maxA = Math.max(10, ...countryStats.map(c => c.artistCount));
+    const maxS = Math.max(10, ...countryStats.map(c => c.songCount));
+
+    function xPos(aVal) {
+      const v = Math.max(1, aVal);
+      if (cfg.scale === "log") {
+        return pad.l + (Math.log10(v) / Math.log10(maxA * 1.15)) * iw;
+      }
+      return pad.l + (v / (maxA * 1.05)) * iw;
+    }
+
+    function yPos(sVal) {
+      const v = Math.max(1, sVal);
+      if (cfg.scale === "log") {
+        return pad.t + ih - (Math.log10(v) / Math.log10(maxS * 1.15)) * ih;
+      }
+      return pad.t + ih - (v / (maxS * 1.05)) * ih;
+    }
+
+    function colorFor(c) {
+      if (cfg.colorBy === "genre") {
+        const g = topGenreOrder.includes(c.domGenre) ? c.domGenre : "other_group";
+        return genreColorMap[g] || OTHER_COLOR;
+      }
+      if (cfg.colorBy === "region") {
+        return regionColorMap[c.region] || OTHER_COLOR;
+      }
+      // % Explicit Vegan
+      if (c.vegPct >= 50) return "oklch(0.72 0.15 40)";
+      if (c.vegPct >= 25) return "oklch(0.72 0.14 145)";
+      if (c.vegPct > 0) return "oklch(0.77 0.14 85)";
+      return "oklch(0.50 0.015 60)";
+    }
+
+    function catKeyFor(c) {
+      if (cfg.colorBy === "genre") return topGenreOrder.includes(c.domGenre) ? c.domGenre : "other_group";
+      if (cfg.colorBy === "region") return c.region;
+      if (c.vegPct >= 50) return "veg_50";
+      if (c.vegPct >= 25) return "veg_25";
+      if (c.vegPct > 0) return "veg_1";
+      return "veg_0";
+    }
+
+    const legendEntries = cfg.colorBy === "genre"
+      ? topGenreOrder.concat(["other_group"]).map(k => [k, labelGenre(k), k === "other_group" ? OTHER_COLOR : genreColorMap[k]])
+      : cfg.colorBy === "region"
+        ? regionOrder.map(r => [r, r, regionColorMap[r]])
+        : [
+            ["veg_50", "≥ 50% Vegan Bands", "oklch(0.72 0.15 40)"],
+            ["veg_25", "25–49% Vegan Bands", "oklch(0.72 0.14 145)"],
+            ["veg_1", "1–24% Vegan Bands", "oklch(0.77 0.14 85)"],
+            ["veg_0", "0% Explicit Vegan", "oklch(0.50 0.015 60)"]
+          ];
+
+    // Axis ticks
+    const xTicks = cfg.scale === "log" ? [1, 2, 5, 10, 25, 50, 100, 200] : [0, 50, 100, 150, 200];
+    const yTicks = cfg.scale === "log" ? [1, 2, 5, 10, 25, 50, 100, 250, 500] : [0, 100, 200, 300, 400, 500];
+
+    const gridSvg = [
+      ...xTicks.filter(t => t <= maxA * 1.1 && (cfg.scale !== "log" || t >= 1)).map(t => {
+        const x = cfg.scale === "log" ? xPos(t) : pad.l + (t / (maxA * 1.05)) * iw;
+        return `<line x1="${x.toFixed(1)}" y1="${pad.t}" x2="${x.toFixed(1)}" y2="${pad.t + ih}" class="svg-grid-line"/>
+                <text x="${x.toFixed(1)}" y="${pad.t + ih + 18}" text-anchor="middle" class="svg-axis-label">${t}</text>`;
+      }),
+      ...yTicks.filter(t => t <= maxS * 1.1 && (cfg.scale !== "log" || t >= 1)).map(t => {
+        const y = cfg.scale === "log" ? yPos(t) : pad.t + ih - (t / (maxS * 1.05)) * ih;
+        return `<line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${pad.l + iw}" y2="${y.toFixed(1)}" class="svg-grid-line"/>
+                <text x="${pad.l - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-axis-label">${t}</text>`;
+      })
+    ].join("");
+
+    // Ratio diagonal guide lines: s = k * a
+    const ratios = [1, 2, 5, 15];
+    const ratioSvg = ratios.map(k => {
+      const a1 = 1;
+      const a2 = Math.min(maxA * 1.05, (maxS * 1.08) / k);
+      if (a2 <= a1) return "";
+      const x1 = xPos(a1), y1 = yPos(Math.max(1, k * a1));
+      const x2 = xPos(a2), y2 = yPos(k * a2);
+      return `
+        <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="svg-guide-line"/>
+        <text x="${(x2 + 4).toFixed(1)}" y="${(y2 + 3).toFixed(1)}" class="svg-axis-label" style="fill:oklch(0.68 0.02 60)">${k}×</text>
+      `;
+    }).join("");
+
+    // Label priority countries carefully
+    const labelIsoSet = new Set(["USA", "GBR", "AUS", "DEU", "CAN", "SWE", "ITA", "NZL", "PER", "PRT", "NLD", "FRA", "BRA", "POL", "FIN"]);
+    const dotsSvg = countryStats.slice().reverse().map(c => {
+      const cx = xPos(Math.max(1, c.artistCount));
+      const cy = yPos(Math.max(1, c.songCount));
+      const r = Math.max(4.5, Math.min(18, 3.5 + Math.sqrt(c.songCount) * 0.65));
+      const col = colorFor(c);
+      const ck = catKeyFor(c);
+      const dim = cfg.soloKey && cfg.soloKey !== ck ? 0.16 : 0.88;
+      const showLbl = labelIsoSet.has(c.iso3) && (!cfg.soloKey || cfg.soloKey === ck);
+      const dx = c.iso3 === "PER" ? 10 : (c.iso3 === "DEU" ? -8 : 0);
+      const anchor = c.iso3 === "PER" ? "start" : (c.iso3 === "DEU" ? "end" : "middle");
+      const dy = c.iso3 === "PER" ? 4 : -(r + 5);
+      return `
+        <g class="svg-clickable scatter-pt" data-cid="${escapeHtml(c.id)}" opacity="${dim}">
+          <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="${col}" fill-opacity="0.78" stroke="oklch(0.16 0.01 60)" stroke-width="1.5"/>
+          ${showLbl ? `<text x="${(cx + dx).toFixed(1)}" y="${(cy + dy).toFixed(1)}" text-anchor="${anchor}" class="svg-annotation">${escapeHtml(c.name)}</text>` : ""}
+        </g>
+      `;
+    }).join("");
+
+    const legendHtml = legendEntries.map(([k, lbl, col]) => {
+      const isSolo = cfg.soloKey === k;
+      const isDim = cfg.soloKey && !isSolo;
+      return `
+        <button type="button" class="legend-item ${isSolo ? "solo" : ""} ${isDim ? "dimmed" : ""}" data-sc-solo="${escapeHtml(k)}">
+          <span class="legend-swatch" style="background:${col}"></span>
+          <span>${escapeHtml(lbl)}</span>
+        </button>
+      `;
+    }).join("");
+
+    container.innerHTML = `
+      <div class="viz-card">
+        <div class="viz-head">
+          <div class="viz-title-wrap">
+            <h3 class="viz-title">Scene Breadth vs. Output Depth (${countryStats.length} countries)</h3>
+            <span class="viz-sub">Dashed diagonals show songs/artist ratio (1×, 2×, 5×, 15×)</span>
+          </div>
+          <div class="inline-controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label">Axes</span>
+              <div class="pill-row">
+                <button type="button" class="mini-pill ${cfg.scale === "log" ? "active" : ""}" data-sc-scale="log">Log</button>
+                <button type="button" class="mini-pill ${cfg.scale === "linear" ? "active" : ""}" data-sc-scale="linear">Linear</button>
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label">Color</span>
+              <div class="pill-row">
+                ${[["genre", "Dominant Genre"], ["vegan", "% Vegan Bands"], ["region", "Region"]].map(([v, l]) =>
+                  `<button type="button" class="mini-pill ${cfg.colorBy === v ? "active" : ""}" data-sc-color="${v}">${l}</button>`
+                ).join("")}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="viz-legend">
+          ${legendHtml}
+          <span class="legend-hint">Click legend to solo · Click bubble for songs</span>
+        </div>
+
+        <svg class="chart-svg" viewBox="0 0 ${W} ${H}">
+          ${gridSvg}
+          ${ratioSvg}
+          <text x="${pad.l + iw / 2}" y="${H - 10}" text-anchor="middle" class="svg-axis-label" style="fill:var(--text-secondary)">Unique Artists (${cfg.scale === "log" ? "log" : "linear"} scale)</text>
+          <text x="18" y="${pad.t + ih / 2}" text-anchor="middle" transform="rotate(-90 18 ${pad.t + ih / 2})" class="svg-axis-label" style="fill:var(--text-secondary)">Mapped Songs (${cfg.scale === "log" ? "log" : "linear"} scale)</text>
+          ${dotsSvg}
+        </svg>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-sc-scale]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        cfg.scale = btn.dataset.scScale;
+        renderGeoScatter(container);
+      });
+    });
+    container.querySelectorAll("[data-sc-color]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        cfg.colorBy = btn.dataset.scColor;
+        cfg.soloKey = null;
+        renderGeoScatter(container);
+      });
+    });
+    container.querySelectorAll("[data-sc-solo]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.scSolo;
+        cfg.soloKey = cfg.soloKey === k ? null : k;
+        renderGeoScatter(container);
+      });
+    });
+
+    const csById = new Map(countryStats.map(c => [c.id, c]));
+    container.querySelectorAll(".scatter-pt").forEach(pt => {
+      const c = csById.get(pt.dataset.cid);
+      if (!c) return;
+      pt.addEventListener("mousemove", ev => {
+        showTooltip(ev, `
+          <div class="tt-title">${escapeHtml(c.name)} (${escapeHtml(c.region)})</div>
+          <div class="tt-row"><span>Mapped songs</span><strong>${c.songCount}</strong></div>
+          <div class="tt-row"><span>Mapped artists</span><strong>${c.artistCount}</strong></div>
+          <div class="tt-row"><span>Songs / artist</span><strong>${c.ratio.toFixed(1)}×</strong></div>
+          <div class="tt-row"><span>Dominant genre</span><strong>${escapeHtml(labelGenre(c.domGenre))}</strong></div>
+          <div class="tt-row"><span>Explicit vegan artists</span><strong>${Math.round(c.vegPct)}% (${c.vegArtists}/${c.artistCount})</strong></div>
+          <div class="tt-foot">Click bubble to inspect ${c.songCount} songs</div>
+        `);
+      });
+      pt.addEventListener("mouseleave", hideTooltip);
+      pt.addEventListener("click", () => {
+        openSongsDrawer({
+          kicker: "Geography · Breadth vs. Depth",
+          title: c.name,
+          subtitle: `${c.songCount} songs · ${c.artistCount} artists (${c.ratio.toFixed(1)}× ratio)`,
+          songs: c.songs.slice().sort((a, b) => (b.y || 0) - (a.y || 0))
+        });
+      });
+    });
+  }
+
+  function renderGeoSpread(container) {
+    const cfg = state.geoSpread;
+    // Build decades from songs with mapped countries + year
+    const decadeMap = new Map();
+    songsEnriched.forEach(s => {
+      if (!s.y || !s.cs || !s.cs.length) return;
+      const d = Math.floor(s.y / 10) * 10;
+      if (!decadeMap.has(d)) {
+        decadeMap.set(d, { decade: d, label: d + "s", us_uk: [], other_anglo: [], non_anglo: [], countries: new Set(), songs: [] });
+      }
+      const bucket = decadeMap.get(d);
+      bucket.songs.push(s);
+      s.cs.forEach(cid => bucket.countries.add(cid));
+      const hasUsUk = s.cs.some(cid => US_UK_IDS.has(cid));
+      const hasOtherAnglo = s.cs.some(cid => OTHER_ANGLO_IDS.has(cid));
+      if (hasUsUk) bucket.us_uk.push(s);
+      else if (hasOtherAnglo) bucket.other_anglo.push(s);
+      else bucket.non_anglo.push(s);
+    });
+
+    const decades = Array.from(decadeMap.values()).sort((a, b) => a.decade - b.decade);
+    const W = 940, H = 430;
+    const pad = { l: 58, r: 58, t: 36, b: 56 };
+    const iw = W - pad.l - pad.r;
+    const ih = H - pad.t - pad.b;
+
+    const maxSongs = Math.max(1, ...decades.map(d => d.songs.length));
+    const maxCountries = Math.max(1, ...decades.map(d => d.countries.size));
+
+    const tiers = [
+      { key: "us_uk", label: "US & UK", color: "oklch(0.72 0.15 40)" },
+      { key: "other_anglo", label: "Other Anglosphere (AU, CA, NZ, IE)", color: "oklch(0.77 0.14 85)" },
+      { key: "non_anglo", label: "Non-Anglosphere", color: "oklch(0.72 0.14 145)" }
+    ];
+
+    const slotW = iw / Math.max(1, decades.length);
+    const barW = Math.min(72, slotW * 0.56);
+
+    const barsSvg = decades.map((d, i) => {
+      const cx = pad.l + slotW * (i + 0.5);
+      const x = cx - barW / 2;
+      const tot = d.songs.length;
+      const fullH = cfg.scale === "share" ? ih : (tot / maxSongs) * ih;
+      let curY = pad.t + ih;
+
+      const segs = tiers.map(t => {
+        const list = d[t.key];
+        if (!list.length) return "";
+        const h = (list.length / Math.max(1, tot)) * fullH;
+        curY -= h;
+        const dim = cfg.soloKey && cfg.soloKey !== t.key ? 0.2 : 0.92;
+        return `<rect class="svg-clickable dec-seg" data-decade="${d.decade}" data-tier="${t.key}" x="${x.toFixed(1)}" y="${curY.toFixed(1)}" width="${barW.toFixed(1)}" height="${Math.max(1, h).toFixed(1)}" fill="${t.color}" opacity="${dim}" stroke="oklch(0.17 0.012 60)" stroke-width="1"/>`;
+      }).join("");
+
+      const topLabelY = pad.t + ih - fullH - 8;
+      return `
+        ${segs}
+        <text x="${cx.toFixed(1)}" y="${Math.max(pad.t - 6, topLabelY).toFixed(1)}" text-anchor="middle" class="svg-axis-label" style="fill:var(--text-primary)">${tot}</text>
+        <text x="${cx.toFixed(1)}" y="${pad.t + ih + 20}" text-anchor="middle" class="svg-annotation">${d.label}</text>
+        <text x="${cx.toFixed(1)}" y="${pad.t + ih + 36}" text-anchor="middle" class="svg-axis-label" style="fill:oklch(0.74 0.13 215)">${d.countries.size} ctry</text>
+      `;
+    }).join("");
+
+    // Active-country overlay polyline
+    const pts = decades.map((d, i) => {
+      const cx = pad.l + slotW * (i + 0.5);
+      const cy = pad.t + ih - (d.countries.size / (maxCountries * 1.12)) * ih;
+      return { cx, cy, d };
+    });
+    const polyStr = pts.map(p => `${p.cx.toFixed(1)},${p.cy.toFixed(1)}`).join(" ");
+    const lineSvg = `
+      <polyline points="${polyStr}" fill="none" stroke="oklch(0.74 0.13 215)" stroke-width="2.5" stroke-linejoin="round"/>
+      ${pts.map(p => `
+        <circle cx="${p.cx.toFixed(1)}" cy="${p.cy.toFixed(1)}" r="4.5" fill="oklch(0.74 0.13 215)" stroke="oklch(0.16 0.01 60)" stroke-width="1.5"/>
+      `).join("")}
+    `;
+
+    // Y Grid
+    const ySteps = cfg.scale === "share" ? [0, 25, 50, 75, 100] : [0, 100, 200, 300, 400, 500];
+    const yGrid = ySteps.filter(v => cfg.scale === "share" || v <= maxSongs * 1.08).map(v => {
+      const y = cfg.scale === "share" ? pad.t + ih - (v / 100) * ih : pad.t + ih - (v / maxSongs) * ih;
+      return `
+        <line x1="${pad.l}" y1="${y.toFixed(1)}" x2="${pad.l + iw}" y2="${y.toFixed(1)}" class="svg-grid-line"/>
+        <text x="${pad.l - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" class="svg-axis-label">${cfg.scale === "share" ? v + "%" : v}</text>
+      `;
+    }).join("");
+
+    const legendHtml = tiers.map(t => {
+      const isSolo = cfg.soloKey === t.key;
+      const isDim = cfg.soloKey && !isSolo;
+      return `
+        <button type="button" class="legend-item ${isSolo ? "solo" : ""} ${isDim ? "dimmed" : ""}" data-sp-solo="${t.key}">
+          <span class="legend-swatch" style="background:${t.color}"></span>
+          <span>${escapeHtml(t.label)}</span>
+        </button>
+      `;
+    }).join("");
+
+    container.innerHTML = `
+      <div class="viz-card">
+        <div class="viz-head">
+          <div class="viz-title-wrap">
+            <h3 class="viz-title">Geographic Composition by Decade</h3>
+            <span class="viz-sub">Regional mix &amp; active countries (${decades[0] ? decades[0].countries.size : 0} → ${decades[decades.length - 1] ? decades[decades.length - 1].countries.size : 0} countries)</span>
+          </div>
+          <div class="inline-controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label">Scale</span>
+              <div class="pill-row">
+                <button type="button" class="mini-pill ${cfg.scale === "volume" ? "active" : ""}" data-sp-scale="volume">Volume</button>
+                <button type="button" class="mini-pill ${cfg.scale === "share" ? "active" : ""}" data-sp-scale="share">100% Share</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="viz-legend">
+          ${legendHtml}
+          <span class="legend-item" style="cursor:default"><span class="legend-swatch" style="background:oklch(0.74 0.13 215);border-radius:50%"></span><span>Active Countries</span></span>
+          <span class="legend-hint">Click decade bar for songs</span>
+        </div>
+
+        <svg class="chart-svg" viewBox="0 0 ${W} ${H}">
+          ${yGrid}
+          ${barsSvg}
+          ${lineSvg}
+        </svg>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-sp-scale]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        cfg.scale = btn.dataset.spScale;
+        renderGeoSpread(container);
+      });
+    });
+    container.querySelectorAll("[data-sp-solo]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.spSolo;
+        cfg.soloKey = cfg.soloKey === k ? null : k;
+        renderGeoSpread(container);
+      });
+    });
+
+    container.querySelectorAll(".dec-seg").forEach(seg => {
+      const dec = Number(seg.dataset.decade);
+      const tier = seg.dataset.tier;
+      const d = decadeMap.get(dec);
+      const tMeta = tiers.find(x => x.key === tier);
+      if (!d || !tMeta) return;
+      const songs = d[tier];
+      seg.addEventListener("mousemove", ev => {
+        const pct = ((songs.length / Math.max(1, d.songs.length)) * 100).toFixed(1);
+        showTooltip(ev, `
+          <div class="tt-title">${d.label} · ${escapeHtml(tMeta.label)}</div>
+          <div class="tt-row"><span>Songs</span><strong>${songs.length} (${pct}%)</strong></div>
+          <div class="tt-row"><span>Decade total</span><strong>${d.songs.length} songs</strong></div>
+          <div class="tt-row"><span>Active countries</span><strong>${d.countries.size}</strong></div>
+          <div class="tt-foot">Click segment to inspect ${songs.length} songs</div>
+        `);
+      });
+      seg.addEventListener("mouseleave", hideTooltip);
+      seg.addEventListener("click", () => {
+        openSongsDrawer({
+          kicker: `Geography · ${d.label}`,
+          title: `${d.label} — ${tMeta.label}`,
+          subtitle: `${songs.length} songs across ${d.countries.size} active countries in the ${d.label}`,
+          songs: songs.slice().sort((a, b) => (b.y || 0) - (a.y || 0))
+        });
+      });
+    });
+  }
+
+  // Render Lens 8 · Artists
+  function renderArtists(root) {
+    const totalCredits = artistsEnriched.reduce((acc, a) => acc + a.songCount, 0);
+
+    root.innerHTML = `
+      <section class="lens-stage">
+        <div class="stage-header">
+          <div>
+            <div class="eyebrow">Lens 08 · Artists</div>
+            <h1 class="stage-question">Who makes this music — and do vegan bands write more of it?</h1>
+            <p class="stage-lead">
+              ${artistsEnriched.length} published artists · ${totalCredits.toLocaleString()} song credits · Click any ribbon, artist dot, or bar to inspect songs.
+            </p>
+          </div>
+          <div class="stage-actions">
+            <div class="segmented" role="tablist" aria-label="Artists views">
+              <button type="button" class="seg-btn ${state.artistMode === "commitment" ? "active" : ""}" data-art-mode="commitment">Commitment vs. Output</button>
+              <button type="button" class="seg-btn ${state.artistMode === "tail" ? "active" : ""}" data-art-mode="tail">Prolific &amp; Long Tail</button>
+            </div>
+          </div>
+        </div>
+        <div id="artistsBody"></div>
+      </section>
+    `;
+
+    root.querySelectorAll("[data-art-mode]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.artistMode = btn.dataset.artMode;
+        hideTooltip();
+        renderArtists(root);
+      });
+    });
+
+    const body = document.getElementById("artistsBody");
+    if (state.artistMode === "commitment") renderArtistCommitment(body);
+    else renderArtistTail(body);
+  }
+
+  function calcMedian(nums) {
+    if (!nums.length) return 0;
+    const sorted = nums.slice().sort((a, b) => a - b);
+    const mid = Math.floor(sorted.length / 2);
+    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+  }
+
+  function renderArtistCommitment(container) {
+    const cfg = state.artistCommitment;
+    const allArtists = artistsEnriched;
+    const totalA = Math.max(1, allArtists.length);
+    const totalC = Math.max(1, allArtists.reduce((acc, a) => acc + a.songCount, 0));
+
+    const stanceSummary = activeStances.map(st => {
+      const list = allArtists.filter(a => a.st === st);
+      const credits = list.reduce((acc, a) => acc + a.songCount, 0);
+      return {
+        st,
+        label: labelStance(st),
+        color: STANCE_COLORS[st] || OTHER_COLOR,
+        artists: list,
+        artistCount: list.length,
+        credits,
+        artistShare: list.length / totalA,
+        creditShare: credits / totalC,
+        mean: list.length ? credits / list.length : 0,
+        median: calcMedian(list.map(a => a.songCount))
+      };
+    }).filter(s => s.artistCount > 0);
+
+    // Card 1: Share-Shift Alluvial (% of Artists -> % of Song Credits)
+    const AW = 940, AH = 176;
+    const leftX = 215, rightX = 525, colW = 16, topY = 26, barH = 130;
+    let curLY = topY, curRY = topY;
+    const alluvialSvg = stanceSummary.map(s => {
+      const lh = Math.max(2, s.artistShare * barH);
+      const rh = Math.max(2, s.creditShare * barH);
+      const ly0 = curLY, ly1 = curLY + lh;
+      const ry0 = curRY, ry1 = curRY + rh;
+      curLY += lh;
+      curRY += rh;
+
+      const x0 = leftX + colW, x1 = rightX;
+      const mx = (x0 + x1) / 2;
+      const pathD = `M ${x0} ${ly0.toFixed(1)} C ${mx} ${ly0.toFixed(1)}, ${mx} ${ry0.toFixed(1)}, ${x1} ${ry0.toFixed(1)} L ${x1} ${ry1.toFixed(1)} C ${mx} ${ry1.toFixed(1)}, ${mx} ${ly1.toFixed(1)}, ${x0} ${ly1.toFixed(1)} Z`;
+
+      const aPct = (s.artistShare * 100).toFixed(1);
+      const cPct = (s.creditShare * 100).toFixed(1);
+      const diff = (s.creditShare - s.artistShare) * 100;
+      const diffStr = (diff >= 0 ? "+" : "") + diff.toFixed(1) + " pp";
+      const showRightLabel = rh >= 13;
+      const showLeftLabel = lh >= 13;
+
+      return `
+        <g class="svg-clickable alluvial-band" data-al-stance="${s.st}">
+          <path d="${pathD}" fill="${s.color}" fill-opacity="0.42"/>
+          <rect x="${leftX}" y="${ly0.toFixed(1)}" width="${colW}" height="${Math.max(1.5, lh - 1).toFixed(1)}" rx="2" fill="${s.color}" opacity="0.95"/>
+          <rect x="${rightX}" y="${ry0.toFixed(1)}" width="${colW}" height="${Math.max(1.5, rh - 1).toFixed(1)}" rx="2" fill="${s.color}" opacity="0.95"/>
+          ${showLeftLabel ? `<text x="${leftX - 10}" y="${((ly0 + ly1) / 2 + 4).toFixed(1)}" text-anchor="end" class="svg-axis-label" style="fill:var(--text-secondary)">${escapeHtml(s.label)} · ${aPct}%</text>` : ""}
+          ${showRightLabel ? `<text x="${rightX + colW + 10}" y="${((ry0 + ry1) / 2 + 4).toFixed(1)}" text-anchor="start" class="svg-axis-label" style="fill:var(--text-primary)">${cPct}% of credits (${s.credits}) <tspan fill="${diff >= 0 ? "oklch(0.78 0.13 145)" : "var(--text-muted)"}">${diffStr}</tspan></text>` : ""}
+        </g>
+      `;
+    }).join("");
+
+    // Card 2: Beeswarm across stance tiers
+    const maxCount = Math.max(5, ...allArtists.map(a => a.songCount));
+    const BW = 940;
+    const laneH = 82;
+    const topPad = 24, botPad = 42;
+    const BH = topPad + stanceSummary.length * laneH + botPad;
+    const xStart = 215, xEnd = 900;
+    const xSpan = xEnd - xStart;
+
+    function xSong(n) {
+      const v = Math.max(1, n);
+      if (cfg.scale === "sqrt") {
+        return xStart + ((Math.sqrt(v) - 1) / Math.max(0.01, Math.sqrt(maxCount) - 1)) * xSpan;
+      }
+      return xStart + ((v - 1) / Math.max(1, maxCount - 1)) * xSpan;
+    }
+
+    function dotColor(a) {
+      if (cfg.colorBy === "stance") return STANCE_COLORS[a.st] || OTHER_COLOR;
+      if (cfg.colorBy === "genre") return genreColorMap[topGenreOrder.includes(a.domGenre) ? a.domGenre : "other_group"] || OTHER_COLOR;
+      return SCENE_COLORS[a.primaryScene] || SCENE_COLORS.none;
+    }
+    function dotCatKey(a) {
+      if (cfg.colorBy === "stance") return a.st;
+      if (cfg.colorBy === "genre") return topGenreOrder.includes(a.domGenre) ? a.domGenre : "other_group";
+      return a.primaryScene;
+    }
+
+    function packLaneDots(list, laneCenterY) {
+      const byCount = new Map();
+      list.forEach(a => {
+        if (!byCount.has(a.songCount)) byCount.set(a.songCount, []);
+        byCount.get(a.songCount).push(a);
+      });
+      const placed = [];
+      const maxStackSpread = laneH * 0.36;
+      byCount.forEach((group, cnt) => {
+        group.sort((a, b) => a.id - b.id);
+        const baseX = xSong(cnt);
+        const n = group.length;
+        const cols = n > 24 ? Math.ceil(n / 14) : (n > 10 ? 2 : 1);
+        const rows = Math.ceil(n / cols);
+        group.forEach((a, idx) => {
+          const col = idx % cols;
+          const row = Math.floor(idx / cols);
+          const xOff = cols === 1 ? 0 : (col - (cols - 1) / 2) * 5.2;
+          const stepY = rows <= 1 ? 0 : Math.min(4.8, (maxStackSpread * 2) / Math.max(1, rows - 1));
+          const yOff = rows <= 1 ? 0 : (row - (rows - 1) / 2) * stepY;
+          const r = cnt >= 10 ? 4.4 : (cnt >= 5 ? 3.8 : 2.9);
+          placed.push({ a, x: baseX + xOff, y: laneCenterY + yOff, r });
+        });
+      });
+      return placed;
+    }
+
+    // Stagger top standout labels per lane to prevent close x-collisions
+    const standoutPlacement = new Map();
+    stanceSummary.forEach(s => {
+      const topTwo = s.artists
+        .filter(a => a.songCount >= 6)
+        .slice()
+        .sort((a, b) => b.songCount - a.songCount || a.id - b.id)
+        .slice(0, 2);
+      if (topTwo.length === 1) {
+        standoutPlacement.set(topTwo[0].id, "above");
+      } else if (topTwo.length === 2) {
+        standoutPlacement.set(topTwo[0].id, "above");
+        const closeX = Math.abs(xSong(topTwo[0].songCount) - xSong(topTwo[1].songCount)) < 110;
+        standoutPlacement.set(topTwo[1].id, closeX ? "below" : "above");
+      }
+    });
+
+    const xTicks = [1, 2, 3, 5, 10, 15, 20, 25, 30].filter(v => v <= maxCount);
+    const beeGridSvg = xTicks.map(v => {
+      const x = xSong(v);
+      return `
+        <line x1="${x.toFixed(1)}" y1="${topPad}" x2="${x.toFixed(1)}" y2="${BH - botPad}" class="svg-grid-line"/>
+        <text x="${x.toFixed(1)}" y="${BH - botPad + 18}" text-anchor="middle" class="svg-axis-label">${v}</text>
+      `;
+    }).join("");
+
+    const lanesSvg = stanceSummary.map((s, idx) => {
+      const cy = topPad + idx * laneH + laneH / 2;
+      const dots = packLaneDots(s.artists, cy);
+      const meanX = xSong(s.mean);
+      const dotsMarkup = dots.map(pt => {
+        const col = dotColor(pt.a);
+        const ck = dotCatKey(pt.a);
+        const dim = cfg.soloKey && cfg.soloKey !== ck ? 0.14 : 0.9;
+        const pos = standoutPlacement.get(pt.a.id);
+        const showLbl = Boolean(pos) && (!cfg.soloKey || cfg.soloKey === ck);
+        const lblY = pos === "below" ? pt.y + 15 : pt.y - 8;
+        return `
+          <g class="svg-clickable bee-dot" data-aid="${pt.a.id}" opacity="${dim}">
+            <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${pt.r}" fill="${col}" stroke="oklch(0.15 0.01 60)" stroke-width="0.9"/>
+            ${showLbl ? `<text x="${(pt.x - 5).toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="end" class="svg-axis-label" style="fill:var(--text-primary);font-size:9.5px">${escapeHtml(pt.a.n)} (${pt.a.songCount})</text>` : ""}
+          </g>
+        `;
+      }).join("");
+
+      return `
+        <line x1="${xStart}" y1="${cy.toFixed(1)}" x2="${xEnd}" y2="${cy.toFixed(1)}" stroke="oklch(0.29 0.012 60 / 0.65)" stroke-width="1"/>
+        <text x="14" y="${(cy - 3).toFixed(1)}" class="svg-lane-title">${escapeHtml(s.label)}</text>
+        <text x="14" y="${(cy + 13).toFixed(1)}" class="svg-lane-sub">${s.artistCount} artists · <tspan fill="${s.color}">${s.mean.toFixed(2)} avg</tspan></text>
+        ${dotsMarkup}
+        <g class="svg-clickable mean-diamond" data-md-stance="${s.st}">
+          <polygon points="${meanX.toFixed(1)},${(cy - 10).toFixed(1)} ${(meanX + 6).toFixed(1)},${cy.toFixed(1)} ${meanX.toFixed(1)},${(cy + 10).toFixed(1)} ${(meanX - 6).toFixed(1)},${cy.toFixed(1)}" fill="oklch(0.96 0.006 60)" stroke="${s.color}" stroke-width="2"/>
+        </g>
+      `;
+    }).join("");
+
+    const legendList = cfg.colorBy === "stance"
+      ? stanceSummary.map(s => [s.st, s.label, s.color, s.artistCount])
+      : cfg.colorBy === "genre"
+        ? topGenreOrder.concat(["other_group"]).map(k => [k, labelGenre(k), k === "other_group" ? OTHER_COLOR : genreColorMap[k], null])
+        : ["straight_edge", "anarcho_punk", "hardline", "none"].map(k => [k, labelScene(k), SCENE_COLORS[k], null]);
+
+    const legendHtml = legendList.map(([k, lbl, col, cnt]) => {
+      const isSolo = cfg.soloKey === k;
+      const isDim = cfg.soloKey && !isSolo;
+      return `
+        <button type="button" class="legend-item ${isSolo ? "solo" : ""} ${isDim ? "dimmed" : ""}" data-bee-solo="${escapeHtml(k)}">
+          <span class="legend-swatch" style="background:${col}"></span>
+          <span>${escapeHtml(lbl)}</span>
+          ${cnt !== null ? `<span class="legend-count">${cnt}</span>` : ""}
+        </button>
+      `;
+    }).join("");
+
+    const exTop = stanceSummary[0];
+    container.innerHTML = `
+      <div class="viz-card">
+        <div class="viz-head">
+          <div class="viz-title-wrap">
+            <h3 class="viz-title">Share-Shift: % of Artists → % of Song Credits</h3>
+            <span class="viz-sub">${exTop ? `${escapeHtml(exTop.label)}s amplify from ${(exTop.artistShare * 100).toFixed(1)}% of artists to ${(exTop.creditShare * 100).toFixed(1)}% of credits` : ""}</span>
+          </div>
+          <span class="legend-hint">Click any ribbon for songs</span>
+        </div>
+        <div class="viz-body-gap">
+          <svg class="chart-svg" viewBox="0 0 ${AW} ${AH}">
+            <text x="${leftX + colW / 2}" y="14" text-anchor="middle" class="svg-axis-label" style="fill:var(--text-secondary)">% OF ARTISTS (${allArtists.length})</text>
+            <text x="${rightX + colW / 2}" y="14" text-anchor="middle" class="svg-axis-label" style="fill:var(--text-secondary)">% OF SONG CREDITS (${totalC})</text>
+            ${alluvialSvg}
+          </svg>
+        </div>
+      </div>
+
+      <div class="viz-card">
+        <div class="viz-head">
+          <div class="viz-title-wrap">
+            <h3 class="viz-title">Artist Output Distribution Across Stance Tiers</h3>
+            <span class="viz-sub">${allArtists.length} artists plotted along 1 → ${maxCount} song credits</span>
+          </div>
+          <div class="inline-controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label">Color</span>
+              <div class="pill-row">
+                ${[["stance", "Stance"], ["genre", "Genre"], ["scene", "Scene"]].map(([v, l]) =>
+                  `<button type="button" class="mini-pill ${cfg.colorBy === v ? "active" : ""}" data-bee-color="${v}">${l}</button>`
+                ).join("")}
+              </div>
+            </div>
+            <div class="ctrl-group">
+              <span class="ctrl-label">Scale</span>
+              <div class="pill-row">
+                <button type="button" class="mini-pill ${cfg.scale === "sqrt" ? "active" : ""}" data-bee-scale="sqrt">Sqrt</button>
+                <button type="button" class="mini-pill ${cfg.scale === "linear" ? "active" : ""}" data-bee-scale="linear">Linear</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="viz-legend">
+          ${legendHtml}
+          <span class="legend-hint">◆ Lane mean · Click legend to solo · Click dot for songs</span>
+        </div>
+
+        <svg class="chart-svg" viewBox="0 0 ${BW} ${BH}">
+          ${beeGridSvg}
+          ${lanesSvg}
+          <text x="${(xStart + xEnd) / 2}" y="${BH - 8}" text-anchor="middle" class="svg-axis-label" style="fill:var(--text-secondary)">Song Credits per Artist (${cfg.scale} scale)</text>
+        </svg>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-bee-color]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        cfg.colorBy = btn.dataset.beeColor;
+        cfg.soloKey = null;
+        renderArtistCommitment(container);
+      });
+    });
+    container.querySelectorAll("[data-bee-scale]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        cfg.scale = btn.dataset.beeScale;
+        renderArtistCommitment(container);
+      });
+    });
+    container.querySelectorAll("[data-bee-solo]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.beeSolo;
+        cfg.soloKey = cfg.soloKey === k ? null : k;
+        renderArtistCommitment(container);
+      });
+    });
+
+    // Alluvial interactivity
+    const stMap = new Map(stanceSummary.map(s => [s.st, s]));
+    container.querySelectorAll(".alluvial-band").forEach(el => {
+      const s = stMap.get(el.dataset.alStance);
+      if (!s) return;
+      el.addEventListener("mousemove", ev => {
+        showTooltip(ev, `
+          <div class="tt-title">${escapeHtml(s.label)}</div>
+          <div class="tt-row"><span>Artists</span><strong>${s.artistCount} (${(s.artistShare * 100).toFixed(1)}%)</strong></div>
+          <div class="tt-row"><span>Song credits</span><strong>${s.credits} (${(s.creditShare * 100).toFixed(1)}%)</strong></div>
+          <div class="tt-row"><span>Mean / median</span><strong>${s.mean.toFixed(2)} / ${s.median.toFixed(1)}</strong></div>
+          <div class="tt-foot">Click ribbon to view songs by this tier</div>
+        `);
+      });
+      el.addEventListener("mouseleave", hideTooltip);
+      el.addEventListener("click", () => {
+        const sidSet = new Set();
+        s.artists.forEach(a => a.songs.forEach(sid => sidSet.add(sid)));
+        const songs = Array.from(sidSet).map(id => songById.get(id)).filter(Boolean)
+          .sort((a, b) => (b.y || 0) - (a.y || 0));
+        openSongsDrawer({
+          kicker: "Artists · Stance Tier",
+          title: s.label,
+          subtitle: `${s.artistCount} artists · ${songs.length} unique songs (${s.mean.toFixed(2)} avg credits)`,
+          songs
+        });
+      });
+    });
+
+    // Mean diamond tooltip
+    container.querySelectorAll(".mean-diamond").forEach(el => {
+      const s = stMap.get(el.dataset.mdStance);
+      if (!s) return;
+      el.addEventListener("mousemove", ev => {
+        showTooltip(ev, `
+          <div class="tt-title">${escapeHtml(s.label)} · Lane Summary</div>
+          <div class="tt-row"><span>Mean credits</span><strong>${s.mean.toFixed(2)}</strong></div>
+          <div class="tt-row"><span>Median credits</span><strong>${s.median.toFixed(1)}</strong></div>
+          <div class="tt-row"><span>Total artists / credits</span><strong>${s.artistCount} / ${s.credits}</strong></div>
+        `);
+      });
+      el.addEventListener("mouseleave", hideTooltip);
+    });
+
+    // Beeswarm dot interactivity
+    container.querySelectorAll(".bee-dot").forEach(el => {
+      const a = artistsEnriched.find(x => x.id === Number(el.dataset.aid));
+      if (!a) return;
+      el.addEventListener("mousemove", ev => {
+        showTooltip(ev, `
+          <div class="tt-title">${escapeHtml(a.n)}</div>
+          <div class="tt-row"><span>Country</span><strong>${escapeHtml(a.countryName)}</strong></div>
+          <div class="tt-row"><span>Stance</span><strong>${escapeHtml(labelStance(a.st))}</strong></div>
+          <div class="tt-row"><span>Song credits</span><strong>${a.songCount}</strong></div>
+          <div class="tt-row"><span>Dominant genre</span><strong>${escapeHtml(labelGenre(a.domGenre))}</strong></div>
+          ${a.sc && a.sc.length ? `<div class="tt-row"><span>Scene</span><strong>${escapeHtml(a.sc.map(labelScene).join(", "))}</strong></div>` : ""}
+          <div class="tt-foot">Click dot to open artist song list</div>
+        `);
+      });
+      el.addEventListener("mouseleave", hideTooltip);
+      el.addEventListener("click", () => openArtistDrawer(a.id));
+    });
+  }
+
+  function renderArtistTail(container) {
+    const cfg = state.artistTail;
+
+    const bucketDefs = [
+      { id: "1", label: "1 song", test: a => a.songCount === 1 },
+      { id: "2-4", label: "2–4 songs", test: a => a.songCount >= 2 && a.songCount <= 4 },
+      { id: "5-9", label: "5–9 songs", test: a => a.songCount >= 5 && a.songCount <= 9 },
+      { id: "10+", label: "10+ songs", test: a => a.songCount >= 10 }
+    ];
+
+    const bucketsHtml = bucketDefs.map(b => {
+      const list = artistsEnriched.filter(b.test);
+      const pct = ((list.length / Math.max(1, artistsEnriched.length)) * 100).toFixed(1);
+      const credits = list.reduce((acc, a) => acc + a.songCount, 0);
+      const stBars = activeStances.map(st => {
+        const cnt = list.filter(a => a.st === st).length;
+        if (!cnt) return "";
+        const w = (cnt / Math.max(1, list.length)) * 100;
+        return `<div style="width:${w.toFixed(2)}%;background:${STANCE_COLORS[st]}"></div>`;
+      }).join("");
+      const active = cfg.bucket === b.id ? "active" : "";
+      return `
+        <button type="button" class="bucket-card ${active}" data-bucket-id="${b.id}">
+          <div class="bucket-top">
+            <span class="bucket-range">${b.label}</span>
+            <span class="bucket-pct">${pct}% of artists</span>
+          </div>
+          <div class="bucket-num">${list.length}</div>
+          <div class="bucket-sub">${credits} credits</div>
+          <div class="bucket-stance-bar" title="Breakdown by vegan stance">${stBars}</div>
+        </button>
+      `;
+    }).join("");
+
+    const activeBucketDef = bucketDefs.find(b => b.id === cfg.bucket);
+    const matching = artistsEnriched.filter(a => {
+      if (activeBucketDef && !activeBucketDef.test(a)) return false;
+      if (cfg.stance !== "all" && a.st !== cfg.stance) return false;
+      if (cfg.genre !== "all" && a.domGenre !== cfg.genre) return false;
+      return true;
+    }).sort((a, b) => b.songCount - a.songCount || a.n.localeCompare(b.n));
+
+    const top30 = matching.slice(0, 30);
+    const maxSongs = Math.max(1, ...top30.map(a => a.songCount));
+
+    const stanceLegendHtml = activeStances.map(st => {
+      const isSolo = cfg.stance === st;
+      const isDim = cfg.stance !== "all" && !isSolo;
+      return `
+        <button type="button" class="legend-item ${isSolo ? "solo" : ""} ${isDim ? "dimmed" : ""}" data-tail-stance="${st}">
+          <span class="legend-swatch" style="background:${STANCE_COLORS[st]}"></span>
+          <span>${escapeHtml(labelStance(st))}</span>
+        </button>
+      `;
+    }).join("");
+
+    const leaderHtml = top30.length ? top30.map((a, idx) => {
+      const pct = Math.max(2, (a.songCount / maxSongs) * 100);
+      const col = STANCE_COLORS[a.st] || OTHER_COLOR;
+      return `
+        <div class="leader-row" data-leader-aid="${a.id}">
+          <span class="leader-rank">${idx + 1}</span>
+          <div class="leader-artist">
+            <span class="artist-dot" style="background:${col};flex-shrink:0"></span>
+            <span class="leader-name">${escapeHtml(a.n)}</span>
+            <span class="leader-country">${escapeHtml(a.countryIso3)}</span>
+          </div>
+          <div class="leader-bar-wrap">
+            <div class="leader-bar-fill" style="width:${pct.toFixed(2)}%;background:${col}"></div>
+          </div>
+          <span class="leader-count">${a.songCount}</span>
+        </div>
+      `;
+    }).join("") : `<div class="drawer-empty">No artists match those combined filters.</div>`;
+
+    container.innerHTML = `
+      <div class="bucket-grid">${bucketsHtml}</div>
+
+      <div class="viz-card">
+        <div class="viz-head">
+          <div class="viz-title-wrap">
+            <div class="viz-title-row">
+              <h3 class="viz-title">Top ${top30.length} Artists</h3>
+              <span class="viz-sub">of ${matching.length} matching</span>
+              ${cfg.bucket !== "all" ? `<button type="button" class="mini-pill active" id="clearBucketBtn">Bucket: ${escapeHtml(cfg.bucket)} ×</button>` : ""}
+            </div>
+            <span class="viz-sub">Click any bucket above or stance key below to filter · Click any row for artist songs</span>
+          </div>
+          <div class="inline-controls">
+            <div class="ctrl-group">
+              <span class="ctrl-label">Genre</span>
+              <select class="ctrl-select" id="tailGenreSelect">
+                <option value="all" ${cfg.genre === "all" ? "selected" : ""}>All Genres</option>
+                ${genreOrder.map(g => `<option value="${g}" ${cfg.genre === g ? "selected" : ""}>${escapeHtml(labelGenre(g))}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="viz-legend">
+          ${stanceLegendHtml}
+          <span class="legend-hint">Click stance to filter</span>
+        </div>
+
+        <div>${leaderHtml}</div>
+      </div>
+    `;
+
+    container.querySelectorAll("[data-bucket-id]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.bucketId;
+        cfg.bucket = cfg.bucket === id ? "all" : id;
+        renderArtistTail(container);
+      });
+    });
+
+    const clearBtn = document.getElementById("clearBucketBtn");
+    if (clearBtn) {
+      clearBtn.addEventListener("click", () => {
+        cfg.bucket = "all";
+        renderArtistTail(container);
+      });
+    }
+
+    container.querySelectorAll("[data-tail-stance]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const st = btn.dataset.tailStance;
+        cfg.stance = cfg.stance === st ? "all" : st;
+        renderArtistTail(container);
+      });
+    });
+
+    document.getElementById("tailGenreSelect").addEventListener("change", e => {
+      cfg.genre = e.target.value;
+      renderArtistTail(container);
+    });
+
+    container.querySelectorAll("[data-leader-aid]").forEach(row => {
+      const a = artistsEnriched.find(x => x.id === Number(row.dataset.leaderAid));
+      if (!a) return;
+      row.addEventListener("mousemove", ev => {
+        showTooltip(ev, `
+          <div class="tt-title">${escapeHtml(a.n)}</div>
+          <div class="tt-row"><span>Country</span><strong>${escapeHtml(a.countryName)}</strong></div>
+          <div class="tt-row"><span>Stance</span><strong>${escapeHtml(labelStance(a.st))}</strong></div>
+          <div class="tt-row"><span>Song credits</span><strong>${a.songCount}</strong></div>
+          <div class="tt-row"><span>Dominant genre</span><strong>${escapeHtml(labelGenre(a.domGenre))}</strong></div>
+          <div class="tt-foot">Click row to inspect ${a.songCount} song${a.songCount === 1 ? "" : "s"}</div>
+        `);
+      });
+      row.addEventListener("mouseleave", hideTooltip);
+      row.addEventListener("click", () => openArtistDrawer(a.id));
+    });
+  }
+
+  function render() {
+    const root = document.getElementById("appRoot");
+    if (state.view === "gallery") renderGallery(root);
+    else if (state.view === "geography") renderGeography(root);
+    else renderArtists(root);
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>

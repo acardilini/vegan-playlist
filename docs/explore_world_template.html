@@ -1,0 +1,3256 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Explore › World v7 — Globe, Equal Earth &amp; World Hex Cartogram</title>
+<style>
+  :root, [data-theme="dark"] {
+    --bg-outer: #0d0b09;
+    --bg-glow: #1f1a15;
+    --glass: rgba(20, 17, 14, 0.87);
+    --glass-strong: rgba(24, 20, 17, 0.97);
+    --surface-pill: rgba(245, 240, 232, 0.068);
+    --surface-pill-hover: rgba(245, 240, 232, 0.13);
+    --hairline: rgba(245, 240, 232, 0.13);
+    --hairline-strong: rgba(245, 240, 232, 0.28);
+    --text-main: #f5f0e8;
+    --text-soft: rgba(245, 240, 232, 0.78);
+    --text-dim: rgba(245, 240, 232, 0.48);
+    --accent: #e88c5a;
+    --accent-soft: rgba(232, 140, 90, 0.20);
+    --accent-text: #18120e;
+    --compare: #52ade6;
+    --compare-soft: rgba(82, 173, 230, 0.18);
+    --shadow: 0 14px 38px rgba(0, 0, 0, 0.56);
+    --font-display: "Manrope", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-body: "Public Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  [data-theme="parchment"] {
+    --bg-outer: #e7decb;
+    --bg-glow: #fbf7ef;
+    --glass: rgba(252, 249, 242, 0.92);
+    --glass-strong: rgba(254, 251, 246, 0.98);
+    --surface-pill: rgba(54, 41, 28, 0.06);
+    --surface-pill-hover: rgba(54, 41, 28, 0.12);
+    --hairline: rgba(54, 41, 28, 0.14);
+    --hairline-strong: rgba(54, 41, 28, 0.28);
+    --text-main: #241c14;
+    --text-soft: rgba(36, 28, 20, 0.78);
+    --text-dim: rgba(36, 28, 20, 0.52);
+    --accent: #b84a22;
+    --accent-soft: rgba(184, 74, 34, 0.13);
+    --accent-text: #fffcf8;
+    --compare: #1f679e;
+    --compare-soft: rgba(31, 103, 158, 0.13);
+    --shadow: 0 14px 34px rgba(54, 41, 28, 0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+    background: radial-gradient(ellipse at 50% 48%, var(--bg-glow) 0%, var(--bg-outer) 78%);
+    color: var(--text-main); font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased; user-select: none;
+    transition: background 0.35s ease, color 0.25s ease;
+  }
+
+  canvas#stage {
+    position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab;
+  }
+  canvas#stage.dragging { cursor: grabbing; }
+  canvas#stage.pointer { cursor: pointer; }
+  canvas#stage.crosshair { cursor: crosshair; }
+
+  .panel {
+    background: var(--glass);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--hairline); box-shadow: var(--shadow); border-radius: 14px;
+    transition: background 0.25s ease, border-color 0.25s ease;
+  }
+
+  /* Single-Row Top HUD */
+  .top-hud {
+    position: fixed; top: 12px; left: 12px; right: 12px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; z-index: 26; pointer-events: none;
+  }
+  .hud-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; pointer-events: auto; }
+
+  .brand-card { padding: 6px 12px; display: flex; flex-direction: column; justify-content: center; }
+  .eyebrow { font-size: 9px; font-weight: 700; letter-spacing: 0.11em; text-transform: uppercase; color: var(--accent); line-height: 1.1; }
+  .title { font-family: var(--font-display); font-size: 14px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+
+  .seg-group {
+    display: inline-flex; align-items: center; padding: 3px; gap: 2px; border-radius: 999px;
+    background: var(--glass); backdrop-filter: blur(16px); border: 1px solid var(--hairline); box-shadow: var(--shadow);
+  }
+  .seg-btn {
+    border: 0; background: transparent; color: var(--text-soft);
+    font-family: var(--font-display); font-size: 11.5px; font-weight: 650;
+    padding: 5px 11px; border-radius: 999px; cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease; white-space: nowrap;
+  }
+  .seg-btn:hover { background: var(--surface-pill-hover); color: var(--text-main); }
+  .seg-btn.active { background: var(--accent); color: var(--accent-text); font-weight: 750; }
+  .view-bar .seg-btn { padding: 5px 12px; font-size: 11.5px; }
+
+  .pill-btn {
+    border: 1px solid var(--hairline); background: var(--glass); backdrop-filter: blur(16px);
+    color: var(--text-soft); font-family: var(--font-display); font-size: 11.5px; font-weight: 650;
+    padding: 6px 11px; border-radius: 999px; cursor: pointer; box-shadow: var(--shadow);
+    transition: all 0.16s ease; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+  }
+  .pill-btn:hover { border-color: var(--hairline-strong); color: var(--text-main); }
+  .pill-btn.active { background: var(--accent-soft); border-color: var(--accent); color: var(--text-main); }
+  .pill-btn.cmp-active { background: var(--compare-soft); border-color: var(--compare); color: var(--text-main); }
+  .active-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); display: none; }
+  .pill-btn.has-dot .active-dot { display: inline-block; }
+
+  /* Popovers (Explore & Display) */
+  .pop-wrap { position: relative; }
+  .popover {
+    position: absolute; top: calc(100% + 7px); right: 0; width: 272px;
+    padding: 11px 12px; border-radius: 13px;
+    background: var(--glass-strong); border: 1px solid var(--hairline-strong); box-shadow: var(--shadow);
+    display: none; flex-direction: column; gap: 10px; z-index: 48;
+  }
+  .popover.show { display: flex; }
+  .pop-row { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pop-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 6px; border-top: 1px solid var(--hairline); }
+
+  /* Quick Finder with Keyboard & Tab Prediction */
+  .finder-wrap { position: relative; }
+  .finder-input {
+    width: 196px; border: 1px solid var(--hairline); background: var(--glass); backdrop-filter: blur(16px);
+    color: var(--text-main); font-family: var(--font-body); font-size: 11.5px;
+    padding: 6px 12px; border-radius: 999px; outline: none; box-shadow: var(--shadow);
+    transition: border-color 0.16s ease, width 0.2s ease;
+  }
+  .finder-input:focus { border-color: var(--accent); width: 238px; }
+  .finder-input::placeholder { color: var(--text-dim); }
+  .finder-dropdown {
+    position: absolute; top: calc(100% + 7px); right: 0; width: 325px; max-height: 320px; overflow-y: auto;
+    padding: 6px; border-radius: 12px; background: var(--glass-strong); border: 1px solid var(--hairline-strong);
+    box-shadow: var(--shadow); display: none; flex-direction: column; gap: 3px; z-index: 48;
+  }
+  .finder-dropdown.show { display: flex; }
+  .finder-opt {
+    border: 1px solid transparent; background: transparent; color: var(--text-main); text-align: left;
+    padding: 7px 9px; border-radius: 8px; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+    transition: background 0.1s ease, border-color 0.1s ease;
+  }
+  .finder-opt:hover { background: var(--surface-pill-hover); }
+  .finder-opt.kbd-active { background: var(--accent-soft); border-color: var(--accent); }
+  .finder-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; font-weight: 700; }
+  .finder-sub { font-family: var(--font-mono); font-size: 10px; color: var(--text-soft); display: flex; justify-content: space-between; gap: 8px; }
+  .finder-badges { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .finder-kind { font-family: var(--font-mono); font-size: 9.5px; text-transform: uppercase; color: var(--accent); font-weight: 700; }
+  .finder-hint {
+    font-family: var(--font-mono); font-size: 9px; padding: 1px 5px; border-radius: 4px;
+    background: var(--surface-pill); border: 1px solid var(--hairline); color: var(--text-soft);
+  }
+
+  /* Slim Collapsible Left Dock */
+  .left-dock {
+    position: fixed; top: 66px; left: 12px; width: 226px; max-height: calc(100vh - 168px);
+    overflow-y: auto; padding: 10px 11px; z-index: 18; display: flex; flex-direction: column; gap: 10px;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+  }
+  .left-dock.collapsed { transform: translateX(-252px); opacity: 0; pointer-events: none; }
+  .left-dock::-webkit-scrollbar { width: 5px; }
+  .left-dock::-webkit-scrollbar-thumb { background: var(--hairline); border-radius: 4px; }
+
+  .dock-head {
+    display: flex; align-items: center; justify-content: space-between; padding-bottom: 5px;
+    border-bottom: 1px solid var(--hairline);
+  }
+  .dock-collapse-btn {
+    border: 1px solid var(--hairline); background: var(--surface-pill); color: var(--text-soft);
+    width: 22px; height: 22px; border-radius: 999px; cursor: pointer; font-size: 12px;
+    display: grid; place-items: center; line-height: 1;
+  }
+  .dock-collapse-btn:hover { background: var(--surface-pill-hover); color: var(--text-main); }
+  .open-dock-btn {
+    position: fixed; top: 66px; left: 12px; z-index: 19; display: none;
+  }
+  .open-dock-btn.show { display: inline-flex; }
+
+  .sec-label {
+    font-size: 9.5px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--text-dim); margin-bottom: 4px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .layer-sub { font-family: var(--font-mono); font-size: 9.5px; color: var(--text-dim); }
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 4px; }
+  .layer-chip, .heat-chip, .scene-chip, .lens-chip {
+    font-size: 10.5px; padding: 4px 8px; border-radius: 999px;
+    border: 1px solid var(--hairline); background: var(--surface-pill); color: var(--text-soft);
+    cursor: pointer; transition: all 0.14s ease; font-family: var(--font-display); font-weight: 600;
+  }
+  .layer-chip:hover, .heat-chip:hover, .scene-chip:hover, .lens-chip:hover { background: var(--surface-pill-hover); color: var(--text-main); }
+  .layer-chip.active, .heat-chip.active, .scene-chip.active, .lens-chip.active {
+    border-color: var(--accent); background: var(--accent-soft); color: var(--text-main); font-weight: 700;
+  }
+  .heat-ramp-wrap { margin-top: 6px; display: none; flex-direction: column; gap: 3px; }
+  .heat-ramp-wrap.show { display: flex; }
+  .heat-ramp-bar { height: 7px; border-radius: 999px; border: 1px solid var(--hairline); }
+  .heat-ramp-labels { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 9.5px; color: var(--text-dim); }
+
+  .legend-list { display: flex; flex-direction: column; gap: 2px; }
+  .legend-item {
+    display: flex; align-items: center; gap: 7px; padding: 3.5px 6px; border-radius: 7px;
+    border: 1px solid transparent; background: transparent; color: var(--text-soft);
+    font-size: 11px; cursor: pointer; text-align: left; width: 100%; transition: all 0.14s ease;
+  }
+  .legend-item:hover { background: var(--surface-pill); color: var(--text-main); border-color: var(--hairline); }
+  .legend-item.solo { background: var(--surface-pill-hover); border-color: var(--hairline-strong); color: var(--text-main); font-weight: 700; }
+  .legend-item.dim { opacity: 0.36; }
+  .swatch { width: 9px; height: 9px; border-radius: 3px; flex-shrink: 0; }
+  .legend-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .legend-count { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); }
+
+  /* Compact Bottom Dual-Handle Scrubber + Timeline Sparkline */
+  .bottom-dock {
+    position: fixed; bottom: 10px; left: var(--stage-cx, 50%); transform: translateX(-50%);
+    z-index: 20; width: min(720px, calc(100vw - 24px)); padding: 6px 14px 7px;
+    display: flex; flex-direction: column; gap: 5px; transition: left 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .timeline-top { display: flex; align-items: flex-end; gap: 9px; }
+  .play-btn {
+    width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--hairline-strong);
+    background: var(--accent); color: var(--accent-text); font-size: 10px; font-weight: 800; cursor: pointer;
+    display: grid; place-items: center; flex-shrink: 0; margin-bottom: 1px;
+  }
+  .year-badge {
+    font-family: var(--font-mono); font-size: 12px; font-weight: 700; min-width: 98px;
+    text-align: center; padding: 3px 7px; border-radius: 999px; background: var(--surface-pill); border: 1px solid var(--hairline);
+    margin-bottom: 2px;
+  }
+  .year-bound { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-soft); min-width: 32px; text-align: center; margin-bottom: 4px; }
+  .dual-range { position: relative; flex: 1; height: 34px; display: flex; align-items: flex-end; }
+  .spark-svg {
+    position: absolute; left: 0; right: 0; bottom: 9px; width: 100%; height: 22px;
+    pointer-events: none; overflow: visible;
+  }
+  .dual-track { position: absolute; left: 0; right: 0; bottom: 6px; height: 5px; border-radius: 999px; background: var(--surface-pill-hover); }
+  .dual-fill { position: absolute; bottom: 6px; height: 5px; border-radius: 999px; background: var(--accent); }
+  .dual-range input[type="range"] {
+    position: absolute; left: 0; bottom: -3px; width: 100%; height: 24px; margin: 0;
+    background: transparent; pointer-events: none; -webkit-appearance: none; appearance: none;
+  }
+  .dual-range input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; pointer-events: auto;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--text-main);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45); cursor: ew-resize;
+  }
+  .dual-range input[type="range"]::-moz-range-thumb {
+    pointer-events: auto; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--accent); border: 2px solid var(--text-main);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.45); cursor: ew-resize;
+  }
+  .era-pills { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+  .era-btns { display: flex; flex-wrap: wrap; gap: 4px; }
+  .era-btn {
+    border: 1px solid var(--hairline); background: var(--surface-pill); color: var(--text-soft);
+    font-family: var(--font-mono); font-size: 10px; padding: 2.5px 7px; border-radius: 999px; cursor: pointer;
+  }
+  .era-btn:hover { background: var(--surface-pill-hover); color: var(--text-main); }
+  .era-btn.active { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+  .slice-summary { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-soft); }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed; z-index: 40; pointer-events: none; padding: 10px 12px; border-radius: 11px;
+    background: var(--glass-strong); border: 1px solid var(--hairline-strong); box-shadow: var(--shadow);
+    min-width: 230px; max-width: 310px; opacity: 0; transform: translate3d(0, 4px, 0); transition: opacity 0.11s ease;
+  }
+  .tooltip.show { opacity: 1; }
+  .tt-title { font-family: var(--font-display); font-size: 13.5px; font-weight: 800; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .tt-iso { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); }
+  .tt-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-soft); margin: 4px 0 6px; }
+  .tt-insight { font-size: 10.5px; color: var(--accent); font-weight: 650; margin-bottom: 6px; }
+  .tt-bars { display: flex; flex-direction: column; gap: 4px; }
+  .tt-bar-row { display: flex; align-items: center; gap: 6px; font-size: 11px; }
+  .tt-bar-row.hl { font-weight: 700; color: var(--text-main); }
+  .tt-bar-dot { width: 7px; height: 7px; border-radius: 2px; flex-shrink: 0; }
+  .tt-bar-lbl { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tt-bar-val { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-soft); }
+  .tt-hint { margin-top: 6px; font-size: 10px; color: var(--text-dim); font-weight: 600; }
+
+  /* Drawer & Compare Mode */
+  .drawer {
+    position: fixed; top: 66px; right: 12px; bottom: 10px; width: min(404px, calc(100vw - 24px));
+    z-index: 30; display: flex; flex-direction: column; overflow: hidden;
+    transform: translateX(calc(100% + 28px)); transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), width 0.24s ease;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer.comparing { width: min(560px, calc(100vw - 24px)); }
+  .drawer-head { padding: 12px 15px 9px; border-bottom: 1px solid var(--hairline); display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .drawer-title { font-family: var(--font-display); font-size: 17px; font-weight: 800; margin: 2px 0 0; }
+  .drawer-actions { display: flex; align-items: center; gap: 6px; }
+  .close-btn {
+    border: 1px solid var(--hairline); background: var(--surface-pill); color: var(--text-soft);
+    width: 28px; height: 28px; border-radius: 50%; cursor: pointer; font-size: 14px; display: grid; place-items: center;
+  }
+  .close-btn:hover { background: var(--surface-pill-hover); color: var(--text-main); }
+
+  .drawer-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 9px 15px; border-bottom: 1px solid var(--hairline); }
+  .kpi-box { background: var(--surface-pill); border-radius: 8px; padding: 6px 8px; }
+  .kpi-v { font-family: var(--font-mono); font-size: 13.5px; font-weight: 700; }
+  .kpi-k { font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); }
+
+  .insight-box {
+    margin: 8px 12px 0; padding: 8px 10px; border-radius: 9px;
+    border: 1px solid var(--hairline); background: var(--surface-pill);
+    display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--text-soft);
+  }
+  .insight-strong { color: var(--accent); font-weight: 700; }
+
+  .compare-panel {
+    flex: 1; overflow-y: auto; padding: 11px 14px 16px; display: none; flex-direction: column; gap: 11px;
+  }
+  .drawer.comparing .compare-panel { display: flex; }
+  .drawer.comparing .single-only { display: none !important; }
+  .cmp-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .cmp-select {
+    flex: 1; min-width: 170px; border: 1px solid var(--compare); background: var(--surface-pill);
+    color: var(--text-main); border-radius: 999px; padding: 5px 10px; font-size: 11.5px; outline: none;
+  }
+  .cmp-select option { background: var(--glass-strong); color: var(--text-main); }
+  .cmp-table { display: grid; grid-template-columns: 1fr auto 1fr; gap: 5px 10px; font-size: 11.5px; align-items: center; }
+  .cmp-cell-a { font-family: var(--font-mono); font-weight: 700; text-align: right; color: var(--accent); }
+  .cmp-cell-b { font-family: var(--font-mono); font-weight: 700; text-align: left; color: var(--compare); }
+  .cmp-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-dim); text-align: center; }
+  .cmp-stack-row { display: flex; flex-direction: column; gap: 4px; }
+  .cmp-decades { display: flex; flex-direction: column; gap: 5px; }
+  .cmp-dec-row { display: grid; grid-template-columns: 44px 1fr 34px 1fr; gap: 6px; align-items: center; font-family: var(--font-mono); font-size: 10px; }
+  .cmp-dec-bar-l { display: flex; justify-content: flex-end; height: 8px; background: var(--surface-pill); border-radius: 4px; overflow: hidden; }
+  .cmp-dec-bar-r { display: flex; justify-content: flex-start; height: 8px; background: var(--surface-pill); border-radius: 4px; overflow: hidden; }
+  .cmp-dec-fill-a { height: 100%; background: var(--accent); }
+  .cmp-dec-fill-b { height: 100%; background: var(--compare); }
+
+  .pinned-card {
+    margin: 9px 12px 0; padding: 9px 11px; border-radius: 10px;
+    border: 1px solid var(--accent); background: var(--accent-soft);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  .pinned-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .pinned-kicker { font-family: var(--font-mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); font-weight: 700; }
+
+  .drawer-stack { padding: 9px 15px; border-bottom: 1px solid var(--hairline); }
+  .stack-bar { height: 9px; border-radius: 999px; overflow: hidden; display: flex; gap: 1px; background: var(--surface-pill); margin: 6px 0 7px; }
+  .stack-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .filter-chip {
+    display: inline-flex; align-items: center; gap: 5px; font-size: 10.5px; padding: 2px 8px;
+    border-radius: 999px; background: var(--surface-pill); border: 1px solid transparent; color: var(--text-soft); cursor: pointer;
+  }
+  .filter-chip:hover { background: var(--surface-pill-hover); color: var(--text-main); }
+  .filter-chip.active { border-color: var(--accent); background: var(--accent-soft); color: var(--text-main); font-weight: 700; }
+
+  .swatch-strip { padding: 8px 15px; border-bottom: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 5px; }
+  .swatch-grid { display: flex; flex-wrap: wrap; gap: 3px; max-height: 66px; overflow-y: auto; }
+  .mini-tile { width: 8px; height: 8px; border-radius: 2px; border: 0; padding: 0; cursor: pointer; transition: transform 0.1s ease; }
+  .mini-tile:hover { transform: scale(1.45); outline: 1px solid var(--text-main); }
+  .mini-tile.pinned { outline: 1.5px solid var(--text-main); transform: scale(1.35); }
+
+  .drawer-tabs { display: flex; align-items: center; gap: 6px; padding: 8px 15px; border-bottom: 1px solid var(--hairline); }
+  .drawer-search {
+    flex: 1; border: 1px solid var(--hairline); background: var(--surface-pill); color: var(--text-main);
+    border-radius: 999px; padding: 5px 10px; font-size: 11.5px; outline: none;
+  }
+  .drawer-search:focus { border-color: var(--accent); }
+  .drawer-body { flex: 1; overflow-y: auto; padding: 8px 12px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .drawer-body::-webkit-scrollbar { width: 5px; }
+  .drawer-body::-webkit-scrollbar-thumb { background: var(--hairline); border-radius: 4px; }
+
+  .item-card { padding: 8px 10px; border-radius: 9px; border: 1px solid var(--hairline); background: var(--surface-pill); display: flex; flex-direction: column; gap: 3px; }
+  .item-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .item-name { font-size: 12.5px; font-weight: 700; color: var(--text-main); text-decoration: none; }
+  a.item-name:hover { color: var(--accent); text-decoration: underline; }
+  button.item-name { border: 0; background: transparent; padding: 0; text-align: left; cursor: pointer; font-family: inherit; }
+  button.item-name:hover { color: var(--accent); }
+  .item-badge { font-family: var(--font-mono); font-size: 10px; color: var(--text-dim); white-space: nowrap; }
+  .item-sub { font-size: 11px; color: var(--text-soft); display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .mini-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; padding: 2px 6px; border-radius: 999px; background: var(--surface-pill); color: var(--text-soft); }
+  .acc-songs { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 4px; }
+  .acc-song-row { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; }
+  .acc-song-row a { color: var(--text-main); text-decoration: none; }
+  .acc-song-row a:hover { color: var(--accent); text-decoration: underline; }
+
+  @media (max-width: 960px) { .left-dock, .open-dock-btn { display: none !important; } }
+</style>
+</head>
+<body>
+
+<canvas id="stage"></canvas>
+
+<!-- Single-Row Top HUD -->
+<div class="top-hud">
+  <div class="hud-cluster">
+    <div class="panel brand-card">
+      <div class="eyebrow">Explore › World</div>
+      <div class="title">Global Atlas</div>
+    </div>
+
+    <div class="seg-group view-bar" role="group" aria-label="View Mode">
+      <button class="seg-btn active" data-view="geo">1 · Globe / Map</button>
+      <button class="seg-btn" data-view="hex">2 · World Hex</button>
+    </div>
+
+    <div class="seg-group" id="projGroup" role="group" aria-label="Projection">
+      <button class="seg-btn active" data-proj="globe">Globe</button>
+      <button class="seg-btn" data-proj="flat">Flat</button>
+    </div>
+  </div>
+
+  <div class="hud-cluster">
+    <div class="finder-wrap">
+      <input type="search" class="finder-input" id="finderInput" placeholder="Find song or artist… (/)" autocomplete="off" />
+      <div class="finder-dropdown" id="finderDropdown"></div>
+    </div>
+
+    <div class="seg-group" role="group" aria-label="Metric">
+      <button class="seg-btn active" data-metric="songs">Songs</button>
+      <button class="seg-btn" data-metric="artists">Artists</button>
+    </div>
+
+    <div class="pop-wrap">
+      <button class="pill-btn" id="exploreMenuBtn">Explore <span class="active-dot"></span>▾</button>
+      <div class="popover" id="exploreMenu">
+        <div>
+          <div class="sec-label"><span>Region Focus</span></div>
+          <div class="pop-row" id="regionGroup">
+            <button class="lens-chip active" data-region="world">World</button>
+            <button class="lens-chip" data-region="americas">Americas</button>
+            <button class="lens-chip" data-region="europe">Europe</button>
+            <button class="lens-chip" data-region="oceania">Oceania</button>
+            <button class="lens-chip" data-region="asia">Asia</button>
+          </div>
+        </div>
+        <div>
+          <div class="sec-label">
+            <span>Story Lenses</span>
+            <button class="era-btn" id="resetLensBtn" style="display:none;padding:1px 6px;">Reset</button>
+          </div>
+          <div class="pop-row">
+            <button class="lens-chip" data-lens="uk80s">1980s UK Anarcho</button>
+            <button class="lens-chip" data-lens="sxe90s">1990s Straight Edge</button>
+            <button class="lens-chip" data-lens="harsh">Global Harsh Vocals</button>
+            <button class="lens-chip" data-lens="multilang">2000s+ Multilingual</button>
+            <button class="lens-chip" data-lens="oceania">Oceania Scene</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="pop-wrap">
+      <button class="pill-btn" id="displayMenuBtn" title="Display &amp; View Options">⚙</button>
+      <div class="popover" id="displayMenu">
+        <div>
+          <div class="sec-label"><span>Theme</span></div>
+          <div class="pop-row">
+            <button class="lens-chip active" data-theme-btn="dark">Dark Atlas</button>
+            <button class="lens-chip" data-theme-btn="parchment">Parchment</button>
+          </div>
+        </div>
+        <div>
+          <div class="sec-label"><span>Motion</span></div>
+          <div class="pop-row">
+            <button class="lens-chip active" data-motion="alive">Alive</button>
+            <button class="lens-chip" data-motion="calm">Calm</button>
+          </div>
+        </div>
+        <div class="pop-actions">
+          <button class="pill-btn active" id="spinBtn" style="padding:4px 9px;font-size:11px;">Auto-Spin</button>
+          <button class="pill-btn" id="resetViewBtn" style="padding:4px 9px;font-size:11px;display:none;">Reset View</button>
+          <button class="pill-btn" id="unmappedBtn" style="padding:4px 9px;font-size:11px;">Unmapped</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Floating restore button when dock is collapsed -->
+<button class="pill-btn open-dock-btn" id="openDockBtn">Filters ›</button>
+
+<!-- Slim Collapsible Left Dock -->
+<aside class="panel left-dock" id="leftDock">
+  <div class="dock-head">
+    <div class="sec-label" style="margin:0;"><span>Filters</span><span class="layer-sub" id="layerCov" style="margin-left:6px;">all songs</span></div>
+    <button class="dock-collapse-btn" id="toggleDockBtn" title="Collapse filters">‹</button>
+  </div>
+
+  <div>
+    <div class="sec-label"><span>Color By</span></div>
+    <div class="chip-wrap">
+      <button class="layer-chip active" data-layer="genre">Genre</button>
+      <button class="layer-chip" data-layer="vocal">Vocals</button>
+      <button class="layer-chip" data-layer="tone">Tone</button>
+      <button class="layer-chip" data-layer="stance">Stance</button>
+      <button class="layer-chip" data-layer="lang">Languages</button>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-label">
+      <span>Legend (hover / solo)</span>
+      <button class="era-btn" id="clearSoloBtn" style="display:none;padding:1px 6px;">Reset</button>
+    </div>
+    <div class="legend-list" id="legendList"></div>
+  </div>
+
+  <div id="heatmapWrap">
+    <div class="sec-label"><span>Surface Heatmap</span></div>
+    <div class="chip-wrap">
+      <button class="heat-chip active" data-heat="off">Off</button>
+      <button class="heat-chip" data-heat="bpm">BPM</button>
+      <button class="heat-chip" data-heat="lufs">LUFS</button>
+      <button class="heat-chip" data-heat="vegan">% Vegan</button>
+      <button class="heat-chip" data-heat="count">Count</button>
+    </div>
+    <div class="heat-ramp-wrap" id="heatRampWrap">
+      <div class="heat-ramp-bar" id="heatRampBar"></div>
+      <div class="heat-ramp-labels"><span id="heatMinLbl">min</span><span id="heatMaxLbl">max</span></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="sec-label"><span>Subculture Scene</span></div>
+    <div class="chip-wrap">
+      <button class="scene-chip" data-scene="straight_edge">Straight Edge</button>
+      <button class="scene-chip" data-scene="anarcho_punk">Anarcho-Punk</button>
+      <button class="scene-chip" data-scene="hardline">Hardline</button>
+    </div>
+  </div>
+</aside>
+
+<!-- Compact Bottom Dual-Handle Scrubber + Sparkline -->
+<div class="panel bottom-dock" id="bottomDock">
+  <div class="timeline-top">
+    <button class="play-btn" id="playBtn" title="Animate over time">▶</button>
+    <div class="year-badge" id="yearReadout">1967 — 2026</div>
+    <span class="year-bound" id="startLbl">1967</span>
+    <div class="dual-range">
+      <svg id="sparkSvg" class="spark-svg" viewBox="0 0 600 22" preserveAspectRatio="none"></svg>
+      <div class="dual-track"></div>
+      <div class="dual-fill" id="dualFill"></div>
+      <input type="range" id="yearStartSlider" min="1967" max="2026" value="1967" aria-label="Start year" />
+      <input type="range" id="yearEndSlider" min="1967" max="2026" value="2026" aria-label="End year" />
+    </div>
+    <span class="year-bound" id="endLbl">2026</span>
+  </div>
+  <div class="era-pills">
+    <div class="era-btns">
+      <button class="era-btn active" data-range="1967,2026">All</button>
+      <button class="era-btn" data-range="1967,1989">&lt;90</button>
+      <button class="era-btn" data-range="1990,1999">90s</button>
+      <button class="era-btn" data-range="2000,2009">00s</button>
+      <button class="era-btn" data-range="2010,2019">10s</button>
+      <button class="era-btn" data-range="2020,2026">20s</button>
+    </div>
+    <div class="slice-summary" id="sliceSummary">—</div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<aside class="panel drawer" id="drawer">
+  <div class="drawer-head">
+    <div>
+      <div class="eyebrow" id="drawerEyebrow">Country Dossier</div>
+      <h2 class="drawer-title" id="drawerTitle">—</h2>
+    </div>
+    <div class="drawer-actions">
+      <button class="pill-btn" id="compareBtn" style="padding:4px 10px;font-size:11px;">Compare</button>
+      <button class="close-btn" id="closeDrawerBtn" aria-label="Close drawer">✕</button>
+    </div>
+  </div>
+
+  <div class="compare-panel" id="compareWrap"></div>
+
+  <div class="drawer-kpis single-only" id="drawerKpis"></div>
+  <div id="insightWrap" class="single-only"></div>
+  <div id="pinnedWrap" class="single-only"></div>
+  <div class="drawer-stack single-only" id="drawerStack"></div>
+  <div class="swatch-strip single-only" id="swatchStrip" style="display:none;"></div>
+  <div class="drawer-tabs single-only">
+    <div class="seg-group" style="box-shadow:none;">
+      <button class="seg-btn active" data-dtab="songs">Songs</button>
+      <button class="seg-btn" data-dtab="artists">Artists</button>
+    </div>
+    <input type="search" class="drawer-search" id="drawerSearch" placeholder="Filter title or artist…" />
+  </div>
+  <div class="drawer-body single-only" id="drawerBody"></div>
+</aside>
+
+<script>
+const DATA = __WORLD_DATA__;
+
+(() => {
+  const DEG = Math.PI / 180;
+  const SQRT3 = Math.sqrt(3);
+  const HEX_DIRS = [[1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1], [0, 1]];
+
+  const EE_A1 = 1.340264;
+  const EE_A2 = -0.081106;
+  const EE_A3 = 0.000893;
+  const EE_A4 = 0.003796;
+  const EE_MAX_X = (2 * SQRT3 * Math.PI) / (3 * EE_A1);
+  const EE_MAX_Y = (() => {
+    const th = Math.PI / 3;
+    return th * (EE_A1 + EE_A2 * th * th + EE_A3 * Math.pow(th, 6) + EE_A4 * Math.pow(th, 8));
+  })();
+
+  const EDGE_CORNERS = [[5, 0], [4, 5], [3, 4], [2, 3], [1, 2], [0, 1]];
+
+  const STORY_LENSES = {
+    uk80s: { view: "geo", proj: "globe", layer: "genre", scene: "anarcho_punk", solo: null, y0: 1980, y1: 1989, region: "europe" },
+    sxe90s: { view: "geo", proj: "globe", layer: "genre", scene: "straight_edge", solo: null, y0: 1990, y1: 1999, region: "americas" },
+    harsh: { view: "geo", proj: "flat", layer: "vocal", scene: null, solo: "HARSH_SCREAMED_GROWL", y0: DATA.meta.yearRange[0], y1: DATA.meta.yearRange[1], region: "world" },
+    multilang: { view: "hex", proj: null, layer: "lang", scene: null, solo: null, y0: 2000, y1: DATA.meta.yearRange[1], region: "world" },
+    oceania: { view: "hex", proj: null, layer: "genre", scene: null, solo: null, y0: DATA.meta.yearRange[0], y1: DATA.meta.yearRange[1], region: "oceania" },
+  };
+
+  const PALETTES = {
+    dark: {
+      oceanTop: "#1d252e", oceanMid: "#131920", oceanRim: "#0b0e12",
+      atmo: "rgba(232, 140, 90, 0.19)",
+      grat: "rgba(245, 240, 232, 0.068)", rhumb: "rgba(245, 240, 232, 0.03)",
+      landBase: "#27221d", landInactive: "#1d1a16", landStroke: "rgba(245, 240, 232, 0.16)",
+      ringCore: "#15120f",
+      hexGhost: "rgba(245, 240, 232, 0.055)", hexGhostBorder: "rgba(245, 240, 232, 0.11)",
+      hexWorldGhost: "rgba(245, 240, 232, 0.095)", hexWorldGhostBorder: "rgba(245, 240, 232, 0.085)",
+      hexGhostCountryEdge: "rgba(245, 240, 232, 0.36)", hexCountryEdge: "rgba(245, 240, 232, 0.78)",
+      labelFill: "rgba(245, 240, 232, 0.93)", labelHalo: "rgba(13, 11, 9, 0.92)",
+      sceneRing: "#f4c06a", compareEdge: "#52ade6", mote: "rgba(245, 224, 198, ",
+      heatStops: {
+        bpm: ["#2c5282", "#319795", "#ecc94b", "#dd6b20", "#e53e3e"],
+        lufs: ["#2b4c7e", "#4a6fa5", "#a07c5b", "#dd6b20", "#f56565"],
+        vegan: ["#3a3632", "#4c6b53", "#489968", "#68d391"],
+        count: ["#2f2924", "#6e4730", "#b86239", "#e88c5a", "#f6c177"],
+      },
+      cats: {
+        metal: "#e35b52", punk: "#eb8f5c", hardcore: "#f2ba52", "hip-hop": "#52ade6",
+        rock: "#a487e8", folk: "#68c27d", pop: "#eb72ab", reggae: "#4ed4ca",
+        electronic: "#6884f7", "spoken-word": "#cbb07e", other: "#979087",
+        HARSH_SCREAMED_GROWL: "#e35b52", RAW_SHOUTED: "#eb8f5c", GANG_CHANT: "#f2ba52",
+        CLEAN_MELODIC: "#5ec492", RAP_TOASTING: "#52ade6", SPOKEN_WORD: "#be92ed", INSTRUMENTAL: "#4ed4ca",
+        INDICTMENT: "#e65c49", MOBILIZING: "#eb8f5c", RESISTANCE: "#f2ba52",
+        LAMENTATION: "#659fd9", PHILOSOPHICAL: "#5bc2a2", SATIRICAL: "#dc79bf",
+        INTROSPECTIVE: "#a48eed", OTHER: "#9b9288",
+        EXPLICIT_VEGAN_BAND: "#61c487", VEGAN_MEMBERS: "#52ade6",
+        VEGETARIAN_OR_ANIMAL_RIGHTS: "#f0ba52", THEMATIC_OR_SINGLE_SONG: "#eb8f5c",
+        SEARCHED_UNVERIFIED: "#8f867d", UNKNOWN: "#615a52",
+        English: "#8695a4", Spanish: "#eb8f5c", German: "#f2ba52",
+        "Jamaican Patois": "#4ed4ca", Portuguese: "#68c27d", French: "#6884f7",
+        Italian: "#eb72ab", Other: "#be92ed",
+      },
+    },
+    parchment: {
+      oceanTop: "#ebe3d3", oceanMid: "#e2d9c6", oceanRim: "#d5cab4",
+      atmo: "rgba(184, 74, 34, 0.14)",
+      grat: "rgba(54, 41, 28, 0.085)", rhumb: "rgba(54, 41, 28, 0.055)",
+      landBase: "#d8ceba", landInactive: "#dfd6c4", landStroke: "rgba(54, 41, 28, 0.27)",
+      ringCore: "#f7f2e7",
+      hexGhost: "rgba(54, 41, 28, 0.06)", hexGhostBorder: "rgba(54, 41, 28, 0.14)",
+      hexWorldGhost: "rgba(54, 41, 28, 0.105)", hexWorldGhostBorder: "rgba(54, 41, 28, 0.09)",
+      hexGhostCountryEdge: "rgba(36, 28, 20, 0.44)", hexCountryEdge: "rgba(36, 28, 20, 0.80)",
+      labelFill: "#241c14", labelHalo: "rgba(251, 247, 239, 0.92)",
+      sceneRing: "#9f5800", compareEdge: "#1f679e", mote: "rgba(110, 82, 54, ",
+      heatStops: {
+        bpm: ["#3b6998", "#2d938f", "#d69e2e", "#c05621", "#9b2c2c"],
+        lufs: ["#3b6998", "#5a7fa6", "#b58559", "#c05621", "#9b2c2c"],
+        vegan: ["#d4ccb8", "#8fb396", "#46895e", "#22663c"],
+        count: ["#dcd1be", "#c9966b", "#c06c3c", "#a3401c", "#702410"],
+      },
+      cats: {
+        metal: "#a62b2c", punk: "#cc5222", hardcore: "#c47d10", "hip-hop": "#1f679e",
+        rock: "#67419e", folk: "#2b7545", pop: "#b2326c", reggae: "#147a72",
+        electronic: "#3348ab", "spoken-word": "#7c6138", other: "#6e675e",
+        HARSH_SCREAMED_GROWL: "#a62b2c", RAW_SHOUTED: "#cc5222", GANG_CHANT: "#c47d10",
+        CLEAN_MELODIC: "#277d4f", RAP_TOASTING: "#1f679e", SPOKEN_WORD: "#6f44a3", INSTRUMENTAL: "#147a72",
+        INDICTMENT: "#ad3125", MOBILIZING: "#cc5222", RESISTANCE: "#b87a10",
+        LAMENTATION: "#2a649c", PHILOSOPHICAL: "#1f785e", SATIRICAL: "#9c357a",
+        INTROSPECTIVE: "#5d47a6", OTHER: "#736a60",
+        EXPLICIT_VEGAN_BAND: "#257a48", VEGAN_MEMBERS: "#1f679e",
+        VEGETARIAN_OR_ANIMAL_RIGHTS: "#b87a10", THEMATIC_OR_SINGLE_SONG: "#cc5222",
+        SEARCHED_UNVERIFIED: "#7a7167", UNKNOWN: "#9e9487",
+        English: "#5a6672", Spanish: "#cc5222", German: "#b87a10",
+        "Jamaican Patois": "#147a72", Portuguese: "#2b7545", French: "#3348ab",
+        Italian: "#b2326c", Other: "#6f44a3",
+      },
+    },
+  };
+
+  const REGION_TARGETS = {
+    world: { lon: 10, lat: 18, zoomG: 1.0, zoomE: 1.0, panX: 0, panY: 0 },
+    americas: { lon: -78, lat: 12, zoomG: 1.38, zoomE: 1.68, panX: 0.42, panY: -0.05 },
+    europe: { lon: 12, lat: 49, zoomG: 2.45, zoomE: 3.1, panX: -0.08, panY: -0.95 },
+    oceania: { lon: 145, lat: -27, zoomG: 2.0, zoomE: 2.6, panX: -1.1, panY: 0.65 },
+    asia: { lon: 100, lat: 24, zoomG: 1.7, zoomE: 2.2, panX: -0.65, panY: -0.35 },
+  };
+
+  const LAYER_CATS = {
+    genre: ["metal", "punk", "hardcore", "hip-hop", "rock", "folk", "pop", "reggae", "electronic", "spoken-word", "other"],
+    vocal: ["HARSH_SCREAMED_GROWL", "RAW_SHOUTED", "GANG_CHANT", "CLEAN_MELODIC", "RAP_TOASTING", "SPOKEN_WORD", "INSTRUMENTAL"],
+    tone: ["INDICTMENT", "MOBILIZING", "RESISTANCE", "LAMENTATION", "PHILOSOPHICAL", "SATIRICAL", "INTROSPECTIVE", "OTHER"],
+    stance: ["EXPLICIT_VEGAN_BAND", "VEGAN_MEMBERS", "VEGETARIAN_OR_ANIMAL_RIGHTS", "THEMATIC_OR_SINGLE_SONG", "SEARCHED_UNVERIFIED", "UNKNOWN"],
+    lang: ["English", "Spanish", "German", "Jamaican Patois", "Portuguese", "French", "Italian", "Other"],
+  };
+
+  const CAT_DISPLAY = {
+    ...(DATA.labels.genres || {}),
+    ...(DATA.labels.vocals || {}),
+    ...(DATA.labels.tones || {}),
+    ...(DATA.labels.stances || {}),
+    OTHER: "Other",
+    Other: "Other",
+  };
+
+  const artistById = new Map(DATA.artists.map((a) => [a.id, a]));
+  const songById = new Map(DATA.songs.map((s) => [s.id, s]));
+  const countryById = new Map();
+  const activeCountryIds = new Set();
+  for (const a of DATA.artists) {
+    if (a.c) activeCountryIds.add(a.c);
+  }
+
+  function splitRingDateline(ring) {
+    if (!ring || ring.length < 3) return [];
+    const out = [[]];
+    for (let i = 0; i < ring.length; i++) {
+      const pt = ring[i];
+      const cur = out[out.length - 1];
+      if (cur.length > 0 && Math.abs(pt[0] - cur[cur.length - 1][0]) > 180) {
+        out.push([pt]);
+      } else {
+        cur.push(pt);
+      }
+    }
+    if (out.length > 1 && Math.abs(ring[0][0] - ring[ring.length - 1][0]) <= 180) {
+      out[0] = out.pop().concat(out[0]);
+    }
+    return out.filter((r) => r.length >= 3);
+  }
+
+  for (const c of DATA.geo.countries) {
+    c.active = activeCountryIds.has(c.id);
+    c.eePolys = [];
+    for (const p of c.polys) {
+      for (const sr of splitRingDateline(p)) c.eePolys.push(sr);
+    }
+    countryById.set(c.id, c);
+  }
+
+  const axialCache = {};
+  for (const mode of ["songs", "artists"]) {
+    const pack = DATA.cartograms[mode].fullHex;
+    const owner = new Map();
+    for (const [cid, info] of Object.entries(pack.active)) {
+      for (const [q, r] of info.hexes) owner.set(`${q},${r}`, cid);
+    }
+    for (const [cid, hexes] of Object.entries(pack.ghosts || {})) {
+      for (const [q, r] of hexes) owner.set(`${q},${r}`, cid);
+    }
+    const activeBorders = {};
+    for (const [cid, info] of Object.entries(pack.active)) {
+      activeBorders[cid] = info.hexes.map(([q, r]) => {
+        let mask = 0;
+        for (let d = 0; d < 6; d++) {
+          if (owner.get(`${q + HEX_DIRS[d][0]},${r + HEX_DIRS[d][1]}`) !== cid) mask |= (1 << d);
+        }
+        return mask;
+      });
+    }
+    const ghostTiles = [];
+    for (const [cid, hexes] of Object.entries(pack.ghosts || {})) {
+      for (const [q, r] of hexes) {
+        let mask = 0;
+        for (let d = 0; d < 6; d++) {
+          if (owner.get(`${q + HEX_DIRS[d][0]},${r + HEX_DIRS[d][1]}`) !== cid) mask |= (1 << d);
+        }
+        ghostTiles.push({
+          cid, q, r,
+          x: SQRT3 * (q + r * 0.5),
+          y: 1.5 * r,
+          borderMask: mask,
+        });
+      }
+    }
+    axialCache[mode] = { scale: pack.scale, active: pack.active, activeBorders, ghostTiles, owner };
+  }
+
+  const motes = Array.from({ length: 70 }, (_, i) => ({
+    x: ((i * 73 + 19) % 1000) / 1000,
+    y: ((i * 137 + 41) % 1000) / 1000,
+    r: 0.8 + (i % 4) * 0.42,
+    vx: ((i % 7) - 3) * 0.0022,
+    vy: ((i % 5) - 2) * 0.0018,
+    phase: i * 0.7,
+  }));
+
+  const state = {
+    view: "geo",            // 'geo' | 'hex'
+    proj: "globe",          // 'globe' | 'flat'
+    morphT: 0,              // 0 = 3D Globe, 1 = Equal Earth flat
+    morphAnim: null,
+    dockCollapsed: false,
+    metric: "songs",        // 'songs' | 'artists'
+    motion: "alive",        // 'alive' | 'calm'
+    theme: "dark",          // 'dark' | 'parchment'
+    layer: "genre",         // 'genre' | 'vocal' | 'tone' | 'stance' | 'lang'
+    heatmap: "off",         // 'off' | 'bpm' | 'lufs' | 'vegan' | 'count'
+    soloCat: null,
+    hoveredLegendCat: null,
+    sceneFilter: null,
+    activeLens: null,
+    yearStart: DATA.meta.yearRange[0],
+    yearEnd: DATA.meta.yearRange[1],
+    playing: false,
+    autoSpin: true,
+    rotLon: 12,
+    rotLat: 20,
+    velLon: 0,
+    velLat: 0,
+    zoomG: 1.0,
+    zoomE: 1.0,
+    panX: 0,
+    panY: 0,
+    zoomC: 1.0,
+    panCX: 0,
+    panCY: 0,
+    flyAnim: null,
+    hoveredId: null,
+    hoveredSlice: null,
+    hoveredHex: null,
+    selectedId: null,
+    compareId: null,
+    pickCompareMode: false,
+    drawerCatFilter: null,
+    pinnedItem: null,
+    expandedArtistId: null,
+    drawerTab: "songs",
+    drawerQuery: "",
+    agg: new Map(),
+    globalCats: new Map(),
+    maxVal: 1,
+    heatRange: { min: 0, max: 1 },
+    ripples: [],
+    locatePulse: null,
+    prevSongsByCid: new Map(),
+    sliceSongs: 0,
+    sliceArtists: 0,
+    sliceCountries: 0,
+    hitRings: [],
+    hitPolys: [],
+    activeHexItems: new Map(),
+    axialDrawState: { cx: 0, cy: 0, R: 8 },
+  };
+
+  function smootherstep(t) {
+    const x = Math.max(0, Math.min(1, t));
+    return x * x * x * (x * (x * 6 - 15) + 10);
+  }
+  function hexToRgb(hex) {
+    const h = hex.replace("#", "");
+    const n = parseInt(h.length === 3 ? h.replace(/(.)/g, "$1$1") : h, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  function rgbaHex(hex, a) {
+    const [r, g, b] = hexToRgb(hex);
+    return `rgba(${r},${g},${b},${a})`;
+  }
+  function lerpStops(stops, t) {
+    const clamped = Math.max(0, Math.min(1, t));
+    const idx = clamped * (stops.length - 1);
+    const i0 = Math.floor(idx), i1 = Math.min(stops.length - 1, i0 + 1);
+    const f = idx - i0;
+    const a = hexToRgb(stops[i0]), b = hexToRgb(stops[i1]);
+    return `rgb(${Math.round(a[0] + (b[0] - a[0]) * f)},${Math.round(a[1] + (b[1] - a[1]) * f)},${Math.round(a[2] + (b[2] - a[2]) * f)})`;
+  }
+  function catColor(cat) {
+    const pal = PALETTES[state.theme].cats;
+    return pal[cat] || pal.other || "#888";
+  }
+  function catLabel(cat) {
+    return CAT_DISPLAY[cat] || cat;
+  }
+
+  function eeNorm(lon, lat) {
+    const lam = lon * DEG;
+    const phi = lat * DEG;
+    const th = Math.asin(Math.max(-1, Math.min(1, (SQRT3 / 2) * Math.sin(phi))));
+    const cosTh = Math.cos(th);
+    const t2 = th * th, t6 = t2 * t2 * t2, t8 = t6 * t2;
+    const x = (2 * SQRT3 * lam * cosTh) / (3 * (EE_A1 + 3 * EE_A2 * t2 + 7 * EE_A3 * t6 + 9 * EE_A4 * t8));
+    const y = th * (EE_A1 + EE_A2 * t2 + EE_A3 * t6 + EE_A4 * t8);
+    return [x, y];
+  }
+
+  function panForEE(exDown, eyDown, zoom, availW, availH) {
+    const baseScale = Math.min(availW / (2 * EE_MAX_X * 1.04), availH / (2 * EE_MAX_Y * 1.12));
+    const scale = baseScale * zoom;
+    return {
+      panX: -(exDown * scale) / (availW * 0.45),
+      panY: -(eyDown * scale + 14) / (availH * 0.45),
+    };
+  }
+
+  function getSongCats(s) {
+    if (state.layer === "genre") return [s.g || "other"];
+    if (state.layer === "vocal") return s.ha && s.vocs && s.vocs.length ? s.vocs : [];
+    if (state.layer === "tone") {
+      if (!s.hl || !s.tone) return [];
+      return LAYER_CATS.tone.includes(s.tone) ? [s.tone] : ["OTHER"];
+    }
+    if (state.layer === "lang") {
+      if (!s.hl || !s.langs || !s.langs.length) return [];
+      const top = new Set(LAYER_CATS.lang.slice(0, -1));
+      const out = [];
+      for (const l of s.langs) {
+        const key = top.has(l) ? l : "Other";
+        if (!out.includes(key)) out.push(key);
+      }
+      return out;
+    }
+    return [];
+  }
+
+  function songMatchesTime(s) {
+    const full = state.yearStart <= DATA.meta.yearRange[0] && state.yearEnd >= DATA.meta.yearRange[1];
+    if (full) return true;
+    if (s.y == null) return false;
+    return s.y >= state.yearStart && s.y <= state.yearEnd;
+  }
+
+  function songMatchesActiveFilters(s) {
+    if (!songMatchesTime(s)) return false;
+    const sCats = getSongCats(s);
+    if (state.soloCat && state.layer !== "stance" && !sCats.includes(state.soloCat)) return false;
+    if (state.sceneFilter && !s.aids.some((aid) => (artistById.get(aid)?.sc || []).includes(state.sceneFilter))) return false;
+    if (state.layer === "stance" && state.soloCat && !s.aids.some((aid) => (artistById.get(aid)?.st || "UNKNOWN") === state.soloCat)) return false;
+    return true;
+  }
+
+  function medianArr(arr) {
+    if (!arr.length) return null;
+    const s = [...arr].sort((a, b) => a - b);
+    return s[Math.floor(s.length / 2)];
+  }
+
+  function computeCountryInsight(cid, rec) {
+    if (!rec || rec.songs <= 0) return null;
+    const ratio = rec.artists > 0 ? rec.songs / rec.artists : 0;
+    const ratioText = rec.artists > 0 ? ratio.toFixed(1) : "—";
+
+    const totalGlobal = Array.from(state.globalCats.values()).reduce((a, b) => a + b, 0);
+    const ctyTot = Array.from(rec.cats.values()).reduce((a, b) => a + b, 0);
+    let bestKey = null, bestLift = 0;
+    if (totalGlobal > 0 && ctyTot > 0) {
+      for (const [k, cCnt] of rec.cats.entries()) {
+        const cShare = cCnt / ctyTot;
+        const gShare = (state.globalCats.get(k) || 0) / totalGlobal;
+        const lift = gShare > 0 ? cShare / gShare : 0;
+        if ((cCnt >= 3 || cShare >= 0.45) && lift >= 1.35 && lift > bestLift) {
+          bestLift = lift; bestKey = k;
+        }
+      }
+    }
+    const liftText = bestKey ? `${catLabel(bestKey)} · ${bestLift.toFixed(1)}× global share` : null;
+    const concentrationNote = (rec.songs >= 5 && (rec.artists === 1 || ratio >= 6))
+      ? `${rec.artists === 1 ? "Single-artist" : "Concentrated"} catalogue (${rec.songs} songs across ${rec.artists} artist${rec.artists === 1 ? "" : "s"})`
+      : null;
+    return { ratioText, liftText, concentrationNote };
+  }
+
+  function renderSparkline() {
+    const svg = document.getElementById("sparkSvg");
+    const minY = DATA.meta.yearRange[0], maxY = DATA.meta.yearRange[1];
+    const span = maxY - minY + 1;
+    const counts = new Array(span).fill(0);
+    const activeCat = state.hoveredLegendCat || state.soloCat;
+
+    for (const s of DATA.songs) {
+      if (s.y == null || s.y < minY || s.y > maxY) continue;
+      if (state.sceneFilter && !s.aids.some((aid) => (artistById.get(aid)?.sc || []).includes(state.sceneFilter))) continue;
+      if (activeCat) {
+        if (state.layer === "stance") {
+          if (!s.aids.some((aid) => (artistById.get(aid)?.st || "UNKNOWN") === activeCat)) continue;
+        } else if (!getSongCats(s).includes(activeCat)) {
+          continue;
+        }
+      }
+      counts[s.y - minY]++;
+    }
+
+    const peak = Math.max(1, ...counts);
+    const bw = 600 / span;
+    const fillCol = activeCat ? catColor(activeCat) : "var(--accent)";
+    let out = "";
+    for (let i = 0; i < span; i++) {
+      const yr = minY + i;
+      const v = counts[i];
+      if (!v) continue;
+      const h = Math.max(1.8, (v / peak) * 20);
+      const inRange = yr >= state.yearStart && yr <= state.yearEnd;
+      out += `<rect x="${(i * bw).toFixed(1)}" y="${(22 - h).toFixed(1)}" width="${Math.max(2, bw - 1.4).toFixed(1)}" height="${h.toFixed(1)}" rx="1.2" fill="${fillCol}" fill-opacity="${inRange ? "0.86" : "0.18"}"><title>${yr}: ${v} songs</title></rect>`;
+    }
+    svg.innerHTML = out;
+  }
+
+  function recomputeAggregates(emitRipples = false) {
+    state.agg.clear();
+    state.globalCats.clear();
+    const seenArtists = new Set();
+    let sliceSongs = 0;
+
+    for (const cid of activeCountryIds) {
+      state.agg.set(cid, {
+        id: cid, songs: 0, artists: 0, explicitBands: 0,
+        scenes: new Set(), cats: new Map(), bpms: [], lufs: [],
+        songIds: [], artistIds: new Set(), medBpm: null, medLufs: null, veganPct: 0,
+      });
+    }
+
+    for (const s of DATA.songs) {
+      if (!songMatchesActiveFilters(s)) continue;
+      const sCats = getSongCats(s);
+      sliceSongs++;
+      for (const aid of s.aids) seenArtists.add(aid);
+      if (state.layer !== "stance") {
+        for (const c of sCats) state.globalCats.set(c, (state.globalCats.get(c) || 0) + 1);
+      }
+
+      for (const cid of s.cs) {
+        const rec = state.agg.get(cid);
+        if (!rec) continue;
+        rec.songs++;
+        rec.songIds.push(s.id);
+        if (s.bpm != null) rec.bpms.push(s.bpm);
+        if (s.lufs != null) rec.lufs.push(s.lufs);
+        if (state.layer !== "stance") {
+          for (const c of sCats) rec.cats.set(c, (rec.cats.get(c) || 0) + 1);
+        }
+
+        for (const aid of s.aids) {
+          const a = artistById.get(aid);
+          if (a && a.c === cid) {
+            if (!rec.artistIds.has(aid)) {
+              rec.artistIds.add(aid);
+              if (a.st === "EXPLICIT_VEGAN_BAND") rec.explicitBands++;
+              for (const sc of a.sc || []) rec.scenes.add(sc);
+              if (state.layer === "stance") {
+                const st = a.st || "UNKNOWN";
+                rec.cats.set(st, (rec.cats.get(st) || 0) + 1);
+                state.globalCats.set(st, (state.globalCats.get(st) || 0) + 1);
+              }
+            } else if (state.layer === "stance" && state.metric === "songs") {
+              const st = a.st || "UNKNOWN";
+              rec.cats.set(st, (rec.cats.get(st) || 0) + 1);
+            }
+          }
+        }
+      }
+    }
+
+    let maxVal = 1, activeCount = 0;
+    const now = performance.now();
+    const heatVals = [];
+
+    for (const [cid, rec] of state.agg.entries()) {
+      rec.artists = rec.artistIds.size;
+      rec.medBpm = medianArr(rec.bpms);
+      rec.medLufs = medianArr(rec.lufs);
+      rec.veganPct = rec.artists > 0 ? Math.round((rec.explicitBands / rec.artists) * 100) : 0;
+
+      const val = state.metric === "artists" ? rec.artists : rec.songs;
+      if (val > 0) activeCount++;
+      if (val > maxVal) maxVal = val;
+
+      if (state.heatmap === "bpm" && rec.medBpm != null) heatVals.push(rec.medBpm);
+      if (state.heatmap === "lufs" && rec.medLufs != null) heatVals.push(rec.medLufs);
+      if (state.heatmap === "vegan" && rec.artists > 0) heatVals.push(rec.veganPct);
+      if (state.heatmap === "count" && val > 0) heatVals.push(val);
+
+      if (emitRipples && state.motion === "alive") {
+        const prev = state.prevSongsByCid.get(cid) || 0;
+        if (rec.songs > prev) {
+          const c = countryById.get(cid);
+          if (c) state.ripples.push({ lon: c.lon, lat: c.lat, t0: now, color: catColor(dominantCat(rec) || "other") });
+        }
+      }
+      state.prevSongsByCid.set(cid, rec.songs);
+    }
+    if (state.ripples.length > 32) state.ripples = state.ripples.slice(-32);
+
+    state.maxVal = maxVal;
+    if (heatVals.length) {
+      state.heatRange = {
+        min: state.heatmap === "vegan" ? 0 : Math.min(...heatVals),
+        max: state.heatmap === "vegan" ? 100 : Math.max(...heatVals),
+      };
+      if (state.heatRange.max <= state.heatRange.min) state.heatRange.max = state.heatRange.min + 1;
+    } else {
+      state.heatRange = { min: 0, max: 1 };
+    }
+
+    state.sliceSongs = sliceSongs;
+    state.sliceArtists = seenArtists.size;
+    state.sliceCountries = activeCount;
+
+    assignCountryItemsForCartograms();
+    updateHUD();
+    renderSparkline();
+    renderLegend();
+    if (state.selectedId) renderDrawer();
+  }
+
+  function assignCountryItemsForCartograms() {
+    const mode = state.metric;
+    const order = LAYER_CATS[state.layer] || [];
+    const catRank = new Map(order.map((k, i) => [k, i]));
+    state.activeHexItems.clear();
+
+    for (const cid of activeCountryIds) {
+      const items = [];
+      if (mode === "songs") {
+        for (const s of DATA.songs) {
+          if (!s.cs.includes(cid)) continue;
+          const active = songMatchesActiveFilters(s);
+          let cat = "other";
+          if (state.layer === "stance") {
+            const firstA = s.aids.map((aid) => artistById.get(aid)).find((a) => a && a.c === cid);
+            cat = firstA?.st || "UNKNOWN";
+          } else {
+            cat = getSongCats(s)[0] || "other";
+          }
+          items.push({ kind: "song", id: s.id, cat, active, obj: s });
+        }
+      } else {
+        for (const a of DATA.artists) {
+          if (a.c !== cid) continue;
+          const rec = state.agg.get(cid);
+          const active = rec ? rec.artistIds.has(a.id) : false;
+          let cat = "other";
+          if (state.layer === "stance") {
+            cat = a.st || "UNKNOWN";
+          } else {
+            const counts = new Map();
+            for (const s of DATA.songs) {
+              if (!s.aids.includes(a.id) || !songMatchesTime(s)) continue;
+              for (const c of getSongCats(s)) counts.set(c, (counts.get(c) || 0) + 1);
+            }
+            let best = -1;
+            for (const [k, v] of counts.entries()) {
+              if (v > best) { best = v; cat = k; }
+            }
+          }
+          items.push({ kind: "artist", id: a.id, cat, active, obj: a });
+        }
+      }
+
+      items.sort((a, b) => {
+        if (a.active !== b.active) return a.active ? -1 : 1;
+        return (catRank.get(a.cat) ?? 99) - (catRank.get(b.cat) ?? 99) || a.id - b.id;
+      });
+      state.activeHexItems.set(cid, items);
+    }
+  }
+
+  function updateHUD() {
+    document.getElementById("yearReadout").textContent = `${state.yearStart} — ${state.yearEnd}`;
+    document.getElementById("startLbl").textContent = state.yearStart;
+    document.getElementById("endLbl").textContent = state.yearEnd;
+
+    const minY = DATA.meta.yearRange[0], maxY = DATA.meta.yearRange[1];
+    const p0 = ((state.yearStart - minY) / (maxY - minY)) * 100;
+    const p1 = ((state.yearEnd - minY) / (maxY - minY)) * 100;
+    const fill = document.getElementById("dualFill");
+    fill.style.left = p0 + "%";
+    fill.style.width = Math.max(0, p1 - p0) + "%";
+
+    document.getElementById("sliceSummary").textContent =
+      `${state.sliceCountries} countries · ${state.sliceSongs} songs · ${state.sliceArtists} artists`;
+
+    const covMap = { genre: "all songs", vocal: "audio V2.1", tone: "lyric V2", stance: "artists", lang: "lyric V2" };
+    document.getElementById("layerCov").textContent = covMap[state.layer];
+    document.getElementById("unmappedBtn").textContent = `Unmapped (${DATA.meta.unmappedArtists})`;
+
+    const isHex = state.view === "hex";
+    document.getElementById("projGroup").style.display = isHex ? "none" : "inline-flex";
+    document.getElementById("heatmapWrap").style.display = isHex ? "none" : "block";
+    document.getElementById("spinBtn").style.display = (!isHex && state.proj === "globe") ? "inline-block" : "none";
+    document.getElementById("resetViewBtn").style.display = (isHex || state.proj === "flat") ? "inline-block" : "none";
+
+    document.getElementById("exploreMenuBtn").classList.toggle("has-dot", Boolean(state.activeLens));
+    document.getElementById("resetLensBtn").style.display = state.activeLens ? "inline-block" : "none";
+
+    document.getElementById("leftDock").classList.toggle("collapsed", state.dockCollapsed);
+    document.getElementById("openDockBtn").classList.toggle("show", state.dockCollapsed);
+
+    document.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-view") === state.view));
+    document.querySelectorAll("[data-proj]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-proj") === state.proj));
+    document.querySelectorAll("[data-layer]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-layer") === state.layer));
+    document.querySelectorAll("[data-scene]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-scene") === state.sceneFilter));
+    document.querySelectorAll("[data-lens]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-lens") === state.activeLens));
+
+    const rampWrap = document.getElementById("heatRampWrap");
+    if (state.heatmap === "off" || isHex) {
+      rampWrap.classList.remove("show");
+    } else {
+      rampWrap.classList.add("show");
+      const stops = PALETTES[state.theme].heatStops[state.heatmap];
+      document.getElementById("heatRampBar").style.background = `linear-gradient(90deg, ${stops.join(", ")})`;
+      const unit = state.heatmap === "bpm" ? " BPM" : (state.heatmap === "lufs" ? " LUFS" : (state.heatmap === "vegan" ? "%" : ""));
+      document.getElementById("heatMinLbl").textContent = `${Math.round(state.heatRange.min)}${unit}`;
+      document.getElementById("heatMaxLbl").textContent = `${Math.round(state.heatRange.max)}${unit}`;
+    }
+  }
+
+  function renderLegend() {
+    const el = document.getElementById("legendList");
+    const keys = LAYER_CATS[state.layer] || [];
+    const sorted = [...keys].sort((a, b) => (state.globalCats.get(b) || 0) - (state.globalCats.get(a) || 0));
+    document.getElementById("clearSoloBtn").style.display = state.soloCat ? "inline-block" : "none";
+    const activeSpotlight = state.soloCat || state.hoveredLegendCat;
+    el.innerHTML = sorted
+      .map((k) => {
+        const cnt = state.globalCats.get(k) || 0;
+        const isSolo = state.soloCat === k;
+        const isDim = activeSpotlight && activeSpotlight !== k;
+        return `<button class="legend-item ${isSolo ? "solo" : ""} ${isDim ? "dim" : ""}" data-cat="${k}">
+          <span class="swatch" style="background:${catColor(k)}"></span>
+          <span class="legend-name">${catLabel(k)}</span>
+          <span class="legend-count">${cnt}</span>
+        </button>`;
+      })
+      .join("");
+  }
+
+  function projectEqualEarth(lon, lat, cx, cy, scale) {
+    const [x, y] = eeNorm(lon, lat);
+    return [cx + x * scale, cy - y * scale];
+  }
+
+  function projectGlobeVec(lon, lat, rLon, rLat) {
+    const lam = (lon - rLon) * DEG;
+    const phi = lat * DEG;
+    const phi0 = rLat * DEG;
+    const sinP = Math.sin(phi), cosP = Math.cos(phi);
+    const sinP0 = Math.sin(phi0), cosP0 = Math.cos(phi0);
+    const cosL = Math.cos(lam), sinL = Math.sin(lam);
+    const z = sinP0 * sinP + cosP0 * cosP * cosL;
+    const x = cosP * sinL;
+    const y = cosP0 * sinP - sinP0 * cosP * cosL;
+    return [x, y, z];
+  }
+
+  function getCountrySegments(rec) {
+    if (!rec || !rec.cats.size) return [];
+    const total = Array.from(rec.cats.values()).reduce((a, b) => a + b, 0);
+    if (!total) return [];
+    const order = LAYER_CATS[state.layer] || [];
+    const items = [];
+    for (const k of order) {
+      const v = rec.cats.get(k) || 0;
+      if (v > 0) items.push({ key: k, count: v, share: v / total });
+    }
+    if (!items.length) {
+      for (const [k, v] of rec.cats.entries()) {
+        if (v > 0) items.push({ key: k, count: v, share: v / total });
+      }
+    }
+    return items.sort((a, b) => b.count - a.count);
+  }
+
+  function dominantCat(rec) {
+    const segs = getCountrySegments(rec);
+    return segs.length ? segs[0].key : null;
+  }
+
+  function countrySurfaceColor(rec, pal, isHov, isSel, isCmp) {
+    if (state.heatmap !== "off" && rec) {
+      const stops = pal.heatStops[state.heatmap];
+      let v = null;
+      if (state.heatmap === "bpm") v = rec.medBpm;
+      else if (state.heatmap === "lufs") v = rec.medLufs;
+      else if (state.heatmap === "vegan") v = rec.artists > 0 ? rec.veganPct : null;
+      else if (state.heatmap === "count") v = (state.metric === "artists" ? rec.artists : rec.songs) || null;
+      if (v != null) {
+        const t = (v - state.heatRange.min) / (state.heatRange.max - state.heatRange.min);
+        return lerpStops(stops, t);
+      }
+    }
+    if (isHov || isSel || isCmp) return state.theme === "dark" ? "#342e27" : "#ccc0aa";
+    return pal.landBase;
+  }
+
+  function drawLocatePulse(px, py, baseR, pal, nowMs) {
+    if (!state.locatePulse) return;
+    const elapsed = nowMs - state.locatePulse.t0;
+    if (elapsed >= 2400) { state.locatePulse = null; return; }
+    const p = (elapsed % 800) / 800;
+    ctx.save();
+    ctx.strokeStyle = rgbaHex(pal.sceneRing, (1 - p) * 0.95);
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(px, py, baseR + p * 22, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawCountryDonut(c, rec, bx, by, fade, tSec, pal, zoomFactor) {
+    const val = state.metric === "artists" ? rec.artists : rec.songs;
+    if (val <= 0) return;
+
+    const isHov = state.hoveredId === c.id;
+    const isSel = state.selectedId === c.id;
+    const isCmp = state.compareId === c.id;
+    const hovLegend = !state.soloCat ? state.hoveredLegendCat : null;
+    const areaScale = Math.sqrt(val / Math.max(1, state.maxVal));
+    const maxR = 32 * (0.86 + 0.16 * Math.min(2.2, zoomFactor));
+    const outerR = Math.max(5.5, 4.5 + areaScale * maxR);
+    const innerR = outerR * 0.48;
+    const segs = getCountrySegments(rec);
+    const hasMatch = !hovLegend || (rec.cats.get(hovLegend) || 0) > 0;
+
+    ctx.save();
+    ctx.globalAlpha = fade * (hasMatch ? 1 : 0.22);
+
+    if (state.motion === "alive" && hasMatch) {
+      const pulse = Math.sin(tSec * 2.0 + Number(c.id) * 0.25);
+      ctx.strokeStyle = rgbaHex(catColor(segs[0]?.key || "other"), isHov || isSel ? 0.55 : 0.20 + 0.08 * pulse);
+      ctx.lineWidth = isHov || isSel ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.arc(bx, by, outerR + 3.5 + pulse * 1.3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (state.sceneFilter && rec.scenes.has(state.sceneFilter)) {
+      ctx.strokeStyle = pal.sceneRing;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(bx, by, outerR + 6.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (isCmp) {
+      ctx.strokeStyle = pal.compareEdge;
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(bx, by, outerR + 5.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    let ang = -Math.PI / 2;
+    const ringSlices = [];
+    const gap = segs.length > 1 && outerR > 9 ? 0.035 : 0;
+
+    for (const s of segs) {
+      const span = s.share * Math.PI * 2;
+      const a0 = ang + gap * 0.5;
+      const a1 = ang + span - gap * 0.5;
+      ang += span;
+      if (a1 <= a0) continue;
+
+      const sliceHov = isHov && state.hoveredSlice === s.key;
+      const legMatch = !hovLegend || s.key === hovLegend;
+      const legSpot = Boolean(hovLegend && s.key === hovLegend);
+      const rOut = sliceHov || legSpot ? outerR + 3.0 : outerR;
+      const rIn = innerR;
+
+      ctx.fillStyle = rgbaHex(catColor(s.key), legMatch ? 1 : 0.16);
+      ctx.beginPath();
+      ctx.arc(bx, by, rOut, a0, a1);
+      ctx.arc(bx, by, rIn, a1, a0, true);
+      ctx.closePath();
+      ctx.fill();
+
+      if (sliceHov || legSpot) {
+        ctx.strokeStyle = pal.labelFill;
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
+      ringSlices.push({ key: s.key, a0, a1, count: s.count, share: s.share });
+    }
+
+    ctx.fillStyle = pal.ringCore;
+    ctx.beginPath();
+    ctx.arc(bx, by, innerR, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (outerR >= 13) {
+      ctx.fillStyle = pal.labelFill;
+      ctx.font = `700 ${outerR >= 22 ? 11 : 9.5}px "IBM Plex Mono", monospace`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(String(val), bx, by + 0.5);
+    }
+
+    if (isHov || isSel || isCmp || (outerR < 13 && val >= 20)) {
+      ctx.font = isHov || isSel || isCmp ? "700 12px Manrope, sans-serif" : "600 10px Manrope, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = pal.labelHalo;
+      const txt = outerR >= 13 ? (c.iso3 || c.name) : `${c.iso3 || c.name} · ${val}`;
+      ctx.strokeText(txt, bx, by - outerR - 9);
+      ctx.fillStyle = isCmp ? pal.compareEdge : pal.labelFill;
+      ctx.fillText(txt, bx, by - outerR - 9);
+    }
+
+    if (state.locatePulse && state.locatePulse.cid === c.id) {
+      drawLocatePulse(bx, by, outerR + 4, pal, performance.now());
+    }
+
+    ctx.restore();
+    state.hitRings.push({ id: c.id, bx, by, innerR, outerR: outerR + 4, slices: ringSlices });
+  }
+
+  function drawRipples(pal, projFn, isGlobe, globeR, cx, cy) {
+    if (state.motion !== "alive" || !state.ripples.length) return;
+    const now = performance.now();
+    state.ripples = state.ripples.filter((rp) => now - rp.t0 < 1100);
+    for (const rp of state.ripples) {
+      const p = (now - rp.t0) / 1100;
+      let rx, ry;
+      if (isGlobe) {
+        const [vx, vy, vz] = projectGlobeVec(rp.lon, rp.lat, state.rotLon, state.rotLat);
+        if (vz < 0.05) continue;
+        rx = cx + vx * globeR;
+        ry = cy - vy * globeR;
+      } else {
+        [rx, ry] = projFn(rp.lon, rp.lat);
+      }
+      ctx.save();
+      ctx.strokeStyle = rgbaHex(rp.color, (1 - p) * 0.78);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(rx, ry, 6 + p * 30, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  const canvas = document.getElementById("stage");
+  const ctx = canvas.getContext("2d");
+  let W = window.innerWidth, H = window.innerHeight, DPR = window.devicePixelRatio || 1;
+
+  function resize() {
+    W = window.innerWidth; H = window.innerHeight;
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + "px"; canvas.style.height = H + "px";
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  function stageCenter() {
+    const drawerOpen = Boolean(state.selectedId);
+    const leftDockW = (W > 960 && !state.dockCollapsed) ? 242 : 0;
+    const maxDrawerW = (state.compareId || state.pickCompareMode) ? 574 : 418;
+    const rightDrawerW = drawerOpen ? Math.min(maxDrawerW, W * 0.45) : 0;
+    const cx = leftDockW + (W - leftDockW - rightDrawerW) * 0.5;
+    const cy = (H - 18) * 0.51;
+    document.documentElement.style.setProperty("--stage-cx", `${Math.round(cx)}px`);
+    return { cx, cy, availW: W - leftDockW - rightDrawerW, availH: H - 150 };
+  }
+
+  function drawPolyPath(pts) {
+    if (!pts || pts.length < 3) return false;
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+    ctx.closePath();
+    return true;
+  }
+
+  function pointInRing(px, py, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1];
+      const xj = ring[j][0], yj = ring[j][1];
+      const intersect = (yi > py) !== (yj > py) && px < ((xj - xi) * (py - yi)) / (yj - yi + 1e-9) + xi;
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function drawAtmosphere(pal, tSec, dt) {
+    if (state.motion === "alive") {
+      for (const m of motes) {
+        m.x = (m.x + m.vx * dt + 1) % 1;
+        m.y = (m.y + m.vy * dt + 1) % 1;
+        const a = 0.14 + 0.18 * (0.5 + 0.5 * Math.sin(tSec * 1.1 + m.phase));
+        ctx.fillStyle = `${pal.mote}${a.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(m.x * W, m.y * H, m.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (state.theme === "parchment") {
+      ctx.save();
+      ctx.strokeStyle = pal.rhumb;
+      ctx.lineWidth = 0.8;
+      const rCx = W * 0.52, rCy = H * 0.52;
+      for (let k = 0; k < 12; k++) {
+        const ang = (k / 12) * Math.PI;
+        ctx.beginPath();
+        ctx.moveTo(rCx - Math.cos(ang) * W, rCy - Math.sin(ang) * W);
+        ctx.lineTo(rCx + Math.cos(ang) * W, rCy + Math.sin(ang) * W);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawGlobe(pal, cx, cy, availW, availH, tSec) {
+    const R = Math.min(availW, availH) * 0.44 * state.zoomG;
+
+    const halo = ctx.createRadialGradient(cx, cy, R * 0.91, cx, cy, R * 1.19);
+    halo.addColorStop(0, pal.atmo);
+    halo.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R * 1.19, 0, Math.PI * 2);
+    ctx.fill();
+
+    const ocean = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.32, R * 0.08, cx, cy, R);
+    ocean.addColorStop(0, pal.oceanTop);
+    ocean.addColorStop(0.68, pal.oceanMid);
+    ocean.addColorStop(1, pal.oceanRim);
+    ctx.fillStyle = ocean;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.clip();
+
+    ctx.strokeStyle = pal.grat;
+    ctx.lineWidth = 0.85;
+    for (let lon = -150; lon <= 180; lon += 30) {
+      ctx.beginPath();
+      let started = false;
+      for (let lat = -85; lat <= 85; lat += 4) {
+        const [x, y, z] = projectGlobeVec(lon, lat, state.rotLon, state.rotLat);
+        if (z >= 0) {
+          const sx = cx + x * R, sy = cy - y * R;
+          if (!started) { ctx.moveTo(sx, sy); started = true; } else ctx.lineTo(sx, sy);
+        } else { started = false; }
+      }
+      ctx.stroke();
+    }
+    for (let lat = -60; lat <= 60; lat += 30) {
+      ctx.beginPath();
+      let started = false;
+      for (let lon = -180; lon <= 180; lon += 4) {
+        const [x, y, z] = projectGlobeVec(lon, lat, state.rotLon, state.rotLat);
+        if (z >= 0) {
+          const sx = cx + x * R, sy = cy - y * R;
+          if (!started) { ctx.moveTo(sx, sy); started = true; } else ctx.lineTo(sx, sy);
+        } else { started = false; }
+      }
+      ctx.stroke();
+    }
+
+    function projectGlobeRing(ring) {
+      let maxZ = -1;
+      const vecs = ring.map(([lon, lat]) => {
+        const v = projectGlobeVec(lon, lat, state.rotLon, state.rotLat);
+        if (v[2] > maxZ) maxZ = v[2];
+        return v;
+      });
+      if (maxZ < -0.02) return null;
+      return vecs.map(([x, y, z]) => {
+        if (z < 0) {
+          const h = Math.hypot(x, y) || 1;
+          return [cx + (x / h) * R, cy - (y / h) * R];
+        }
+        return [cx + x * R, cy - y * R];
+      });
+    }
+
+    ctx.fillStyle = pal.landInactive;
+    ctx.strokeStyle = pal.landStroke;
+    ctx.lineWidth = 0.7;
+    for (const c of DATA.geo.countries) {
+      if (c.active) continue;
+      ctx.beginPath();
+      let any = false;
+      for (const poly of c.polys) {
+        const pts = projectGlobeRing(poly);
+        if (pts && drawPolyPath(pts)) any = true;
+      }
+      if (any) {
+        if (c.id === "010") { ctx.save(); ctx.globalAlpha = 0.3; ctx.fill(); ctx.restore(); }
+        else { ctx.fill(); ctx.stroke(); }
+      }
+    }
+
+    state.hitPolys = [];
+    const activeVisible = [];
+    for (const c of DATA.geo.countries) {
+      if (!c.active) continue;
+      const rec = state.agg.get(c.id);
+      const isHov = state.hoveredId === c.id;
+      const isSel = state.selectedId === c.id;
+      const isCmp = state.compareId === c.id;
+      const rings = [];
+      for (const poly of c.polys) {
+        const pts = projectGlobeRing(poly);
+        if (pts) rings.push(pts);
+      }
+      if (!rings.length) continue;
+
+      ctx.beginPath();
+      for (const r of rings) drawPolyPath(r);
+      ctx.fillStyle = countrySurfaceColor(rec, pal, isHov, isSel, isCmp);
+      ctx.fill();
+      ctx.strokeStyle = isSel ? pal.sceneRing : (isCmp ? pal.compareEdge : (isHov ? pal.labelFill : pal.landStroke));
+      ctx.lineWidth = isSel || isCmp ? 1.9 : (isHov ? 1.4 : 0.85);
+      ctx.stroke();
+
+      const [vx, vy, vz] = projectGlobeVec(c.lon, c.lat, state.rotLon, state.rotLat);
+      if (vz > -0.05) state.hitPolys.push({ id: c.id, rings });
+      activeVisible.push({ c, vx, vy, vz });
+    }
+    ctx.restore();
+
+    ctx.strokeStyle = pal.landStroke;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.stroke();
+
+    state.hitRings = [];
+    activeVisible.sort((a, b) => a.vz - b.vz);
+    for (const { c, vx, vy, vz } of activeVisible) {
+      if (vz < 0.03) continue;
+      const rec = state.agg.get(c.id);
+      if (!rec) continue;
+      const fade = Math.min(1, (vz - 0.03) / 0.14);
+      drawCountryDonut(c, rec, cx + vx * R, cy - vy * R, fade, tSec, pal, state.zoomG);
+    }
+    drawRipples(pal, null, true, R, cx, cy);
+  }
+
+  function traceEqualEarthOval(projFn) {
+    ctx.beginPath();
+    for (let lat = -90; lat <= 90; lat += 3) {
+      const [x, y] = projFn(-180, lat);
+      if (lat === -90) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    for (let lat = 90; lat >= -90; lat -= 3) {
+      const [x, y] = projFn(180, lat);
+      ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  function drawEqualEarth(pal, cx, cy, availW, availH, tSec) {
+    const baseScale = Math.min(availW / (2 * EE_MAX_X * 1.04), availH / (2 * EE_MAX_Y * 1.12));
+    const scale = baseScale * state.zoomE;
+    const mapCx = cx + state.panX * availW * 0.45;
+    const mapCy = cy + state.panY * availH * 0.45 + 14;
+    const projFn = (lon, lat) => projectEqualEarth(lon, lat, mapCx, mapCy, scale);
+
+    traceEqualEarthOval(projFn);
+    const ocean = ctx.createRadialGradient(mapCx, mapCy - scale * 0.35, scale * 0.2, mapCx, mapCy, scale * 3.1);
+    ocean.addColorStop(0, pal.oceanTop);
+    ocean.addColorStop(0.7, pal.oceanMid);
+    ocean.addColorStop(1, pal.oceanRim);
+    ctx.fillStyle = ocean;
+    ctx.fill();
+
+    ctx.save();
+    traceEqualEarthOval(projFn);
+    ctx.clip();
+
+    ctx.strokeStyle = pal.grat;
+    ctx.lineWidth = 0.85;
+    for (let lon = -150; lon <= 150; lon += 30) {
+      ctx.beginPath();
+      for (let lat = -90; lat <= 90; lat += 4) {
+        const [x, y] = projFn(lon, lat);
+        if (lat === -90) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    for (let lat = -60; lat <= 60; lat += 30) {
+      ctx.beginPath();
+      for (let lon = -180; lon <= 180; lon += 6) {
+        const [x, y] = projFn(lon, lat);
+        if (lon === -180) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    ctx.fillStyle = pal.landInactive;
+    ctx.strokeStyle = pal.landStroke;
+    ctx.lineWidth = 0.7;
+    for (const c of DATA.geo.countries) {
+      if (c.id === "010" || c.active) continue;
+      ctx.beginPath();
+      let any = false;
+      for (const poly of c.eePolys) {
+        const pts = poly.map(([lon, lat]) => projFn(lon, lat));
+        if (drawPolyPath(pts)) any = true;
+      }
+      if (any) { ctx.fill(); ctx.stroke(); }
+    }
+
+    state.hitPolys = [];
+    const activeList = DATA.geo.countries.filter((c) => c.active && c.id !== "010").sort((a, b) => b.lat - a.lat);
+    for (const c of activeList) {
+      const rec = state.agg.get(c.id);
+      const isHov = state.hoveredId === c.id;
+      const isSel = state.selectedId === c.id;
+      const isCmp = state.compareId === c.id;
+      const rings = c.eePolys.map((poly) => poly.map(([lon, lat]) => projFn(lon, lat)));
+
+      ctx.beginPath();
+      for (const r of rings) drawPolyPath(r);
+      ctx.fillStyle = countrySurfaceColor(rec, pal, isHov, isSel, isCmp);
+      ctx.fill();
+      ctx.strokeStyle = isSel ? pal.sceneRing : (isCmp ? pal.compareEdge : (isHov ? pal.labelFill : pal.landStroke));
+      ctx.lineWidth = isSel || isCmp ? 1.9 : (isHov ? 1.4 : 0.85);
+      ctx.stroke();
+      state.hitPolys.push({ id: c.id, rings });
+    }
+
+    state.hitRings = [];
+    for (const c of activeList) {
+      const rec = state.agg.get(c.id);
+      if (!rec) continue;
+      const [bx, by] = projFn(c.lon, c.lat);
+      drawCountryDonut(c, rec, bx, by, 1, tSec, pal, state.zoomE);
+    }
+    drawRipples(pal, projFn, false, 0, mapCx, mapCy);
+
+    ctx.restore();
+    traceEqualEarthOval(projFn);
+    ctx.strokeStyle = pal.landStroke;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+
+  // Smooth Staged Globe <-> Equal Earth Unfurl Morph
+  function drawGeoMorph(pal, cx, cy, availW, availH, tSec, m) {
+    const gR = Math.min(availW, availH) * 0.44 * state.zoomG;
+    const baseScale = Math.min(availW / (2 * EE_MAX_X * 1.04), availH / (2 * EE_MAX_Y * 1.12));
+    const eeScale = baseScale * state.zoomE;
+    const eeCx = cx + state.panX * availW * 0.45;
+    const eeCy = cy + state.panY * availH * 0.45 + 14;
+    const gCx = cx;
+    const gCy = cy;
+
+    function traceMorphedBoundary() {
+      const bPts = [];
+      for (let lat = 90; lat >= -90; lat -= 3) bPts.push(projectEqualEarth(180, lat, eeCx, eeCy, eeScale));
+      for (let lat = -90; lat <= 90; lat += 3) bPts.push(projectEqualEarth(-180, lat, eeCx, eeCy, eeScale));
+      ctx.beginPath();
+      for (let i = 0; i < bPts.length; i++) {
+        const [ex, ey] = bPts[i];
+        const ang = Math.atan2(ey - eeCy, ex - eeCx);
+        const gx = gCx + Math.cos(ang) * gR;
+        const gy = gCy + Math.sin(ang) * gR;
+        const px = gx + (ex - gx) * m;
+        const py = gy + (ey - gy) * m;
+        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+
+    if (m < 0.85) {
+      ctx.save();
+      ctx.globalAlpha = 1 - m;
+      const halo = ctx.createRadialGradient(gCx, gCy, gR * 0.91, gCx, gCy, gR * 1.19);
+      halo.addColorStop(0, pal.atmo);
+      halo.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(gCx, gCy, gR * 1.19, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    traceMorphedBoundary();
+    const ocean = ctx.createRadialGradient(cx - gR * 0.25, cy - gR * 0.28, gR * 0.1, cx, cy, Math.max(gR, eeScale * 3.1));
+    ocean.addColorStop(0, pal.oceanTop);
+    ocean.addColorStop(0.7, pal.oceanMid);
+    ocean.addColorStop(1, pal.oceanRim);
+    ctx.fillStyle = ocean;
+    ctx.fill();
+
+    ctx.save();
+    traceMorphedBoundary();
+    ctx.clip();
+
+    function morphPt(lon, lat) {
+      const [vx, vy, vz] = projectGlobeVec(lon, lat, state.rotLon, state.rotLat);
+      let gx, gy;
+      if (vz < 0) {
+        const h = Math.hypot(vx, vy) || 1;
+        gx = gCx + (vx / h) * gR;
+        gy = gCy - (vy / h) * gR;
+      } else {
+        gx = gCx + vx * gR;
+        gy = gCy - vy * gR;
+      }
+      const [ex, ey] = projectEqualEarth(lon, lat, eeCx, eeCy, eeScale);
+      return [gx + (ex - gx) * m, gy + (ey - gy) * m, vz];
+    }
+
+    ctx.strokeStyle = pal.grat;
+    ctx.lineWidth = 0.8;
+    for (let lon = -150; lon <= 150; lon += 30) {
+      ctx.beginPath();
+      for (let lat = -84; lat <= 84; lat += 4) {
+        const [x, y] = morphPt(lon, lat);
+        if (lat === -84) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    for (let lat = -60; lat <= 60; lat += 30) {
+      ctx.beginPath();
+      for (let lon = -180; lon <= 180; lon += 4) {
+        const [x, y] = morphPt(lon, lat);
+        if (lon === -180) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    const backFade = Math.max(0, Math.min(1, (m - 0.18) / 0.50));
+
+    ctx.fillStyle = pal.landInactive;
+    ctx.strokeStyle = pal.landStroke;
+    ctx.lineWidth = 0.7;
+    for (const c of DATA.geo.countries) {
+      if (c.id === "010" || c.active) continue;
+      for (const poly of c.eePolys) {
+        let maxZ = -1;
+        const pts = poly.map(([lon, lat]) => {
+          const p = morphPt(lon, lat);
+          if (p[2] > maxZ) maxZ = p[2];
+          return [p[0], p[1]];
+        });
+        const alpha = maxZ >= -0.02 ? 1 : backFade;
+        if (alpha <= 0.02) continue;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        if (drawPolyPath(pts)) { ctx.fill(); ctx.stroke(); }
+        ctx.restore();
+      }
+    }
+
+    state.hitPolys = [];
+    for (const c of DATA.geo.countries) {
+      if (!c.active || c.id === "010") continue;
+      const rec = state.agg.get(c.id);
+      let maxZ = -1;
+      const rings = c.eePolys.map((poly) => poly.map(([lon, lat]) => {
+        const p = morphPt(lon, lat);
+        if (p[2] > maxZ) maxZ = p[2];
+        return [p[0], p[1]];
+      }));
+      const alpha = maxZ >= -0.02 ? 1 : backFade;
+      if (alpha <= 0.02) continue;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.beginPath();
+      for (const r of rings) drawPolyPath(r);
+      ctx.fillStyle = countrySurfaceColor(rec, pal, state.hoveredId === c.id, state.selectedId === c.id, state.compareId === c.id);
+      ctx.fill();
+      ctx.strokeStyle = pal.landStroke;
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    state.hitRings = [];
+    const ringBackFade = Math.max(0, Math.min(1, (m - 0.24) / 0.48));
+    for (const c of DATA.geo.countries) {
+      if (!c.active || c.id === "010") continue;
+      const rec = state.agg.get(c.id);
+      if (!rec) continue;
+      const [bx, by, vz] = morphPt(c.lon, c.lat);
+      const fade = vz >= 0.03 ? 1 : ringBackFade;
+      if (fade <= 0.02) continue;
+      drawCountryDonut(c, rec, bx, by, fade, tSec, pal, state.zoomG + (state.zoomE - state.zoomG) * m);
+    }
+
+    ctx.restore();
+    traceMorphedBoundary();
+    ctx.strokeStyle = pal.landStroke;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+
+  function drawGeoView(pal, cx, cy, availW, availH, tSec) {
+    if (state.morphT <= 0.001) drawGlobe(pal, cx, cy, availW, availH, tSec);
+    else if (state.morphT >= 0.999) drawEqualEarth(pal, cx, cy, availW, availH, tSec);
+    else drawGeoMorph(pal, cx, cy, availW, availH, tSec, state.morphT);
+  }
+
+  // Unified Gastner-Newman World Hex Cartogram Renderer
+  const HEX_UNIT_CORNERS = Array.from({ length: 6 }, (_, k) => {
+    const a = (60 * k + 30) * DEG;
+    return [Math.cos(a), Math.sin(a)];
+  });
+
+  function drawUnitHex(px, py, rad) {
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const vx = px + HEX_UNIT_CORNERS[k][0] * rad;
+      const vy = py + HEX_UNIT_CORNERS[k][1] * rad;
+      if (k === 0) ctx.moveTo(vx, vy); else ctx.lineTo(vx, vy);
+    }
+    ctx.closePath();
+  }
+
+  function drawWorldHex(pal, cx, cy, availW, availH, tSec) {
+    const baseScale = Math.min(availW / (2 * EE_MAX_X * 1.05), availH / (2 * EE_MAX_Y * 1.12));
+    const scale = baseScale * state.zoomC;
+    const mapCx = cx + state.panCX * availW * 0.45;
+    const mapCy = cy + state.panCY * availH * 0.45 + 14;
+    const projFn = (lon, lat) => projectEqualEarth(lon, lat, mapCx, mapCy, scale);
+
+    traceEqualEarthOval(projFn);
+    const ocean = ctx.createRadialGradient(mapCx, mapCy - scale * 0.35, scale * 0.2, mapCx, mapCy, scale * 3.15);
+    ocean.addColorStop(0, pal.oceanTop);
+    ocean.addColorStop(0.7, pal.oceanMid);
+    ocean.addColorStop(1, pal.oceanRim);
+    ctx.fillStyle = ocean;
+    ctx.fill();
+
+    ctx.save();
+    traceEqualEarthOval(projFn);
+    ctx.clip();
+
+    ctx.strokeStyle = pal.grat;
+    ctx.lineWidth = 0.8;
+    for (let lon = -150; lon <= 150; lon += 30) {
+      ctx.beginPath();
+      for (let lat = -90; lat <= 90; lat += 4) {
+        const [x, y] = projFn(lon, lat);
+        if (lat === -90) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+    for (let lat = -60; lat <= 60; lat += 30) {
+      ctx.beginPath();
+      for (let lon = -180; lon <= 180; lon += 6) {
+        const [x, y] = projFn(lon, lat);
+        if (lon === -180) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    const meta = axialCache[state.metric];
+    const R = scale / meta.scale;
+    const gapR = Math.max(1.4, R * 0.89);
+    state.axialDrawState = { cx: mapCx, cy: mapCy, R };
+    state.hitPolys = [];
+    state.hitRings = [];
+
+    const hovLegend = !state.soloCat ? state.hoveredLegendCat : null;
+
+    for (const g of meta.ghostTiles) {
+      const px = mapCx + g.x * R;
+      const py = mapCy + g.y * R;
+      if (px < -R * 2 || px > W + R * 2 || py < -R * 2 || py > H + R * 2) continue;
+      const isHovG = state.hoveredId === g.cid;
+      drawUnitHex(px, py, gapR);
+      ctx.fillStyle = isHovG ? rgbaHex(PALETTES[state.theme].cats.other, 0.28) : pal.hexWorldGhost;
+      ctx.fill();
+      ctx.strokeStyle = pal.hexWorldGhostBorder;
+      ctx.lineWidth = 0.45;
+      ctx.stroke();
+    }
+
+    ctx.lineCap = "round";
+    ctx.strokeStyle = pal.hexGhostCountryEdge;
+    ctx.lineWidth = 1.15;
+    ctx.beginPath();
+    for (const g of meta.ghostTiles) {
+      if (!g.borderMask) continue;
+      const px = mapCx + g.x * R;
+      const py = mapCy + g.y * R;
+      if (px < -R * 2 || px > W + R * 2 || py < -R * 2 || py > H + R * 2) continue;
+      for (let d = 0; d < 6; d++) {
+        if (!(g.borderMask & (1 << d))) continue;
+        const [c0, c1] = EDGE_CORNERS[d];
+        ctx.moveTo(px + HEX_UNIT_CORNERS[c0][0] * R, py + HEX_UNIT_CORNERS[c0][1] * R);
+        ctx.lineTo(px + HEX_UNIT_CORNERS[c1][0] * R, py + HEX_UNIT_CORNERS[c1][1] * R);
+      }
+    }
+    ctx.stroke();
+
+    if (state.hoveredId && !meta.active[state.hoveredId]) {
+      ctx.strokeStyle = pal.labelFill;
+      ctx.lineWidth = 1.85;
+      ctx.beginPath();
+      for (const g of meta.ghostTiles) {
+        if (g.cid !== state.hoveredId || !g.borderMask) continue;
+        const px = mapCx + g.x * R;
+        const py = mapCy + g.y * R;
+        for (let d = 0; d < 6; d++) {
+          if (!(g.borderMask & (1 << d))) continue;
+          const [c0, c1] = EDGE_CORNERS[d];
+          ctx.moveTo(px + HEX_UNIT_CORNERS[c0][0] * R, py + HEX_UNIT_CORNERS[c0][1] * R);
+          ctx.lineTo(px + HEX_UNIT_CORNERS[c1][0] * R, py + HEX_UNIT_CORNERS[c1][1] * R);
+        }
+      }
+      ctx.stroke();
+    }
+
+    let pulseTarget = null;
+    for (const [cid, info] of Object.entries(meta.active)) {
+      const items = state.activeHexItems.get(cid) || [];
+      const bMasks = meta.activeBorders[cid];
+      const isCtyHov = state.hoveredId === cid;
+      const isCtySel = state.selectedId === cid;
+      const isCtyCmp = state.compareId === cid;
+
+      for (let i = 0; i < info.hexes.length; i++) {
+        const [q, r] = info.hexes[i];
+        const px = mapCx + SQRT3 * (q + r * 0.5) * R;
+        const py = mapCy + 1.5 * r * R;
+        if (px < -R * 2 || px > W + R * 2 || py < -R * 2 || py > H + R * 2) continue;
+        const it = items[i];
+        const isHovHex = state.hoveredHex && state.hoveredHex.q === q && state.hoveredHex.r === r;
+        const isPin = state.pinnedItem && it && it.id === state.pinnedItem.id && it.kind === state.pinnedItem.kind;
+        if (state.locatePulse && state.locatePulse.cid === cid && it && it.id === state.locatePulse.id && it.kind === state.locatePulse.kind) {
+          pulseTarget = { px, py, rad: R + 2 };
+        }
+
+        drawUnitHex(px, py, gapR);
+        if (i < items.length && it && it.active) {
+          const col = catColor(it.cat);
+          const legDim = hovLegend && it.cat !== hovLegend;
+          const legSpot = hovLegend && it.cat === hovLegend;
+          const pulse = state.motion === "alive" && (isCtyHov || isHovHex || legSpot) ? 0.12 * Math.sin(tSec * 4) : 0;
+          const baseAlpha = legDim ? 0.16 : ((isCtyHov || isHovHex || isPin || legSpot) ? 1.0 : 0.88);
+          ctx.fillStyle = rgbaHex(col, Math.min(1, baseAlpha + (legDim ? 0 : pulse)));
+          ctx.fill();
+          if (isHovHex || isPin || legSpot) {
+            ctx.strokeStyle = pal.labelFill;
+            ctx.lineWidth = legSpot ? 1.4 : 2.0;
+            ctx.stroke();
+          }
+        } else if (i >= items.length) {
+          ctx.fillStyle = isCtyHov ? rgbaHex(PALETTES[state.theme].cats.other, 0.24) : pal.hexWorldGhost;
+          ctx.fill();
+          ctx.strokeStyle = pal.hexWorldGhostBorder;
+          ctx.lineWidth = 0.45;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = pal.hexGhost;
+          ctx.fill();
+          ctx.strokeStyle = pal.hexGhostBorder;
+          ctx.lineWidth = 0.65;
+          ctx.stroke();
+        }
+      }
+
+      ctx.lineCap = "round";
+      ctx.strokeStyle = isCtySel ? pal.sceneRing : (isCtyCmp ? pal.compareEdge : (isCtyHov ? pal.labelFill : pal.hexCountryEdge));
+      ctx.lineWidth = isCtySel || isCtyCmp || isCtyHov ? 2.2 : 1.25;
+      ctx.beginPath();
+      for (let i = 0; i < info.hexes.length; i++) {
+        const mask = bMasks[i];
+        if (!mask) continue;
+        const [q, r] = info.hexes[i];
+        const px = mapCx + SQRT3 * (q + r * 0.5) * R;
+        const py = mapCy + 1.5 * r * R;
+        for (let d = 0; d < 6; d++) {
+          if (!(mask & (1 << d))) continue;
+          const [c0, c1] = EDGE_CORNERS[d];
+          ctx.moveTo(px + HEX_UNIT_CORNERS[c0][0] * R, py + HEX_UNIT_CORNERS[c0][1] * R);
+          ctx.lineTo(px + HEX_UNIT_CORNERS[c1][0] * R, py + HEX_UNIT_CORNERS[c1][1] * R);
+        }
+      }
+      ctx.stroke();
+
+      const c = countryById.get(cid);
+      const rec = state.agg.get(cid);
+      const val = rec ? (state.metric === "artists" ? rec.artists : rec.songs) : 0;
+      if (info.hexes.length >= 6 || isCtyHov || isCtySel || isCtyCmp || R >= 8) {
+        const lx = mapCx + info.center[0] * scale;
+        const ly = mapCy + info.center[1] * scale;
+        ctx.font = info.hexes.length >= 25 || isCtyHov ? "800 11.5px Manrope, sans-serif" : "650 9.5px Manrope, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.lineWidth = 3.2;
+        ctx.strokeStyle = pal.labelHalo;
+        const txt = `${c.iso3 || c.name} · ${val}`;
+        ctx.strokeText(txt, lx, ly);
+        ctx.fillStyle = isCtyCmp ? pal.compareEdge : pal.labelFill;
+        ctx.fillText(txt, lx, ly);
+      }
+
+      if (!pulseTarget && state.locatePulse && state.locatePulse.cid === cid) {
+        pulseTarget = { px: mapCx + info.center[0] * scale, py: mapCy + info.center[1] * scale, rad: Math.max(12, R * 1.5) };
+      }
+    }
+
+    if (pulseTarget) drawLocatePulse(pulseTarget.px, pulseTarget.py, pulseTarget.rad, pal, performance.now());
+
+    ctx.restore();
+    traceEqualEarthOval(projFn);
+    ctx.strokeStyle = pal.landStroke;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+
+  function pixelToAxial(mx, my) {
+    const { cx, cy, R } = state.axialDrawState;
+    const x = (mx - cx) / R;
+    const y = (my - cy) / R;
+    const qf = (SQRT3 / 3 * x - y / 3);
+    const rf = (2 / 3 * y);
+    const sf = -qf - rf;
+    let rq = Math.round(qf), rr = Math.round(rf), rs = Math.round(sf);
+    const dq = Math.abs(rq - qf), dr = Math.abs(rr - rf), ds = Math.abs(rs - sf);
+    if (dq > dr && dq > ds) rq = -rr - rs;
+    else if (dr > ds) rr = -rq - rs;
+    return [rq, rr];
+  }
+
+  const drag = { active: false, moved: false, x: 0, y: 0, lastT: 0 };
+  let lastTs = performance.now();
+
+  function frame(ts) {
+    const dt = Math.min(0.05, Math.max(0.004, (ts - lastTs) / 1000));
+    lastTs = ts;
+    const tSec = ts / 1000;
+
+    if (!drag.active && !state.flyAnim && !state.morphAnim && state.view === "geo" && state.proj === "globe") {
+      if (Math.abs(state.velLon) > 0.05 || Math.abs(state.velLat) > 0.05) {
+        state.rotLon = ((state.rotLon + state.velLon * dt + 180) % 360) - 180;
+        state.rotLat = Math.max(-85, Math.min(85, state.rotLat + state.velLat * dt));
+        const decay = Math.pow(0.08, dt);
+        state.velLon *= decay; state.velLat *= decay;
+      } else if (state.autoSpin && state.motion === "alive") {
+        state.rotLon = ((state.rotLon + dt * 5.0 + 180) % 360) - 180;
+      }
+    }
+
+    if (state.morphAnim) {
+      const m = state.morphAnim;
+      const p = Math.min(1, (ts - m.t0) / m.dur);
+      let eMorph, eRot, ePan;
+      if (m.dir === "toFlat") {
+        eRot = smootherstep(p / 0.72);
+        eMorph = smootherstep((p - 0.08) / 0.92);
+        ePan = smootherstep(p);
+      } else {
+        ePan = smootherstep(p / 0.55);
+        eMorph = smootherstep((p - 0.06) / 0.94);
+        eRot = smootherstep((p - 0.15) / 0.85);
+      }
+      state.morphT = m.m0 + (m.m1 - m.m0) * eMorph;
+      state.rotLon = m.lon0 + (((m.lon1 - m.lon0 + 540) % 360) - 180) * eRot;
+      state.rotLat = m.lat0 + (m.lat1 - m.lat0) * eRot;
+      state.zoomG = m.zg0 + (m.zg1 - m.zg0) * eRot;
+      state.zoomE = m.ze0 + (m.ze1 - m.ze0) * ePan;
+      state.panX = m.px0 + (m.px1 - m.px0) * ePan;
+      state.panY = m.py0 + (m.py1 - m.py0) * ePan;
+      if (p >= 1) {
+        state.morphT = m.m1;
+        state.morphAnim = null;
+      }
+    }
+
+    if (state.flyAnim) {
+      const f = state.flyAnim;
+      const p = Math.min(1, (ts - f.t0) / f.dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      state.rotLon = f.lon0 + (((f.lon1 - f.lon0 + 540) % 360) - 180) * e;
+      state.rotLat = f.lat0 + (f.lat1 - f.lat0) * e;
+      state.zoomG = f.zg0 + (f.zg1 - f.zg0) * e;
+      state.zoomE = f.ze0 + (f.ze1 - f.ze0) * e;
+      state.panX = f.px0 + (f.px1 - f.px0) * e;
+      state.panY = f.py0 + (f.py1 - f.py0) * e;
+      state.zoomC = f.zc0 + (f.zc1 - f.zc0) * e;
+      state.panCX = f.pcx0 + (f.pcx1 - f.pcx0) * e;
+      state.panCY = f.pcy0 + (f.pcy1 - f.pcy0) * e;
+      if (p >= 1) state.flyAnim = null;
+    }
+
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    const pal = PALETTES[state.theme];
+    drawAtmosphere(pal, tSec, dt);
+
+    const { cx, cy, availW, availH } = stageCenter();
+    if (state.view === "geo") {
+      drawGeoView(pal, cx, cy, availW, availH, tSec);
+    } else {
+      drawWorldHex(pal, cx, cy, availW, availH, tSec);
+    }
+
+    requestAnimationFrame(frame);
+  }
+
+  function normAngleFromTop(dx, dy) {
+    let a = Math.atan2(dy, dx);
+    if (a < -Math.PI / 2) a += Math.PI * 2;
+    return a;
+  }
+
+  function pickAt(mx, my) {
+    if (state.view === "hex") {
+      const [q, r] = pixelToAxial(mx, my);
+      const meta = axialCache[state.metric];
+      const cid = meta.owner.get(`${q},${r}`);
+      if (cid) {
+        const info = meta.active[cid];
+        if (info) {
+          const idx = info.hexes.findIndex(([hq, hr]) => hq === q && hr === r);
+          const it = idx >= 0 ? (state.activeHexItems.get(cid) || [])[idx] : null;
+          return { cid, slice: null, hex: { cid, q, r, cat: it?.cat || "other", active: Boolean(it?.active), item: it } };
+        }
+        return { cid, slice: null, hex: null };
+      }
+      return { cid: null, slice: null, hex: null };
+    }
+
+    for (let i = state.hitRings.length - 1; i >= 0; i--) {
+      const rg = state.hitRings[i];
+      const d = Math.hypot(mx - rg.bx, my - rg.by);
+      if (d <= rg.outerR) {
+        if (d >= rg.innerR) {
+          const ang = normAngleFromTop(mx - rg.bx, my - rg.by);
+          const sl = rg.slices.find((s) => ang >= s.a0 && ang <= s.a1);
+          return { cid: rg.id, slice: sl ? sl.key : null, hex: null };
+        }
+        return { cid: rg.id, slice: null, hex: null };
+      }
+    }
+    for (let i = state.hitPolys.length - 1; i >= 0; i--) {
+      const p = state.hitPolys[i];
+      for (const ring of p.rings) {
+        if (pointInRing(mx, my, ring)) return { cid: p.id, slice: null, hex: null };
+      }
+    }
+    return { cid: null, slice: null, hex: null };
+  }
+
+  const tooltip = document.getElementById("tooltip");
+  function showTooltip(hit, mx, my) {
+    const cid = hit.cid;
+    if (!cid) { tooltip.classList.remove("show"); return; }
+    const c = countryById.get(cid);
+    const rec = state.agg.get(cid);
+    if (!c) { tooltip.classList.remove("show"); return; }
+
+    if (state.view === "hex" && hit.hex && hit.hex.active && hit.hex.item?.obj) {
+      const it = hit.hex.item;
+      if (it.kind === "song") {
+        const s = it.obj;
+        const aNames = s.aids.map((aid) => artistById.get(aid)?.n || "").filter(Boolean).join(", ");
+        const vLbls = (s.vocs || []).map((v) => catLabel(v)).join(" + ") || "—";
+        tooltip.innerHTML = `
+          <div class="tt-title"><span>${escapeHtml(s.t)}</span><span class="tt-iso">${s.y || "—"}</span></div>
+          <div class="tt-meta">${escapeHtml(aNames)} · ${escapeHtml(c.name)}</div>
+          <div class="tt-bars">
+            <div class="tt-bar-row"><span class="tt-bar-dot" style="background:${catColor(hit.hex.cat)}"></span><span class="tt-bar-lbl">Genre: ${escapeHtml(s.g ? catLabel(s.g) : "—")}</span></div>
+            <div class="tt-bar-row"><span class="tt-bar-lbl">Vocals: ${escapeHtml(vLbls)}</span></div>
+            <div class="tt-bar-row"><span class="tt-bar-lbl">Tone: ${escapeHtml(s.tone ? catLabel(s.tone) : "—")}</span></div>
+          </div>
+          <div class="tt-hint">Click hex to pin song · Shift+Click to compare</div>
+        `;
+      } else {
+        const a = it.obj;
+        const scTxt = (a.sc || []).map((sc) => DATA.labels.scenes[sc] || sc).join(", ") || "—";
+        tooltip.innerHTML = `
+          <div class="tt-title"><span>${escapeHtml(a.n)}</span><span class="tt-iso">${escapeHtml(c.iso3 || "")}</span></div>
+          <div class="tt-meta">${escapeHtml(c.name)} · ${escapeHtml(DATA.labels.stances[a.st] || a.st)}</div>
+          <div class="tt-bars"><div class="tt-bar-row"><span class="tt-bar-lbl">Scenes: ${escapeHtml(scTxt)}</span></div></div>
+          <div class="tt-hint">Click hex to pin artist · Shift+Click to compare</div>
+        `;
+      }
+    } else if (rec) {
+      const segs = getCountrySegments(rec).slice(0, 4);
+      const soundTxt = rec.medBpm ? ` · ${rec.medBpm} BPM${rec.medLufs ? ` / ${rec.medLufs.toFixed(1)} LUFS` : ""}` : "";
+      const ins = computeCountryInsight(cid, rec);
+      const insLine = ins && (ins.liftText || ins.concentrationNote) ? (ins.liftText || ins.concentrationNote) : "";
+      tooltip.innerHTML = `
+        <div class="tt-title"><span>${escapeHtml(c.name)}</span><span class="tt-iso">${c.iso3 || ""}</span></div>
+        <div class="tt-meta">${rec.songs} songs · ${rec.artists} artists · ${rec.veganPct}% vegan${soundTxt}</div>
+        ${insLine ? `<div class="tt-insight">${escapeHtml(insLine)}</div>` : ""}
+        <div class="tt-bars">
+          ${segs.map((s) => `<div class="tt-bar-row ${hit.slice === s.key ? "hl" : ""}">
+            <span class="tt-bar-dot" style="background:${catColor(s.key)}"></span>
+            <span class="tt-bar-lbl">${escapeHtml(catLabel(s.key))}</span>
+            <span class="tt-bar-val">${s.count} (${Math.round(s.share * 100)}%)</span>
+          </div>`).join("")}
+        </div>
+        <div class="tt-hint">${state.pickCompareMode ? "Click to compare with selected country →" : (hit.slice ? `Click slice for ${escapeHtml(catLabel(hit.slice))} · Shift+Click to compare` : "Click for dossier · Shift+Click to compare")}</div>
+      `;
+    } else {
+      tooltip.innerHTML = `
+        <div class="tt-title"><span>${escapeHtml(c.name)}</span><span class="tt-iso">${c.iso3 || ""}</span></div>
+        <div class="tt-meta">0 songs in catalogue</div>
+      `;
+    }
+
+    tooltip.style.left = Math.min(W - 315, mx + 16) + "px";
+    tooltip.style.top = Math.min(H - 210, Math.max(66, my - 18)) + "px";
+    tooltip.classList.add("show");
+  }
+
+  canvas.addEventListener("pointerdown", (e) => {
+    drag.active = true; drag.moved = false;
+    drag.x = e.clientX; drag.y = e.clientY; drag.lastT = performance.now();
+    state.velLon = 0; state.velLat = 0; state.flyAnim = null;
+    canvas.classList.add("dragging");
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (drag.active) {
+      const now = performance.now();
+      const dtDrag = Math.max(0.008, (now - drag.lastT) / 1000);
+      drag.lastT = now;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
+      if (Math.hypot(dx, dy) > 3) drag.moved = true;
+      drag.x = e.clientX; drag.y = e.clientY;
+
+      if (state.view === "geo" && state.proj === "globe") {
+        if (drag.moved && state.autoSpin) {
+          state.autoSpin = false;
+          document.getElementById("spinBtn").classList.remove("active");
+        }
+        const dLon = -dx * (0.32 / state.zoomG);
+        const dLat = dy * (0.32 / state.zoomG);
+        state.rotLon = ((state.rotLon + dLon + 180) % 360) - 180;
+        state.rotLat = Math.max(-85, Math.min(85, state.rotLat + dLat));
+        state.velLon = state.velLon * 0.45 + (dLon / dtDrag) * 0.55;
+        state.velLat = state.velLat * 0.45 + (dLat / dtDrag) * 0.55;
+      } else if (state.view === "geo") {
+        const maxPanX = Math.max(1.2, 0.85 * state.zoomE);
+        const maxPanY = Math.max(1.0, 0.85 * state.zoomE);
+        state.panX = Math.max(-maxPanX, Math.min(maxPanX, state.panX + dx / (W * 0.4)));
+        state.panY = Math.max(-maxPanY, Math.min(maxPanY, state.panY + dy / (H * 0.4)));
+      } else {
+        const maxC = Math.max(1.4, 0.9 * state.zoomC);
+        state.panCX = Math.max(-maxC, Math.min(maxC, state.panCX + dx / (W * 0.4)));
+        state.panCY = Math.max(-maxC, Math.min(maxC, state.panCY + dy / (H * 0.4)));
+      }
+      tooltip.classList.remove("show");
+      return;
+    }
+
+    if (e.target === canvas) {
+      const hit = pickAt(e.clientX, e.clientY);
+      state.hoveredId = hit.cid;
+      state.hoveredSlice = hit.slice;
+      state.hoveredHex = hit.hex;
+      const clickable = Boolean(hit.cid && state.agg.has(hit.cid));
+      canvas.classList.toggle("pointer", clickable && !state.pickCompareMode);
+      canvas.classList.toggle("crosshair", clickable && state.pickCompareMode);
+      showTooltip(hit, e.clientX, e.clientY);
+    } else {
+      state.hoveredId = null; state.hoveredSlice = null; state.hoveredHex = null;
+      showTooltip({ cid: null }, 0, 0);
+    }
+  });
+
+  window.addEventListener("pointerup", (e) => {
+    if (!drag.active) return;
+    drag.active = false;
+    canvas.classList.remove("dragging");
+    if (!drag.moved && e.target === canvas) {
+      const hit = pickAt(e.clientX, e.clientY);
+      if (hit.cid && state.agg.has(hit.cid)) {
+        if ((e.shiftKey || state.pickCompareMode) && state.selectedId && state.selectedId !== "UNMAPPED" && hit.cid !== state.selectedId) {
+          state.compareId = hit.cid; state.pickCompareMode = false;
+          renderDrawer(); return;
+        }
+        if (hit.hex && hit.hex.active && hit.hex.item?.obj) {
+          state.pinnedItem = { kind: hit.hex.item.kind, id: hit.hex.item.id };
+          state.drawerTab = hit.hex.item.kind === "artist" ? "artists" : "songs";
+          state.drawerCatFilter = null;
+        } else {
+          state.pinnedItem = null;
+          state.drawerCatFilter = hit.slice || null;
+        }
+        openDrawer(hit.cid);
+        const c = countryById.get(hit.cid);
+        if (c && state.view === "geo" && state.proj === "globe") {
+          flyTo({ lon: c.lon, lat: Math.max(-60, Math.min(65, c.lat)), zoomG: Math.max(1.25, state.zoomG) });
+        }
+      }
+    }
+  });
+
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const factor = e.deltaY < 0 ? 1.12 : 0.89;
+    if (state.view === "geo" && state.proj === "globe") {
+      state.zoomG = Math.max(0.75, Math.min(4.5, state.zoomG * factor));
+    } else if (state.view === "geo") {
+      state.zoomE = Math.max(0.85, Math.min(6.0, state.zoomE * factor));
+    } else {
+      state.zoomC = Math.max(0.65, Math.min(5.0, state.zoomC * factor));
+    }
+  }, { passive: false });
+
+  function flyTo(target) {
+    state.flyAnim = {
+      t0: performance.now(), dur: 700,
+      lon0: state.rotLon, lon1: target.lon ?? state.rotLon,
+      lat0: state.rotLat, lat1: target.lat ?? state.rotLat,
+      zg0: state.zoomG, zg1: target.zoomG ?? state.zoomG,
+      ze0: state.zoomE, ze1: target.zoomE ?? state.zoomE,
+      px0: state.panX, px1: target.panX ?? state.panX,
+      py0: state.panY, py1: target.panY ?? state.panY,
+      zc0: state.zoomC, zc1: target.zoomC ?? state.zoomC,
+      pcx0: state.panCX, pcx1: target.panCX ?? state.panCX,
+      pcy0: state.panCY, pcy1: target.panCY ?? state.panCY,
+    };
+  }
+
+  function startProjectionMorph(targetProj) {
+    if (state.proj === targetProj && !state.morphAnim) return;
+    state.proj = targetProj;
+    state.flyAnim = null;
+    if (targetProj === "flat") {
+      state.autoSpin = false;
+      document.getElementById("spinBtn").classList.remove("active");
+      state.morphAnim = {
+        t0: performance.now(), dur: 1550, dir: "toFlat",
+        m0: state.morphT, m1: 1.0,
+        lon0: state.rotLon, lon1: 0,
+        lat0: state.rotLat, lat1: 0,
+        zg0: state.zoomG, zg1: 1.0,
+        ze0: state.zoomE, ze1: 1.0,
+        px0: state.panX, px1: 0,
+        py0: state.panY, py1: 0,
+      };
+    } else {
+      state.morphAnim = {
+        t0: performance.now(), dur: 1550, dir: "toGlobe",
+        m0: state.morphT, m1: 0.0,
+        lon0: state.rotLon, lon1: 12,
+        lat0: state.rotLat, lat1: 20,
+        zg0: state.zoomG, zg1: 1.0,
+        ze0: state.zoomE, ze1: 1.0,
+        px0: state.panX, px1: 0,
+        py0: state.panY, py1: 0,
+      };
+    }
+    updateHUD();
+  }
+
+  function openDrawer(id) {
+    state.selectedId = id;
+    if (id === "UNMAPPED") { state.compareId = null; state.pickCompareMode = false; }
+    document.getElementById("drawer").classList.add("open");
+    document.querySelectorAll("[data-dtab]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-dtab") === state.drawerTab));
+    renderDrawer();
+  }
+  function closeDrawer() {
+    state.selectedId = null; state.compareId = null; state.pickCompareMode = false;
+    state.pinnedItem = null; state.drawerCatFilter = null; state.expandedArtistId = null;
+    const dr = document.getElementById("drawer");
+    dr.classList.remove("open", "comparing");
+    canvas.classList.remove("crosshair");
+  }
+
+  function songMatchesDrawerCat(s, cid) {
+    if (!state.drawerCatFilter) return true;
+    if (state.layer === "stance") {
+      return s.aids.some((aid) => {
+        const a = artistById.get(aid);
+        return a && a.c === cid && (a.st || "UNKNOWN") === state.drawerCatFilter;
+      });
+    }
+    return getSongCats(s).includes(state.drawerCatFilter);
+  }
+
+  function renderCompareView(cidA, cidB) {
+    const wrap = document.getElementById("compareWrap");
+    const recA = state.agg.get(cidA);
+    const cA = countryById.get(cidA);
+    const activeChoices = [...activeCountryIds]
+      .filter((cid) => cid !== cidA && state.agg.get(cid)?.songs > 0)
+      .sort((a, b) => (state.agg.get(b)?.songs || 0) - (state.agg.get(a)?.songs || 0));
+
+    if (!cidB || !state.agg.get(cidB)) {
+      wrap.innerHTML = `
+        <div class="cmp-bar">
+          <strong style="font-size:12px;">Compare ${escapeHtml(cA.name)} with:</strong>
+          <button class="era-btn" id="exitCompareBtn">Exit</button>
+        </div>
+        <select class="cmp-select" id="compareSelect">
+          <option value="">Choose second country (or Shift+Click map)…</option>
+          ${activeChoices.map((cid) => `<option value="${cid}">${escapeHtml(countryById.get(cid).name)} (${state.agg.get(cid).songs} songs)</option>`).join("")}
+        </select>
+        <div class="insight-box">Tip: Click any active country on the map or pick one above to compare genres, vocals, BPM, loudness, and era peaks side-by-side.</div>
+      `;
+      document.getElementById("exitCompareBtn")?.addEventListener("click", () => {
+        state.compareId = null; state.pickCompareMode = false; renderDrawer();
+      });
+      document.getElementById("compareSelect")?.addEventListener("change", (e) => {
+        if (e.target.value) { state.compareId = e.target.value; state.pickCompareMode = false; renderDrawer(); }
+      });
+      return;
+    }
+
+    const cB = countryById.get(cidB);
+    const recB = state.agg.get(cidB);
+    const eraSpan = (rec) => {
+      const yrs = rec.songIds.map((id) => songById.get(id)?.y).filter(Boolean);
+      return yrs.length ? `${Math.min(...yrs)}–${Math.max(...yrs)}` : "—";
+    };
+    const ratioStr = (rec) => rec.artists > 0 ? (rec.songs / rec.artists).toFixed(1) : "—";
+    const segsA = getCountrySegments(recA);
+    const segsB = getCountrySegments(recB);
+
+    const decades = [1970, 1980, 1990, 2000, 2010, 2020];
+    const decCount = (rec, d0) => rec.songIds.filter((id) => {
+      const y = songById.get(id)?.y;
+      return y != null && y >= d0 && y <= d0 + 9;
+    }).length;
+    const decMax = Math.max(1, ...decades.flatMap((d) => [decCount(recA, d), decCount(recB, d)]));
+
+    wrap.innerHTML = `
+      <div class="cmp-bar">
+        <select class="cmp-select" id="compareSelect">
+          ${activeChoices.map((cid) => `<option value="${cid}" ${cid === cidB ? "selected" : ""}>vs. ${escapeHtml(countryById.get(cid).name)} (${state.agg.get(cid).songs} songs)</option>`).join("")}
+        </select>
+        <button class="era-btn" id="swapCompareBtn" title="Swap primary country">⇄ Swap</button>
+        <button class="era-btn" id="exitCompareBtn">Exit</button>
+      </div>
+
+      <div class="cmp-table">
+        <div class="cmp-cell-a">${escapeHtml(cA.iso3 || cA.name)}</div><div class="cmp-lbl">Country</div><div class="cmp-cell-b">${escapeHtml(cB.iso3 || cB.name)}</div>
+        <div class="cmp-cell-a">${recA.songs}</div><div class="cmp-lbl">Songs</div><div class="cmp-cell-b">${recB.songs}</div>
+        <div class="cmp-cell-a">${recA.artists}</div><div class="cmp-lbl">Artists</div><div class="cmp-cell-b">${recB.artists}</div>
+        <div class="cmp-cell-a">${ratioStr(recA)}</div><div class="cmp-lbl">Songs / Artist</div><div class="cmp-cell-b">${ratioStr(recB)}</div>
+        <div class="cmp-cell-a">${recA.veganPct}%</div><div class="cmp-lbl">Vegan Bands</div><div class="cmp-cell-b">${recB.veganPct}%</div>
+        <div class="cmp-cell-a">${recA.medBpm ?? "—"}</div><div class="cmp-lbl">Median BPM</div><div class="cmp-cell-b">${recB.medBpm ?? "—"}</div>
+        <div class="cmp-cell-a">${recA.medLufs != null ? recA.medLufs.toFixed(1) : "—"}</div><div class="cmp-lbl">Med LUFS</div><div class="cmp-cell-b">${recB.medLufs != null ? recB.medLufs.toFixed(1) : "—"}</div>
+        <div class="cmp-cell-a">${eraSpan(recA)}</div><div class="cmp-lbl">Era Span</div><div class="cmp-cell-b">${eraSpan(recB)}</div>
+      </div>
+
+      <div class="cmp-stack-row">
+        <div class="sec-label" style="margin-bottom:0"><span>${escapeHtml(cA.name)} · ${state.layer}</span><span>${segsA[0] ? `${catLabel(segsA[0].key)} (${Math.round(segsA[0].share * 100)}%)` : "—"}</span></div>
+        <div class="stack-bar" style="margin:2px 0;">${segsA.map((s) => `<div style="width:${(s.share * 100).toFixed(2)}%;background:${catColor(s.key)}" title="${catLabel(s.key)}: ${s.count}"></div>`).join("")}</div>
+        <div class="sec-label" style="margin-bottom:0;margin-top:4px;"><span>${escapeHtml(cB.name)} · ${state.layer}</span><span>${segsB[0] ? `${catLabel(segsB[0].key)} (${Math.round(segsB[0].share * 100)}%)` : "—"}</span></div>
+        <div class="stack-bar" style="margin:2px 0;">${segsB.map((s) => `<div style="width:${(s.share * 100).toFixed(2)}%;background:${catColor(s.key)}" title="${catLabel(s.key)}: ${s.count}"></div>`).join("")}</div>
+      </div>
+
+      <div class="cmp-decades">
+        <div class="sec-label" style="margin-bottom:0"><span>Decade Activity</span><span>${escapeHtml(cA.iso3 || "A")} vs ${escapeHtml(cB.iso3 || "B")}</span></div>
+        ${decades.map((d) => {
+          const ca = decCount(recA, d), cb = decCount(recB, d);
+          return `<div class="cmp-dec-row">
+            <span style="text-align:right;color:var(--accent)">${ca}</span>
+            <div class="cmp-dec-bar-l"><div class="cmp-dec-fill-a" style="width:${(ca / decMax * 100).toFixed(1)}%"></div></div>
+            <span style="text-align:center;color:var(--text-dim)">${d}s</span>
+            <div class="cmp-dec-bar-r"><div class="cmp-dec-fill-b" style="width:${(cb / decMax * 100).toFixed(1)}%"></div></div>
+          </div>`;
+        }).join("")}
+      </div>
+    `;
+    document.getElementById("exitCompareBtn")?.addEventListener("click", () => {
+      state.compareId = null; state.pickCompareMode = false; renderDrawer();
+    });
+    document.getElementById("swapCompareBtn")?.addEventListener("click", () => {
+      state.selectedId = cidB; state.compareId = cidA; renderDrawer();
+    });
+    document.getElementById("compareSelect")?.addEventListener("change", (e) => {
+      if (e.target.value) { state.compareId = e.target.value; renderDrawer(); }
+    });
+  }
+
+  function renderDrawer() {
+    const id = state.selectedId;
+    if (!id) return;
+    const isUnmapped = id === "UNMAPPED";
+    const c = isUnmapped ? null : countryById.get(id);
+    const titleEl = document.getElementById("drawerTitle");
+    const eyeEl = document.getElementById("drawerEyebrow");
+    const drawerEl = document.getElementById("drawer");
+    const cmpBtn = document.getElementById("compareBtn");
+
+    const isComparing = !isUnmapped && Boolean(state.compareId || state.pickCompareMode);
+    drawerEl.classList.toggle("comparing", isComparing);
+    cmpBtn.style.display = isUnmapped ? "none" : "inline-block";
+    cmpBtn.classList.toggle("cmp-active", isComparing);
+    cmpBtn.textContent = isComparing ? "Comparing" : "Compare";
+
+    let songsList = [], artistsList = [], rec = null;
+
+    if (isUnmapped) {
+      eyeEl.textContent = "Unmapped Denominator";
+      titleEl.textContent = "Country Unknown";
+      artistsList = DATA.artists.filter((a) => !a.c);
+      const unmappedIds = new Set(artistsList.map((a) => a.id));
+      songsList = DATA.songs.filter((s) => songMatchesTime(s) && s.aids.some((aid) => unmappedIds.has(aid)));
+    } else {
+      eyeEl.textContent = isComparing && state.compareId ? `${c.region} · Side-by-Side` : `${c.region} · ${c.iso3 || c.id}`;
+      titleEl.textContent = isComparing && state.compareId ? `${c.name} vs ${countryById.get(state.compareId)?.name || ""}` : c.name;
+      rec = state.agg.get(id);
+      const sidSet = new Set(rec ? rec.songIds : []);
+      songsList = DATA.songs.filter((s) => sidSet.has(s.id));
+      artistsList = DATA.artists.filter((a) => a.c === id && (rec ? rec.artistIds.has(a.id) : false));
+    }
+
+    if (isComparing) {
+      renderCompareView(id, state.compareId);
+      return;
+    }
+
+    const medBpm = rec && rec.medBpm != null ? rec.medBpm : "—";
+    const expBands = artistsList.filter((a) => a.st === "EXPLICIT_VEGAN_BAND").length;
+
+    document.getElementById("drawerKpis").innerHTML = `
+      <div class="kpi-box"><div class="kpi-v">${songsList.length}</div><div class="kpi-k">Songs</div></div>
+      <div class="kpi-box"><div class="kpi-v">${artistsList.length}</div><div class="kpi-k">Artists</div></div>
+      <div class="kpi-box"><div class="kpi-v">${expBands}</div><div class="kpi-k">Vegan Bands</div></div>
+      <div class="kpi-box"><div class="kpi-v">${medBpm}</div><div class="kpi-k">Med BPM</div></div>
+    `;
+
+    const insWrap = document.getElementById("insightWrap");
+    const ins = !isUnmapped ? computeCountryInsight(id, rec) : null;
+    if (ins && (ins.liftText || ins.concentrationNote || songsList.length > 0)) {
+      insWrap.innerHTML = `<div class="insight-box">
+        <div><strong>Songs / artist:</strong> ${ins.ratioText}${ins.liftText ? ` · <span class="insight-strong">Distinctive: ${escapeHtml(ins.liftText)}</span>` : ""}</div>
+        ${ins.concentrationNote ? `<div>Note: ${escapeHtml(ins.concentrationNote)}</div>` : ""}
+      </div>`;
+    } else {
+      insWrap.innerHTML = "";
+    }
+
+    const pinnedWrap = document.getElementById("pinnedWrap");
+    if (state.pinnedItem) {
+      if (state.pinnedItem.kind === "song") {
+        const ps = songById.get(state.pinnedItem.id);
+        if (ps) {
+          const aNames = ps.aids.map((aid) => artistById.get(aid)?.n || "").filter(Boolean).join(", ");
+          const vTxt = (ps.vocs || []).map((v) => catLabel(v)).join(" + ");
+          pinnedWrap.innerHTML = `<div class="pinned-card">
+            <div class="pinned-head">
+              <span class="pinned-kicker">Selected Song</span>
+              <button class="era-btn" id="clearPinBtn" style="padding:1px 6px;">Clear</button>
+            </div>
+            <div class="item-top">
+              <a class="item-name" href="/song/${ps.id}" target="_blank" rel="noopener">${escapeHtml(ps.t)} ↗</a>
+              <span class="item-badge">${ps.y || "—"}</span>
+            </div>
+            <div class="item-sub">
+              <span>${escapeHtml(aNames)}</span>
+              ${ps.g ? `<span class="mini-chip">${escapeHtml(catLabel(ps.g))}</span>` : ""}
+              ${vTxt ? `<span class="mini-chip">${escapeHtml(vTxt)}</span>` : ""}
+              ${ps.tone ? `<span class="mini-chip">${escapeHtml(catLabel(ps.tone))}</span>` : ""}
+            </div>
+          </div>`;
+        } else pinnedWrap.innerHTML = "";
+      } else {
+        const pa = artistById.get(state.pinnedItem.id);
+        if (pa) {
+          const aSongs = songsList.filter((s) => s.aids.includes(pa.id));
+          pinnedWrap.innerHTML = `<div class="pinned-card">
+            <div class="pinned-head">
+              <span class="pinned-kicker">Selected Artist</span>
+              <button class="era-btn" id="clearPinBtn" style="padding:1px 6px;">Clear</button>
+            </div>
+            <div class="item-top"><span class="item-name">${escapeHtml(pa.n)}</span><span class="item-badge">${aSongs.length} songs</span></div>
+            <div class="item-sub"><span class="mini-chip">${escapeHtml(DATA.labels.stances[pa.st] || pa.st)}</span></div>
+            <div class="acc-songs">${aSongs.slice(0, 6).map((s) => `<div class="acc-song-row"><a href="/song/${s.id}" target="_blank" rel="noopener">${escapeHtml(s.t)} ↗</a><span class="item-badge">${s.y || "—"}</span></div>`).join("")}</div>
+          </div>`;
+        } else pinnedWrap.innerHTML = "";
+      }
+      document.getElementById("clearPinBtn")?.addEventListener("click", () => {
+        state.pinnedItem = null; renderDrawer();
+      });
+    } else {
+      pinnedWrap.innerHTML = "";
+    }
+
+    const segs = rec ? getCountrySegments(rec) : [];
+    document.getElementById("drawerStack").innerHTML = segs.length
+      ? `<div class="sec-label" style="margin-bottom:0">
+           <span>${state.layer} breakdown (click to filter)</span>
+           ${state.drawerCatFilter ? `<button class="era-btn" id="clearDrawerCatBtn" style="padding:1px 6px;">Show all</button>` : ""}
+         </div>
+         <div class="stack-bar">${segs.map((s) => `<div style="width:${(s.share * 100).toFixed(2)}%;background:${catColor(s.key)};cursor:pointer;" data-dcat="${s.key}" title="${catLabel(s.key)}: ${s.count}"></div>`).join("")}</div>
+         <div class="stack-chips">${segs.slice(0, 7).map((s) => `<button class="filter-chip ${state.drawerCatFilter === s.key ? "active" : ""}" data-dcat="${s.key}">
+           <span class="swatch" style="background:${catColor(s.key)};width:7px;height:7px;"></span>${escapeHtml(catLabel(s.key))} ${s.count}
+         </button>`).join("")}</div>`
+      : `<div class="sec-label" style="margin-bottom:0"><span>Unmapped artists lacking country metadata</span></div>`;
+
+    document.querySelectorAll("[data-dcat]").forEach((el) => {
+      el.addEventListener("click", () => {
+        const k = el.getAttribute("data-dcat");
+        state.drawerCatFilter = state.drawerCatFilter === k ? null : k;
+        renderDrawer();
+      });
+    });
+    document.getElementById("clearDrawerCatBtn")?.addEventListener("click", () => {
+      state.drawerCatFilter = null; renderDrawer();
+    });
+
+    const stripEl = document.getElementById("swatchStrip");
+    if (!isUnmapped && songsList.length > 0) {
+      stripEl.style.display = "flex";
+      const order = LAYER_CATS[state.layer] || [];
+      const rank = new Map(order.map((k, i) => [k, i]));
+      const sortedSwatches = [...songsList]
+        .filter((s) => songMatchesDrawerCat(s, id))
+        .map((s) => {
+          let cKey = "other";
+          if (state.layer === "stance") {
+            const fa = s.aids.map((aid) => artistById.get(aid)).find((a) => a && a.c === id);
+            cKey = fa?.st || "UNKNOWN";
+          } else {
+            cKey = getSongCats(s)[0] || "other";
+          }
+          return { s, cKey };
+        })
+        .sort((a, b) => (rank.get(a.cKey) ?? 99) - (rank.get(b.cKey) ?? 99));
+
+      stripEl.innerHTML = `
+        <div class="sec-label" style="margin-bottom:0"><span>Pick a song tile (${sortedSwatches.length})</span></div>
+        <div class="swatch-grid">
+          ${sortedSwatches.map(({ s, cKey }) => {
+            const isP = state.pinnedItem && state.pinnedItem.kind === "song" && state.pinnedItem.id === s.id;
+            return `<button class="mini-tile ${isP ? "pinned" : ""}" style="background:${catColor(cKey)}" data-pinsong="${s.id}" title="${escapeHtml(s.t)} (${s.y || "—"})"></button>`;
+          }).join("")}
+        </div>
+      `;
+      stripEl.querySelectorAll("[data-pinsong]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.pinnedItem = { kind: "song", id: Number(btn.getAttribute("data-pinsong")) };
+          renderDrawer();
+        });
+      });
+    } else {
+      stripEl.style.display = "none";
+    }
+
+    const q = state.drawerQuery.trim().toLowerCase();
+    const body = document.getElementById("drawerBody");
+
+    if (state.drawerTab === "songs") {
+      const filtered = songsList
+        .filter((s) => songMatchesDrawerCat(s, id))
+        .filter((s) => !q || s.t.toLowerCase().includes(q) || s.aids.some((aid) => (artistById.get(aid)?.n || "").toLowerCase().includes(q)))
+        .sort((a, b) => (b.y || 0) - (a.y || 0) || a.t.localeCompare(b.t));
+
+      body.innerHTML = filtered.slice(0, 140).map((s) => {
+        const aNames = s.aids.map((aid) => artistById.get(aid)?.n || "").filter(Boolean).join(", ");
+        const gLbl = s.g ? catLabel(s.g) : "Uncoded";
+        return `<div class="item-card">
+          <div class="item-top">
+            <a class="item-name" href="/song/${s.id}" target="_blank" rel="noopener">${escapeHtml(s.t)}</a>
+            <span class="item-badge">${s.y || "—"}</span>
+          </div>
+          <div class="item-sub">
+            <span>${escapeHtml(aNames)}</span>
+            <span class="mini-chip">${escapeHtml(gLbl)}</span>
+            ${s.bpm ? `<span class="item-badge">${s.bpm} BPM</span>` : ""}
+          </div>
+        </div>`;
+      }).join("") || `<div class="item-sub" style="padding:12px;">No matching songs in current slice.</div>`;
+    } else {
+      const songCounts = new Map();
+      const artistSongs = new Map();
+      for (const s of songsList) {
+        if (!songMatchesDrawerCat(s, id)) continue;
+        for (const aid of s.aids) {
+          songCounts.set(aid, (songCounts.get(aid) || 0) + 1);
+          if (!artistSongs.has(aid)) artistSongs.set(aid, []);
+          artistSongs.get(aid).push(s);
+        }
+      }
+      const filtered = artistsList
+        .filter((a) => !state.drawerCatFilter || (songCounts.get(a.id) || 0) > 0)
+        .filter((a) => !q || a.n.toLowerCase().includes(q))
+        .sort((a, b) => (songCounts.get(b.id) || 0) - (songCounts.get(a.id) || 0) || a.n.localeCompare(b.n));
+
+      body.innerHTML = filtered.map((a) => {
+        const stLbl = DATA.labels.stances[a.st] || a.st;
+        const scChips = (a.sc || []).map((sc) => `<span class="mini-chip">${DATA.labels.scenes[sc] || sc}</span>`).join("");
+        const isExp = state.expandedArtistId === a.id;
+        const aList = (artistSongs.get(a.id) || []).sort((x, y) => (y.y || 0) - (x.y || 0));
+        return `<div class="item-card">
+          <div class="item-top">
+            <button class="item-name" data-exp-artist="${a.id}">${isExp ? "▾" : "▸"} ${escapeHtml(a.n)}</button>
+            <span class="item-badge">${songCounts.get(a.id) || 0} songs</span>
+          </div>
+          <div class="item-sub">
+            <span class="mini-chip">${escapeHtml(stLbl)}</span>
+            ${scChips}
+          </div>
+          ${isExp ? `<div class="acc-songs">${aList.map((s) => `<div class="acc-song-row">
+            <a href="/song/${s.id}" target="_blank" rel="noopener">${escapeHtml(s.t)} ↗</a>
+            <span class="item-badge">${s.y || "—"}</span>
+          </div>`).join("")}</div>` : ""}
+        </div>`;
+      }).join("") || `<div class="item-sub" style="padding:12px;">No matching artists in current slice.</div>`;
+
+      body.querySelectorAll("[data-exp-artist]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const aid = Number(btn.getAttribute("data-exp-artist"));
+          state.expandedArtistId = state.expandedArtistId === aid ? null : aid;
+          renderDrawer();
+        });
+      });
+    }
+  }
+
+  function locateItem(kind, id) {
+    let cid = "UNMAPPED", itemYear = null;
+    if (kind === "song") {
+      const s = songById.get(id);
+      if (!s) return;
+      cid = s.cs && s.cs.length ? s.cs[0] : "UNMAPPED";
+      itemYear = s.y;
+    } else {
+      const a = artistById.get(id);
+      if (!a) return;
+      cid = a.c || "UNMAPPED";
+    }
+
+    state.soloCat = null; state.sceneFilter = null; state.activeLens = null;
+    if (itemYear != null) {
+      if (itemYear < state.yearStart) state.yearStart = itemYear;
+      if (itemYear > state.yearEnd) state.yearEnd = itemYear;
+    } else if (kind === "artist") {
+      state.yearStart = DATA.meta.yearRange[0];
+      state.yearEnd = DATA.meta.yearRange[1];
+    }
+    startSlider.value = state.yearStart;
+    endSlider.value = state.yearEnd;
+    recomputeAggregates(false);
+
+    state.pinnedItem = { kind, id };
+    state.drawerTab = kind === "artist" ? "artists" : "songs";
+    state.drawerCatFilter = null;
+    state.compareId = null; state.pickCompareMode = false;
+    state.locatePulse = { cid, kind, id, t0: performance.now() };
+    openDrawer(cid);
+
+    const c = countryById.get(cid);
+    if (c) {
+      const { availW, availH } = stageCenter();
+      const [ex, eyUp] = eeNorm(c.lon, c.lat);
+      const zE = Math.max(2.2, state.zoomE);
+      const flatPan = panForEE(ex, -eyUp, zE, availW, availH);
+
+      const hexInfo = axialCache[state.metric].active[cid];
+      const zC = Math.max(2.0, state.zoomC);
+      const hxPan = hexInfo ? panForEE(hexInfo.center[0], hexInfo.center[1], zC, availW, availH) : flatPan;
+
+      state.autoSpin = false;
+      document.getElementById("spinBtn").classList.remove("active");
+      flyTo({
+        lon: c.lon, lat: Math.max(-60, Math.min(65, c.lat)), zoomG: Math.max(1.6, state.zoomG),
+        zoomE: zE, panX: flatPan.panX, panY: flatPan.panY,
+        zoomC: zC, panCX: hxPan.panX, panCY: hxPan.panY,
+      });
+    }
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  function bindGroup(attr, cb) {
+    document.querySelectorAll(`[${attr}]`).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(`[${attr}]`).forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        cb(btn.getAttribute(attr));
+      });
+    });
+  }
+
+  bindGroup("data-view", (v) => { state.view = v; updateHUD(); });
+  bindGroup("data-proj", (p) => startProjectionMorph(p));
+  bindGroup("data-metric", (v) => { state.metric = v; recomputeAggregates(); });
+  bindGroup("data-motion", (v) => { state.motion = v; });
+  bindGroup("data-theme-btn", (v) => {
+    state.theme = v;
+    document.documentElement.dataset.theme = v;
+    updateHUD();
+    renderSparkline();
+    renderLegend();
+    if (state.selectedId) renderDrawer();
+  });
+  bindGroup("data-region", (v) => {
+    const t = REGION_TARGETS[v];
+    if (!t) return;
+    if (state.view === "geo" && state.proj === "globe") {
+      state.autoSpin = v === "world";
+      document.getElementById("spinBtn").classList.toggle("active", state.autoSpin);
+    }
+    flyTo({ lon: t.lon, lat: t.lat, zoomG: t.zoomG, zoomE: t.zoomE, panX: t.panX, panY: t.panY, zoomC: t.zoomE, panCX: t.panX, panCY: t.panY });
+    closePopovers();
+  });
+  bindGroup("data-layer", (v) => {
+    state.layer = v;
+    state.soloCat = null; state.hoveredLegendCat = null;
+    state.drawerCatFilter = null; state.activeLens = null;
+    recomputeAggregates();
+  });
+  bindGroup("data-heat", (v) => { state.heatmap = v; recomputeAggregates(); });
+  bindGroup("data-dtab", (v) => { state.drawerTab = v; renderDrawer(); });
+
+  document.querySelectorAll("[data-scene]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const sc = btn.getAttribute("data-scene");
+      state.sceneFilter = state.sceneFilter === sc ? null : sc;
+      state.activeLens = null;
+      recomputeAggregates();
+    });
+  });
+
+  function resetLens() {
+    state.activeLens = null;
+    state.soloCat = null; state.sceneFilter = null;
+    state.yearStart = DATA.meta.yearRange[0]; state.yearEnd = DATA.meta.yearRange[1];
+    startSlider.value = state.yearStart; endSlider.value = state.yearEnd;
+    recomputeAggregates();
+    const w = REGION_TARGETS.world;
+    flyTo({ lon: w.lon, lat: w.lat, zoomG: w.zoomG, zoomE: w.zoomE, panX: 0, panY: 0, zoomC: 1, panCX: 0, panCY: 0 });
+  }
+
+  document.querySelectorAll("[data-lens]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.getAttribute("data-lens");
+      if (state.activeLens === key) {
+        resetLens();
+        closePopovers();
+        return;
+      }
+      const cfg = STORY_LENSES[key];
+      if (!cfg) return;
+      state.activeLens = key;
+      state.view = cfg.view;
+      state.layer = cfg.layer;
+      state.sceneFilter = cfg.scene;
+      state.soloCat = cfg.solo;
+      state.yearStart = cfg.y0;
+      state.yearEnd = cfg.y1;
+      startSlider.value = cfg.y0;
+      endSlider.value = cfg.y1;
+      if (cfg.view === "geo" && cfg.proj) startProjectionMorph(cfg.proj);
+      recomputeAggregates(true);
+      const t = REGION_TARGETS[cfg.region] || REGION_TARGETS.world;
+      flyTo({ lon: t.lon, lat: t.lat, zoomG: t.zoomG, zoomE: t.zoomE, panX: t.panX, panY: t.panY, zoomC: t.zoomE, panCX: t.panX, panCY: t.panY });
+      closePopovers();
+    });
+  });
+  document.getElementById("resetLensBtn").addEventListener("click", () => {
+    resetLens();
+    closePopovers();
+  });
+
+  // Popovers & Collapsible Left Dock
+  const exploreMenu = document.getElementById("exploreMenu");
+  const displayMenu = document.getElementById("displayMenu");
+  const exploreMenuBtn = document.getElementById("exploreMenuBtn");
+  const displayMenuBtn = document.getElementById("displayMenuBtn");
+
+  function closePopovers() {
+    exploreMenu.classList.remove("show");
+    displayMenu.classList.remove("show");
+    exploreMenuBtn.classList.remove("active");
+    displayMenuBtn.classList.remove("active");
+  }
+  exploreMenuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = !exploreMenu.classList.contains("show");
+    closePopovers();
+    if (open) { exploreMenu.classList.add("show"); exploreMenuBtn.classList.add("active"); }
+  });
+  displayMenuBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = !displayMenu.classList.contains("show");
+    closePopovers();
+    if (open) { displayMenu.classList.add("show"); displayMenuBtn.classList.add("active"); }
+  });
+
+  document.getElementById("toggleDockBtn").addEventListener("click", () => {
+    state.dockCollapsed = true;
+    updateHUD();
+  });
+  document.getElementById("openDockBtn").addEventListener("click", () => {
+    state.dockCollapsed = false;
+    updateHUD();
+  });
+
+  const legendList = document.getElementById("legendList");
+  legendList.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-cat]");
+    if (!btn) return;
+    const cat = btn.getAttribute("data-cat");
+    state.soloCat = state.soloCat === cat ? null : cat;
+    state.activeLens = null;
+    recomputeAggregates();
+  });
+  legendList.addEventListener("pointerover", (e) => {
+    const btn = e.target.closest("[data-cat]");
+    const next = btn ? btn.getAttribute("data-cat") : null;
+    if (next !== state.hoveredLegendCat) {
+      state.hoveredLegendCat = next;
+      renderSparkline();
+    }
+  });
+  legendList.addEventListener("pointerleave", () => {
+    if (state.hoveredLegendCat !== null) {
+      state.hoveredLegendCat = null;
+      renderSparkline();
+    }
+  });
+
+  document.getElementById("clearSoloBtn").addEventListener("click", () => {
+    state.soloCat = null; state.activeLens = null; recomputeAggregates();
+  });
+
+  // Finder Autocomplete + Full Keyboard Navigation + Tab Prediction
+  const finderInput = document.getElementById("finderInput");
+  const finderDrop = document.getElementById("finderDropdown");
+  let finderHits = [];
+  let finderIdx = -1;
+
+  function renderFinderDrop() {
+    if (!finderHits.length) {
+      finderDrop.innerHTML = `<div class="finder-opt" style="cursor:default;"><span class="finder-sub">No matching song or artist</span></div>`;
+      return;
+    }
+    finderDrop.innerHTML = finderHits.map((h, i) => `
+      <button class="finder-opt ${i === finderIdx ? "kbd-active" : ""}" data-fidx="${i}">
+        <div class="finder-top">
+          <span>${escapeHtml(h.title)}</span>
+          <span class="finder-badges">
+            ${i === finderIdx ? `<span class="finder-hint">Tab / ↵</span>` : ""}
+            <span class="finder-kind">${h.kind}</span>
+          </span>
+        </div>
+        <div class="finder-sub"><span>${escapeHtml(h.sub)}</span><span>${escapeHtml(h.meta)}</span></div>
+      </button>
+    `).join("");
+  }
+
+  function updateFinder() {
+    const q = finderInput.value.trim().toLowerCase();
+    if (q.length < 2) {
+      finderHits = []; finderIdx = -1;
+      finderDrop.classList.remove("show"); finderDrop.innerHTML = "";
+      return;
+    }
+    const artistHits = [];
+    for (const a of DATA.artists) {
+      const nl = a.n.toLowerCase();
+      if (nl.includes(q)) {
+        const cName = a.c ? (countryById.get(a.c)?.name || "Unknown") : "Country Unknown";
+        const rank = nl === q ? 0 : (nl.startsWith(q) ? 1 : 2);
+        artistHits.push({ kind: "artist", id: a.id, title: a.n, sub: cName, meta: DATA.labels.stances[a.st] || "Artist", rank });
+      }
+    }
+    artistHits.sort((a, b) => a.rank - b.rank || a.title.localeCompare(b.title));
+
+    const songHits = [];
+    for (const s of DATA.songs) {
+      const tl = s.t.toLowerCase();
+      const aNames = s.aids.map((aid) => artistById.get(aid)?.n || "").filter(Boolean).join(", ");
+      if (tl.includes(q) || aNames.toLowerCase().includes(q)) {
+        const cName = s.cs && s.cs.length ? (countryById.get(s.cs[0])?.name || "Unknown") : "Country Unknown";
+        const rank = tl === q ? 0 : (tl.startsWith(q) ? 1 : 2);
+        songHits.push({ kind: "song", id: s.id, title: s.t, sub: `${aNames} · ${cName}`, meta: String(s.y || "—"), rank });
+      }
+    }
+    songHits.sort((a, b) => a.rank - b.rank || a.title.localeCompare(b.title));
+
+    finderHits = [...artistHits.slice(0, 4), ...songHits.slice(0, 6)].slice(0, 8);
+    finderIdx = finderHits.length ? 0 : -1;
+    renderFinderDrop();
+    finderDrop.classList.add("show");
+  }
+
+  function selectFinderHit(hit) {
+    if (!hit) return;
+    finderDrop.classList.remove("show");
+    finderInput.blur();
+    locateItem(hit.kind, hit.id);
+  }
+
+  finderInput.addEventListener("input", updateFinder);
+  finderInput.addEventListener("focus", updateFinder);
+  finderInput.addEventListener("keydown", (e) => {
+    const isOpen = finderDrop.classList.contains("show");
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      if (!isOpen && finderHits.length) finderDrop.classList.add("show");
+      else if (finderHits.length) finderIdx = (finderIdx + 1) % finderHits.length;
+      renderFinderDrop();
+      finderDrop.querySelector(".kbd-active")?.scrollIntoView({ block: "nearest" });
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (finderHits.length) {
+        if (!isOpen) finderDrop.classList.add("show");
+        finderIdx = (finderIdx - 1 + finderHits.length) % finderHits.length;
+        renderFinderDrop();
+        finderDrop.querySelector(".kbd-active")?.scrollIntoView({ block: "nearest" });
+      }
+    } else if (e.key === "Tab") {
+      if (isOpen && finderHits.length > 0) {
+        e.preventDefault();
+        const hit = finderHits[finderIdx >= 0 ? finderIdx : 0];
+        if (finderInput.value.trim().toLowerCase() !== hit.title.toLowerCase()) {
+          finderInput.value = hit.title;
+          updateFinder();
+        } else {
+          selectFinderHit(hit);
+        }
+      }
+    } else if (e.key === "Enter") {
+      if (finderHits.length > 0) {
+        e.preventDefault();
+        selectFinderHit(finderHits[finderIdx >= 0 ? finderIdx : 0]);
+      }
+    } else if (e.key === "Escape") {
+      if (isOpen) finderDrop.classList.remove("show");
+      else { finderInput.value = ""; finderInput.blur(); }
+    }
+  });
+
+  finderDrop.addEventListener("pointermove", (e) => {
+    const btn = e.target.closest("[data-fidx]");
+    if (!btn) return;
+    const idx = Number(btn.getAttribute("data-fidx"));
+    if (idx !== finderIdx) {
+      finderIdx = idx;
+      renderFinderDrop();
+    }
+  });
+  finderDrop.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-fidx]");
+    if (!btn) return;
+    const hit = finderHits[Number(btn.getAttribute("data-fidx"))];
+    selectFinderHit(hit);
+  });
+
+  document.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest(".finder-wrap")) finderDrop.classList.remove("show");
+    if (!e.target.closest(".pop-wrap")) closePopovers();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { closePopovers(); finderDrop.classList.remove("show"); }
+    if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const tag = document.activeElement?.tagName;
+      if (tag !== "INPUT" && tag !== "TEXTAREA" && tag !== "SELECT") {
+        e.preventDefault();
+        finderInput.focus();
+      }
+    }
+  });
+
+  document.getElementById("spinBtn").addEventListener("click", (e) => {
+    state.autoSpin = !state.autoSpin;
+    e.currentTarget.classList.toggle("active", state.autoSpin);
+  });
+  document.getElementById("resetViewBtn").addEventListener("click", () => {
+    if (state.view === "hex") flyTo({ zoomC: 1.0, panCX: 0, panCY: 0 });
+    else flyTo({ zoomE: 1.0, panX: 0, panY: 0, lon: 12, lat: 20, zoomG: 1.0 });
+    closePopovers();
+  });
+  document.getElementById("unmappedBtn").addEventListener("click", () => {
+    state.pinnedItem = null; state.drawerCatFilter = null; openDrawer("UNMAPPED"); closePopovers();
+  });
+  document.getElementById("compareBtn").addEventListener("click", () => {
+    if (state.compareId || state.pickCompareMode) {
+      state.compareId = null; state.pickCompareMode = false;
+    } else {
+      state.pickCompareMode = true;
+    }
+    renderDrawer();
+  });
+  document.getElementById("closeDrawerBtn").addEventListener("click", closeDrawer);
+  document.getElementById("drawerSearch").addEventListener("input", (e) => {
+    state.drawerQuery = e.target.value; renderDrawer();
+  });
+
+  const startSlider = document.getElementById("yearStartSlider");
+  const endSlider = document.getElementById("yearEndSlider");
+  const minY = DATA.meta.yearRange[0], maxY = DATA.meta.yearRange[1];
+  startSlider.min = endSlider.min = minY;
+  startSlider.max = endSlider.max = maxY;
+  startSlider.value = minY;
+  endSlider.value = maxY;
+
+  function syncRangeInputs(changed) {
+    let s = Number(startSlider.value);
+    let e = Number(endSlider.value);
+    if (changed === "start" && s > e) { e = s; endSlider.value = e; }
+    if (changed === "end" && e < s) { s = e; startSlider.value = s; }
+    state.yearStart = s; state.yearEnd = e; state.activeLens = null;
+    document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+    recomputeAggregates(true);
+  }
+  startSlider.addEventListener("input", () => syncRangeInputs("start"));
+  endSlider.addEventListener("input", () => syncRangeInputs("end"));
+
+  document.querySelectorAll("[data-range]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-range]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      const [s, e] = btn.getAttribute("data-range").split(",").map(Number);
+      state.yearStart = s; state.yearEnd = e; state.activeLens = null;
+      startSlider.value = s; endSlider.value = e;
+      recomputeAggregates(true);
+    });
+  });
+
+  let playTimer = null;
+  const playBtn = document.getElementById("playBtn");
+  playBtn.addEventListener("click", () => {
+    state.playing = !state.playing;
+    playBtn.textContent = state.playing ? "❚❚" : "▶";
+    if (state.playing) {
+      let span = state.yearEnd - state.yearStart;
+      const isFull = span >= (maxY - minY);
+      if (isFull) {
+        state.yearStart = minY; state.yearEnd = 1978; state.prevSongsByCid.clear();
+      } else if (state.yearEnd >= maxY) {
+        state.yearStart = minY; state.yearEnd = minY + span;
+      }
+      startSlider.value = state.yearStart; endSlider.value = state.yearEnd;
+      recomputeAggregates(true);
+
+      playTimer = setInterval(() => {
+        if (!isFull) state.yearStart += 1;
+        state.yearEnd += 1;
+        if (state.yearEnd >= maxY) {
+          state.yearEnd = maxY;
+          if (!isFull) state.yearStart = maxY - span;
+          state.playing = false; playBtn.textContent = "▶"; clearInterval(playTimer);
+        }
+        startSlider.value = state.yearStart; endSlider.value = state.yearEnd;
+        recomputeAggregates(true);
+      }, 150);
+    } else if (playTimer) {
+      clearInterval(playTimer);
+    }
+  });
+
+  recomputeAggregates(false);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
