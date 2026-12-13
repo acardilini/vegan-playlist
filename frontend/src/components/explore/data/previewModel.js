@@ -98,7 +98,7 @@ export function animalsPreview(songs, labels, { w = 320, h = 150 } = {}) {
   return { bubbles: out };
 }
 
-// The Holding the Mic card's miniature: a share bar per voice (scaled to the biggest) and its five Emotions dots (size =
+// The Holding the Mic card's miniature: a share bar per voice (scaled to the biggest) and its Emotions dots (size =
 // share of the voice, standouts flagged). Decorative, so no labels. Empty when fewer than two voices are drawn.
 const MIC_BAR_MAX = 70;
 const MIC_DOT_R_MAX = 16; // micDotRadius' own ceiling, scaled down to fit a row

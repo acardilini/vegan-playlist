@@ -5,7 +5,7 @@ const W = 320;
 const H = 150;
 const PAD = 10;
 
-// The Holding the Mic card's picture: a share bar and five trait dots per voice, drawn from the real data (orange dots
+// The Holding the Mic card's picture: a share bar and its trait dots per voice, drawn from the real data (orange dots
 // are the ones that stand out). Decorative, so hidden from assistive tech. Tokens only.
 function MicPreview({ songs }) {
   const { rows } = useMemo(() => micPreview(songs, { w: W, h: H }), [songs]);

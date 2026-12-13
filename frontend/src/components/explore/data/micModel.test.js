@@ -26,8 +26,8 @@ test('exports the comparisons and constants', () => {
   assert.deepEqual(COMPARISONS, [{ id: 'emo', label: 'Emotions' }, { id: 'avoc', label: 'Vocal delivery' }, { id: 'g', label: 'Genres' }]);
   assert.equal(DEFAULT_CMP, 'emo');
   assert.equal(ROW_MAX, 7);
-  assert.equal(COL_MAX, 5);
-  assert.equal(MIC_STACK_W, 640);
+  assert.equal(COL_MAX, 7);
+  assert.equal(MIC_STACK_W, 760);
   assert.deepEqual(SIZE_REFS, [0.1, 0.4, 0.8]);
 });
 
@@ -107,12 +107,12 @@ test('medians are exact and need 10 audio values', () => {
   assert.equal(noAudio.voices[0].medBpm, null);
 });
 
-test('at most five columns, the commonest first, and at most seven voices', () => {
+test('at most seven columns, the commonest first, and at most seven voices', () => {
   const songs = [];
-  for (let e = 0; e < 7; e += 1) songs.push(...many(10 + e, { persp: 'A', emo: [`E${e}`] }));
+  for (let e = 0; e < 9; e += 1) songs.push(...many(10 + e, { persp: 'A', emo: [`E${e}`] }));
   for (let v = 0; v < 9; v += 1) songs.push(...many(10 + v, { persp: `V${v}`, emo: ['E0'] }));
   const m = buildMic(songs, { cmp: 'emo' });
-  assert.equal(m.cols.length, 5);
+  assert.equal(m.cols.length, 7);
   assert.equal(m.cols[0].key, 'E0');
   assert.ok(m.voices.length <= ROW_MAX);
 });

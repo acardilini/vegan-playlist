@@ -1,4 +1,4 @@
-// Pure model behind the Holding the Mic lens: one row per narrative perspective ("voice"), five trait dots, typical
+// Pure model behind the Holding the Mic lens: one row per narrative perspective ("voice"), up to seven trait dots, typical
 // sound. The grid itself is the Punchcard's (buildPunchcard); this shapes it into voices. No React, no DOM.
 import { buildPunchcard } from './punchcardModel.js';
 import { quantile } from './beeswarmModel.js';
@@ -11,9 +11,9 @@ export const COMPARISONS = [
 ];
 export const DEFAULT_CMP = 'emo';
 export const ROW_MAX = 7;
-export const COL_MAX = 5;
+export const COL_MAX = 7;
 // Below this measured width the grid reflows into stacked voice cards.
-export const MIC_STACK_W = 640;
+export const MIC_STACK_W = 760;
 // Share-of-voice sizes the key draws as reference dots.
 export const SIZE_REFS = [0.1, 0.4, 0.8];
 

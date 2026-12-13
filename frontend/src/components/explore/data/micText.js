@@ -45,7 +45,7 @@ export function soundLines(voice) {
 }
 
 // A listed voice the comparison cannot measure (fewer than 10 of its songs carry the compared trait) gets this line
-// instead of five misleading 0% dots; a measured voice gets null.
+// instead of misleading 0% dots; a measured voice gets null.
 const UNMEASURED = new Map([
   ['emo', 'Too few songs with an emotion to compare'],
   ['avoc', 'Too few songs with audio analysis to compare'],

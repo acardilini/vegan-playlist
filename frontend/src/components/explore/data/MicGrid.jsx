@@ -15,13 +15,13 @@ function Dot({ cell }) {
   );
 }
 
-// The Holding the Mic grid: a row per voice (name, one-line note, share bar), five trait dots, and the typical sound.
+// The Holding the Mic grid: a row per voice (name, one-line note, share bar), its trait dots, and the typical sound.
 // Plain HTML so text wraps and reflows; below MIC_STACK_W each voice becomes a card. `onOpen(key)` takes `voice` or
 // `voice:trait`; `onTip(tip|null)` shows or clears the hover tooltip (never for touch).
 function MicGrid({ width, model, labels, onTip, onOpen }) {
   const stacked = width < MIC_STACK_W;
   return (
-    <div className={stacked ? 'data-mic-grid is-stacked' : 'data-mic-grid'}>
+    <div className={stacked ? 'data-mic-grid is-stacked' : 'data-mic-grid'} style={{ '--mic-cols': Math.max(1, model.cols.length) }}>
       <div className="data-mic-head" aria-hidden="true">
         <span>Voice</span>
         {model.cols.map(c => <span key={c.key} className="data-mic-head-trait">{traitLabel(model, labels, c.key)}</span>)}

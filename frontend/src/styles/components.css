@@ -3597,18 +3597,18 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
   .data-animals-dots circle[data-entering] { animation: none; }
 }
 
-/* Explore > Data > Holding the Mic: a row per voice, five trait dots, typical sound. Plain HTML grid; below 640px (class is-stacked) each voice is a card. */
+/* Explore > Data > Holding the Mic: a row per voice, up to seven trait dots, typical sound. Plain HTML grid; below 760px (class is-stacked) each voice is a card. */
 .data-mic-key { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .data-mic-key-item { display: inline-flex; align-items: center; gap: var(--space-2); }
 .data-mic-grid { display: flex; flex-direction: column; min-width: 0; }
 .data-mic-head, .data-mic-row {
   display: grid;
-  grid-template-columns: minmax(190px, 1.4fr) repeat(5, minmax(52px, 1fr)) minmax(96px, 0.8fr);
+  grid-template-columns: minmax(170px, 1.4fr) repeat(var(--mic-cols, 7), minmax(44px, 1fr)) minmax(90px, 0.8fr);
   align-items: center;
   gap: var(--space-2) var(--space-3);
 }
 .data-mic-head { padding: 0 0 var(--space-2); border-bottom: 1px solid var(--border-hairline); font: var(--text-label); color: var(--text-secondary); }
-.data-mic-head-trait { text-align: center; overflow-wrap: anywhere; }
+.data-mic-head-trait { text-align: center; overflow-wrap: anywhere; font-size: 0.72rem; }
 .data-mic-row { padding: var(--space-3) 0; border-bottom: 1px solid var(--border-hairline); }
 .data-mic-voice { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .data-mic-name { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--text-primary); font: inherit; font-weight: 700; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
@@ -3630,10 +3630,10 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-mic-chip { background: var(--bg-canvas); color: var(--text-primary); border: 1px solid var(--border-hairline); border-radius: var(--radius-sm); padding: var(--space-1) var(--space-3); font: var(--text-body-sm); cursor: pointer; }
 .data-mic-chip:hover { border-color: var(--accent-ember-60); }
 .data-mic-grid.is-stacked .data-mic-head { display: none; }
-.data-mic-grid.is-stacked .data-mic-row { grid-template-columns: repeat(5, minmax(0, 1fr)); padding: var(--space-4) 0; }
+.data-mic-grid.is-stacked .data-mic-row { grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); padding: var(--space-4) 0; }
 .data-mic-grid.is-stacked .data-mic-voice { grid-column: 1 / -1; }
 .data-mic-grid.is-stacked .data-mic-sound { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
-.data-mic-grid.is-stacked .data-mic-dot-trait { display: block; font-size: 0.7rem; line-height: 1.2; text-align: center; color: var(--text-secondary); overflow-wrap: anywhere; max-width: 100%; }
+.data-mic-grid.is-stacked .data-mic-dot-trait { display: block; font-size: 0.68rem; line-height: 1.2; text-align: center; color: var(--text-secondary); overflow-wrap: anywhere; max-width: 100%; }
 .data-mic-prev-bar { fill: var(--explore-cat-1); fill-opacity: 0.55; }
-.data-mic-unmeasured { grid-column: 2 / 7; margin: 0; font: var(--text-body-sm); color: var(--text-secondary); font-style: italic; }
+.data-mic-unmeasured { grid-column: 2 / -2; margin: 0; font: var(--text-body-sm); color: var(--text-secondary); font-style: italic; }
 .data-mic-grid.is-stacked .data-mic-unmeasured { grid-column: 1 / -1; }
