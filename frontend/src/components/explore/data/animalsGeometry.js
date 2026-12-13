@@ -298,5 +298,13 @@ export function hitTest(layout, x, y) {
   for (const b of layout.bubbles || []) {
     if (dist(x, y, b.x, b.y) <= b.r && (!ring || b.r < ring.r)) ring = b;
   }
-  return ring ? { kind: 'bubble', bubble: ring } : null;
+  if (ring) return { kind: 'bubble', bubble: ring };
+  // A label belongs to its bubble: pointing at the text is pointing at the ring.
+  for (const l of layout.labels || []) {
+    if (l.placed && x >= l.box.x - 2 && x <= l.box.x + l.box.w + 2 && y >= l.box.y - 2 && y <= l.box.y + l.box.h + 2) {
+      const b = (layout.bubbles || []).find((o) => o.code === l.code);
+      if (b) return { kind: 'bubble', bubble: b };
+    }
+  }
+  return null;
 }

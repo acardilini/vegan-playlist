@@ -271,3 +271,16 @@ test('a label box never sits on another label\'s leader line', () => {
     }
   }
 });
+
+test('a label is part of its bubble: hovering or clicking its text hits that bubble', () => {
+  const L = layoutAnimals(build(), 1080);
+  const placed = L.labels.filter((l) => l.placed);
+  assert.ok(placed.length > 0);
+  for (const l of placed) {
+    const hit = hitTest(L, l.box.x + l.box.w / 2, l.box.y + l.box.h / 2);
+    assert.equal(hit.kind, 'bubble', l.code);
+    assert.equal(hit.bubble.code, l.code);
+  }
+  const l = placed[0];
+  assert.equal(hitTest({ ...L, labels: [] }, l.box.x + l.box.w / 2, l.box.y + l.box.h / 2), null);
+});
