@@ -7,7 +7,7 @@ import { MIN_N } from './lensCommon.js';
 
 export const EMPTY_MESSAGE = 'Not enough songs carry these ideas yet (an idea needs 15 songs).';
 export const KEY_STANDOUT = `Orange arc: stands out (at least ${LIFT_MIN}× chance, ${COUNT_MIN}+ shared songs)`;
-export const KEY_PARTNER = 'Dashed blue arc, shown for the selected idea: shares 5+ songs, about chance or less';
+export const KEY_PARTNER = `Dashed blue arc, shown for the selected idea: shares 5+ songs, but under ${LIFT_MIN}× chance (not a standout)`;
 export const KEY_SIZE = 'Dot size = number of songs';
 export const BACKDROP = 'The biggest ideas appear in so many songs that they overlap with everything about as often as chance would; arcs show the pairings that go beyond that.';
 
@@ -130,8 +130,8 @@ export function themesTable(model) {
   };
 }
 
-// The label under a dot: the name is shortened to fit `max` characters, the song count is always whole.
-export function dotLabel(node, max = 20) {
+// The label under a dot: the full name and count, unless a `max` is given (then only the name is shortened).
+export function dotLabel(node, max = Infinity) {
   const suffix = ` (${node.n})`;
   const room = Math.max(1, max - suffix.length);
   const name = node.label.length > room ? `${node.label.slice(0, Math.max(1, room - 1))}…` : node.label;

@@ -14,6 +14,10 @@ const STANDOUT_MIN_SW = 1.4;
 const PARTNER_SW = 1.6;
 const LABEL_GAP = 20;
 const SAMPLES = 24;
+// Dot labels are drawn in full, rotated 70 degrees (the chart draws them at 11px); the box grows to hold the longest.
+const LABEL_PX = 6.3;
+const LABEL_SIN = Math.sin((70 * Math.PI) / 180);
+const LABEL_COS = Math.cos((70 * Math.PI) / 180);
 
 export function arcsMinWidth() { return ARCS_MIN_WIDTH; }
 
@@ -22,12 +26,20 @@ export function layoutArcs(model, width) {
   const nodesIn = (model && model.nodes) || [];
   const arcsIn = (model && model.arcs) || [];
   const maxN = nodesIn.reduce((m, n) => Math.max(m, n.n), 1);
-  const span = Math.max(0, w - 2 * PAD);
   const count = nodesIn.length;
 
+  const textPx = nodesIn.map(n => (n.label.length + String(n.n).length + 3) * LABEL_PX);
+  const xAt = (i, padL) => (count === 1 ? w / 2 : padL + ((w - padL - PAD) * i) / (count - 1));
+  // Widen the left margin when a rotated label would otherwise run off the left edge of the box.
+  let padL = PAD;
+  for (let pass = 0; pass < 3; pass += 1) {
+    const need = Math.max(0, ...textPx.map((t, i) => t * LABEL_COS - xAt(i, padL) + 2));
+    if (need <= 0 || padL >= w / 3) break;
+    padL = Math.min(w / 3, padL + Math.ceil(need));
+  }
   const nodes = nodesIn.map((n, i) => ({
     code: n.code,
-    x: count === 1 ? w / 2 : PAD + (span * i) / (count - 1),
+    x: xAt(i, padL),
     y: BASE_Y,
     r: Math.max(MIN_R, Math.sqrt(n.n / maxN) * MAX_R),
   }));
@@ -54,7 +66,9 @@ export function layoutArcs(model, width) {
   }
 
   const labels = nodes.map(n => ({ code: n.code, x: n.x, y: BASE_Y + LABEL_GAP + n.r }));
-  return { w, h: HEIGHT, baseY: BASE_Y, nodes, arcs, labels };
+  const longest = Math.max(0, ...textPx);
+  const h = Math.max(HEIGHT, Math.ceil(BASE_Y + LABEL_GAP + MAX_R + longest * LABEL_SIN + 8));
+  return { w, h, baseY: BASE_Y, nodes, arcs, labels };
 }
 
 function arcDistance(arc, x, y) {

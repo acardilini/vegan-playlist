@@ -120,3 +120,22 @@ test('keepHover keeps the hovered idea while the pointer is on one of its arcs',
   assert.equal(keepHover('c', { a: 'a', b: 'b' }), null);
   assert.equal(keepHover(null, { a: 'a', b: 'b' }), null);
 });
+
+test('the box grows to hold the longest full label, and its left end stays inside the box', () => {
+  const longName = 'An exceptionally long theme name that must be shown in full';
+  const labels = { thm: { a: longName, b: 'Bravo', c: 'Charlie' } };
+  const m = buildArcs(fixture(), labels, { idea: 'thm' });
+  const l = layoutArcs(m, 900);
+  const textPx = (`${longName} (40)`).length * 6.3;
+  assert.ok(l.h >= BASE_Y + textPx * Math.sin((70 * Math.PI) / 180));
+  m.nodes.forEach((n, i) => {
+    const px = (`${n.label} (${n.n})`).length * 6.3;
+    assert.ok(l.nodes[i].x - px * Math.cos((70 * Math.PI) / 180) >= 0);
+  });
+  // A long label on the FIRST dot pushes the dots right so it stays inside the box.
+  const first = buildArcs(fixture(), { thm: { c: longName, b: 'Bravo', a: 'Alpha' } }, { idea: 'thm' });
+  const lf = layoutArcs(first, 900);
+  assert.ok(lf.nodes[0].x - (`${longName} (60)`).length * 6.3 * Math.cos((70 * Math.PI) / 180) >= 0);
+  assert.ok(lf.nodes[0].x > PAD);
+  assert.ok(layoutArcs(model(), 900).h >= HEIGHT);
+});

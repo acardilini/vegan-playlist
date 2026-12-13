@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react';
 import { arcsFor } from './themesModel';
-import { BASE_Y, HEIGHT, hitTest, keepHover, layoutArcs } from './themesGeometry';
+import { BASE_Y, hitTest, keepHover, layoutArcs } from './themesGeometry';
 import { arcTip, dotLabel, nodeTip } from './themesText';
 
-const MAX_LABEL = 20;
 const HEADING_PX = 6.4;
 
 const colour = i => `var(--explore-cat-${Math.min(7, i + 1)})`;
@@ -142,11 +141,11 @@ function ThemesChart({ width, model, layout: given, selected, onTip, onSelect, o
           return (
             <text key={l.code} className={`data-arcs-label${dim ? ' is-dim' : ''}${l.code === activeKnown ? ' is-active' : ''}`}
               x={l.x} y={l.y} textAnchor="end" transform={`rotate(-70 ${l.x} ${l.y})`}>
-              {dotLabel(node, MAX_LABEL)}
+              {dotLabel(node)}
             </text>
           );
         })}
-        <rect className="data-lens-mark" x={0} y={0} width={width} height={HEIGHT} fill="transparent"
+        <rect className="data-lens-mark" x={0} y={0} width={width} height={layout.h} fill="transparent"
           onPointerMove={onMove} onPointerLeave={clear} onClick={onClick} />
       </svg>
     </div>

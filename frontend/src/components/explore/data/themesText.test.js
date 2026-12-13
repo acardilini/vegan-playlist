@@ -31,7 +31,7 @@ const frm = () => buildArcs(fixtureA('frm'), labels, { idea: 'frm' });
 test('exact strings', () => {
   assert.equal(EMPTY_MESSAGE, 'Not enough songs carry these ideas yet (an idea needs 15 songs).');
   assert.equal(KEY_STANDOUT, 'Orange arc: stands out (at least 1.35× chance, 5+ shared songs)');
-  assert.equal(KEY_PARTNER, 'Dashed blue arc, shown for the selected idea: shares 5+ songs, about chance or less');
+  assert.equal(KEY_PARTNER, 'Dashed blue arc, shown for the selected idea: shares 5+ songs, but under 1.35× chance (not a standout)');
   assert.equal(KEY_SIZE, 'Dot size = number of songs');
   assert.equal(BACKDROP, 'The biggest ideas appear in so many songs that they overlap with everything about as often as chance would; arcs show the pairings that go beyond that.');
 });
