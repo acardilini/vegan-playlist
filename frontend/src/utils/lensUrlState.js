@@ -122,6 +122,30 @@ export function formatAnimals(state, prev = new URLSearchParams()) {
   return p;
 }
 
+// Holding the Mic lens state: cmp (what the dots compare across; emo is the default and is left out of the URL) and drw
+// (the open drawer: <voice> or <voice>:<trait>). Whether a drw fits the loaded data is for the lens to check.
+export const MIC_CMPS = ['emo', 'avoc', 'g'];
+
+const MIC_OWNED = ['cmp', 'drw'];
+const MIC_DRAWER_RE = /^[A-Za-z0-9_-]{1,40}(:[A-Za-z0-9_-]{1,40})?$/;
+
+export function deriveMic(params) {
+  const cmp = params.get('cmp');
+  const drw = params.get('drw');
+  return {
+    cmp: MIC_CMPS.includes(cmp) ? cmp : MIC_CMPS[0],
+    drawer: drw !== null && MIC_DRAWER_RE.test(drw) ? drw : null,
+  };
+}
+
+export function formatMic(state, prev = new URLSearchParams()) {
+  const p = new URLSearchParams(prev);
+  for (const k of MIC_OWNED) p.delete(k);
+  if (MIC_CMPS.includes(state.cmp) && state.cmp !== MIC_CMPS[0]) p.set('cmp', state.cmp);
+  if (typeof state.drawer === 'string' && MIC_DRAWER_RE.test(state.drawer)) p.set('drw', state.drawer);
+  return p;
+}
+
 export function deriveOverTime(params) {
   const trk = params.get('trk');
   const sty = params.get('sty');

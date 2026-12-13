@@ -5,6 +5,7 @@ import {
   SOUND_METRICS, SOUND_GROUPS, deriveSound, formatSound,
   PUNCH_PRESETS, PUNCH_DIMS, PUNCH_SIZES, derivePunchcard, formatPunchcard,
   ANIMALS_SHOWS, deriveAnimals, formatAnimals,
+  MIC_CMPS, deriveMic, formatMic,
 } from './lensUrlState.js';
 import { DIM_KEYS, PRESETS } from '../components/explore/data/punchcardModel.js';
 
@@ -244,4 +245,50 @@ test('formatAnimals(deriveAnimals(p), p) is stable and keeps foreign params', ()
   const once = formatAnimals(deriveAnimals(prev), prev);
   assert.deepEqual([...once.entries()].sort(), [...prev.entries()].sort());
   assert.equal(formatAnimals(deriveAnimals(once), once).toString(), once.toString());
+});
+
+test('MIC_CMPS is the three comparisons', () => {
+  assert.deepEqual(MIC_CMPS, ['emo', 'avoc', 'g']);
+});
+
+test('deriveMic defaults for an empty query', () => {
+  assert.deepEqual(deriveMic(P('')), { cmp: 'emo', drawer: null });
+});
+
+test('deriveMic reads a valid cmp and falls back on a bad one', () => {
+  assert.equal(deriveMic(P('cmp=avoc')).cmp, 'avoc');
+  assert.equal(deriveMic(P('cmp=g')).cmp, 'g');
+  assert.equal(deriveMic(P('cmp=bogus')).cmp, 'emo');
+  assert.equal(deriveMic(P('cmp=')).cmp, 'emo');
+});
+
+test('deriveMic accepts voice and voice:trait drawers and rejects forged ones', () => {
+  for (const v of ['CRITIC_PHILOSOPHER', 'CRITIC_PHILOSOPHER:OUTRAGE', 'ACTIVIST_LIBERATOR:hip-hop']) {
+    assert.equal(deriveMic(new URLSearchParams({ drw: v })).drawer, v, v);
+  }
+  const bad = ['a b', 'a:b:c', ':x', 'x:', '', 'a'.repeat(82), '<script>', `${'a'.repeat(41)}:x`];
+  for (const v of bad) assert.equal(deriveMic(new URLSearchParams({ drw: v })).drawer, null, v);
+});
+
+test('formatMic omits defaults, writes the rest and refuses invalid values', () => {
+  assert.equal(formatMic({ cmp: 'emo', drawer: null }).toString(), '');
+  const out = formatMic({ cmp: 'avoc', drawer: 'STORYTELLER:SUNG' });
+  assert.equal(out.get('cmp'), 'avoc');
+  assert.equal(out.get('drw'), 'STORYTELLER:SUNG');
+  assert.equal(formatMic({ cmp: 'nope', drawer: 'a b' }).toString(), '');
+});
+
+test('formatMic clears a closed drawer and keeps a foreign param', () => {
+  const prev = P('drw=STORYTELLER&cmp=g&page=3');
+  const closed = formatMic({ ...deriveMic(prev), drawer: null }, prev);
+  assert.equal(closed.has('drw'), false);
+  assert.equal(closed.get('cmp'), 'g');
+  assert.equal(closed.get('page'), '3');
+});
+
+test('formatMic(deriveMic(p), p) is stable', () => {
+  const prev = P('cmp=g&drw=WITNESS:rock&x=1');
+  const once = formatMic(deriveMic(prev), prev);
+  assert.deepEqual([...once.entries()].sort(), [...prev.entries()].sort());
+  assert.equal(formatMic(deriveMic(once), once).toString(), once.toString());
 });
