@@ -148,3 +148,11 @@ test('buildArcs is deterministic', () => {
   const songs = fixtureA();
   assert.equal(strip(buildArcs(songs, labelsA)), strip(buildArcs([...songs], labelsA)));
 });
+
+test('each node carries the songs behind it (ascending id), one per song', () => {
+  const m = buildArcs(fixtureA(), undefined, { idea: 'thm' });
+  for (const n of m.nodes) {
+    assert.equal(n.songs.length, n.n);
+    assert.deepEqual(n.songs.map(s => s.id), [...n.songs.map(s => s.id)].sort((a, b) => a - b));
+  }
+});

@@ -68,9 +68,12 @@ export function buildArcs(songs, labels, { idea } = {}) {
       groupName: themes ? (group === 'other' ? 'Other' : own(labels.thm_group_names, group)) : null,
       groupIndex: idx >= 0 ? idx : familyIds.length,
       partners: [],
+      songs: [],
     };
   }).sort((a, b) => a.groupIndex - b.groupIndex || rank(b.code) - rank(a.code) || order(a.code, b.code));
   model.nodes = nodes;
+  const byCode = new Map(nodes.map(n => [n.code, n]));
+  for (const { song, codes } of pool) for (const c of codes) if (byCode.has(c)) byCode.get(c).songs.push(song);
 
   if (themes) {
     nodes.forEach((n, i) => {
