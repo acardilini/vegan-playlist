@@ -3,11 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { adminFetch } from '../../api/adminApi';
 import QueueRail from './QueueRail';
 import ArtistQueueList from './ArtistQueueList';
+import CountriesReview from './CountriesReview';
 
 const DEFAULT_QUEUE = 'needs-check';
 const GROUPS = [
   ['Needs work', [['needs-identity', 'Needs identity'], ['needs-check', 'Needs catalogue check'], ['needs-bio', 'Needs bio'], ['needs-notes', 'Needs advocacy notes']]],
   ['Enrichment', [['enr-review', 'To review'], ['enr-match', 'Match to approve'], ['enr-dupes', 'Possible duplicates'], ['enr-done', 'Done']]],
+  ['Countries', [['countries', 'Review countries']]],
   ['Finished', [['done', 'Done']]],
   ['Everything', [['all', 'All artists']]],
 ];
@@ -25,7 +27,8 @@ function ArtistsArea() {
   // other's counts showing (the failed one keeps its "·" placeholder).
   const [artistCounts, setArtistCounts] = useState(null);
   const [enrCounts, setEnrCounts] = useState(null);
-  const counts = { ...PLACEHOLDER_COUNTS, ...artistCounts, ...enrCounts };
+  const [countryCount, setCountryCount] = useState(null);
+  const counts = { ...PLACEHOLDER_COUNTS, ...artistCounts, ...enrCounts, ...countryCount };
 
   const loadCounts = useCallback(() => {
     const load = (url, set) => adminFetch(url)
@@ -34,6 +37,10 @@ function ArtistsArea() {
       .catch(() => set(null));
     load('/api/admin/artists/queues', setArtistCounts);
     load('/api/admin/enrichment/queues', setEnrCounts);
+    adminFetch('/api/admin/countries/counts')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setCountryCount(d && Number.isFinite(d.total) ? { countries: d.total } : null))
+      .catch(() => setCountryCount(null));
   }, []);
   useEffect(() => { loadCounts(); }, [loadCounts]);
   // The workbench panel announces a finished/reopened artist; the Enrichment counts follow it.
@@ -53,7 +60,9 @@ function ArtistsArea() {
       <div className="queue-toolbar"><h1>Artists</h1></div>
       <div className="songs-layout">
         <QueueRail counts={counts} activeQueue={queue} onSelect={select} groups={GROUPS} />
-        <ArtistQueueList queue={queue} label={LABELS[queue]} q={q} page={page} onQuery={setQuery} onPage={setPage} />
+        {queue === 'countries'
+          ? <CountriesReview onChanged={loadCounts} />
+          : <ArtistQueueList queue={queue} label={LABELS[queue]} q={q} page={page} onQuery={setQuery} onPage={setPage} />}
       </div>
     </div>
   );
