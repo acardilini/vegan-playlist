@@ -306,6 +306,8 @@ async function queueCounts(db) {
   }
   // inbox = pending community submissions (sub-project C; catalogue matches are included, badged in the UI)
   out.inbox = (await db.query(`SELECT COUNT(*)::int AS n FROM song_submissions WHERE status='pending'`)).rows[0].n;
+  // reports = pulled visitor suggestions that are not new songs (corrections, broken links, vegan-stance notes)
+  out.reports = (await require('./suggestionReports').reportCounts(db)).pending;
   return out;
 }
 

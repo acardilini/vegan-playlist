@@ -9,6 +9,7 @@ const staging = require('../services/staging');
 const curation = require('../services/curation');
 const spotifyFill = require('../services/spotifyFill');
 const inbox = require('../services/inbox');
+const suggestionReports = require('../services/suggestionReports');
 const junkLyrics = require('../services/junkLyrics');
 const youtubeSearch = require('../services/youtubeSearch');
 const videos = require('../services/videos');
@@ -1783,6 +1784,24 @@ router.post('/curation/inbox/:id/dismiss', async (req, res) => {
     res.json({ success: true });
   } catch (e) { inboxError(res, e, 'dismiss the submission'); }
 });
+
+// ==================== Visitor reports (public suggestions) ====================
+// Corrections, broken links and vegan-stance notes pulled from the host. They are only read and marked here:
+// Done and Dismiss change the report's status and nothing else.
+router.get('/curation/reports', async (req, res) => {
+  try {
+    res.json({ rows: await suggestionReports.listReports(pool) });
+  } catch (e) { inboxError(res, e, 'load the reports'); }
+});
+
+for (const [action, status] of [['done', 'done'], ['dismiss', 'dismissed']]) {
+  router.post(`/curation/reports/:id/${action}`, async (req, res) => {
+    try {
+      await suggestionReports.setReportStatus(pool, req.params.id, status);
+      res.json({ success: true });
+    } catch (e) { inboxError(res, e, `mark the report ${status}`); }
+  });
+}
 
 // ==================== Curation workbench (Sub-project A) ====================
 
