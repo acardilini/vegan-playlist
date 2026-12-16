@@ -14,7 +14,7 @@ import AnalysisReference from './pages/about/AnalysisReference';
 import SearchResults from './components/SearchResults';
 import ArtistSearchResults from './components/ArtistSearchResults';
 import ArtistDetailPage from './components/ArtistDetailPage';
-import SongSubmissionForm from './components/SongSubmissionForm';
+import SuggestPage from './pages/SuggestPage';
 import DataPage from './pages/DataPage';
 import StoriesIndex from './pages/StoriesIndex';
 import StoryPage from './pages/StoryPage';
@@ -66,7 +66,8 @@ function App() {
           <Route path="/artist/:artistId" element={<ArtistDetailPage />} />
           <Route path="/playlists" element={<PlaylistsPage />} />
           <Route path="/playlist/:playlistId" element={<PlaylistDetailPage />} />
-          <Route path="/submit" element={<SongSubmissionForm />} />
+          <Route path="/suggest" element={<SuggestPage />} />
+          <Route path="/submit" element={<Navigate to="/suggest" replace />} />
           <Route path="/explore" element={<ExplorePage />}>
             <Route index element={<ExploreLanding />} />
             <Route path="map" element={<ExploreMap />} />

@@ -7,6 +7,7 @@ import SimilarSongs from '../components/SimilarSongs';
 import { listenLinks } from '../utils/platformLinks';
 import { backLabel, canGoBack } from '../utils/backNav';
 import { isSafeHttpUrl } from '../utils/safeUrl';
+import SuggestCorrection from '../components/SuggestCorrection';
 
 // Label for the artist's own link (stored in bandcamp_url, which holds a Bandcamp OR a website URL).
 function ownSiteLabel(url) {
@@ -316,6 +317,7 @@ function SongDetailPage() {
       )}
 
       <SimilarSongs songId={songId} />
+      <SuggestCorrection type="song" id={songId} />
     </div>
   );
 }

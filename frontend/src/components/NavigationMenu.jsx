@@ -1,10 +1,10 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { isNavActive } from '../utils/navActive';
-import useSubmissionsStatus from './useSubmissionsStatus';
+import useSuggestionsStatus from './useSuggestionsStatus';
 
 function NavigationMenu() {
   const navigate = useNavigate();
-  const submissionsOpen = useSubmissionsStatus() === true;
+  const suggestionsOpen = useSuggestionsStatus()?.enabled === true;
   const { pathname } = useLocation();
 
   const handleNavClick = (path) => {
@@ -36,10 +36,10 @@ function NavigationMenu() {
             Explore
           </a>
         </li>
-        {submissionsOpen && (
-          <li className={`nav-item ${isActive('/submit') ? 'active' : ''}`}>
-            <a href="#" onClick={(e) => { e.preventDefault(); handleNavClick('/submit', 'Submit'); }}>
-              Submit Song
+        {suggestionsOpen && (
+          <li className={`nav-item ${isActive('/suggest') ? 'active' : ''}`}>
+            <a href="#" onClick={(e) => { e.preventDefault(); handleNavClick('/suggest', 'Suggest'); }}>
+              Suggest
             </a>
           </li>
         )}

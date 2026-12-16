@@ -3,6 +3,7 @@ import { summaryLine, memberList } from '../utils/artistFactsText';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { spotifyService } from '../api/spotifyService';
+import SuggestCorrection from './SuggestCorrection';
 
 function ArtistDetailPage() {
   const { artistId } = useParams();
@@ -281,6 +282,7 @@ function ArtistDetailPage() {
           </div>
         ))}
       </section>
+      <SuggestCorrection type="artist" id={artistId} />
     </div>
   );
 }

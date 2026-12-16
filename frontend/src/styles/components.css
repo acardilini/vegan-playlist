@@ -2147,6 +2147,15 @@
   justify-content: flex-end;
 }
 
+.suggest-form { max-width: 40rem; }
+.suggest-form .input, .suggest-form .textarea { width: 100%; box-sizing: border-box; min-height: 44px; }
+.suggest-form .btn { min-height: 44px; }
+/* The honeypot: out of sight and out of the tab order, but still in the page for a bot to find. */
+.sg-hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
+.sg-turnstile { min-height: 65px; }
+.suggest-correction { margin: var(--space-5) 0 0; font: var(--text-body-sm); color: var(--text-muted); }
+.suggest-correction a { color: var(--text-secondary); }
+
 .submit-sidebar {
   display: flex;
   flex-direction: column;
