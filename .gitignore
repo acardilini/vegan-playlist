@@ -161,3 +161,6 @@ backend/.spotify-token.json
 
 # Retired: a static copy bypasses the publish filter and leaks unpublished songs (see CLAUDE.md, B4)
 frontend/public/vector_space.json
+
+# The publish gate stamp (scripts/publishGate.js): local only, expires after 60 minutes.
+backend/.publish-clear.json

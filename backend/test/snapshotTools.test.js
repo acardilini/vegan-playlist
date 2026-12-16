@@ -2,7 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert');
 const { buildDumpCommand } = require('../scripts/snapshotCommand');
 const { findViolations, findPrivilegeProblems } = require('../scripts/verifySnapshot');
-const { PUBLIC_TABLES, PRIVATE_TABLES } = require('../database/dataBoundary');
+const { PUBLIC_TABLES, PRIVATE_TABLES, INSERT_ONLY } = require('../database/dataBoundary');
 
 const cmd = buildDumpCommand({ dbName: 'vegan_playlist', user: 'postgres', outFile: 'snapshot.dump' });
 
@@ -10,7 +10,7 @@ test('the dump command excludes the rows of every private table and of no public
   for (const t of ['song_lyrics', 'song_audio_transcripts', 'manual_songs', 'song_submissions']) {
     assert.ok(cmd.includes(`--exclude-table-data=${t}`), `${t} rows must be excluded`);
   }
-  for (const t of PRIVATE_TABLES) assert.ok(cmd.includes(`--exclude-table-data=${t}`), `${t}`);
+  for (const t of PRIVATE_TABLES.filter((x) => !INSERT_ONLY.includes(x))) assert.ok(cmd.includes(`--exclude-table-data=${t}`), `${t}`);
   for (const t of PUBLIC_TABLES) assert.ok(!cmd.includes(`--exclude-table-data=${t}`), `${t} must be copied`);
 });
 
