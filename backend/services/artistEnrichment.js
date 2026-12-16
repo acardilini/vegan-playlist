@@ -618,5 +618,58 @@ async function countryQueue(db, { tier } = {}) {
   return { tier: use, counts: tallyTiers(items), rows, countries: COUNTRY_NAMES };
 }
 
+// ---- saving countries in bulk ---------------------------------------------------------------------------------------
+const MAX_COUNTRY_SAVES = 300;
+const CURATOR_SOURCE = 'Added by curator';
+
+// One item, in its own transaction: lock the artist, re-check it still needs a country, then write through saveFacts (the
+// single writer of artists.country). The client names an artist and optionally a country, never a source: the source is the
+// proposal's own when the saved country equals the proposal, else the curator's.
+async function saveOneCountry(db, item) {
+  const id = item && typeof item === 'object' ? item.artistId : undefined;
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0) return { reason: 'not_found' };
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    const a = (await client.query(`SELECT id, country FROM artists WHERE id = $1 FOR UPDATE`, [id])).rows[0];
+    if (!a) { await client.query('ROLLBACK'); return { reason: 'not_found' }; }
+    if (typeof a.country === 'string' && a.country.trim()) { await client.query('ROLLBACK'); return { reason: 'has_country' }; }
+    const live = (await client.query(
+      `SELECT 1 FROM song_artists sa JOIN songs s ON s.id = sa.song_id
+        WHERE sa.artist_id = $1 AND s.status = 'included' AND s.published LIMIT 1`, [id])).rows.length > 0;
+    if (!live) { await client.query('ROLLBACK'); return { reason: 'not_live' }; }
+    const p = (await client.query(
+      `SELECT proposed_country, country_source FROM artist_enrichment_proposals WHERE artist_id = $1`, [id])).rows[0];
+    const proposed = p && typeof p.proposed_country === 'string' && p.proposed_country.trim() ? p.proposed_country.trim() : null;
+    const given = typeof item.country === 'string' ? item.country.trim() : item.country;
+    const chosen = given === undefined || given === null || given === '' ? proposed : given;
+    if (chosen === null) { await client.query('ROLLBACK'); return { reason: 'no_country' }; }
+    if (!isCountryName(chosen)) { await client.query('ROLLBACK'); return { reason: 'bad_name' }; }
+    const patch = { country: chosen };
+    if (chosen === proposed && SOURCES.has(p.country_source)) patch.country_source = p.country_source;
+    await saveFacts(client, id, patch);
+    await client.query('COMMIT');
+    return { saved: true };
+  } catch (e) {
+    try { await client.query('ROLLBACK'); } catch { /* the original error is the one to report */ }
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+async function saveCountries(db, items) {
+  if (!Array.isArray(items)) throw coded('BAD_INPUT', 'items must be a list');
+  if (items.length > MAX_COUNTRY_SAVES) throw coded('BAD_INPUT', `Save at most ${MAX_COUNTRY_SAVES} countries at a time`);
+  let saved = 0;
+  const skipped = [];
+  for (const item of items) {
+    const r = await saveOneCountry(db, item);
+    if (r.saved) saved += 1;
+    else skipped.push({ artistId: item && typeof item === 'object' ? item.artistId : null, reason: r.reason });
+  }
+  return { saved, skipped };
+}
+
 module.exports = { QUEUES, counts, list, getReview, cleanEvidence, buildStory, matchState, isLocked, buildWarnings,
-  decideMatch, acceptField, acceptMember, acceptStory, acceptAll, finish, TIERS, tierOf, countryQueue, countryCounts };
+  decideMatch, acceptField, acceptMember, acceptStory, acceptAll, finish, TIERS, tierOf, countryQueue, countryCounts, saveCountries, MAX_COUNTRY_SAVES };
