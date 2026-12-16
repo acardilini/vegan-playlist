@@ -558,5 +558,19 @@ async function finish(db, artistId, finished) {
   return getReview(db, artistId);
 }
 
+// ---- country review (bulk confirmation of artists' countries) ------------------------------------------------------
+// The five trust tiers of a proposed country, in tab order. Pure: the SQL read classifies each row with tierOf.
+const TIERS = ['exact', 'likely', 'guess', 'conflict', 'none'];
+
+// proposed: the proposal's country (null = none), source/confidence: the proposal's own, wrongId/shared: the identity is
+// doubtful (the analysis said the id is someone else's, or another artist proposes or stores the same id).
+function tierOf({ proposed, source, confidence, wrongId, shared }) {
+  if (!proposed || !SOURCES.has(source)) return 'none';
+  if (confidence === 'CONFLICT') return 'conflict';
+  if (source === 'Gemini Web Search') return 'guess';
+  if ((source === 'MusicBrainz' || source === 'Wikidata') && confidence === 'EXACT_ID' && !wrongId && !shared) return 'exact';
+  return 'likely';
+}
+
 module.exports = { QUEUES, counts, list, getReview, cleanEvidence, buildStory, matchState, isLocked, buildWarnings,
-  decideMatch, acceptField, acceptMember, acceptStory, acceptAll, finish };
+  decideMatch, acceptField, acceptMember, acceptStory, acceptAll, finish, TIERS, tierOf };
