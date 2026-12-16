@@ -1538,6 +1538,21 @@ router.put('/artists/:id/enrichment/finish', async (req, res) => {
   } catch (e) { artistError(res, e, 'update the review status'); }
 });
 
+// --- Country review: bulk confirmation of artists' countries from the staged proposals. Static /countries paths. The client
+// names an artist and optionally a country; the server derives the source (see artistEnrichment.saveCountries). ---
+router.get('/countries/counts', async (req, res) => {
+  try { res.json(await artistEnrichment.countryCounts(pool)); }
+  catch (e) { artistError(res, e, 'count the countries to review'); }
+});
+router.get('/countries', async (req, res) => {
+  try { res.json(await artistEnrichment.countryQueue(pool, { tier: req.query.tier })); }
+  catch (e) { artistError(res, e, 'list the countries to review'); }
+});
+router.post('/countries/save', async (req, res) => {
+  try { res.json(await artistEnrichment.saveCountries(pool, (req.body || {}).items)); }
+  catch (e) { artistError(res, e, 'save the countries'); }
+});
+
 // --- Artist merge (piece 3). ':id' is the duplicate that would disappear (the loser); the keeper is named by the client.
 // Preview is read-only; merge needs the preview's hash, so it refuses if either artist changed since. ---
 const keeperParam = (v) => (typeof v === 'string' && /^\d{1,10}$/.test(v) ? Number(v) : -1);
