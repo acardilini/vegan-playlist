@@ -7,6 +7,7 @@ const { coded } = require('./bandCheck/errors');
 const { normalizeBandcampOrigin } = require('./bandCheck/bandcamp');
 const { getFacts, nameKey, SOURCE_NAMES, saveFacts, addMember, updateMember } = require('./artistFacts');
 const { STANCES, update: updateArtist } = require('./artists');
+const { COUNTRY_NAMES, isCountryName } = require('../utils/countryNames');
 
 const QUEUES = [
   { key: 'enr-review', label: 'To review' },
@@ -572,5 +573,50 @@ function tierOf({ proposed, source, confidence, wrongId, shared }) {
   return 'likely';
 }
 
+// Every artist with at least one live song and no stored country (a blank string counts as none), with the proposal's
+// country fields if there is one. LEFT JOIN: an artist with no proposal row is a 'none' row. Classified in JavaScript.
+async function countryRows(db) {
+  const { rows } = await db.query(`
+    SELECT a.id, a.name, p.proposed_country, p.country_source, p.country_confidence,
+           COALESCE(${WRONG_ID_SQL}, false) AS wrong_id, COALESCE(${SHARED}, false) AS shared,
+           (SELECT COUNT(DISTINCT sa.song_id)::int FROM song_artists sa JOIN songs s ON s.id = sa.song_id
+             WHERE sa.artist_id = a.id AND s.status = 'included' AND s.published) AS live_songs
+      FROM artists a
+      LEFT JOIN artist_enrichment_proposals p ON p.artist_id = a.id
+     WHERE COALESCE(btrim(a.country), '') = ''
+       AND EXISTS (SELECT 1 FROM song_artists sa JOIN songs s ON s.id = sa.song_id
+                    WHERE sa.artist_id = a.id AND s.status = 'included' AND s.published)`);
+  return rows.map((r) => {
+    const proposed = typeof r.proposed_country === 'string' && r.proposed_country.trim() ? r.proposed_country.trim() : null;
+    const tier = tierOf({ proposed, source: r.country_source, confidence: r.country_confidence, wrongId: r.wrong_id, shared: r.shared });
+    return {
+      tier,
+      row: {
+        id: r.id, name: r.name, live_songs: r.live_songs,
+        proposed: isCountryName(proposed) ? proposed : null,
+        source: r.country_source || null, confidence: r.country_confidence || null,
+        flagged: tier === 'conflict' || r.wrong_id || r.shared,
+      },
+    };
+  });
+}
+
+const tallyTiers = (items) => {
+  const out = Object.fromEntries(TIERS.map((t) => [t, 0]));
+  for (const it of items) out[it.tier] += 1;
+  out.total = items.length;
+  return out;
+};
+
+async function countryCounts(db) { return tallyTiers(await countryRows(db)); }
+
+async function countryQueue(db, { tier } = {}) {
+  const items = await countryRows(db);
+  const use = TIERS.includes(tier) ? tier : 'exact';
+  const rows = items.filter((it) => it.tier === use).map((it) => it.row)
+    .sort((x, y) => y.live_songs - x.live_songs || x.name.toLowerCase().localeCompare(y.name.toLowerCase()) || x.id - y.id);
+  return { tier: use, counts: tallyTiers(items), rows, countries: COUNTRY_NAMES };
+}
+
 module.exports = { QUEUES, counts, list, getReview, cleanEvidence, buildStory, matchState, isLocked, buildWarnings,
-  decideMatch, acceptField, acceptMember, acceptStory, acceptAll, finish, TIERS, tierOf };
+  decideMatch, acceptField, acceptMember, acceptStory, acceptAll, finish, TIERS, tierOf, countryQueue, countryCounts };
