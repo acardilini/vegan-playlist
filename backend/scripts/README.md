@@ -37,3 +37,14 @@ copyright).
 > Migration 006 (Sub-project A1) added `song_lyrics.translation` — also local-only
 > (copyright). The same rule applies: no public route may SELECT it, and it is covered by
 > the `pg_dump --exclude-table-data=song_lyrics` production-dump exclusion.
+
+### `pullSuggestions.js` — bring visitor suggestions down
+Reads the suggestions waiting in the hosted `visitor_suggestions` table (pull role, `SUGGESTIONS_PULL_DB_*` in `.env`), saves them locally
+(new songs -> Inbox, the rest -> Reports), commits, and only then deletes them from the host. `--dry-run` changes nothing. Prints counts only.
+
+### `publishGate.js` — must pass before a snapshot
+Runs the pull, requires the hosted box to be empty and writes `backend/.publish-clear.json` (valid 60 minutes); `snapshotCommand.js` refuses without it.
+
+### `pullRoleSql.js` — the hosted pull role
+Prints the SQL that creates `vegan_playlist_pull` (SELECT and DELETE on the suggestions box only). Password is a psql variable the curator chooses.
+
