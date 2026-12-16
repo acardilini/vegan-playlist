@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { adminFetch } from '../../api/adminApi';
 import {
@@ -16,15 +16,19 @@ function CountriesReview({ onChanged }) {
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState('');
 
+  const latest = useRef(0); // a slow answer for a tab the curator has left must not replace the current tab's rows
   const load = useCallback(async () => {
+    const mine = ++latest.current;
     setError('');
     try {
       const res = await adminFetch(`/api/admin/countries?tier=${tier}`);
       if (!res.ok) throw new Error('load');
       const d = await res.json();
+      if (mine !== latest.current) return;
       setData(d);
       setState(initialState(d.rows, tier));
     } catch {
+      if (mine !== latest.current) return;
       setData(null);
       setError('Could not load the countries to review.');
     }
