@@ -152,7 +152,7 @@ test('promote of an unknown lead is NOT_FOUND', async () => {
 
 test('no public route file reads the leads table (leads are admin-only)', () => {
   const fs = require('node:fs'), path = require('node:path');
-  for (const f of ['spotify', 'analytics', 'analysis', 'submissions', 'playlists', 'youtube', 'content']) {
+  for (const f of ['spotify', 'analytics', 'analysis', 'suggestions', 'playlists', 'youtube', 'content']) {
     const src = fs.readFileSync(path.join(__dirname, '..', 'routes', `${f}.js`), 'utf8');
     assert.ok(!/\bFROM\s+leads\b|\bJOIN\s+leads\b|services\/leads/i.test(src), `${f}.js must not touch leads`);
   }

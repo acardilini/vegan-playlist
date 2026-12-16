@@ -16,9 +16,9 @@ const postJson = (base, path, body, headers = {}) =>
 after(() => pool.end());
 
 test('a malformed JSON body gets a plain 400 with no stack or file paths', async () => {
-  const s = await serve(make());
+  const s = await serve(make({ suggestions: {} }));
   try {
-    const r = await postJson(s.base, '/api/submissions/submit', '{"song_title": ');
+    const r = await postJson(s.base, '/api/suggestions', '{"title": ');
     assert.strictEqual(r.status, 400);
     const text = await r.text();
     assert.deepStrictEqual(JSON.parse(text), { error: 'Bad request' });
@@ -27,9 +27,9 @@ test('a malformed JSON body gets a plain 400 with no stack or file paths', async
 });
 
 test('an oversized public body is a 413', async () => {
-  const s = await serve(make());
+  const s = await serve(make({ suggestions: {} }));
   try {
-    const r = await postJson(s.base, '/api/submissions/submit', JSON.stringify({ song_title: 'x'.repeat(150 * 1024) }));
+    const r = await postJson(s.base, '/api/suggestions', JSON.stringify({ title: 'x'.repeat(150 * 1024) }));
     assert.strictEqual(r.status, 413);
     assert.deepStrictEqual(await r.json(), { error: 'Request too large' });
   } finally { await s.close(); }
@@ -60,11 +60,11 @@ test('CORS is an allow-list from CORS_ALLOWED_ORIGINS', async () => {
   } finally { delete process.env.CORS_ALLOWED_ORIGINS; await s.close(); }
 });
 
-test('submissions are limited per IP and other routes are unaffected', async () => {
-  const s = await serve(make({ limits: { submit: { max: 2 } } }));
+test('suggestions are limited per IP and other routes are unaffected', async () => {
+  const s = await serve(make({ suggestions: {}, limits: { submit: { max: 2 } } }));
   try {
     const codes = [];
-    for (let i = 0; i < 3; i++) codes.push((await postJson(s.base, '/api/submissions/submit', '{}')).status);
+    for (let i = 0; i < 3; i++) codes.push((await postJson(s.base, '/api/suggestions', '{}')).status);
     assert.deepStrictEqual(codes, [400, 400, 429]);
     assert.strictEqual((await fetch(s.base + '/api/test')).status, 200);
   } finally { await s.close(); }

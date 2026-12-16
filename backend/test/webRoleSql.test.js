@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { buildWebRoleSql, ROLE } = require('../scripts/webRoleSql');
-const { PUBLIC_TABLES, PRIVATE_TABLES, HIDDEN_COLUMNS } = require('../database/dataBoundary');
+const { PUBLIC_TABLES, PRIVATE_TABLES, INSERT_ONLY, HIDDEN_COLUMNS } = require('../database/dataBoundary');
 
 const sql = buildWebRoleSql();
 const grants = sql.split('\n').filter((l) => /^\s*GRANT\b/i.test(l));
@@ -29,12 +29,20 @@ test('every public table is readable, either by table or (songs, artists) by col
   }
 });
 
-test('no private table is granted anything, the submissions inbox included (the live site is read-only)', () => {
-  for (const t of PRIVATE_TABLES) {
+test('no private table is granted anything, the submissions inbox included, except the insert-only suggestions box', () => {
+  for (const t of PRIVATE_TABLES.filter((x) => !INSERT_ONLY.includes(x))) {
     assert.ok(!grants.some((g) => mentions(g, t)), `${t} must not appear in any GRANT`);
     assert.ok(!sql.includes(`'${t}'`), `${t} must not be named anywhere as a grant target`);
   }
   assert.ok(!sql.includes('song_submissions'), 'the role has no access to the submissions inbox at all');
+});
+
+test('the insert-only suggestions box gets INSERT and the id column and nothing more', () => {
+  for (const t of INSERT_ONLY) {
+    const mine = grants.filter((g) => mentions(g, t));
+    assert.deepStrictEqual(mine.sort(), [`GRANT INSERT ON ${t} TO ${ROLE};`, `GRANT SELECT (id) ON ${t} TO ${ROLE};`]);
+    assert.ok(!/\b(UPDATE|DELETE|TRUNCATE|ALL)\b/i.test(mine.join(' ')));
+  }
 });
 
 test('hidden columns are never granted and are excluded from the generated column lists', () => {

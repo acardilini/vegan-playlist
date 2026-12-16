@@ -33,7 +33,7 @@ test('a repeated ?q= is ignored, not a crash', () => {
 // Source guard: no file that serves a public request may name a hidden column.
 const PUBLIC_FILES = [
   'routes/spotify.js', 'routes/analysis.js', 'routes/analytics.js', 'routes/playlists.js', 'routes/youtube.js',
-  'routes/content.js', 'routes/stories.js', 'routes/submissions.js',
+  'routes/content.js', 'routes/stories.js', 'routes/suggestions.js', 'services/suggestions.js',
   'services/browseFilters.js', 'services/analysis.js', 'services/explore.js', 'services/dataset.js', 'services/words.js',
   'services/audioAnalysis.js', 'services/genres.js', 'services/referenceCodebook.js', 'services/stories.js',
   'services/facetSql.js', 'services/liveSongs.js',

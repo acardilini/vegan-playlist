@@ -68,7 +68,7 @@ test('a valid id that does not exist is still a 404', async () => {
 });
 
 test('no public route file puts error details in a response', () => {
-  for (const f of ['spotify', 'playlists', 'youtube', 'submissions', 'analytics', 'analysis', 'content', 'stories']) {
+  for (const f of ['spotify', 'playlists', 'youtube', 'suggestions', 'analytics', 'analysis', 'content', 'stories']) {
     const src = fs.readFileSync(path.join(__dirname, '..', 'routes', `${f}.js`), 'utf8');
     assert.ok(!/details\s*:/.test(src), `routes/${f}.js still sends "details:"`);
   }
