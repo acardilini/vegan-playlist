@@ -11,7 +11,7 @@ const artistLink = (key) => `/admin/artists?queue=${key}`;
 
 // One list per card, in priority order: [queue key, label]. Counts come from the payload by key.
 const SONG_ROWS = [
-  ['inbox', 'Inbox'], ['to-process', 'To be processed'], ['to-finalise', 'To finalise'], ['needs-lyrics', 'Needs lyrics'],
+  ['inbox', 'Inbox'], ['reports', 'Reports'], ['to-process', 'To be processed'], ['to-finalise', 'To finalise'], ['needs-lyrics', 'Needs lyrics'],
   ['check-transcripts', 'Check transcripts'], ['needs-language', 'Needs language'], ['needs-genre', 'Needs genre'],
   ['needs-cover', 'Needs cover'], ['needs-album', 'Needs album'], ['needs-released', 'Needs released'],
 ];

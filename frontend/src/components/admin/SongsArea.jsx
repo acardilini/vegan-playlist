@@ -5,15 +5,16 @@ import QueueRail from './QueueRail';
 import SongQueueList from './SongQueueList';
 import AddSongPanel from './AddSongPanel';
 import InboxList from './InboxList';
+import ReportsList from './ReportsList';
 import SpotifyLists from './SpotifyLists';
 import JunkLyricsList from './JunkLyricsList';
 
 const DEFAULT_QUEUE = 'to-process';
 // Only these queues are selectable — Needs analysis is rail-disabled (reserved for
 // sub-project B). Guard against a stale/typo'd ?queue= landing on a queue that can't
-// render. 'inbox' renders InboxList, and 'spotify' SpotifyLists; the rest render SongQueueList.
+// render. 'inbox' renders InboxList, 'reports' ReportsList, and 'spotify' SpotifyLists; the rest render SongQueueList.
 const SELECTABLE_QUEUES = [
-  'inbox', 'to-process', 'needs-lyrics', 'needs-cover', 'needs-album', 'needs-released', 'needs-language', 'language-suggested', 'check-transcripts', 'needs-genre', 'genre-from-artist', 'genre-from-audio', 'genre-conflicts', 'needs-video', 'no-video', 'broken-video', 'junk-lyrics', 'needs-sample-approval', 'check-links', 'polish-summaries',
+  'inbox', 'reports', 'to-process', 'needs-lyrics', 'needs-cover', 'needs-album', 'needs-released', 'needs-language', 'language-suggested', 'check-transcripts', 'needs-genre', 'genre-from-artist', 'genre-from-audio', 'genre-conflicts', 'needs-video', 'no-video', 'broken-video', 'junk-lyrics', 'needs-sample-approval', 'check-links', 'polish-summaries',
   'to-transcribe', 'lyrics-on-hold', 'remind-later', 'to-finalise', 'live', 'all', 'featured', 'spotify',
 ];
 
@@ -46,6 +47,8 @@ function SongsArea() {
         <QueueRail counts={counts} activeQueue={activeQueue} onSelect={selectQueue} />
         {activeQueue === 'inbox'
           ? <InboxList refreshKey={refreshKey} onChanged={() => { loadCounts(); setRefreshKey(k => k + 1); }} />
+          : activeQueue === 'reports'
+          ? <ReportsList refreshKey={refreshKey} onChanged={() => { loadCounts(); setRefreshKey(k => k + 1); }} />
           : activeQueue === 'spotify'
             ? <SpotifyLists />
             : activeQueue === 'junk-lyrics'

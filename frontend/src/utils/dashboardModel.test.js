@@ -36,9 +36,17 @@ test('the songs card hides zero rows, keeps list order and caps at four', () => 
   // non-zero in list order: inbox, to-process, to-finalise, needs-lyrics, check-transcripts, needs-genre, needs-cover
   assert.deepEqual(c.rows.map((r) => r.key), ['inbox', 'to-process', 'to-finalise', 'needs-lyrics']);
   assert.equal(c.more, 3);
-  assert.equal(c.clear, 3); // needs-language, needs-album, needs-released
+  assert.equal(c.clear, 4); // reports (absent = zero), needs-language, needs-album, needs-released
   assert.deepEqual(c.rows[0], { key: 'inbox', label: 'Inbox', count: 4, to: '/admin/songs?queue=inbox' });
   assert.equal(c.open, '/admin/songs');
+});
+
+test('waiting visitor reports show right after the Inbox and link to the Reports queue', () => {
+  const o = overview();
+  o.songs.queues.reports = 2;
+  const c = card(o, 'songs');
+  assert.deepEqual(c.rows.map((r) => r.key).slice(0, 2), ['inbox', 'reports']);
+  assert.deepEqual(c.rows[1], { key: 'reports', label: 'Reports', count: 2, to: '/admin/songs?queue=reports' });
 });
 
 test('headline numbers are formatted and carry their sub text', () => {

@@ -1,7 +1,7 @@
 // Presentational queue rail. Groups + labels the derived queues; the disabled
 // slot (Needs analysis) is reserved for sub-project B.
 const GROUPS = [
-  ['Capture', [['inbox', 'Inbox', false], ['to-process', 'To be processed', false]]],
+  ['Capture', [['inbox', 'Inbox', false], ['reports', 'Reports', false], ['to-process', 'To be processed', false]]],
   ['Needs work', [
     ['needs-lyrics', 'Needs lyrics', false],
     ['check-transcripts', 'Check transcripts', false],

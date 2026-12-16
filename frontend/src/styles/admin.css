@@ -233,6 +233,17 @@
 .inbox-excerpt { white-space: pre-wrap; color: var(--text-muted); border-left: 2px solid var(--border-hairline); padding-left: var(--space-3); }
 .inbox-actions { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
 .inbox-actions .input { flex: 1; min-width: 160px; max-width: 320px; }
+/* Reports queue: the shared .adm-row, but the body wraps (visitor notes are sentences, not one-line names). */
+.rp-row { align-items: flex-start; gap: var(--space-3); padding: var(--space-2) 0; }
+.rp-kind { margin-top: 2px; }
+.rp-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.rp-head { display: flex; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; }
+.rp-field { color: var(--text-secondary); }
+.rp-says { color: var(--text-muted); }
+.rp-note { color: var(--text-primary); overflow-wrap: anywhere; white-space: pre-wrap; }
+.rp-links { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.rp-actions { flex: none; display: flex; gap: var(--space-2); }
+@media (max-width: 560px) { .rp-row { flex-wrap: wrap; } .rp-actions { flex: 1 1 100%; } }
 
 /* Find videos (sub-project D) */
 .wb-vsearch { border: 1px solid var(--border-hairline); border-radius: var(--radius-md); margin-bottom: var(--space-3); background: var(--bg-surface); }
