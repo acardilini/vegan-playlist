@@ -1,7 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert');
 const { buildDumpCommand } = require('../scripts/snapshotCommand');
-const { findViolations, findPrivilegeProblems } = require('../scripts/verifySnapshot');
+const { findViolations, findPrivilegeProblems, findInsertOnlyProblems, findPullRoleProblems } = require('../scripts/verifySnapshot');
 const { PUBLIC_TABLES, PRIVATE_TABLES, INSERT_ONLY } = require('../database/dataBoundary');
 
 const cmd = buildDumpCommand({ dbName: 'vegan_playlist', user: 'postgres', outFile: 'snapshot.dump' });
@@ -49,9 +49,45 @@ test('findPrivilegeProblems names every private table the web role can touch and
 test('every private table and hidden column is checked, and a missing answer counts as a problem (fails closed)', () => {
   const { privilegeTargets } = require('../scripts/verifySnapshot');
   const t = privilegeTargets();
-  for (const name of PRIVATE_TABLES) assert.ok(t.tables.includes(name), name);
+  for (const name of PRIVATE_TABLES.filter((x) => !INSERT_ONLY.includes(x))) assert.ok(t.tables.includes(name), name);
   assert.ok(t.columns.includes('songs.your_review'));
   assert.ok(t.columns.includes('artists.discography_review_notes'));
   // an answer that is missing (undefined) is not "no access"
   assert.deepStrictEqual(findPrivilegeProblems({ tables: { song_lyrics: undefined }, columns: {} }), ['song_lyrics']);
+});
+
+test('the insert-only suggestions box is not a private table that must be empty or untouchable', () => {
+  const { privilegeTargets } = require('../scripts/verifySnapshot');
+  assert.ok(!privilegeTargets().tables.includes('visitor_suggestions'));
+  assert.deepStrictEqual(findViolations({ visitor_suggestions: 12 }), []);
+  assert.ok(INSERT_ONLY.includes('visitor_suggestions'));
+});
+
+const goodBox = { exists: true, insert: true, selectId: true, selectOther: false, update: false, delete: false, truncate: false };
+
+test('findInsertOnlyProblems accepts exactly insert + id and names the table for anything else (fails closed)', () => {
+  assert.deepStrictEqual(findInsertOnlyProblems({ visitor_suggestions: goodBox }), []);
+  for (const bad of [
+    { exists: false }, { insert: false }, { selectId: false }, { selectOther: true },
+    { update: true }, { delete: true }, { truncate: true }, { insert: undefined }, { selectOther: undefined },
+  ]) {
+    assert.deepStrictEqual(findInsertOnlyProblems({ visitor_suggestions: { ...goodBox, ...bad } }), ['visitor_suggestions'], JSON.stringify(bad));
+  }
+  assert.deepStrictEqual(findInsertOnlyProblems({}), ['visitor_suggestions'], 'no answer is a problem');
+});
+
+const noAccess = { select: false, insert: false, update: false, delete: false };
+const goodPull = { exists: true, tables: { visitor_suggestions: { ...noAccess, select: true, delete: true }, songs: noAccess, song_lyrics: noAccess } };
+
+test('findPullRoleProblems accepts select+delete on the suggestions box only and names anything more or less', () => {
+  assert.deepStrictEqual(findPullRoleProblems(goodPull), []);
+  assert.deepStrictEqual(findPullRoleProblems({ exists: false, tables: {} }), ['role']);
+  const withTable = (name, patch) => ({ ...goodPull, tables: { ...goodPull.tables, [name]: { ...(goodPull.tables[name] || noAccess), ...patch } } });
+  assert.deepStrictEqual(findPullRoleProblems(withTable('songs', { select: true })), ['songs']);
+  assert.deepStrictEqual(findPullRoleProblems(withTable('song_lyrics', { delete: true })), ['song_lyrics']);
+  assert.deepStrictEqual(findPullRoleProblems(withTable('visitor_suggestions', { delete: false })), ['visitor_suggestions']);
+  assert.deepStrictEqual(findPullRoleProblems(withTable('visitor_suggestions', { select: undefined })), ['visitor_suggestions']);
+  assert.deepStrictEqual(findPullRoleProblems(withTable('visitor_suggestions', { insert: true })), ['visitor_suggestions']);
+  const missingBox = { exists: true, tables: { songs: noAccess } };
+  assert.deepStrictEqual(findPullRoleProblems(missingBox), ['visitor_suggestions']);
 });

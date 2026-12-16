@@ -40,7 +40,7 @@ async function expectDenied(name, sql) {
 }
 
 async function main() {
-  const app = createApp({ admin: false, submissions: false });
+  const app = createApp({ admin: false, suggestions: false });
   const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -109,16 +109,35 @@ async function main() {
   const admin = await fetch(`${base}/api/admin/session`);
   line(admin.status === 404, 'GET /api/admin/session is 404 on the public app', `status ${admin.status}`);
 
-  // The first hosted launch is read-only: the submit route does not exist and the status route says so.
-  const post = await fetch(`${base}/api/submissions/submit`, {
+  // With suggestions off the route does not exist and the status route says so.
+  const post = await fetch(`${base}/api/suggestions`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ song_title: 'ZZZSMOKE', artist_name: 'ZZZSMOKE artist' }),
+    body: JSON.stringify({ kind: 'new_song', title: 'ZZZSMOKE', artist_name: 'ZZZSMOKE artist' }),
   });
-  line(post.status === 404, 'POST /api/submissions/submit is 404 (submissions are off)', `status ${post.status}`);
-  const status = await fetch(`${base}/api/submissions/status`);
+  line(post.status === 404, 'POST /api/suggestions is 404 (suggestions are off)', `status ${post.status}`);
+  const status = await fetch(`${base}/api/suggestions/status`);
   const statusBody = status.status === 200 ? await status.json() : null;
-  line(Boolean(statusBody) && statusBody.enabled === false, 'GET /api/submissions/status says enabled: false', `status ${status.status}`);
+  line(Boolean(statusBody) && statusBody.enabled === false, 'GET /api/suggestions/status says enabled: false', `status ${status.status}`);
+
+  // The suggestions box: the live role may add a row and count rows (proved inside a transaction that is rolled back),
+  // and nothing else.
+  const box = await webPool.connect();
+  try {
+    await box.query('BEGIN');
+    await box.query("INSERT INTO visitor_suggestions (kind, title, artist_name) VALUES ('new_song', 'ZZZSMOKE', 'ZZZSMOKE')");
+    const n = (await box.query('SELECT count(*)::int AS n FROM visitor_suggestions')).rows[0].n;
+    line(n >= 1, 'can add to the suggestions box and count its rows', `count ${n}`);
+  } catch (e) {
+    line(false, 'can add to the suggestions box and count its rows', `error code ${e.code}`);
+  } finally {
+    await box.query('ROLLBACK').catch(() => {});
+    box.release();
+  }
+  await expectDenied('cannot read what visitors wrote', 'SELECT note FROM visitor_suggestions LIMIT 1');
+  await expectDenied('cannot read the suggestions box in full', 'SELECT * FROM visitor_suggestions LIMIT 1');
+  await expectDenied('cannot change a suggestion', "UPDATE visitor_suggestions SET note = 'x'");
+  await expectDenied('cannot delete a suggestion', 'DELETE FROM visitor_suggestions');
 
   // What the restricted role must NOT be able to read.
   await expectDenied('cannot read song_lyrics', 'SELECT 1 FROM song_lyrics LIMIT 1');
