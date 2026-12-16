@@ -7,7 +7,7 @@ const { coded } = require('./bandCheck/errors');
 const { normalizeBandcampOrigin } = require('./bandCheck/bandcamp');
 const { getFacts, nameKey, SOURCE_NAMES, saveFacts, addMember, updateMember } = require('./artistFacts');
 const { STANCES, update: updateArtist } = require('./artists');
-const { COUNTRY_NAMES, isCountryName } = require('../utils/countryNames');
+const { COUNTRY_CHOICES, isCountryName, isCountryChoice } = require('../utils/countryNames');
 
 const QUEUES = [
   { key: 'enr-review', label: 'To review' },
@@ -620,7 +620,7 @@ async function countryQueue(db, { tier } = {}) {
   const use = TIERS.includes(tier) ? tier : 'exact';
   const rows = items.filter((it) => it.tier === use).map((it) => it.row)
     .sort((x, y) => y.live_songs - x.live_songs || x.name.toLowerCase().localeCompare(y.name.toLowerCase()) || x.id - y.id);
-  return { tier: use, counts: tallyTiers(items), rows, countries: COUNTRY_NAMES };
+  return { tier: use, counts: tallyTiers(items), rows, countries: COUNTRY_CHOICES };
 }
 
 // ---- saving countries in bulk ---------------------------------------------------------------------------------------
@@ -649,7 +649,7 @@ async function saveOneCountry(db, item) {
     const given = typeof item.country === 'string' ? item.country.trim() : item.country;
     const chosen = given === undefined || given === null || given === '' ? proposed : given;
     if (chosen === null) { await client.query('ROLLBACK'); return { reason: 'no_country' }; }
-    if (!isCountryName(chosen)) { await client.query('ROLLBACK'); return { reason: 'bad_name' }; }
+    if (!isCountryChoice(chosen)) { await client.query('ROLLBACK'); return { reason: 'bad_name' }; }
     const patch = { country: chosen };
     if (chosen === proposed && SOURCES.has(p.country_source)) patch.country_source = p.country_source;
     await saveFacts(client, id, patch);

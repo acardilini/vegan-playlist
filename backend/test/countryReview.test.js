@@ -2,7 +2,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert');
 const pool = require('../database/db');
 const { tierOf, TIERS, countryQueue, countryCounts } = require('../services/artistEnrichment');
-const { COUNTRY_NAMES } = require('../utils/countryNames');
+const { COUNTRY_CHOICES } = require('../utils/countryNames');
 
 // Fixture sentinel for this file: ZZZCTQ (artist names, song titles). Proposal rows cascade from the sentinel artists.
 // The live database holds real rows, so every assertion looks only at the sentinel rows (by name) or at a delta.
@@ -187,7 +187,8 @@ test('a row carries only the allow-listed keys, and the result carries the count
   const q = await countryQueue(pool, { tier: 'exact' });
   const row = find(q.rows, 'ZZZCTQ Keys');
   assert.deepEqual(Object.keys(row).sort(), ['confidence', 'flagged', 'id', 'live_songs', 'name', 'proposed', 'source']);
-  assert.deepEqual(q.countries, COUNTRY_NAMES);
+  assert.deepEqual(q.countries, COUNTRY_CHOICES);
+  assert.equal(q.countries[0], 'International');
   assert.equal(q.tier, 'exact');
   await clean();
 });

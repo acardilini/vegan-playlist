@@ -23,4 +23,11 @@ const SET = new Set(COUNTRY_NAMES);
 
 const isCountryName = (value) => typeof value === 'string' && SET.has(value);
 
-module.exports = { COUNTRY_NAMES, isCountryName };
+// A band that has worked in several countries (the curator's call, 2026-12-14). It is a saveable CHOICE, not a country: it is
+// not in COUNTRY_NAMES and isCountryName rejects it, so a map or atlas that keys on real countries leaves these artists out
+// instead of guessing a place.
+const INTERNATIONAL = 'International';
+const COUNTRY_CHOICES = Object.freeze([INTERNATIONAL, ...COUNTRY_NAMES]);
+const isCountryChoice = (value) => value === INTERNATIONAL || isCountryName(value);
+
+module.exports = { COUNTRY_NAMES, isCountryName, INTERNATIONAL, COUNTRY_CHOICES, isCountryChoice };

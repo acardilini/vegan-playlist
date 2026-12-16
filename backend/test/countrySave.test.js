@@ -195,3 +195,16 @@ test('saving leaves the identity, the proposal and the review table untouched', 
   assert.equal((await stored(id)).musicbrainz_id, null);
   await clean();
 });
+
+test('International can be saved as the country, only with that exact spelling, and is credited to the curator', async () => {
+  await clean();
+  const id = await live('ZZZCTS Intl', { country: 'Spain', source: 'Gemini Web Search', confidence: 'MEDIUM' });
+  for (const bad of ['international', 'INTERNATIONAL', 'Multiple']) {
+    assert.deepEqual((await saveCountries(pool, [{ artistId: id, country: bad }])).skipped, [{ artistId: id, reason: 'bad_name' }], bad);
+  }
+  assert.equal((await stored(id)).country, null);
+  assert.deepEqual(await saveCountries(pool, [{ artistId: id, country: 'International' }]), { saved: 1, skipped: [] });
+  const a = await stored(id);
+  assert.deepEqual([a.country, a.country_source], ['International', 'Added by curator']);
+  await clean();
+});
