@@ -170,10 +170,55 @@ test('acceptField on first_release_year saves the year and its source through sa
 
 test('acceptField on a locked row is CONFLICT and writes nothing', async () => {
   const id = await mkArtist('ZZZENW Locked');
-  await mkProposal(id, { mbid: randomUUID(), confidence: 'HIGH', country: 'Chile', country_source: 'MusicBrainz' });
+  await mkProposal(id, { mbid: randomUUID(), confidence: 'HIGH', formed: 1999, formed_source: 'MusicBrainz' });
   const pre = await artistRow(id);
-  await assert.rejects(svc.acceptField(pool, id, 'country'), (e) => e.code === 'CONFLICT' && e.message === 'Approve the match first');
+  await assert.rejects(svc.acceptField(pool, id, 'formed_year'), (e) => e.code === 'CONFLICT' && e.message === 'Approve the match first');
   assert.deepEqual(await artistRow(id), pre);
+});
+
+test('the country alone can be accepted per row while the match waits for approval, and nothing else changes', async () => {
+  const id = await mkArtist('ZZZENW CountryOverride');
+  await mkProposal(id, { mbid: randomUUID(), confidence: 'HIGH', country: 'Chile', country_source: 'MusicBrainz', formed: 1999, formed_source: 'MusicBrainz' });
+  const r = await svc.getReview(pool, id);
+  assert.equal(r.match.state, 'needs-approval');
+  const c = r.fields.find((f) => f.field === 'country');
+  assert.deepEqual([c.locked, c.overridable], [true, true]);
+  assert.equal(r.fields.find((f) => f.field === 'formed_year').overridable, false);
+  const after = await svc.acceptField(pool, id, 'country');
+  const a = await artistRow(id);
+  assert.deepEqual([a.country, a.country_source], ['Chile', 'MusicBrainz']);
+  assert.equal(a.musicbrainz_id, null, 'the identity is not approved by accepting a country');
+  assert.equal(after.match.state, 'needs-approval');
+  assert.equal((await pool.query(`SELECT count(*)::int n FROM artist_enrichment_review WHERE artist_id = $1 AND match_decision IS NOT NULL`, [id])).rows[0].n, 0);
+  await assert.rejects(svc.acceptField(pool, id, 'formed_year'), (e) => e.code === 'CONFLICT');
+});
+
+test('Accept all still skips a locked country: the per-row override is not a bulk path', async () => {
+  const id = await mkArtist('ZZZENW CountryBulk');
+  await mkProposal(id, { mbid: randomUUID(), confidence: 'HIGH', country: 'Chile', country_source: 'MusicBrainz' });
+  const res = await svc.acceptAll(pool, id);
+  assert.deepEqual(res.skipped.map((s) => [s.field, s.reason]), [['country', 'locked']]);
+  assert.equal((await artistRow(id)).country, null);
+});
+
+test('a rejected match or a wrong-identity verdict keeps the country locked, with no override', async () => {
+  const mb = randomUUID();
+  const rej = await mkArtist('ZZZENW CountryRejected');
+  await mkProposal(rej, { mbid: mb, confidence: 'HIGH', country: 'Chile', country_source: 'MusicBrainz' });
+  await svc.decideMatch(pool, rej, 'reject');
+  const rr = await svc.getReview(pool, rej);
+  assert.equal(rr.match.state, 'rejected');
+  assert.deepEqual([rr.fields[0].locked, rr.fields[0].overridable], [true, false]);
+  await assert.rejects(svc.acceptField(pool, rej, 'country'), (e) => e.code === 'CONFLICT');
+
+  const wrong = await mkArtist('ZZZENW CountryWrongId');
+  await mkProposal(wrong, { mbid: randomUUID(), confidence: 'EXACT_ID', country: 'Chile', country_source: 'MusicBrainz',
+    conflicts: { l4c2_resolution: { status: 'WRONG_MBID_IDENTITY_CORRECTED' } } });
+  const rw = await svc.getReview(pool, wrong);
+  assert.equal(rw.match.wrong_identity, true);
+  assert.deepEqual([rw.fields[0].locked, rw.fields[0].overridable], [true, false]);
+  await assert.rejects(svc.acceptField(pool, wrong, 'country'), (e) => e.code === 'CONFLICT');
+  assert.equal((await artistRow(wrong)).country, null);
 });
 
 test('acceptField with an unknown field name is BAD_INPUT; a field with no proposal is NOT_FOUND', async () => {
@@ -289,7 +334,8 @@ test('pretrusted + id proposed for another artist -> needs-approval, acceptAll s
   assert.ok(r.warnings.some((w) => w.field === 'match'), 'the match warning stays');
   assert.deepEqual(r.fields.map((f) => [f.field, f.locked]), [['country', true], ['formed_year', true], ['bandcamp_url', false]]);
   assert.equal(r.members[0].locked, true);
-  await assert.rejects(svc.acceptField(pool, id, 'country'), (e) => e.code === 'CONFLICT' && e.message === 'Approve the match first');
+  assert.equal(r.fields[0].overridable, true, 'a shared id still lets the curator accept the country by hand');
+  await assert.rejects(svc.acceptField(pool, id, 'formed_year'), (e) => e.code === 'CONFLICT' && e.message === 'Approve the match first');
   const res = await svc.acceptAll(pool, id);
   assert.deepEqual(res.applied, []);
   assert.deepEqual(res.skipped.map((s) => [s.field, s.reason]).sort(),
@@ -346,7 +392,7 @@ test('approve, then clear the id under Links: the MusicBrainz/Wikidata rows lock
   const r = await svc.getReview(pool, id);
   assert.equal(r.match.state, 'needs-approval');
   assert.deepEqual(r.fields.map((f) => [f.field, f.locked]), [['country', true], ['formed_year', true], ['last_release_year', false]]);
-  await assert.rejects(svc.acceptField(pool, id, 'country'), (e) => e.code === 'CONFLICT' && e.message === 'Approve the match first');
+  await assert.rejects(svc.acceptField(pool, id, 'formed_year'), (e) => e.code === 'CONFLICT' && e.message === 'Approve the match first');
   const res = await svc.acceptAll(pool, id);
   assert.deepEqual(res.applied, ['last_release_year']);
   assert.deepEqual(res.skipped.map((s) => [s.field, s.reason]).sort(), [['country', 'locked'], ['formed_year', 'locked']]);

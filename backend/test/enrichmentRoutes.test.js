@@ -27,8 +27,8 @@ before(async () => {
   // A proposal naming a MusicBrainz id the curator has not approved: its fields are locked.
   lockedId = (await pool.query(`INSERT INTO artists (name, data_source) VALUES ('ZZZENT Locked','manual') RETURNING id`)).rows[0].id;
   await pool.query(
-    `INSERT INTO artist_enrichment_proposals (artist_id, proposed_musicbrainz_id, mbid_match_method, mbid_confidence, proposed_country, country_source, layers_completed, review_status, updated_at)
-     VALUES ($1,'11111111-2222-4333-8444-555555555555','MB_TITLE_VERIFIED','HIGH','Italy','MusicBrainz','{}','pending',TIMESTAMP '2026-01-01 00:00:00')`, [lockedId]);
+    `INSERT INTO artist_enrichment_proposals (artist_id, proposed_musicbrainz_id, mbid_match_method, mbid_confidence, proposed_country, country_source, proposed_formed_year, formed_source, layers_completed, review_status, updated_at)
+     VALUES ($1,'11111111-2222-4333-8444-555555555555','MB_TITLE_VERIFIED','HIGH','Italy','MusicBrainz',1999,'MusicBrainz','{}','pending',TIMESTAMP '2026-01-01 00:00:00')`, [lockedId]);
   plainId = (await pool.query(`INSERT INTO artists (name, data_source) VALUES ('ZZZENT Plain','manual') RETURNING id`)).rows[0].id;
 });
 after(async () => { await clean(); await new Promise((r) => server.close(r)); await pool.end(); });
@@ -95,7 +95,7 @@ test('accept: both or neither of field/member is 400; non-strings are 400; a loc
   assert.equal((await call('POST', p, { field: 5 })).status, 400);
   assert.equal((await call('POST', p, { member: ['x'] })).status, 400);
   assert.equal((await call('POST', p, { field: 'nonsense' })).status, 400);
-  assert.equal((await call('POST', p, { field: 'country' })).status, 409);
+  assert.equal((await call('POST', p, { field: 'formed_year' })).status, 409); // locked (only a country can be accepted while the match waits)
   assert.equal((await call('POST', '/artists/999999999/enrichment/accept', { field: 'country' })).status, 404);
 });
 

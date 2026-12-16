@@ -173,7 +173,10 @@ function linkFor(source, proposal) {
   return null;
 }
 
-function buildFields(proposal, stored, state) {
+// `overridable`: a locked COUNTRY the curator may still accept by hand, one row at a time, while the match only waits for
+// approval (a shared id included). Accepting it never approves the match or writes an identity. It stays locked when the
+// curator rejected the match or the analysis said the id belongs to another act: that country is probably wrong.
+function buildFields(proposal, stored, state, wrongId = false) {
   const out = [];
   for (const { field, label, prefix } of FIELDS) {
     let proposed = proposal[`proposed_${field}`];
@@ -183,12 +186,13 @@ function buildFields(proposal, stored, state) {
     const current = stored[field] === undefined ? null : stored[field];
     if (proposed === current) continue;
     out.push({ field, label, current, proposed, source, confidence: proposal[`${prefix}_confidence`] || null,
-      link: linkFor(source, proposal), locked: isLocked(source, state) });
+      link: linkFor(source, proposal), locked: isLocked(source, state),
+      overridable: field === 'country' && isLocked(source, state) && state === 'needs-approval' && !wrongId });
   }
   const origin = normalizeBandcampOrigin(proposal.proposed_bandcamp_url);
   if (origin && origin !== normalizeBandcampOrigin(stored.bandcamp_url)) {
     out.push({ field: 'bandcamp_url', label: 'Bandcamp', current: stored.bandcamp_url || null, proposed: origin, source: 'Bandcamp',
-      confidence: null, link: origin, locked: isLocked('Bandcamp', state) });
+      confidence: null, link: origin, locked: isLocked('Bandcamp', state), overridable: false });
   }
   return out;
 }
@@ -372,7 +376,7 @@ async function getReview(db, artistId) {
       method: proposal.mbid_match_method || null, confidence: proposal.mbid_confidence || null,
       url: mbUrl(proposedMbid), shared_with: shared, wrong_identity: wrongId, catalogue,
     },
-    fields: buildFields(proposal, stored, state),
+    fields: buildFields(proposal, stored, state, wrongId),
     members: buildMembers(proposedMembers, facts.members, state),
     vegan_hints: cleanHints(proposal.proposed_members),
     story: buildStory(proposal, artist),
@@ -475,7 +479,8 @@ async function acceptField(db, artistId, field) {
   const r = await reviewWithProposal(db, artistId);
   const row = r.fields.find((f) => f.field === field);
   if (!row) throw coded('NOT_FOUND', 'Nothing proposed for that field');
-  await applyField(db, artistId, row);
+  // The curator's explicit click on a country row may pass its lock (see buildFields); Accept all never does.
+  await applyField(db, artistId, row.overridable ? { ...row, locked: false } : row);
   return getReview(db, artistId);
 }
 

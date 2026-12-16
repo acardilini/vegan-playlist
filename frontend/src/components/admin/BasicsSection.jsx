@@ -95,9 +95,10 @@ function BasicsSection({ artist, enr, save, refreshKey, onIdentitySaved, onChang
                         <SourceText source={r.proposal.source} link={r.proposal.link} artist={artist} />
                         {r.proposal.confidence && ` · ${confidenceLabel(r.proposal.confidence)}`}
                       </span>
-                      {r.proposal.locked
+                      {r.proposal.locked && !r.proposal.overridable
                         ? <span className="band-meta">Approve the match first</span>
                         : <button className="aw-accept" disabled={busy} onClick={() => accept(() => acceptField(reviewField(r.key)))}>Accept</button>}
+                      {r.proposal.locked && r.proposal.overridable && <span className="band-meta">match not approved</span>}
                       <button className="aw-skip" onClick={() => skip(`field:${r.key}`)}>Skip</button>
                     </div>
                   )}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { songsBackLink, songsBackLabel } from './songsBackLink.js';
+import { songsBackLink, songsBackLabel, customBack } from './songsBackLink.js';
 
 test('back goes to the rail the song was opened from', () => {
   assert.equal(songsBackLink({ from: 'check-transcripts', ids: [1], index: 0 }), '/admin/songs?queue=check-transcripts');
@@ -38,4 +38,13 @@ test('the back button says where it goes: a short custom label, else Back to Son
   assert.equal(songsBackLabel({ backLabel: '   ' }), 'Back to Songs');
   assert.equal(songsBackLabel({ backLabel: 42 }), 'Back to Songs');
   assert.equal(songsBackLabel({ backLabel: 'x'.repeat(41) }), 'Back to Songs');
+});
+
+test('customBack gives the linking screen its own way back (path and label) only for a safe /admin path', () => {
+  assert.deepEqual(customBack({ backTo: '/admin/artists?queue=countries&tier=guess', backLabel: 'Back to Review countries' }),
+    { to: '/admin/artists?queue=countries&tier=guess', label: 'Back to Review countries' });
+  assert.deepEqual(customBack({ backTo: '/admin/artists?queue=countries' }), { to: '/admin/artists?queue=countries', label: 'Back' });
+  for (const bad of [null, undefined, {}, { backTo: 'https://evil.example' }, { backTo: '//evil.example' }, { backTo: '/admin/../x' }, { backTo: 7 }]) {
+    assert.equal(customBack(bad), null, String(bad && bad.backTo));
+  }
 });

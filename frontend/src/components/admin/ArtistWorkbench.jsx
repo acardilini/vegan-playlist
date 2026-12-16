@@ -8,13 +8,14 @@ import MergeDialog from './MergeDialog';
 import CatalogueReview from './CatalogueReview';
 import useEnrichmentReview from './useEnrichmentReview';
 import { AutoText } from './SavedField';
+import { customBack } from '../../utils/songsBackLink';
 import {
   tabFromSearch, searchWithTab, mergeWithFromSearch, searchWithoutMergeWith, bannerItems,
 } from '../../utils/workbenchView';
 
 // The artist page: header, "Needs you" banner, Details | Catalogue tabs (the tab is in the URL), and the merge dialog.
 // Slice 1 builds the shell and section 1; the panels under it are temporary until the Basics and Story slices replace them.
-function WorkbenchBody({ artist, save, onIdentitySaved, goNext, go, idx, navState, back, onMerged }) {
+function WorkbenchBody({ artist, save, onIdentitySaved, goNext, go, idx, navState, back, backLabel, onMerged }) {
   const location = useLocation();
   const navigate = useNavigate();
   const [focus, setFocus] = useState({ open: null, n: 0 }); // identity row requested by the Catalogue panel
@@ -38,13 +39,13 @@ function WorkbenchBody({ artist, save, onIdentitySaved, goNext, go, idx, navStat
   const enr = useEnrichmentReview(artist, { onIdentitySaved: identitySaved, onChanged: factsChanged });
   const needIdentity = useCallback((source) => {
     setFocus((f) => ({ open: source, n: f.n + 1 }));
-    navigate({ search: searchWithTab(location.search, 'details') }, { replace: true });
-  }, [navigate, location.search]);
+    navigate({ search: searchWithTab(location.search, 'details') }, { replace: true, state: location.state });
+  }, [navigate, location.search, location.state]);
 
   const openMerge = (other) => { opener.current = document.activeElement; setMergeOpen({ other }); };
   const closeMerge = () => {
     setMergeOpen(null);
-    if (location.search.includes('mergeWith')) navigate({ search: searchWithoutMergeWith(location.search) }, { replace: true });
+    if (location.search.includes('mergeWith')) navigate({ search: searchWithoutMergeWith(location.search) }, { replace: true, state: location.state });
     const el = opener.current;
     opener.current = null;
     if (el && typeof el.focus === 'function' && document.contains(el)) el.focus();
@@ -70,13 +71,13 @@ function WorkbenchBody({ artist, save, onIdentitySaved, goNext, go, idx, navStat
   const finished = enr.review && enr.review.finished_at;
 
   const identity = { spotify: artist.spotify_id, bandcamp: artist.bandcamp_url, musicbrainz: artist.musicbrainz_id };
-  const setTab = (key) => navigate({ search: searchWithTab(location.search, key) }, { replace: true });
+  const setTab = (key) => navigate({ search: searchWithTab(location.search, key) }, { replace: true, state: location.state });
 
   return (
     <div className="workbench">
       <div className="wb-topbar">
         <div className="aw-header">
-          <Link to={back} className="btn btn-ghost btn-sm">&larr; Back to Artists</Link>
+          <Link to={back} className="btn btn-ghost btn-sm">&larr; {backLabel}</Link>
           <span className="aw-title"><AutoText inline label="Name" initial={artist.name} onSave={(v) => save({ name: v })} /></span>
           <span className="wb-artist">{artist.songs} songs · {artist.live_songs} live</span>
           {navState && idx >= 0 && (
@@ -202,7 +203,10 @@ function ArtistWorkbench() {
   const navState = location.state && Array.isArray(location.state.ids) ? location.state : null;
   const idx = navState ? navState.ids.indexOf(parseInt(id, 10)) : -1;
   const go = (t) => navigate(`/admin/artist/${navState.ids[t]}`, { state: { ...navState, index: t } });
-  const back = navState && navState.from ? `/admin/artists?queue=${navState.from}` : '/admin/artists';
+  // A screen that links here can name its own way back (Review countries does); else the rail the artist was opened from.
+  const custom = customBack(location.state);
+  const back = custom ? custom.to : navState && navState.from ? `/admin/artists?queue=${navState.from}` : '/admin/artists';
+  const backLabel = custom ? custom.label : 'Back to Artists';
   const goNext = () => (navState && idx >= 0 && idx < navState.ids.length - 1 ? go(idx + 1) : navigate(back));
   // After a merge the loser is gone: go to the keeper. When this artist is the keeper the route does not change, so re-read
   // it and re-mount the page (a fresh review, catalogue and facts).
@@ -213,7 +217,7 @@ function ArtistWorkbench() {
 
   return (
     <WorkbenchBody key={`${artist.id}:${mergeKey}`} artist={artist} save={save} onIdentitySaved={onIdentitySaved}
-      goNext={goNext} go={go} idx={idx} navState={navState} back={back} onMerged={onMerged} />
+      goNext={goNext} go={go} idx={idx} navState={navState} back={back} backLabel={backLabel} onMerged={onMerged} />
   );
 }
 export default ArtistWorkbench;

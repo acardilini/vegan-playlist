@@ -6,6 +6,14 @@
 // `backTo` is checked against a strict pattern: anything else (another site, `//host`, `..`) is ignored.
 const BACK_PATH = /^\/admin\/[a-z-]+(\?[a-z0-9=&_-]*)?$/i;
 
+// A screen's own way back (any /admin page, not only Songs): `{ to, label }` when the linking screen passed a safe `backTo`,
+// else null. The artist page uses it so Back from an artist opened out of Review countries returns there.
+export function customBack(navState) {
+  if (!navState || typeof navState.backTo !== 'string' || !BACK_PATH.test(navState.backTo)) return null;
+  const label = typeof navState.backLabel === 'string' ? navState.backLabel.trim() : '';
+  return { to: navState.backTo, label: label && label.length <= 40 ? label : 'Back' };
+}
+
 export function songsBackLink(navState) {
   if (navState && typeof navState.backTo === 'string' && BACK_PATH.test(navState.backTo)) return navState.backTo;
   const from = navState && typeof navState.from === 'string' ? navState.from : '';

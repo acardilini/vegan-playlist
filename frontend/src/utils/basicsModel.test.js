@@ -119,3 +119,10 @@ test('memberChangeText says what accepting does: a status, a role, or a status p
   assert.equal(memberChangeText({ kind: 'status', is_current: true, source: 'MusicBrainz', role: 'bass' }, null), 'Proposed: current, role bass (MusicBrainz)');
   assert.equal(memberChangeText({ kind: 'status', is_current: true, source: 'MusicBrainz', role: 'bass' }, 'drums'), 'Proposed: current (MusicBrainz)'); // a typed role is never replaced
 });
+
+test('factRows: a locked country the server says can be accepted by hand carries overridable; other proposals do not', () => {
+  const rv = review({ fields: [fieldRow('country', { proposed: 'Chile', locked: true, overridable: true }), fieldRow('formed_year', { proposed: 1990, locked: true })] });
+  const rows = factRows(facts(), rv, new Set());
+  assert.deepEqual([rows[0].proposal.locked, rows[0].proposal.overridable], [true, true]);
+  assert.deepEqual([rows[1].proposal.locked, rows[1].proposal.overridable], [true, false]);
+});

@@ -34,7 +34,7 @@ export function factRows(facts, review, skipped) {
   const proposalOf = (key) => {
     const r = byField.get(key);
     if (!r || skipped.has(`field:${key}`)) return null;
-    return { field: key, proposed: r.proposed, source: r.source, confidence: r.confidence || null, link: r.link || null, locked: !!r.locked };
+    return { field: key, proposed: r.proposed, source: r.source, confidence: r.confidence || null, link: r.link || null, locked: !!r.locked, overridable: !!r.overridable };
   };
   const rows = FACT_FIELDS.map(({ key, label, year }) => ({
     key, label, year, readOnly: false,

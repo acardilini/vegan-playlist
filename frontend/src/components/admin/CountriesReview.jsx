@@ -96,7 +96,7 @@ function CountriesReview({ onChanged }) {
                     onChange={() => setState((cur) => toggle(cur, r.id))} />
                 </span>
                 <span className="adm-col-name">
-                  <Link to={`/admin/artist/${r.id}`}>{r.name}</Link>{' '}
+                  <Link to={`/admin/artist/${r.id}`} state={{ backTo: `/admin/artists?queue=countries&tier=${tier}`, backLabel: 'Back to Review countries' }}>{r.name}</Link>{' '}
                   <span className="adm-pill">{r.live_songs} {r.live_songs === 1 ? 'song' : 'songs'}</span>
                 </span>
                 <span className="cr-col-country">
