@@ -25,9 +25,10 @@ test('the tables that must never leave this computer are private', () => {
   }
 });
 
-test('no table is insert-only while the live site is read-only (the suggestions project will add one)', () => {
-  assert.deepStrictEqual(INSERT_ONLY, []);
+test('the only insert-only table is the visitor suggestions box, and it is private', () => {
+  assert.deepStrictEqual(INSERT_ONLY, ['visitor_suggestions']);
   for (const t of INSERT_ONLY) assert.ok(PRIVATE_TABLES.includes(t));
+  assert.ok(PRIVATE_TABLES.includes('suggestion_reports'));
 });
 
 test('every hidden column is a real column of a public table', async () => {

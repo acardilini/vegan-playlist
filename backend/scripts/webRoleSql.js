@@ -8,8 +8,6 @@
 const { PUBLIC_TABLES, INSERT_ONLY, HIDDEN_COLUMNS } = require('../database/dataBoundary');
 
 const ROLE = 'vegan_playlist_web';
-// What `INSERT ... RETURNING` in routes/submissions.js hands back; Postgres needs SELECT on exactly these.
-const SUBMISSION_RETURNING = ['id', 'song_title', 'artist_name', 'status', 'created_at'];
 
 function columnGrant(table, hidden) {
   const excluded = hidden.map((c) => `'${c}'`).join(', ');
@@ -46,9 +44,11 @@ function buildWebRoleSql() {
   out.push("-- songs and artists: every column except the curator's private notes (the NOT IN lists).");
   for (const [table, hidden] of Object.entries(HIDDEN_COLUMNS)) out.push(columnGrant(table, hidden));
   out.push('');
-  // The first hosted launch is read-only: the role is granted nothing that writes (INSERT_ONLY is empty).
+  // INSERT_ONLY tables (the suggestions box): the role may add rows and read only the id (so a count works), never
+  // the content, and may not update or delete.
   for (const t of INSERT_ONLY) {
     out.push(`GRANT INSERT ON ${t} TO ${ROLE};`);
+    out.push(`GRANT SELECT (id) ON ${t} TO ${ROLE};`);
     out.push(`DO $$ BEGIN EXECUTE format('GRANT USAGE ON SEQUENCE %s TO ${ROLE}', pg_get_serial_sequence('public.${t}', 'id')); END $$;`);
   }
   return out.join('\n');

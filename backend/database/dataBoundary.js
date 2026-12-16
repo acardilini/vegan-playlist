@@ -46,11 +46,14 @@ const PRIVATE_TABLES = [
   'song_processing',
   'song_submissions',
   'spotify_update_log',
+  'suggestion_reports',
+  'visitor_suggestions',
 ];
 
-// Tables the live site may add rows to. None: the first hosted launch is read-only (song_submissions is private,
-// the role has no access to it and the submit route is off). Visitor suggestions are a later, separate project.
-const INSERT_ONLY = [];
+// Tables the live site may add rows to: only the visitor suggestions box. The live role gets INSERT and SELECT (id)
+// (so a count works) and nothing else; it can never read a suggestion back. The table is private (never in a
+// snapshot) and is deliberately excluded from the dump's structure too, so a restore cannot wipe waiting rows.
+const INSERT_ONLY = ['visitor_suggestions'];
 
 // Columns of public tables the restricted role gets no SELECT on: the curator's private notes.
 // (The public smoke, `npm run smoke:public`, proves the public routes never need them.)
