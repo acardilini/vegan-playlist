@@ -132,6 +132,8 @@ const MIN_POINT_N = 10; // a decade with fewer songs is withheld, never plotted 
 const DIMENSIONS = {
   vocal_style: { kind: 'audio-multi', noun: 'vocal style', basis: 'sound-analysed', clean: (v) => acoustic.cleanSelection('vocal_style', v), label: (c) => acoustic.codeLabel('vocal_style', c) },
   lyrical_tone: { kind: 'lyric-scalar', noun: 'tone', basis: 'lyric-coded', clean: (v) => metadata.cleanSelection('lyrical_tone', v), label: (c) => metadata.codeLabel('lyrical_tone', c) },
+  perspective: { kind: 'lyric-scalar', noun: 'point of view', basis: 'lyric-coded', clean: (v) => metadata.cleanSelection('perspective', v), label: (c) => metadata.codeLabel('perspective', c) },
+  emotions: { kind: 'lyric-multi', noun: 'emotion', basis: 'lyric-coded', clean: (v) => metadata.cleanSelection('emotions', v), label: (c) => metadata.codeLabel('emotions', c) },
 };
 
 function dimensionOf(name) {
@@ -186,6 +188,60 @@ function pct(result, code, decade) {
 
 function nOf(result, decade) {
   return String(decadeEntry(result, decade).n);
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Cohort tokens (Story 1): live counts, shares and medians over the whole catalogue or inside one group. A figure with
+// too few songs behind it is never printed (BAD_TOKEN), see storyCohort.MIN_N.
+// ---------------------------------------------------------------------------------------------------------------
+const cohortFns = require('./storyCohort');
+const storyCharts = require('./storyCharts');
+
+const COHORT_VARIANTS = new Set(['unit-field', 'profile-shift', 'contrast-mirror']);
+
+const COHORT_TOKENS = new Set(['n_total', 'n_code', 'pct_overall', 'pct_in', 'median_in']);
+
+// Dimensions only the Story 1 cohort reads (never a decade-bars / decade-lines column, so not in DIMENSIONS).
+const COHORT_ONLY = new Map([
+  ['advocacy', { clean: (v) => (v || []).filter((c) => analysis.SUBDIM.advocacy.has(c)) }],
+]);
+
+function cohortDim(name) {
+  if (typeof name !== 'string' || !cohortFns.COHORT_DIMS.has(name)) throw new StoryError('BAD_TOKEN', 'Token names an unknown dimension');
+  if (COHORT_ONLY.has(name)) return COHORT_ONLY.get(name);
+  if (!Object.prototype.hasOwnProperty.call(DIMENSIONS, name)) throw new StoryError('BAD_TOKEN', 'Token names an unknown dimension');
+  return DIMENSIONS[name];
+}
+
+function cohortCode(dimName, code) {
+  if (!cohortDim(dimName).clean([code]).length) throw new StoryError('BAD_TOKEN', `Unknown ${dimName} code`);
+  return code;
+}
+
+const pctText = (x) => `${Math.round(x * 100)}%`;
+
+function resolveCohortToken(cohort, name, args) {
+  const need = (n) => { if (args.length !== n) throw new StoryError('BAD_TOKEN', `Token ${name} needs ${n} arguments`); };
+  const quoted = (value) => {
+    if (value === null || value === undefined) throw new StoryError('BAD_TOKEN', `Too few songs to quote ${name}`);
+    return value;
+  };
+  if (name === 'n_total') { need(1); cohortDim(args[0]); return String(cohortFns.nTotal(cohort, args[0])); }
+  if (name === 'n_code') { need(2); return String(cohortFns.nCode(cohort, args[0], cohortCode(args[0], args[1]))); }
+  if (name === 'pct_overall') {
+    need(2);
+    return pctText(quoted(cohortFns.share(cohort, args[0], cohortCode(args[0], args[1]))));
+  }
+  if (name === 'pct_in') {
+    need(4);
+    return pctText(quoted(cohortFns.shareIn(cohort, args[0], cohortCode(args[0], args[1]), args[2], cohortCode(args[2], args[3]))));
+  }
+  if (name === 'median_in') {
+    need(3);
+    if (args[2] !== 'tempo_bpm') throw new StoryError('BAD_TOKEN', 'median_in only reads tempo_bpm');
+    return String(quoted(cohortFns.medianIn(cohort, args[0], cohortCode(args[0], args[1]))));
+  }
+  throw new StoryError('BAD_TOKEN', `Unknown or malformed token "${name}"`);
 }
 
 // Song cards for a story: only what the card shows. A song that is not live fails the story loudly.
@@ -252,7 +308,28 @@ function browseHref(spec) {
   return `/?${new URLSearchParams(pairs.map(([k, ...v]) => [k, v.join(':')])).toString()}`;
 }
 
-async function loadStory(db, slug, dir = DEFAULT_DIR) {
+// The three Story 1 charts. A builder's BAD_ARGS (an unknown code, a missing argument) is the story file's mistake: BAD_BLOCK.
+function cohortChart(cohort, block) {
+  const { variant, args } = block;
+  const need = (name) => { if (!args[name]) throw new StoryError('BAD_BLOCK', `@chart ${variant} needs ${name}=`); return args[name]; };
+  try {
+    if (variant === 'unit-field') {
+      return storyCharts.buildUnitField(cohort, { dimension: need('dimension'), highlights: csv(args.group_highlights) });
+    }
+    if (variant === 'profile-shift') {
+      return storyCharts.buildProfileShift(cohort, {
+        dimension: need('dimension'), codes: csv(need('codes')), defaultCode: need('default'), compareCode: need('compare'),
+      });
+    }
+    return storyCharts.buildContrastMirror(cohort, { dimension: need('dimension'), codes: csv(need('codes')), compareCode: need('compare') });
+  } catch (err) {
+    if (err instanceof StoryError) throw err;
+    if (err && err.code === 'BAD_ARGS') throw new StoryError('BAD_BLOCK', `@chart ${variant}: ${err.message}`);
+    throw err;
+  }
+}
+
+async function loadStory(db, slug, dir = DEFAULT_DIR, opts = {}) {
   const file = typeof slug === 'string' ? storyFiles(dir).get(slug) : undefined;
   if (!file) throw new StoryError('NOT_FOUND', 'No such story');
   const { meta, blocks } = parseStory(fs.readFileSync(file, 'utf8'));
@@ -265,13 +342,20 @@ async function loadStory(db, slug, dir = DEFAULT_DIR) {
   };
 
   const tokenDims = new Set();
+  let usesCohort = false;
   for (const b of blocks) {
     if (b.type !== 'prose') continue;
-    for (const t of findTokens(b.markdown)) if ((t.name === 'pct' || t.name === 'n') && t.args[0]) tokenDims.add(t.args[0]);
+    for (const t of findTokens(b.markdown)) {
+      if ((t.name === 'pct' || t.name === 'n') && t.args[0]) tokenDims.add(t.args[0]);
+      if (COHORT_TOKENS.has(t.name)) usesCohort = true;
+    }
   }
   const loaded = {};
   for (const d of tokenDims) loaded[d] = await shares(d);
+  if (blocks.some((b) => b.kind === 'chart' && COHORT_VARIANTS.has(b.variant))) usesCohort = true;
+  const cohort = usesCohort ? await cohortFns.loadCohort(db, { songIds: opts.songIds }) : null;
   const resolve = (name, args) => {
+    if (COHORT_TOKENS.has(name)) return resolveCohortToken(cohort, name, args);
     if (name === 'pct' && args.length === 3) return pct(loaded[args[0]], args[1], args[2]);
     if (name === 'n' && args.length === 2) return nOf(loaded[args[0]], args[1]);
     throw new StoryError('BAD_TOKEN', `Unknown or malformed token "${name}"`);
@@ -316,6 +400,8 @@ async function loadStory(db, slug, dir = DEFAULT_DIR) {
           caption: captionFor(args.dimension, result.decades.reduce((a, d) => a + d.n, 0), `with a release year; decades with fewer than ${MIN_POINT_N} songs are not plotted`),
         });
       }
+    } else if (kind === 'chart' && COHORT_VARIANTS.has(b.variant)) {
+      out.push(cohortChart(cohort, b));
     } else {
       throw new StoryError('BAD_BLOCK', `Unsupported block @${kind}${b.variant ? ` ${b.variant}` : ''}`);
     }
@@ -343,5 +429,5 @@ async function listStories(db, dir = DEFAULT_DIR) {
 
 module.exports = {
   StoryError, parseStory, findTokens, applyTokens,
-  MIN_POINT_N, DIMENSIONS, decadeShares, pct, nOf, songCards, loadStory, listStories,
+  MIN_POINT_N, DIMENSIONS, resolveCohortToken, decadeShares, pct, nOf, songCards, loadStory, listStories,
 };

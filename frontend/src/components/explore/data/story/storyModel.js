@@ -52,6 +52,7 @@ export function colourSlots(blocks) {
   const slots = new Map();
   for (const b of blocks) {
     if (b.type !== 'chart') continue;
+    if (b.variant !== 'decade-lines' && b.variant !== 'decade-bars') continue; // the Story 1 charts carry no per-code colour
     const codes = b.variant === 'decade-lines' ? b.series.map((s) => s.code) : b.bars.map((x) => x.code);
     for (const c of codes) if (!slots.has(c)) slots.set(c, slots.size);
   }

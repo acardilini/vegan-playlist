@@ -4,6 +4,9 @@ import Prose from '../components/explore/data/story/Prose';
 import OpeningPanel from '../components/explore/data/story/OpeningPanel';
 import DecadeBarsPanel from '../components/explore/data/story/DecadeBarsPanel';
 import DecadeLinesPanel from '../components/explore/data/story/DecadeLinesPanel';
+import UnitFieldPanel from '../components/explore/data/story/UnitFieldPanel';
+import ProfileShiftPanel from '../components/explore/data/story/ProfileShiftPanel';
+import ContrastMirrorPanel from '../components/explore/data/story/ContrastMirrorPanel';
 import SongsPanel from '../components/explore/data/story/SongsPanel';
 import ClosingPanel from '../components/explore/data/story/ClosingPanel';
 import { colourSlots } from '../components/explore/data/story/storyModel';
@@ -15,9 +18,13 @@ function renderBlock(block, i, slots) {
     case 'songs': return <SongsPanel key={i} block={block} />;
     case 'closing': return <ClosingPanel key={i} block={block} />;
     case 'chart':
-      return block.variant === 'decade-lines'
-        ? <DecadeLinesPanel key={i} chart={block} slots={slots} />
-        : <DecadeBarsPanel key={i} chart={block} slots={slots} />;
+      switch (block.variant) {
+        case 'unit-field': return <UnitFieldPanel key={i} chart={block} />;
+        case 'profile-shift': return <ProfileShiftPanel key={i} chart={block} />;
+        case 'contrast-mirror': return <ContrastMirrorPanel key={i} chart={block} />;
+        case 'decade-lines': return <DecadeLinesPanel key={i} chart={block} slots={slots} />;
+        default: return <DecadeBarsPanel key={i} chart={block} slots={slots} />;
+      }
     default: return null;
   }
 }
