@@ -2,8 +2,9 @@ const { test, after } = require('node:test');
 const assert = require('node:assert');
 const pool = require('../database/db');
 const cohort = require('../services/storyCohort');
+const stories = require('../services/stories');
 
-// Unique fixture sentinel per test file: ZZZSC1. Fixtures sit in the 1930s and every read passes `songIds`, so the live
+// Unique fixture sentinel per test file: ZZZSC1. Fixtures sit in 1905 (no other test uses the 1900s) and every read passes `songIds`, so the live
 // catalogue cannot change a count.
 const P = 'ZZZSC1';
 
@@ -107,7 +108,7 @@ async function mkAudio(songId, { vocals, bpm, stability }) {
 let ids;
 async function seed() {
   if (ids) return ids;
-  const album = await mkAlbum(1930);
+  const album = await mkAlbum(1905);
   const a = await mkSong('a coded + audio', album);
   await mkLyric(a, { perspective: 'CAPTIVE_ANIMAL', tone: 'SATIRICAL', emotions: ['GRIEF', 'ZZZ_FAKE', 'OUTRAGE'] });
   await mkAudio(a, { vocals: ['CLEAN_MELODIC', 'ZZZ_FAKE'], bpm: 120, stability: 'STABLE' });
@@ -143,7 +144,7 @@ test('loadCohort reads published songs only and gates every code', async () => {
   assert.deepStrictEqual(a.vocals, ['CLEAN_MELODIC'], 'the invented vocal code is dropped');
   assert.strictEqual(a.bpm, 120);
   assert.ok(a.hasLyric && a.hasAudio);
-  assert.strictEqual(a.year, 1930);
+  assert.strictEqual(a.year, 1905);
 
   const b = byId.get(s.b);
   assert.strictEqual(b.bpm, null, 'a beatless tempo is hidden');
@@ -165,4 +166,48 @@ test('loadCohort labels only the codes that are present', async () => {
   assert.ok(c.labels.emotions.GRIEF);
   assert.ok(c.labels.vocal_style.CLEAN_MELODIC);
   assert.ok(c.labels.lyrical_tone.SATIRICAL);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tokens (pure, over a hand-made cohort)
+// ---------------------------------------------------------------------------------------------------------------
+function tokenCohort() {
+  const group = (n, over) => Array.from({ length: n }, () => song({ hasLyric: true, hasAudio: true, bpm: 120, ...over }));
+  return { songs: [
+    ...group(12, { persp: 'CAPTIVE_ANIMAL', vocals: ['CLEAN_MELODIC'], emo: ['GRIEF'] }),
+    ...group(8, { persp: 'CAPTIVE_ANIMAL', vocals: ['RAW_SHOUTED'], emo: [] }),
+    ...group(3, { persp: 'OPPRESSOR', vocals: [], emo: [] }),
+    ...group(27, { persp: 'CRITIC_PHILOSOPHER', vocals: [], emo: [], bpm: 150 }),
+  ], labels: {} };
+}
+const tok = (name, args) => stories.resolveCohortToken(tokenCohort(), name, args);
+
+test('cohort tokens print whole numbers and rounded percentages', () => {
+  assert.strictEqual(tok('n_total', ['perspective']), '50');
+  assert.strictEqual(tok('n_code', ['perspective', 'CAPTIVE_ANIMAL']), '20');
+  assert.strictEqual(tok('pct_overall', ['perspective', 'CAPTIVE_ANIMAL']), '40%');
+  assert.strictEqual(tok('pct_in', ['perspective', 'CAPTIVE_ANIMAL', 'vocal_style', 'CLEAN_MELODIC']), '60%');
+  assert.strictEqual(tok('pct_in', ['perspective', 'CAPTIVE_ANIMAL', 'emotions', 'GRIEF']), '60%');
+  assert.strictEqual(tok('median_in', ['perspective', 'CRITIC_PHILOSOPHER', 'tempo_bpm']), '150');
+});
+
+test('a small group can be counted but never given a share or a median', () => {
+  assert.strictEqual(tok('n_code', ['perspective', 'OPPRESSOR']), '3');
+  assert.strictEqual(tok('pct_overall', ['perspective', 'OPPRESSOR']), '6%');
+  assert.throws(() => tok('pct_in', ['perspective', 'OPPRESSOR', 'emotions', 'GRIEF']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('median_in', ['perspective', 'OPPRESSOR', 'tempo_bpm']), { code: 'BAD_TOKEN' });
+});
+
+test('malformed cohort tokens are BAD_TOKEN', () => {
+  assert.throws(() => tok('n_code', ['perspective', 'ZZZ_FAKE']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('n_total', ['not_a_dimension']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('n_total', []), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('median_in', ['perspective', 'CRITIC_PHILOSOPHER', 'lufs']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('pct_in', ['perspective', 'CAPTIVE_ANIMAL', 'vocal_style']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('nope', ['perspective']), { code: 'BAD_TOKEN' });
+});
+
+test('perspective and emotions are decade-chart dimensions too', () => {
+  assert.ok(stories.DIMENSIONS.perspective && stories.DIMENSIONS.emotions);
+  assert.deepStrictEqual(stories.DIMENSIONS.perspective.clean(['CAPTIVE_ANIMAL', 'ZZZ_FAKE']), ['CAPTIVE_ANIMAL']);
 });
