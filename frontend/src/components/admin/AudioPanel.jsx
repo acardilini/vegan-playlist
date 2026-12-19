@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { SaveTag } from './SavedField';
 import AudioTimeline from '../AudioTimeline';
+import SummaryEditor from './SummaryEditor';
 
 // The song's audio analysis as the curator sees it, plus the one decision it needs: whether the sample moments
 // (sound effects, sampled speech - some of them graphic) may appear on the public song page. The server withholds
@@ -194,7 +195,9 @@ function AudioPanel({ wb, savePanel }) {
       {!usable && <p className="admin-stub">{STATUS_NOTE[audio.status] || 'No usable analysis.'}</p>}
       {usable && (
         <>
-          {audio.summary && <p className="wb-audio-summary">{audio.summary}</p>}
+          {wb.summaries?.sound
+            ? <SummaryEditor wb={wb} sideKey="sound" label="In short" savePanel={savePanel} />
+            : audio.summary && <p className="wb-audio-summary">{audio.summary}</p>}
           <dl className="wb-audio-rows">
             {audio.rows.map((r) => (
               <div key={r.key} className="wb-audio-row">

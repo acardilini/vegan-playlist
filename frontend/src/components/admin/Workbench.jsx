@@ -8,7 +8,6 @@ import LyricsPanel from './LyricsPanel';
 import VideoPanel from './VideoPanel';
 import LinksPanel from './LinksPanel';
 import AnalysisPanel from './AnalysisPanel';
-import SummariesPanel from './SummariesPanel';
 import NotesPanel from './NotesPanel';
 import { songsBackLink, songsBackLabel } from '../../utils/songsBackLink';
 
@@ -129,13 +128,13 @@ function Workbench() {
         <div className="wb-col wb-col-main">
           <LyricsPanel wb={wb} savePanel={savePanel} saveProcessing={saveProcessing} reload={reload} />
           <AnalysisPanel wb={wb} />
-          <SummariesPanel wb={wb} savePanel={savePanel} />
         </div>
         <div className="wb-col wb-col-side">
+          {/* Where the curator starts a song: the play sources and the video come first, then the details. */}
+          <LinksPanel wb={wb} savePanel={savePanel} id={id} reload={reload} />
+          <VideoPanel wb={wb} id={id} reload={reload} />
           <DetailsPanel wb={wb} savePanel={savePanel} />
           <AudioPanel wb={wb} savePanel={savePanel} />
-          <VideoPanel wb={wb} id={id} reload={reload} />
-          <LinksPanel wb={wb} savePanel={savePanel} id={id} reload={reload} />
           <NotesPanel wb={wb} savePanel={savePanel} saveProcessing={saveProcessing} />
         </div>
       </div>

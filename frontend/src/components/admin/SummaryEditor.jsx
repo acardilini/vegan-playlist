@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { SaveTag } from './SavedField';
-import { MAX_LENGTH, startText, counterText, canSave, isDirty, tagText, allDecided } from '../../utils/summariesModel';
+import { MAX_LENGTH, startText, counterText, canSave, isDirty, tagText } from '../../utils/summariesModel';
 
-// The curator's wording of the two AI-written "In short" summaries (lyrics side, sound side). Saves go through
-// PUT /api/admin/workbench/:id/summary; the server reads the AI text itself. Plain text only: every value is rendered as text.
-const SIDES = [['lyrics', 'Lyrics'], ['sound', 'Sound']];
+// The curator's wording of one AI-written "In short" summary: the lyrics side sits in the Lyrics panel, the sound side in
+// the Audio panel (where the AI summary is shown). Saves go through PUT /api/admin/workbench/:id/summary; the server
+// reads the AI text itself. Plain text only: every value is rendered as text.
 
 function SideEditor({ songId, sideKey, label, side, savePanel }) {
   const seed = startText(side);
@@ -47,7 +47,7 @@ function SideEditor({ songId, sideKey, label, side, savePanel }) {
           <p className="wb-sum-ai"><span className="wb-sum-ai-label">AI</span>{side.ai || <em>No AI summary.</em>}</p>
           <textarea
             className="wb-sum-text" rows={3} value={text} maxLength={MAX_LENGTH * 2}
-            aria-label={`${label} summary, your wording`}
+            aria-label={`${label}, your wording`}
             onChange={(e) => setText(e.target.value)} onBlur={onBlur}
           />
           <div className="wb-sum-actions">
@@ -66,17 +66,9 @@ function SideEditor({ songId, sideKey, label, side, savePanel }) {
   );
 }
 
-function SummariesPanel({ wb, savePanel }) {
-  const s = wb.summaries;
-  if (!s) return null;
-  return (
-    <section className="wb-panel">
-      <h2>Summaries</h2>
-      {SIDES.map(([key, label]) => (
-        <SideEditor key={key} songId={wb.id} sideKey={key} label={label} side={s[key]} savePanel={savePanel} />
-      ))}
-      {allDecided(s) && <p className="wb-audio-hint">Done here. Use Next to move on.</p>}
-    </section>
-  );
+function SummaryEditor({ wb, sideKey, label, savePanel }) {
+  const side = wb.summaries && wb.summaries[sideKey];
+  if (!side) return null;
+  return <SideEditor songId={wb.id} sideKey={sideKey} label={label} side={side} savePanel={savePanel} />;
 }
-export default SummariesPanel;
+export default SummaryEditor;

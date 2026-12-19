@@ -1,4 +1,4 @@
-// Pure helpers for the workbench's Summaries panel (the curator's wording of the two AI "In short" summaries).
+// Pure helpers for the workbench's Summaries panel (the curator's wording of the AI "In short" summaries, edited inside the Lyrics and Audio panels).
 // A side view is { available, ai, curator, decision } with decision 'edited' | 'kept' | null, as the server sends it.
 
 export const MAX_LENGTH = 300;
@@ -39,11 +39,4 @@ export function tagText(side) {
   if (side.decision === 'edited') return 'Edited';
   if (side.decision === 'kept') return 'AI text kept';
   return null;
-}
-
-// Every side that is on the page has a decision, and at least one is.
-export function allDecided(summaries) {
-  if (!summaries) return false;
-  const sides = [summaries.lyrics, summaries.sound].filter((s) => s && s.available);
-  return sides.length > 0 && sides.every((s) => s.decision);
 }

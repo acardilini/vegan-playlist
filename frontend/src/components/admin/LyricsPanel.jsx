@@ -3,6 +3,7 @@ import { adminFetch } from '../../api/adminApi';
 import { CLEAR_LYRICS_BODY } from './junkLyricsActions';
 import { AutoText, SaveTag } from './SavedField';
 import DraftTranscript from './DraftTranscript';
+import SummaryEditor from './SummaryEditor';
 import { useBandcampLyricsRun } from './useBandcampLyricsRun';
 import { FetchedLyricsList, RunProgress } from './BandcampLyricsResults';
 import { LYRIC_SITES, anywhereUrl, allSitesUrl, siteUrl, youtubeSearchUrl, sourceNameFromUrl } from '../../utils/lyricsSearchUrls';
@@ -239,6 +240,8 @@ function LyricsPanel({ wb, savePanel, saveProcessing, reload }) {
               ))}
             </ul>}
       </div>
+
+      <SummaryEditor wb={wb} sideKey="lyrics" label="In short" savePanel={savePanel} />
     </section>
   );
 }

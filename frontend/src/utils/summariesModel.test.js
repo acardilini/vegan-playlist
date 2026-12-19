@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX_LENGTH, startText, counterText, canSave, isDirty, tagText, allDecided } from './summariesModel.js';
+import { MAX_LENGTH, startText, counterText, canSave, isDirty, tagText } from './summariesModel.js';
 
 const side = (o = {}) => ({ available: true, ai: 'AI text.', curator: null, decision: null, ...o });
 
@@ -59,13 +59,4 @@ test('tagText names the decision', () => {
   assert.equal(tagText(side({ decision: 'edited', curator: 'x' })), 'Edited');
   assert.equal(tagText(side({ decision: 'kept' })), 'AI text kept');
   assert.equal(tagText(side()), null);
-});
-
-test('allDecided is true when every available side has a decision and at least one side is available', () => {
-  const done = side({ decision: 'kept' });
-  assert.equal(allDecided({ lyrics: done, sound: side({ decision: 'edited', curator: 'x' }) }), true);
-  assert.equal(allDecided({ lyrics: done, sound: side() }), false);
-  assert.equal(allDecided({ lyrics: done, sound: side({ available: false, ai: null }) }), true, 'an unavailable side is ignored');
-  assert.equal(allDecided({ lyrics: side({ available: false, ai: null }), sound: side({ available: false, ai: null }) }), false);
-  assert.equal(allDecided(undefined), false);
 });
