@@ -216,3 +216,69 @@ test('bipartite-flow copes with a cohort that names nothing', () => {
   const p = charts.buildBipartiteFlow(co(many(12, { focus: null })), {});
   assert.deepStrictEqual([p.animals, p.industries, p.edges], [[], [], []]);
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// world-treemap
+// ---------------------------------------------------------------------------------------------------------------
+function treemapCohort() {
+  return co([
+    ...many(12, { genre: 'punk', ind: ['slaughterhouses', 'mass_slaughter'] }),   // one song, two agriculture codes
+    ...many(10, { genre: 'metal', ind: ['mass_slaughter'] }),
+    ...many(3, { genre: 'folk', ind: ['vivisection'] }),
+    ...many(11, { genre: 'punk', ani: ['cows'], ind: ['dairy_farming'] }),
+    ...many(4, { genre: 'folk', ani: ['whales_dolphins'] }),
+    ...many(5, { focus: null }),
+  ]);
+}
+
+test('world-treemap sizes worlds by songs naming any member, once per song', () => {
+  const c = treemapCohort();
+  const p = charts.buildWorldTreemap(c, {});
+  assert.strictEqual(p.variant, 'world-treemap');
+  assert.strictEqual(p.total, 45);
+  assert.deepStrictEqual(p.kinds.industry.worlds.map((w) => w.key), ['agriculture', 'entertainment', 'testing', 'materials']);
+  assert.deepStrictEqual(p.kinds.animal.worlds.map((w) => w.key), ['farmed', 'companions', 'wild_land', 'ocean']);
+  const agri = p.kinds.industry.worlds.find((w) => w.key === 'agriculture');
+  assert.strictEqual(agri.songs, 33, '12 + 10 + 11 songs, each once');
+  assert.strictEqual(p.kinds.industry.songs, 36);
+  assert.strictEqual(p.kinds.animal.songs, 15);
+  assert.strictEqual(p.kinds.animal.worlds.find((w) => w.key === 'ocean').songs, 4);
+  for (const k of ['animal', 'industry']) {
+    for (const w of p.kinds[k].worlds) {
+      assert.strictEqual(Math.round(w.pct), Math.round(cohort.worldShare(c, w.key) * 100), `${w.key} agrees with {{pct_world}}`);
+    }
+  }
+});
+
+test('world-treemap children are the named codes, biggest first, with no empty ones', () => {
+  const p = charts.buildWorldTreemap(treemapCohort(), {});
+  const agri = p.kinds.industry.worlds.find((w) => w.key === 'agriculture');
+  assert.deepStrictEqual(agri.children.map((c) => [c.code, c.count]), [['mass_slaughter', 22], ['dairy_farming', 11], ['slaughterhouses', 12]].sort((a, b) => b[1] - a[1]));
+  assert.ok(!agri.children.some((c) => c.count === 0));
+  assert.deepStrictEqual(p.kinds.industry.worlds.find((w) => w.key === 'materials').children, []);
+});
+
+test('world-treemap gives top genres only to codes with 10+ songs', () => {
+  const p = charts.buildWorldTreemap(treemapCohort(), {});
+  const find = (code) => p.kinds.industry.worlds.flatMap((w) => w.children).find((c) => c.code === code);
+  assert.deepStrictEqual(find('mass_slaughter').topGenres, ['Punk', 'Metal']);
+  assert.deepStrictEqual(find('vivisection').topGenres, [], '3 songs is too few to name a scene');
+});
+
+test('world-treemap examples respect the exclusion; keys are an allow-list', () => {
+  const c = treemapCohort();
+  const folk = c.songs.filter((s) => s.ind.includes('vivisection')).map((s) => s.id).sort((a, b) => a - b);
+  const p = charts.buildWorldTreemap(c, { exclude: new Set([folk[0]]) });
+  const viv = p.kinds.industry.worlds.flatMap((w) => w.children).find((x) => x.code === 'vivisection');
+  assert.ok(viv.examples.length === 2 && !viv.examples.some((e) => e.id === folk[0]));
+  assert.deepStrictEqual(KEYS(viv), ['code', 'count', 'examples', 'label', 'topGenres']);
+  assert.deepStrictEqual(KEYS(p), ['caption', 'kinds', 'total', 'type', 'variant']);
+  assert.deepStrictEqual(KEYS(p.kinds.animal), ['label', 'songs', 'worlds']);
+  assert.deepStrictEqual(KEYS(p.kinds.animal.worlds[0]), ['children', 'key', 'pct', 'songs', 'title']);
+});
+
+test('world-treemap withholds percentages under 10 coded songs', () => {
+  const p = charts.buildWorldTreemap(co(many(9, { ind: ['vivisection'] })), {});
+  assert.strictEqual(p.kinds.industry.worlds.find((w) => w.key === 'testing').songs, 9);
+  assert.strictEqual(p.kinds.industry.worlds.find((w) => w.key === 'testing').pct, null);
+});

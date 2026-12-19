@@ -141,3 +141,13 @@ test('a bipartite-flow block loads with its presets; an unknown preset is a BAD_
   write('bfbad', ['---', 'title: B', '---', '@chart bipartite-flow presets=zzz'].join('\n'));
   await assert.rejects(stories.loadStory(pool, 'bfbad', dir, { songIds: ids }), { code: 'BAD_BLOCK' });
 });
+
+test('a world-treemap block loads and its world share agrees with the {{pct_world}} token', async () => {
+  const { ids } = await seed();
+  write('wt', ['---', 'title: W', '---', '@chart world-treemap', '', 'Testing is {{pct_world testing}}.'].join('\n'));
+  const story = await stories.loadStory(pool, 'wt', dir, { songIds: ids });
+  const chart = story.blocks[0];
+  assert.strictEqual(chart.variant, 'world-treemap');
+  const testing = chart.kinds.industry.worlds.find((w) => w.key === 'testing');
+  assert.strictEqual(`${Math.round(testing.pct)}%`, story.blocks[1].markdown.match(/\d+%/)[0]);
+});

@@ -138,4 +138,45 @@ function buildBipartiteFlow(cohort, { presets = [], topN = 10, minEdge = 3, excl
   };
 }
 
-module.exports = { buildFocusShift, buildGenreSignature, buildBipartiteFlow, FOCUS_METRICS };
+// ---------------------------------------------------------------------------------------------------------------
+// world-treemap: the whole map of who and what gets named, in four worlds of animals and four of industries
+// ---------------------------------------------------------------------------------------------------------------
+const MIN_GENRE_NAMING = 10; // a code needs this many songs before a scene is named for it
+
+function topGenresOf(naming) {
+  if (naming.length < MIN_GENRE_NAMING) return [];
+  const counts = new Map();
+  for (const s of naming) if (s.genre) counts.set(s.genre, (counts.get(s.genre) || 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 2).map(([g]) => titleCase(g));
+}
+
+function buildWorldTreemap(cohort, { exclude = new Set() } = {}) {
+  const lyric = cohortFns.basisSongs(cohort, 'lyric');
+  const total = lyric.length;
+  const kind = (key, label, worlds) => {
+    const codes = cohortFns.targetCodes(key);
+    const namingKind = lyric.filter((s) => codes.some((c) => names(s, c)));
+    return {
+      label, songs: namingKind.length,
+      worlds: worlds.map((w) => {
+        const worldCodes = codes.filter((c) => cohortFns.WORLD_OF(c) === w.key);
+        const naming = lyric.filter((s) => worldCodes.some((c) => names(s, c)));
+        const children = worldCodes
+          .map((code) => {
+            const them = lyric.filter((s) => names(s, code));
+            return { code, label: labelOf(cohort, code), count: them.length, topGenres: topGenresOf(them), examples: examples.pickExamples(them, 2, exclude).map(examples.publicExample) };
+          })
+          .filter((c) => c.count > 0)
+          .sort((a, b) => b.count - a.count || (a.code < b.code ? -1 : 1));
+        return { key: w.key, title: w.title, songs: naming.length, pct: total >= cohortFns.MIN_N ? round1(naming.length / total) : null, children };
+      }),
+    };
+  };
+  return {
+    type: 'chart', variant: 'world-treemap', total,
+    kinds: { animal: kind('animal', 'Animals', cohortFns.ANIMAL_WORLDS), industry: kind('industry', 'Industries', cohortFns.INDUSTRY_WORLDS) },
+    caption: `Among ${total} published songs with coded lyrics. A song can name several animals and industries, so a world's share counts each song once and the worlds overlap.`,
+  };
+}
+
+module.exports = { buildFocusShift, buildGenreSignature, buildBipartiteFlow, buildWorldTreemap, FOCUS_METRICS };
