@@ -8,6 +8,15 @@ const examples = require('./storyExamples');
 
 const round1 = (x) => Math.round(x * 1000) / 10;
 const pctOrNull = (x) => (x === null ? null : round1(x));
+const titleCase = (s) => String(s).replace(/(^|[ _-])([a-z])/g, (m, sep, c) => (sep === '_' ? ' ' : sep) + c.toUpperCase());
+
+function bad(message) {
+  return Object.assign(new Error(message), { code: 'BAD_ARGS' });
+}
+
+const labelOf = (cohort, code) => (cohort.labels.targets && cohort.labels.targets[code]) || titleCase(code);
+const namedCodes = () => [...cohortFns.targetCodes('animal'), ...cohortFns.targetCodes('industry')];
+const names = (song, code) => (song.ani || []).includes(code) || (song.ind || []).includes(code);
 
 // ---------------------------------------------------------------------------------------------------------------
 // focus-shift: how the song changes as it moves from naming animals to naming industries
@@ -50,4 +59,46 @@ function buildFocusShift(cohort, { exclude = new Set() } = {}) {
   };
 }
 
-module.exports = { buildFocusShift, FOCUS_METRICS };
+// ---------------------------------------------------------------------------------------------------------------
+// genre-signature: which animals and industries define each musical scene
+// ---------------------------------------------------------------------------------------------------------------
+const MIN_LIFT_SONGS = 3; // a lift on fewer songs is noise, so it is not ranked
+
+function buildGenreSignature(cohort, { minGenreN = 30, exclude = new Set() } = {}) {
+  if (!Number.isInteger(minGenreN) || minGenreN < 1) throw bad('min_genre_n must be a whole number of 1 or more');
+  const lyric = cohortFns.basisSongs(cohort, 'lyric');
+  const catalogueN = lyric.length;
+  const codes = namedCodes();
+  const catalogueCount = new Map(codes.map((c) => [c, lyric.filter((s) => names(s, c)).length]));
+
+  const byGenre = new Map();
+  for (const s of lyric) {
+    if (!s.genre) continue;
+    if (!byGenre.has(s.genre)) byGenre.set(s.genre, []);
+    byGenre.get(s.genre).push(s);
+  }
+  const genres = [...byGenre.entries()]
+    .filter(([, songs]) => songs.length >= minGenreN)
+    .sort((a, b) => b[1].length - a[1].length || (a[0] < b[0] ? -1 : 1))
+    .map(([code, songs]) => {
+      const subjects = [];
+      for (const c of codes) {
+        const naming = songs.filter((s) => names(s, c));
+        if (!naming.length) continue;
+        const catRate = catalogueCount.get(c) / catalogueN;
+        subjects.push({
+          code: c, label: labelOf(cohort, c), kind: cohortFns.TARGET_KIND(c),
+          count: naming.length, pct: round1(naming.length / songs.length),
+          lift: naming.length >= MIN_LIFT_SONGS && catRate > 0 ? Math.round(((naming.length / songs.length) / catRate) * 100) / 100 : null,
+          examples: examples.pickExamples(naming, 2, exclude).map(examples.publicExample),
+        });
+      }
+      return { code, label: titleCase(code), n: songs.length, subjects };
+    });
+  return {
+    type: 'chart', variant: 'genre-signature', minGenreN, catalogueN, genres,
+    caption: `Genres with at least ${minGenreN} lyric-coded songs, among ${catalogueN} published songs with coded lyrics; smaller genres are left out. A song can name several animals and industries, so a genre's shares add to more than 100%. A lift needs at least ${MIN_LIFT_SONGS} songs.`,
+  };
+}
+
+module.exports = { buildFocusShift, buildGenreSignature, FOCUS_METRICS };

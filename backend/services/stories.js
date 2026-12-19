@@ -200,7 +200,7 @@ const targetCharts = require('./storyTargetCharts');
 const storyExamples = require('./storyExamples');
 
 const STORY1_VARIANTS = new Set(['unit-field', 'profile-shift', 'contrast-mirror']);
-const STORY2_VARIANTS = new Set(['focus-shift']);
+const STORY2_VARIANTS = new Set(['focus-shift', 'genre-signature']);
 const COHORT_VARIANTS = new Set([...STORY1_VARIANTS, ...STORY2_VARIANTS]);
 
 const COHORT_TOKENS = new Set([
@@ -350,6 +350,9 @@ function cohortChart(cohort, block, exclude = new Set()) {
   const need = (name) => { if (!args[name]) throw new StoryError('BAD_BLOCK', `@chart ${variant} needs ${name}=`); return args[name]; };
   try {
     if (variant === 'focus-shift') return targetCharts.buildFocusShift(cohort, { exclude });
+    if (variant === 'genre-signature') {
+      return targetCharts.buildGenreSignature(cohort, { minGenreN: args.min_genre_n === undefined ? 30 : Number(args.min_genre_n), exclude });
+    }
     if (variant === 'unit-field') {
       return storyCharts.buildUnitField(cohort, { dimension: need('dimension'), highlights: csv(args.group_highlights) });
     }

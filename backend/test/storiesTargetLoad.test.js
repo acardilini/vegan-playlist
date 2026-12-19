@@ -116,3 +116,16 @@ test('focus-shift ignores a story that does not parse when collecting used songs
   const story = await stories.loadStory(pool, 'fs2', dir, { songIds: ids });
   assert.strictEqual(story.blocks[0].variant, 'focus-shift');
 });
+
+test('a genre-signature block loads; a bad min_genre_n is a BAD_BLOCK', async () => {
+  const { ids } = await seed();
+  write('gs', ['---', 'title: G', '---', '@chart genre-signature min_genre_n=2'].join('\n'));
+  const story = await stories.loadStory(pool, 'gs', dir, { songIds: ids });
+  assert.strictEqual(story.blocks[0].variant, 'genre-signature');
+  assert.strictEqual(story.blocks[0].minGenreN, 2);
+  write('gsbad', ['---', 'title: G', '---', '@chart genre-signature min_genre_n=abc'].join('\n'));
+  await assert.rejects(stories.loadStory(pool, 'gsbad', dir, { songIds: ids }), { code: 'BAD_BLOCK' });
+  write('gsdefault', ['---', 'title: G', '---', '@chart genre-signature'].join('\n'));
+  const d = await stories.loadStory(pool, 'gsdefault', dir, { songIds: ids });
+  assert.strictEqual(d.blocks[0].minGenreN, 30);
+});

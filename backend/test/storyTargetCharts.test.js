@@ -98,3 +98,62 @@ test('focus-shift payload keys are an allow-list', () => {
   assert.deepStrictEqual(KEYS(p.groups[0]), ['key', 'label', 'n', 'na']);
   assert.deepStrictEqual(KEYS(p.metrics[0]), ['basis', 'cat', 'dir', 'key', 'label', 'values']);
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// genre-signature
+// ---------------------------------------------------------------------------------------------------------------
+function genreCohort() {
+  return co([
+    ...many(30, { genre: 'punk', ani: ['foxes'] }),                          // every punk song names foxes
+    ...many(2, { genre: 'punk', ind: ['vivisection'] }),                      // count of 2: no lift
+    ...many(3, { genre: 'punk', ind: ['hunting'] }),                          // count of 3: a lift
+    ...many(29, { genre: 'folk', ani: ['whales_dolphins'] }),                 // 29 songs: no folk signature
+    ...many(60, { genre: 'metal', ind: ['vivisection'] }),
+    ...many(20, { genre: null, ani: ['cows'] }),                              // no genre: counts in the catalogue only
+  ]);
+}
+
+test('genre-signature covers genres with enough coded songs only', () => {
+  const p = charts.buildGenreSignature(genreCohort(), {});
+  assert.strictEqual(p.variant, 'genre-signature');
+  assert.strictEqual(p.minGenreN, 30);
+  assert.strictEqual(p.catalogueN, 144);
+  assert.deepStrictEqual(p.genres.map((g) => [g.code, g.label, g.n]), [['metal', 'Metal', 60], ['punk', 'Punk', 35]]);
+  assert.ok(!p.genres.some((g) => g.code === 'folk'), '29 songs is under the threshold');
+  assert.ok(/30/.test(p.caption), p.caption);
+});
+
+test('genre-signature subjects carry count, share and a lift only from 3 songs', () => {
+  const p = charts.buildGenreSignature(genreCohort(), {});
+  const punk = p.genres.find((g) => g.code === 'punk');
+  const by = Object.fromEntries(punk.subjects.map((s) => [s.code, s]));
+  assert.strictEqual(by.foxes.count, 30);
+  assert.strictEqual(by.foxes.kind, 'animal');
+  assert.strictEqual(by.foxes.pct, 85.7);
+  assert.strictEqual(by.foxes.lift, 4.11, '(30/35) over (30/144), two decimals');
+  assert.strictEqual(by.vivisection.lift, null, 'two songs is too few for a lift');
+  assert.strictEqual(by.vivisection.count, 2);
+  assert.strictEqual(by.hunting.kind, 'industry');
+  assert.strictEqual(typeof by.hunting.lift, 'number');
+  assert.ok(!('cows' in by), 'a subject no punk song names is absent');
+});
+
+test('genre-signature examples come from the genre, respect the exclusion and have public keys', () => {
+  const c = genreCohort();
+  const punkFox = c.songs.filter((s) => s.genre === 'punk' && s.ani.includes('foxes')).map((s) => s.id).sort((a, b) => a - b);
+  const p = charts.buildGenreSignature(c, { exclude: new Set([punkFox[0]]) });
+  const fox = p.genres.find((g) => g.code === 'punk').subjects.find((s) => s.code === 'foxes');
+  assert.strictEqual(fox.examples.length, 2);
+  assert.ok(!fox.examples.some((e) => e.id === punkFox[0]));
+  assert.deepStrictEqual(KEYS(fox.examples[0]), EXAMPLE_KEYS);
+  assert.deepStrictEqual(KEYS(fox), ['code', 'count', 'examples', 'kind', 'label', 'lift', 'pct']);
+  assert.deepStrictEqual(KEYS(p), ['caption', 'catalogueN', 'genres', 'minGenreN', 'type', 'variant']);
+  assert.deepStrictEqual(KEYS(p.genres[0]), ['code', 'label', 'n', 'subjects']);
+});
+
+test('genre-signature rejects a threshold that is not a positive whole number', () => {
+  for (const bad of [0, -3, 2.5, NaN, 'x', null]) {
+    assert.throws(() => charts.buildGenreSignature(genreCohort(), { minGenreN: bad }), { code: 'BAD_ARGS' }, String(bad));
+  }
+  assert.strictEqual(charts.buildGenreSignature(genreCohort(), { minGenreN: 2 }).genres.length, 3, 'folk (29) now qualifies');
+});
