@@ -201,10 +201,15 @@ const COHORT_VARIANTS = new Set(['unit-field', 'profile-shift', 'contrast-mirror
 
 const COHORT_TOKENS = new Set(['n_total', 'n_code', 'pct_overall', 'pct_in', 'median_in']);
 
+// Dimensions only the Story 1 cohort reads (never a decade-bars / decade-lines column, so not in DIMENSIONS).
+const COHORT_ONLY = new Map([
+  ['advocacy', { clean: (v) => (v || []).filter((c) => analysis.SUBDIM.advocacy.has(c)) }],
+]);
+
 function cohortDim(name) {
-  if (typeof name !== 'string' || !cohortFns.COHORT_DIMS.has(name) || !Object.prototype.hasOwnProperty.call(DIMENSIONS, name)) {
-    throw new StoryError('BAD_TOKEN', 'Token names an unknown dimension');
-  }
+  if (typeof name !== 'string' || !cohortFns.COHORT_DIMS.has(name)) throw new StoryError('BAD_TOKEN', 'Token names an unknown dimension');
+  if (COHORT_ONLY.has(name)) return COHORT_ONLY.get(name);
+  if (!Object.prototype.hasOwnProperty.call(DIMENSIONS, name)) throw new StoryError('BAD_TOKEN', 'Token names an unknown dimension');
   return DIMENSIONS[name];
 }
 

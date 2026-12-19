@@ -16,6 +16,7 @@ const COHORT_DIMS = new Map([
   ['perspective', { basis: 'lyric', codes: (s) => (s.persp ? [s.persp] : []) }],
   ['lyrical_tone', { basis: 'lyric', codes: (s) => (s.tone ? [s.tone] : []) }],
   ['emotions', { basis: 'lyric', codes: (s) => s.emo }],
+  ['advocacy', { basis: 'lyric', codes: (s) => s.adv }],
   ['vocal_style', { basis: 'sound', codes: (s) => s.vocals }],
 ]);
 
@@ -26,6 +27,12 @@ function dimOf(dim) {
 }
 
 const uniq = (list) => [...new Set(list)];
+
+// Taxonomy codes of the jsonb [{code, evidence}] advocacy column, listed order, deduped. Codes only: evidence is never read.
+function advocacyCodes(rows) {
+  const known = analysis.SUBDIM.advocacy;
+  return uniq((Array.isArray(rows) ? rows : []).map((r) => r && r.code).filter((c) => typeof c === 'string' && known.has(c)));
+}
 
 async function loadCohort(db, { songIds } = {}) {
   const params = [];
@@ -39,7 +46,7 @@ async function loadCohort(db, { songIds } = {}) {
             ${genres.EFFECTIVE_GENRE_SUBQUERY} AS catalogue_genre,
             sau.inferred_parent_genre AS audio_genre,
             sla.song_id IS NOT NULL AS has_lyric,
-            sla.perspective, sla.lyrical_tone, sla.emotions,
+            sla.perspective, sla.lyrical_tone, sla.emotions, sla.advocacy,
             sau.song_id IS NOT NULL AS has_audio,
             sau.vocal_style, sau.tempo_bpm, sau.tempo_stability
        FROM songs s
@@ -49,15 +56,17 @@ async function loadCohort(db, { songIds } = {}) {
       WHERE s.status = 'included' AND s.published = true ${only}
       ORDER BY s.id`, params);
 
-  const labels = { perspective: {}, lyrical_tone: {}, emotions: {}, vocal_style: {} };
+  const labels = { perspective: {}, lyrical_tone: {}, emotions: {}, advocacy: {}, vocal_style: {} };
   const songs = r.rows.map((row) => {
     const [persp = null] = metadata.cleanSelection('perspective', row.perspective);
     const [tone = null] = metadata.cleanSelection('lyrical_tone', row.lyrical_tone);
     const emo = uniq(metadata.cleanSelection('emotions', row.emotions));
+    const adv = advocacyCodes(row.advocacy);
     const vocals = uniq(acoustic.cleanSelection('vocal_style', row.vocal_style));
     if (persp) labels.perspective[persp] = metadata.codeLabel('perspective', persp);
     if (tone) labels.lyrical_tone[tone] = metadata.codeLabel('lyrical_tone', tone);
     for (const c of emo) labels.emotions[c] = metadata.codeLabel('emotions', c);
+    for (const c of adv) labels.advocacy[c] = analysis.label('advocacy', c);
     for (const c of vocals) labels.vocal_style[c] = acoustic.codeLabel('vocal_style', c);
     const beatless = row.tempo_stability === 'UNMETERED' || row.tempo_bpm == null;
     return {
@@ -66,7 +75,7 @@ async function loadCohort(db, { songIds } = {}) {
       artists: row.artists || '',
       year: row.year,
       genre: getParentGenre(row.catalogue_genre) || getParentGenre(row.audio_genre) || null,
-      persp, tone, emo, vocals,
+      persp, tone, emo, adv, vocals,
       bpm: beatless ? null : Number(row.tempo_bpm),
       hasLyric: row.has_lyric === true,
       hasAudio: row.has_audio === true,

@@ -15,7 +15,7 @@ let nextId = 1;
 function song(over = {}) {
   return {
     id: nextId += 1, title: 't', artists: 'a', year: 2000, genre: 'punk',
-    persp: null, tone: null, emo: [], vocals: [], bpm: null, hasLyric: false, hasAudio: false, ...over,
+    persp: null, tone: null, emo: [], adv: [], vocals: [], bpm: null, hasLyric: false, hasAudio: false, ...over,
   };
 }
 const many = (n, over) => Array.from({ length: n }, () => song(over));
@@ -93,11 +93,11 @@ async function mkSong(title, albumId, { published = true } = {}) {
     `INSERT INTO songs (title, status, published, data_source, album_id) VALUES ($1, 'included', $2, 'manual', $3) RETURNING id`,
     [`${P} ${title}`, published, albumId])).rows[0].id;
 }
-async function mkLyric(songId, { perspective, tone, emotions }) {
+async function mkLyric(songId, { perspective, tone, emotions, advocacy = [] }) {
   await pool.query(
     `INSERT INTO song_lyric_analysis (song_id, model_used, analyzed_at, perspective, lyrical_tone, emotions, themes, topics, advocacy, tactics, moral_frames)
-     VALUES ($1, 'ZZZ-model', now(), $2, $3, $4::text[], '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb, '[]'::jsonb)`,
-    [songId, perspective, tone, emotions]);
+     VALUES ($1, 'ZZZ-model', now(), $2, $3, $4::text[], '[]'::jsonb, '[]'::jsonb, $5::jsonb, '[]'::jsonb, '[]'::jsonb)`,
+    [songId, perspective, tone, emotions, JSON.stringify(advocacy)]);
 }
 async function mkAudio(songId, { vocals, bpm, stability }) {
   await pool.query(
@@ -110,7 +110,7 @@ async function seed() {
   if (ids) return ids;
   const album = await mkAlbum(1855);
   const a = await mkSong('a coded + audio', album);
-  await mkLyric(a, { perspective: 'CAPTIVE_ANIMAL', tone: 'SATIRICAL', emotions: ['GRIEF', 'ZZZ_FAKE', 'OUTRAGE'] });
+  await mkLyric(a, { perspective: 'CAPTIVE_ANIMAL', tone: 'SATIRICAL', emotions: ['GRIEF', 'ZZZ_FAKE', 'OUTRAGE'], advocacy: [{ code: 'vegan_practice', evidence: 'x' }, { code: 'zzz_fake', evidence: 'y' }, { code: 'vegan_practice', evidence: 'z' }] });
   await mkAudio(a, { vocals: ['CLEAN_MELODIC', 'ZZZ_FAKE'], bpm: 120, stability: 'STABLE' });
   const b = await mkSong('b coded + beatless audio', album);
   await mkLyric(b, { perspective: 'CRITIC_PHILOSOPHER', tone: null, emotions: [] });
@@ -142,6 +142,7 @@ test('loadCohort reads published songs only and gates every code', async () => {
   assert.strictEqual(a.tone, 'SATIRICAL');
   assert.deepStrictEqual(a.emo, ['GRIEF', 'OUTRAGE'], 'the invented emotion code is dropped');
   assert.deepStrictEqual(a.vocals, ['CLEAN_MELODIC'], 'the invented vocal code is dropped');
+  assert.deepStrictEqual(a.adv, ['vegan_practice'], 'advocacy keeps taxonomy codes once and drops invented ones');
   assert.strictEqual(a.bpm, 120);
   assert.ok(a.hasLyric && a.hasAudio);
   assert.strictEqual(a.year, 1855);
@@ -165,6 +166,7 @@ test('loadCohort labels only the codes that are present', async () => {
   assert.ok(!('ZZZ_FAKE' in c.labels.perspective));
   assert.ok(c.labels.emotions.GRIEF);
   assert.ok(c.labels.vocal_style.CLEAN_MELODIC);
+  assert.strictEqual(c.labels.advocacy.vegan_practice, 'Vegan Lifestyle');
   assert.ok(c.labels.lyrical_tone.SATIRICAL);
 });
 
@@ -210,4 +212,13 @@ test('malformed cohort tokens are BAD_TOKEN', () => {
 test('perspective and emotions are decade-chart dimensions too', () => {
   assert.ok(stories.DIMENSIONS.perspective && stories.DIMENSIONS.emotions);
   assert.deepStrictEqual(stories.DIMENSIONS.perspective.clean(['CAPTIVE_ANIMAL', 'ZZZ_FAKE']), ['CAPTIVE_ANIMAL']);
+});
+
+test('advocacy is a multi-value lyric dimension and a valid token dimension', () => {
+  const c = { songs: Array.from({ length: 10 }, (_, i) => song({ hasLyric: true, persp: 'STORYTELLER', adv: i < 4 ? ['vegan_practice'] : [] })), labels: {} };
+  assert.strictEqual(cohort.nCode(c, 'advocacy', 'vegan_practice'), 4);
+  assert.strictEqual(cohort.shareIn(c, 'perspective', 'STORYTELLER', 'advocacy', 'vegan_practice'), 0.4);
+  assert.strictEqual(stories.resolveCohortToken(c, 'pct_in', ['perspective', 'STORYTELLER', 'advocacy', 'vegan_practice']), '40%');
+  assert.throws(() => stories.resolveCohortToken(c, 'pct_in', ['perspective', 'STORYTELLER', 'advocacy', 'zzz_fake']), { code: 'BAD_TOKEN' });
+  assert.ok(!('advocacy' in stories.DIMENSIONS), 'advocacy is cohort-only, never a decade-bars dimension');
 });
