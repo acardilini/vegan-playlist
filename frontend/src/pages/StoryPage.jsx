@@ -7,6 +7,10 @@ import DecadeLinesPanel from '../components/explore/data/story/DecadeLinesPanel'
 import UnitFieldPanel from '../components/explore/data/story/UnitFieldPanel';
 import ProfileShiftPanel from '../components/explore/data/story/ProfileShiftPanel';
 import ContrastMirrorPanel from '../components/explore/data/story/ContrastMirrorPanel';
+import FocusShiftPanel from '../components/explore/data/story/FocusShiftPanel';
+import GenreSignaturePanel from '../components/explore/data/story/GenreSignaturePanel';
+import BipartiteFlowPanel from '../components/explore/data/story/BipartiteFlowPanel';
+import WorldTreemapPanel from '../components/explore/data/story/WorldTreemapPanel';
 import SongsPanel from '../components/explore/data/story/SongsPanel';
 import ClosingPanel from '../components/explore/data/story/ClosingPanel';
 import { colourSlots } from '../components/explore/data/story/storyModel';
@@ -22,8 +26,13 @@ function renderBlock(block, i, slots) {
         case 'unit-field': return <UnitFieldPanel key={i} chart={block} />;
         case 'profile-shift': return <ProfileShiftPanel key={i} chart={block} />;
         case 'contrast-mirror': return <ContrastMirrorPanel key={i} chart={block} />;
+        case 'focus-shift': return <FocusShiftPanel key={i} chart={block} />;
+        case 'genre-signature': return <GenreSignaturePanel key={i} chart={block} />;
+        case 'bipartite-flow': return <BipartiteFlowPanel key={i} chart={block} />;
+        case 'world-treemap': return <WorldTreemapPanel key={i} chart={block} />;
         case 'decade-lines': return <DecadeLinesPanel key={i} chart={block} slots={slots} />;
-        default: return <DecadeBarsPanel key={i} chart={block} slots={slots} />;
+        case 'decade-bars': return <DecadeBarsPanel key={i} chart={block} slots={slots} />;
+        default: return null; // an unknown chart variant draws nothing rather than crash the page
       }
     default: return null;
   }
