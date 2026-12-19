@@ -27,7 +27,14 @@ function ChartFrame({ title, controls, legend, caption, table, empty, minChartWi
       <div ref={ref} className="data-chart">
         {empty && <p className="data-empty">{empty}</p>}
         {tableShown && (
-          <div className="data-table-wrap">
+          <div
+            className="data-table-wrap"
+            role="region"
+            aria-label={`${title}, table`}
+            // A table wider than the card scrolls sideways, so a keyboard user must be able to focus it (axe: scrollable-region-focusable).
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+            tabIndex={0}
+          >
             <table className="data-table">
               <thead><tr>{table.head.map(h => <th key={h} scope="col">{h}</th>)}</tr></thead>
               <tbody>

@@ -64,6 +64,8 @@ function WorldTreemapPanel({ chart }) {
                     {w.headerH > 0 && <text className="story2-world-title" x={w.x + 8} y={w.y + 15} style={{ fill: colourOf(w.key) }}>{w.title}</text>}
                     {w.cells.map((c, i) => {
                       const isSel = chosen && c.code === chosen.code;
+                      // WCAG 2.5.3: the accessible name starts with the words and number the cell shows
+                      const shown = c.showLabel ? `${c.text}${c.h >= 40 ? ` ${c.count}` : ''}. ` : '';
                       return (
                         <g
                           key={c.code}
@@ -71,7 +73,7 @@ function WorldTreemapPanel({ chart }) {
                           role="button"
                           tabIndex={0}
                           aria-pressed={!!isSel}
-                          aria-label={`${c.label}, named in ${c.count} songs. Select to read more.`}
+                          aria-label={`${shown}${c.label}, named in ${c.count} songs. Select to read more.`}
                           onClick={() => setPicked(c.code)}
                           onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPicked(c.code); } }}
                         >
@@ -80,7 +82,7 @@ function WorldTreemapPanel({ chart }) {
                           {c.showLabel && (
                             <>
                               <text className="story2-cell-label" x={c.x + 6} y={c.y + 15}>{c.text}</text>
-                              {c.h >= 40 && <text className="story2-cell-n" x={c.x + 6} y={c.y + 30}>{c.count}</text>}
+                              {c.h >= 40 && <text className="story2-cell-n" x={c.x + 6} y={c.y + 30}>{' '}{c.count}</text>}
                             </>
                           )}
                         </g>
