@@ -3757,3 +3757,18 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
   .story1-metrics li { grid-template-columns: 1fr 4.5rem; grid-template-areas: "label value" "track track" "delta delta"; }
   .story1-metric-none { grid-column: 1 / 3; }
 }
+
+.story1-key-bar-compare { background: var(--story1-blue); }
+.story1-mirror { display: flex; flex-direction: column; gap: var(--space-3); }
+.story1-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--space-3); }
+.story1-card { border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: var(--space-3); background: var(--bg-surface); display: flex; flex-direction: column; gap: var(--space-2); }
+.story1-card h3 { margin: 0; font: var(--text-display-sm); color: var(--text-primary); }
+.story1-card h3 span { font: var(--text-body-sm); color: var(--text-secondary); }
+.story1-card-kicker { margin: 0; font: var(--text-meta); letter-spacing: 0.12em; text-transform: uppercase; color: var(--story1-amber); }
+.story1-card-premise { margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
+.story1-pairs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.story1-pairs li { display: flex; flex-direction: column; gap: 3px; font: var(--text-body-sm); color: var(--text-primary); }
+.story1-pair-row { display: grid; grid-template-columns: 1fr 5.5rem; gap: var(--space-2); align-items: center; }
+.story1-pair-row .story1-track { grid-area: auto; height: 10px; }
+.story1-pair-value { text-align: right; color: var(--text-secondary); }
+.story1-fill-compare { background: var(--story1-blue); }
