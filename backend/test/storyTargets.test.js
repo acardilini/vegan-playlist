@@ -2,6 +2,7 @@ const { test, after } = require('node:test');
 const assert = require('node:assert');
 const pool = require('../database/db');
 const cohort = require('../services/storyCohort');
+const stories = require('../services/stories');
 
 // Unique fixture sentinel per test file: ZZZSD1. Fixtures sit in album year 1853 (the 1850s are this story's) and
 // every read passes `songIds`, so the live catalogue cannot change a count.
@@ -114,6 +115,53 @@ test('targets and moral_frames are cohort dimensions on the lyric basis', () => 
   assert.strictEqual(cohort.nCode(c, 'targets', 'cows'), 1);
   assert.strictEqual(cohort.nCode(c, 'targets', 'vivisection'), 1);
   assert.strictEqual(cohort.nCode(c, 'moral_frames', 'care_ethics'), 1);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tokens (pure, over a hand-made cohort)
+// ---------------------------------------------------------------------------------------------------------------
+function tokenCohort() {
+  return { songs: [
+    ...many(4, { ani: ['cows'], ind: ['dairy_farming'], focus: 'both', emo: ['OUTRAGE'], persp: 'STORYTELLER', frames: ['care_ethics'], tone: 'INDICTMENT' }),
+    ...many(6, { ani: ['cows'], focus: 'animal_only', emo: ['COMPASSION'], persp: 'STORYTELLER', frames: ['care_ethics'] }),
+    ...many(10, { ind: ['vivisection'], focus: 'industry_only', emo: ['OUTRAGE'], tone: 'INDICTMENT', hasAudio: true, vocals: ['HARSH_SCREAMED_GROWL'] }),
+    ...many(5, { focus: null }),
+  ], labels: {} };
+}
+const tok = (name, args) => stories.resolveCohortToken(tokenCohort(), name, args);
+
+test('Story 2 tokens print counts and whole percentages', () => {
+  assert.strictEqual(tok('n_total', ['targets']), '25');
+  assert.strictEqual(tok('n_overlap', []), '10');
+  assert.strictEqual(tok('n_codes', ['animal']), '22');
+  assert.strictEqual(tok('n_codes', ['industry']), '22');
+  assert.strictEqual(tok('pct_world', ['agriculture']), '16%');
+  assert.strictEqual(tok('pct_world', ['testing']), '40%');
+  assert.strictEqual(tok('n_pair', ['cows', 'dairy_farming']), '4');
+  assert.strictEqual(tok('n_focus', ['animal_only']), '6');
+  assert.strictEqual(tok('n_focus', ['both']), '4');
+  assert.strictEqual(tok('n_focus', ['industry_only']), '10');
+  assert.strictEqual(tok('pct_focus', ['industry_only', 'emotions', 'OUTRAGE']), '100%');
+  assert.strictEqual(tok('pct_focus', ['industry_only', 'vocal_style', 'HARSH_SCREAMED_GROWL']), '100%');
+  assert.strictEqual(tok('pct_focus', ['industry_only', 'lyrical_tone', 'INDICTMENT']), '100%');
+});
+
+test('Story 2 tokens refuse what they cannot quote or understand', () => {
+  assert.throws(() => tok('pct_focus', ['both', 'emotions', 'OUTRAGE']), { code: 'BAD_TOKEN' }, 'a 4-song group has no share');
+  assert.throws(() => tok('pct_focus', ['zzz', 'emotions', 'OUTRAGE']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('pct_focus', ['industry_only', 'emotions', 'ZZZ']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('pct_focus', ['industry_only', 'zzz', 'OUTRAGE']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('pct_world', ['zzz']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('pct_world', []), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('n_pair', ['dairy_farming', 'cows']), { code: 'BAD_TOKEN' }, 'animal first, industry second');
+  assert.throws(() => tok('n_pair', ['cows', 'pigs']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('n_pair', ['cows', 'zzz']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('n_focus', ['zzz']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('n_codes', ['zzz']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('n_overlap', ['x']), { code: 'BAD_TOKEN' });
+  assert.throws(() => tok('n_code', ['targets', 'speciesism']), { code: 'BAD_TOKEN' }, 'a systemic actor is not a target');
+  assert.strictEqual(tok('n_code', ['targets', 'cows']), '10');
+  assert.strictEqual(tok('n_code', ['moral_frames', 'care_ethics']), '10');
 });
 
 // ---------------------------------------------------------------------------------------------------------------
