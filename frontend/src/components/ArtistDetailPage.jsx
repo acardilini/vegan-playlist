@@ -120,7 +120,7 @@ function ArtistDetailPage() {
       {/* Photo hero: overlay controls up top, name/genres/stats in the scrim */}
       <div className="artist-hero-cover">
         {getArtistImage() && (
-          <img src={getArtistImage()} alt={`${artist.name} photo`} />
+          <img src={getArtistImage()} alt={artist.name} />
         )}
 
         <div className="artist-hero-top">

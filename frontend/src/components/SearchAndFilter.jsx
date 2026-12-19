@@ -472,8 +472,8 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
             )}
           </div>
           <div className="sort-container">
-            <label>Sort by:</label>
-            <select value={filters.sort_by}
+            <label htmlFor="browse-sort-by">Sort by:</label>
+            <select id="browse-sort-by" value={filters.sort_by}
               onChange={(e) => setFilters(prev => ({ ...prev, sort_by: e.target.value, dir: '' }))}>
               <option value="title">Title</option>
               <option value="artist">Artist</option>
@@ -504,7 +504,8 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
           </div>
           {filterGroups}
         </aside>
-        {drawerOpen && <div className="drawer-scrim" onClick={() => setDrawerOpen(false)} />}
+        {/* A pointer shortcut only: the keyboard way to close the drawer is the Close filters button. */}
+        {drawerOpen && <div className="drawer-scrim" role="presentation" onClick={() => setDrawerOpen(false)} />}
         <div className="browse-results">
           <FilterChips chips={chips} onRemove={removeChip} />
           {loading && <div className="search-loading">Searching...</div>}

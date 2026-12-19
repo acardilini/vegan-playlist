@@ -41,8 +41,8 @@ function AddSongPanel({ onClose, onAdded }) {
   };
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-backdrop" role="presentation" onClick={onClose}>
+      <div className="modal-card" role="presentation" onClick={(e) => e.stopPropagation()}>
         <h2>Add a song</h2>
         <div className="modal-tabs">
           <button className={`btn btn-sm ${mode === 'quick' ? 'btn-primary' : 'btn-secondary'}`} onClick={() => setMode('quick')}>Quick add</button>

@@ -74,6 +74,8 @@ function LeadsArea() {
       <h1>Leads</h1>
       <div className="leads-capture">
         <div className="leads-capture-row">
+          {/* The curator just chose to add a lead, so focus belongs in the name field. */}
+          {/* eslint-disable-next-line jsx-a11y/no-autofocus */}
           <input ref={nameRef} className="input" autoFocus aria-label="Band name" placeholder="Band name, then Enter" value={name}
             onChange={(e) => { setName(e.target.value); if (dup) setDup(null); }} onKeyDown={onKey} />
           <input className="input" aria-label="Note" placeholder="Note (optional)" value={note} onChange={(e) => setNote(e.target.value)} onKeyDown={onKey} />

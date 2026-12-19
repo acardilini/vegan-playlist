@@ -71,6 +71,7 @@ function SongDrawer({ open, title, sub, songs, labels, browseHref, note, onClose
 
   return (
     <div
+      role="presentation"
       className={`data-drawer-backdrop${open ? ' is-open' : ''}`}
       inert={!open}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
