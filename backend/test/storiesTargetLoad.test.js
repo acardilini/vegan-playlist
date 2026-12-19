@@ -129,3 +129,15 @@ test('a genre-signature block loads; a bad min_genre_n is a BAD_BLOCK', async ()
   const d = await stories.loadStory(pool, 'gsdefault', dir, { songIds: ids });
   assert.strictEqual(d.blocks[0].minGenreN, 30);
 });
+
+test('a bipartite-flow block loads with its presets; an unknown preset is a BAD_BLOCK', async () => {
+  const { ids } = await seed();
+  write('bf', ['---', 'title: B', '---', '@chart bipartite-flow presets=vivisection,cows'].join('\n'));
+  const story = await stories.loadStory(pool, 'bf', dir, { songIds: ids });
+  const chart = story.blocks[0];
+  assert.strictEqual(chart.variant, 'bipartite-flow');
+  assert.deepStrictEqual(chart.presets, [{ code: 'vivisection', kind: 'industry' }, { code: 'cows', kind: 'animal' }]);
+  assert.ok(chart.edges.some((e) => e.a === 'cows' && e.i === 'dairy_farming' && e.count === 4));
+  write('bfbad', ['---', 'title: B', '---', '@chart bipartite-flow presets=zzz'].join('\n'));
+  await assert.rejects(stories.loadStory(pool, 'bfbad', dir, { songIds: ids }), { code: 'BAD_BLOCK' });
+});

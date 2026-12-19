@@ -157,3 +157,62 @@ test('genre-signature rejects a threshold that is not a positive whole number', 
   }
   assert.strictEqual(charts.buildGenreSignature(genreCohort(), { minGenreN: 2 }).genres.length, 3, 'folk (29) now qualifies');
 });
+
+// ---------------------------------------------------------------------------------------------------------------
+// bipartite-flow
+// ---------------------------------------------------------------------------------------------------------------
+function flowCohort() {
+  return co([
+    ...many(5, { ani: ['cows'], ind: ['dairy_farming'] }),
+    ...many(3, { ani: ['cows'], ind: ['slaughterhouses'] }),
+    ...many(2, { ani: ['pigs'], ind: ['slaughterhouses'] }),     // an edge of 2: absent
+    ...many(4, { ani: ['dogs'], ind: ['vivisection'] }),
+    ...many(1, { ani: ['cats'] }),
+    ...many(1, { ind: ['hunting'] }),
+  ]);
+}
+
+test('bipartite-flow lists the most-named animals and industries and the edges with 3+ shared songs', () => {
+  const c = flowCohort();
+  const p = charts.buildBipartiteFlow(c, {});
+  assert.strictEqual(p.variant, 'bipartite-flow');
+  assert.deepStrictEqual(p.animals.map((a) => [a.code, a.count]), [['cows', 8], ['dogs', 4], ['pigs', 2], ['cats', 1]]);
+  assert.deepStrictEqual(p.industries.map((a) => [a.code, a.count]), [['dairy_farming', 5], ['vivisection', 4], ['slaughterhouses', 5], ['hunting', 1]].sort((x, y) => y[1] - x[1] || (x[0] < y[0] ? -1 : 1)));
+  const edges = p.edges.map((e) => `${e.a}|${e.i}|${e.count}`).sort();
+  assert.deepStrictEqual(edges, ['cows|dairy_farming|5', 'cows|slaughterhouses|3', 'dogs|vivisection|4']);
+  for (const e of p.edges) assert.strictEqual(e.count, cohort.pairCount(c, e.a, e.i), 'edge count equals the pair token');
+});
+
+test('bipartite-flow keeps only the topN most-named of each kind', () => {
+  const p = charts.buildBipartiteFlow(flowCohort(), { topN: 2 });
+  assert.deepStrictEqual(p.animals.map((a) => a.code), ['cows', 'dogs']);
+  assert.strictEqual(p.industries.length, 2);
+  assert.ok(p.edges.every((e) => p.animals.some((a) => a.code === e.a) && p.industries.some((i) => i.code === e.i)));
+});
+
+test('bipartite-flow validates presets against the lists', () => {
+  const p = charts.buildBipartiteFlow(flowCohort(), { presets: ['dogs', 'cows', 'vivisection'] });
+  assert.deepStrictEqual(p.presets, [{ code: 'dogs', kind: 'animal' }, { code: 'cows', kind: 'animal' }, { code: 'vivisection', kind: 'industry' }]);
+  assert.throws(() => charts.buildBipartiteFlow(flowCohort(), { presets: ['zzz'] }), { code: 'BAD_ARGS' });
+  assert.throws(() => charts.buildBipartiteFlow(flowCohort(), { presets: ['whales_dolphins'] }), { code: 'BAD_ARGS' }, 'a real code nobody names is off the list');
+  assert.throws(() => charts.buildBipartiteFlow(flowCohort(), { presets: ['speciesism'] }), { code: 'BAD_ARGS' });
+});
+
+test('bipartite-flow examples come from the edge, respect the exclusion and have public keys', () => {
+  const c = flowCohort();
+  const dairy = c.songs.filter((s) => s.ani.includes('cows') && s.ind.includes('dairy_farming')).map((s) => s.id).sort((a, b) => a - b);
+  const p = charts.buildBipartiteFlow(c, { exclude: new Set([dairy[0]]) });
+  const e = p.edges.find((x) => x.a === 'cows' && x.i === 'dairy_farming');
+  assert.strictEqual(e.examples.length, 2);
+  assert.ok(!e.examples.some((x) => x.id === dairy[0]));
+  assert.ok(e.examples.every((x) => dairy.includes(x.id)));
+  assert.deepStrictEqual(KEYS(e.examples[0]), EXAMPLE_KEYS);
+  assert.deepStrictEqual(KEYS(e), ['a', 'count', 'examples', 'i']);
+  assert.deepStrictEqual(KEYS(p), ['animals', 'caption', 'edges', 'industries', 'presets', 'type', 'variant']);
+  assert.deepStrictEqual(KEYS(p.animals[0]), ['code', 'count', 'label']);
+});
+
+test('bipartite-flow copes with a cohort that names nothing', () => {
+  const p = charts.buildBipartiteFlow(co(many(12, { focus: null })), {});
+  assert.deepStrictEqual([p.animals, p.industries, p.edges], [[], [], []]);
+});

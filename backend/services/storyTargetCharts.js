@@ -101,4 +101,41 @@ function buildGenreSignature(cohort, { minGenreN = 30, exclude = new Set() } = {
   };
 }
 
-module.exports = { buildFocusShift, buildGenreSignature, FOCUS_METRICS };
+// ---------------------------------------------------------------------------------------------------------------
+// bipartite-flow: which animals are named alongside which industries
+// ---------------------------------------------------------------------------------------------------------------
+function topNamed(cohort, kind, topN) {
+  const lyric = cohortFns.basisSongs(cohort, 'lyric');
+  return cohortFns.targetCodes(kind)
+    .map((code) => ({ code, label: labelOf(cohort, code), count: lyric.filter((s) => names(s, code)).length }))
+    .filter((x) => x.count > 0)
+    .sort((a, b) => b.count - a.count || (a.code < b.code ? -1 : 1))
+    .slice(0, topN);
+}
+
+function buildBipartiteFlow(cohort, { presets = [], topN = 10, minEdge = 3, exclude = new Set() } = {}) {
+  if (!Number.isInteger(topN) || topN < 1) throw bad('top_n must be a whole number of 1 or more');
+  const animals = topNamed(cohort, 'animal', topN);
+  const industries = topNamed(cohort, 'industry', topN);
+  const lyric = cohortFns.basisSongs(cohort, 'lyric');
+  const edges = [];
+  for (const a of animals) {
+    for (const i of industries) {
+      const count = cohortFns.pairCount(cohort, a.code, i.code);
+      if (count < minEdge) continue;
+      const both = lyric.filter((s) => (s.ani || []).includes(a.code) && (s.ind || []).includes(i.code));
+      edges.push({ a: a.code, i: i.code, count, examples: examples.pickExamples(both, 2, exclude).map(examples.publicExample) });
+    }
+  }
+  const listed = new Map([...animals, ...industries].map((x) => [x.code, cohortFns.TARGET_KIND(x.code)]));
+  const checked = presets.map((code) => {
+    if (!listed.has(code)) throw bad(`Preset "${code}" is not one of the animals or industries shown`);
+    return { code, kind: listed.get(code) };
+  });
+  return {
+    type: 'chart', variant: 'bipartite-flow', animals, industries, edges, presets: checked,
+    caption: `The ${animals.length} most-named animals and the ${industries.length} most-named industries, among ${lyric.length} published songs with coded lyrics. A ribbon joins an animal and an industry named together in at least ${minEdge} songs.`,
+  };
+}
+
+module.exports = { buildFocusShift, buildGenreSignature, buildBipartiteFlow, FOCUS_METRICS };
