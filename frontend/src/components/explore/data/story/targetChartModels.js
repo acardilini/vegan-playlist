@@ -118,3 +118,67 @@ export function signatureTable(chart, genreCode) {
     rows: subjects.map((s) => [s.label, s.kind === 'animal' ? 'Animal' : 'Industry', String(s.count), valueText(s.pct, '%'), isNum(s.lift) ? `${s.lift.toFixed(1)}x` : 'too few songs']),
   };
 }
+
+// ---- bipartite flow -------------------------------------------------------------------------------------------
+export const FLOW_MIN_WIDTH = 560;
+const ROW_GAP = 34;
+const FLOW_PAD = 20;
+const MIN_RIBBON = 1.6;
+const MAX_RIBBON = 10.1;
+
+const list = (x) => (Array.isArray(x) ? x : []);
+
+// Two columns of dots (animals left, industries right) joined by a Bezier ribbon per pair named together. The height
+// the layout needs is flowHeight(chart); `height` here is only the box nodes must stay inside.
+export function flowHeight(chart) {
+  const rows = Math.max(list(chart && chart.animals).length, list(chart && chart.industries).length, 1);
+  return FLOW_PAD * 2 + (rows - 1) * ROW_GAP;
+}
+
+export function flowLayout(chart, { width, height }) {
+  const animals = list(chart && chart.animals);
+  const industries = list(chart && chart.industries);
+  const edges = list(chart && chart.edges);
+  const labelW = clamp(width * 0.28, 110, 200);
+  const x1 = labelW;
+  const x2 = width - labelW;
+  const place = (items) => {
+    const span = Math.max(0, height - FLOW_PAD * 2);
+    const gap = items.length > 1 ? Math.min(ROW_GAP, span / (items.length - 1)) : 0;
+    return items.map((n, i) => ({ code: n.code, label: n.label, count: n.count, y: FLOW_PAD + i * gap }));
+  };
+  const A = place(animals);
+  const I = place(industries);
+  const ay = new Map(A.map((n) => [n.code, n.y]));
+  const iy = new Map(I.map((n) => [n.code, n.y]));
+  const max = Math.max(1, ...edges.map((e) => e.count));
+  const k = (x2 - x1) * 0.35;
+  const ribbons = edges
+    .filter((e) => ay.has(e.a) && iy.has(e.i))
+    .map((e) => ({
+      a: e.a, i: e.i, count: e.count,
+      d: `M ${x1} ${ay.get(e.a)} C ${x1 + k} ${ay.get(e.a)}, ${x2 - k} ${iy.get(e.i)}, ${x2} ${iy.get(e.i)}`,
+      w: Math.round((MIN_RIBBON + (e.count / max) * (MAX_RIBBON - MIN_RIBBON)) * 100) / 100,
+    }));
+  return { animals: A, industries: I, ribbons, x1, x2 };
+}
+
+// Which ribbons and dots stay lit when one animal or industry is picked (null = everything).
+export function isolate(chart, focus) {
+  const edges = list(chart && chart.edges);
+  const nodes = [...list(chart && chart.animals), ...list(chart && chart.industries)].map((n) => n.code);
+  if (!focus) return { activeEdges: new Set(edges.map((e) => `${e.a}|${e.i}`)), activeNodes: new Set(nodes) };
+  const mine = edges.filter((e) => (focus.kind === 'animal' ? e.a : e.i) === focus.code);
+  const activeNodes = new Set(mine.length ? [focus.code] : []);
+  for (const e of mine) { activeNodes.add(e.a); activeNodes.add(e.i); }
+  return { activeEdges: new Set(mine.map((e) => `${e.a}|${e.i}`)), activeNodes };
+}
+
+export function flowTable(chart) {
+  const name = new Map([...list(chart && chart.animals), ...list(chart && chart.industries)].map((n) => [n.code, n.label]));
+  const rows = list(chart && chart.edges)
+    .filter((e) => name.has(e.a) && name.has(e.i))
+    .sort((a, b) => b.count - a.count || (name.get(a.a) < name.get(b.a) ? -1 : 1))
+    .map((e) => [name.get(e.a), name.get(e.i), String(e.count)]);
+  return { head: ['Animal', 'Industry', 'Songs'], rows };
+}

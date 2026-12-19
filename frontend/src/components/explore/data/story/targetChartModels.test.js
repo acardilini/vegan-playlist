@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   slopeRows, slopeLayout, filterRows, slopeTable, trendWords, gapWords, signatureRows, signatureTable,
+  flowLayout, isolate, flowTable, FLOW_MIN_WIDTH,
 } from './targetChartModels.js';
 
 const metric = (key, cat, values, dir = 'down') => ({ key, label: key.toUpperCase(), cat, dir, basis: 'lyric', values });
@@ -150,4 +151,62 @@ test('signatureTable lists every subject of the chosen genre by count with the s
   assert.deepEqual(t.rows[0], ['VIVISECTION', 'Industry', '39', '15%', '1.3x']);
   assert.deepEqual(t.rows[3], ['MINK', 'Animal', '2', '1%', 'too few songs']);
   assert.deepEqual(signatureTable(sig, 'nope').rows, []);
+});
+
+// ---- bipartite flow -------------------------------------------------------------------------------------------
+const flow = {
+  variant: 'bipartite-flow',
+  animals: [{ code: 'dogs', label: 'Dogs', count: 73 }, { code: 'cows', label: 'Cows', count: 120 }, { code: 'cats', label: 'Cats', count: 20 }],
+  industries: [{ code: 'viv', label: 'Vivisection', count: 114 }, { code: 'dairy', label: 'Dairy farming', count: 83 }],
+  edges: [
+    { a: 'dogs', i: 'viv', count: 18, examples: [] },
+    { a: 'cows', i: 'dairy', count: 37, examples: [] },
+    { a: 'cats', i: 'viv', count: 9, examples: [] },
+    { a: 'ghost', i: 'viv', count: 5, examples: [] }, // names an animal that is not listed: no ribbon
+  ],
+  presets: [{ code: 'dogs', kind: 'animal' }],
+};
+
+test('flowLayout puts every node inside the box and draws ribbons only for edges whose two ends are listed', () => {
+  const L = flowLayout(flow, { width: 700, height: 300 });
+  assert.equal(L.animals.length, 3);
+  assert.equal(L.industries.length, 2);
+  for (const n of [...L.animals, ...L.industries]) assert.ok(n.y >= 0 && n.y <= 300, `y ${n.y}`);
+  assert.ok(L.animals[0].y < L.animals[1].y && L.animals[1].y < L.animals[2].y); // payload order, top to bottom
+  assert.equal(L.ribbons.length, 3);
+  assert.ok(L.ribbons.every((r) => typeof r.d === 'string' && r.d.startsWith('M ')));
+});
+
+test('flowLayout ribbon width grows with the count and never falls under the minimum', () => {
+  const L = flowLayout(flow, { width: 700, height: 300 });
+  const w = (a) => L.ribbons.find((r) => r.a === a).w;
+  assert.ok(w('cows') > w('dogs') && w('dogs') > w('cats'));
+  assert.ok(w('cats') >= 1.6);
+});
+
+test('flowLayout survives an empty chart', () => {
+  const L = flowLayout({}, { width: 700, height: 300 });
+  assert.deepEqual([L.animals, L.industries, L.ribbons], [[], [], []]);
+});
+
+test('isolate: none lights everything, an animal lights its ribbons and partners, an industry likewise', () => {
+  const all = isolate(flow, null);
+  assert.equal(all.activeEdges.size, 4);
+  assert.equal(all.activeNodes.size, 5);
+  const dogs = isolate(flow, { kind: 'animal', code: 'dogs' });
+  assert.deepEqual([...dogs.activeEdges], ['dogs|viv']);
+  assert.deepEqual([...dogs.activeNodes].sort(), ['dogs', 'viv']);
+  const viv = isolate(flow, { kind: 'industry', code: 'viv' });
+  assert.deepEqual([...viv.activeEdges].sort(), ['cats|viv', 'dogs|viv', 'ghost|viv']);
+  assert.ok(viv.activeNodes.has('cats') && viv.activeNodes.has('viv'));
+  assert.equal(isolate(flow, { kind: 'animal', code: 'nobody' }).activeEdges.size, 0);
+});
+
+test('flowTable lists every edge by count with names, strongest first', () => {
+  const t = flowTable(flow);
+  assert.deepEqual(t.head, ['Animal', 'Industry', 'Songs']);
+  assert.deepEqual(t.rows[0], ['Cows', 'Dairy farming', '37']);
+  assert.deepEqual(t.rows[1], ['Dogs', 'Vivisection', '18']);
+  assert.equal(t.rows.length, 3); // the unlisted ghost animal has no name to show
+  assert.equal(FLOW_MIN_WIDTH, 560);
 });

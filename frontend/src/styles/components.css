@@ -3828,3 +3828,22 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
   .story2-sig-row { grid-template-columns: 1fr auto; }
   .story2-sig-row .story1-track { grid-column: 1 / -1; grid-row: 2; }
 }
+
+.story2-flow { display: flex; flex-direction: column; gap: var(--space-3); }
+.story2-flow-status { margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
+.story2-flow-svg { display: block; max-width: 100%; }
+.story2-ribbon { fill: none; stroke: var(--story2-farmed); stroke-linecap: round; opacity: 0.08; }
+.story2-ribbon.is-active { opacity: 0.5; }
+.story2-node { cursor: pointer; outline: none; }
+.story2-node-hit { fill: transparent; }
+.story2-node.is-dim { opacity: 0.3; }
+.story2-node.is-animal .story2-node-dot { fill: var(--story2-farmed); }
+.story2-node.is-industry .story2-node-dot { fill: var(--story2-companions); }
+.story2-node-dot { stroke: var(--bg-surface); stroke-width: 1.6; }
+.story2-node.is-selected .story2-node-label { font-weight: 700; }
+.story2-node:focus-visible .story2-node-dot { stroke: var(--text-primary); stroke-width: 2.5; }
+.story2-node-label { fill: var(--text-primary); font: 600 12px var(--font-body); }
+.story2-node-n { fill: var(--text-muted); font: 11px var(--font-mono); }
+@media (prefers-reduced-motion: no-preference) {
+  .story2-ribbon, .story2-node { transition: opacity 280ms ease; }
+}
