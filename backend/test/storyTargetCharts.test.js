@@ -1,0 +1,100 @@
+const { test } = require('node:test');
+const assert = require('node:assert');
+const cohort = require('../services/storyCohort');
+const charts = require('../services/storyTargetCharts');
+
+// Sentinel ZZZSD3: pure tests over hand-made cohorts (no database).
+let nextId = 5000;
+function song(over = {}) {
+  const s = {
+    id: (nextId += 1), title: `Song ${nextId}`, artists: `Artist ${nextId}`, year: 2000, genre: 'punk',
+    persp: null, tone: null, emo: [], adv: [], frames: [], ani: [], ind: [], focus: null, vocals: [], bpm: null,
+    hasLyric: true, hasAudio: false, ...over,
+  };
+  s.focus = over.focus !== undefined ? over.focus : (s.ani.length && s.ind.length ? 'both' : s.ani.length ? 'animal_only' : s.ind.length ? 'industry_only' : null);
+  return s;
+}
+const many = (n, over) => Array.from({ length: n }, () => song(over));
+const co = (songs) => ({ songs, labels: { targets: {}, perspective: {}, lyrical_tone: {}, emotions: {}, vocal_style: {}, moral_frames: {} } });
+
+const KEYS = (o) => Object.keys(o).sort();
+const EXAMPLE_KEYS = ['artists', 'genre', 'id', 'title', 'year'];
+
+// ---------------------------------------------------------------------------------------------------------------
+// focus-shift
+// ---------------------------------------------------------------------------------------------------------------
+function focusCohort() {
+  return co([
+    ...many(10, { ani: ['cows'], emo: ['COMPASSION'], persp: 'STORYTELLER', frames: ['care_ethics'], hasAudio: true, vocals: ['CLEAN_MELODIC'] }),
+    ...many(10, { ani: ['cows'], ind: ['dairy_farming'], emo: ['OUTRAGE'], tone: 'INDICTMENT', hasAudio: true, vocals: ['HARSH_SCREAMED_GROWL'] }),
+    ...many(12, { ind: ['vivisection'], emo: ['OUTRAGE'], tone: 'INDICTMENT', hasAudio: true, vocals: ['HARSH_SCREAMED_GROWL'] }),
+    ...many(3, { focus: null }),
+  ]);
+}
+
+test('focus-shift groups, metric order and values match the shared share function', () => {
+  const c = focusCohort();
+  const p = charts.buildFocusShift(c, {});
+  assert.strictEqual(p.variant, 'focus-shift');
+  assert.deepStrictEqual(p.groups.map((g) => [g.key, g.label, g.n, g.na]), [
+    ['animal_only', 'Animal-focused', 10, 10], ['both', 'Both', 10, 10], ['industry_only', 'Industry-focused', 12, 12],
+  ]);
+  assert.deepStrictEqual(p.metrics.map((m) => [m.key, m.cat, m.dir]), [
+    ['clean', 'sound', 'down'], ['compassion', 'care', 'down'], ['storyteller', 'care', 'down'], ['care_ethics', 'care', 'down'],
+    ['outrage', 'outrage', 'up'], ['harsh', 'sound', 'up'], ['indictment', 'outrage', 'up'],
+  ]);
+  const by = Object.fromEntries(p.metrics.map((m) => [m.key, m]));
+  assert.deepStrictEqual(by.clean.values, [100, 0, 0]);
+  assert.deepStrictEqual(by.compassion.values, [100, 0, 0]);
+  assert.deepStrictEqual(by.outrage.values, [0, 100, 100]);
+  assert.deepStrictEqual(by.harsh.values, [0, 100, 100]);
+  for (const m of p.metrics) {
+    m.values.forEach((v, i) => {
+      const g = cohort.FOCUS_GROUPS[i];
+      const dim = { clean: ['vocal_style', 'CLEAN_MELODIC'], harsh: ['vocal_style', 'HARSH_SCREAMED_GROWL'], compassion: ['emotions', 'COMPASSION'],
+        storyteller: ['perspective', 'STORYTELLER'], care_ethics: ['moral_frames', 'care_ethics'], outrage: ['emotions', 'OUTRAGE'],
+        indictment: ['lyrical_tone', 'INDICTMENT'] }[m.key];
+      const x = cohort.shareInFocus(c, g, dim[0], dim[1]);
+      assert.strictEqual(v, x === null ? null : Math.round(x * 1000) / 10, `${m.key} ${g}`);
+    });
+  }
+});
+
+test('focus-shift leaves songs that name neither out of every group', () => {
+  const p = charts.buildFocusShift(focusCohort(), {});
+  assert.strictEqual(p.groups.reduce((a, g) => a + g.n, 0), 32);
+  assert.ok(/neither/i.test(p.caption), p.caption);
+});
+
+test('focus-shift withholds a group of 9 or fewer songs', () => {
+  const c = co([...many(9, { ani: ['cows'], emo: ['COMPASSION'] }), ...many(12, { ind: ['vivisection'], emo: ['OUTRAGE'] })]);
+  const p = charts.buildFocusShift(c, {});
+  assert.deepStrictEqual(p.groups.map((g) => g.n), [9, 0, 12]);
+  for (const m of p.metrics) {
+    assert.strictEqual(m.values[0], null, m.key);
+    assert.strictEqual(m.values[1], null, m.key);
+  }
+  assert.strictEqual(p.metrics.find((m) => m.key === 'outrage').values[2], 100);
+  assert.deepStrictEqual(p.examples.animal_only.length, 1, 'examples still come from the small pole');
+});
+
+test('focus-shift examples respect the exclusion and carry public fields only', () => {
+  const c = focusCohort();
+  const animal = c.songs.filter((s) => s.focus === 'animal_only');
+  const first = charts.buildFocusShift(c, {}).examples;
+  assert.deepStrictEqual(Object.keys(first).sort(), ['animal_only', 'industry_only']);
+  assert.strictEqual(first.animal_only.length, 1);
+  assert.deepStrictEqual(KEYS(first.animal_only[0]), EXAMPLE_KEYS);
+  const exclude = new Set(animal.map((s) => s.id).filter((id) => id !== animal[3].id));
+  const second = charts.buildFocusShift(c, { exclude }).examples;
+  assert.strictEqual(second.animal_only[0].id, animal[3].id);
+  const all = charts.buildFocusShift(c, { exclude: new Set(animal.map((s) => s.id)) }).examples;
+  assert.deepStrictEqual(all.animal_only, [], 'no fresh example just means none');
+});
+
+test('focus-shift payload keys are an allow-list', () => {
+  const p = charts.buildFocusShift(focusCohort(), {});
+  assert.deepStrictEqual(KEYS(p), ['caption', 'examples', 'groups', 'metrics', 'type', 'variant']);
+  assert.deepStrictEqual(KEYS(p.groups[0]), ['key', 'label', 'n', 'na']);
+  assert.deepStrictEqual(KEYS(p.metrics[0]), ['basis', 'cat', 'dir', 'key', 'label', 'values']);
+});

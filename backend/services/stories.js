@@ -196,8 +196,12 @@ function nOf(result, decade) {
 // ---------------------------------------------------------------------------------------------------------------
 const cohortFns = require('./storyCohort');
 const storyCharts = require('./storyCharts');
+const targetCharts = require('./storyTargetCharts');
+const storyExamples = require('./storyExamples');
 
-const COHORT_VARIANTS = new Set(['unit-field', 'profile-shift', 'contrast-mirror']);
+const STORY1_VARIANTS = new Set(['unit-field', 'profile-shift', 'contrast-mirror']);
+const STORY2_VARIANTS = new Set(['focus-shift']);
+const COHORT_VARIANTS = new Set([...STORY1_VARIANTS, ...STORY2_VARIANTS]);
 
 const COHORT_TOKENS = new Set([
   'n_total', 'n_code', 'pct_overall', 'pct_in', 'median_in',
@@ -341,10 +345,11 @@ function browseHref(spec) {
 }
 
 // The three Story 1 charts. A builder's BAD_ARGS (an unknown code, a missing argument) is the story file's mistake: BAD_BLOCK.
-function cohortChart(cohort, block) {
+function cohortChart(cohort, block, exclude = new Set()) {
   const { variant, args } = block;
   const need = (name) => { if (!args[name]) throw new StoryError('BAD_BLOCK', `@chart ${variant} needs ${name}=`); return args[name]; };
   try {
+    if (variant === 'focus-shift') return targetCharts.buildFocusShift(cohort, { exclude });
     if (variant === 'unit-field') {
       return storyCharts.buildUnitField(cohort, { dimension: need('dimension'), highlights: csv(args.group_highlights) });
     }
@@ -386,6 +391,8 @@ async function loadStory(db, slug, dir = DEFAULT_DIR, opts = {}) {
   for (const d of tokenDims) loaded[d] = await shares(d);
   if (blocks.some((b) => b.kind === 'chart' && COHORT_VARIANTS.has(b.variant))) usesCohort = true;
   const cohort = usesCohort ? await cohortFns.loadCohort(db, { songIds: opts.songIds }) : null;
+  // Songs other stories already feature: Story 2's example pickers never repeat them (computed, not typed).
+  const exclude = blocks.some((b) => b.kind === 'chart' && STORY2_VARIANTS.has(b.variant)) ? storyExamples.usedSongIds(dir, slug) : new Set();
   const resolve = (name, args) => {
     if (COHORT_TOKENS.has(name)) return resolveCohortToken(cohort, name, args);
     if (name === 'pct' && args.length === 3) return pct(loaded[args[0]], args[1], args[2]);
@@ -433,7 +440,7 @@ async function loadStory(db, slug, dir = DEFAULT_DIR, opts = {}) {
         });
       }
     } else if (kind === 'chart' && COHORT_VARIANTS.has(b.variant)) {
-      out.push(cohortChart(cohort, b));
+      out.push(cohortChart(cohort, b, exclude));
     } else {
       throw new StoryError('BAD_BLOCK', `Unsupported block @${kind}${b.variant ? ` ${b.variant}` : ''}`);
     }

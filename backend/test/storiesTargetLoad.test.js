@@ -91,3 +91,28 @@ test('a token on a small focus group fails the story with BAD_TOKEN, never a quo
   write('small', ['---', 'title: T', '---', 'Both {{pct_focus both emotions OUTRAGE}}.'].join('\n'));
   await assert.rejects(stories.loadStory(pool, 'small', dir, { songIds: ids }), { code: 'BAD_TOKEN' });
 });
+
+test('a focus-shift block loads, and its examples skip songs another story features', async () => {
+  const { ids } = await seed();
+  write('fs', ['---', 'title: F', '---', '@chart focus-shift'].join('\n'));
+  write('other', ['---', 'title: O', '---', '@songs', `${ids[0]} | An earlier story's song.`].join('\n'));
+  const story = await stories.loadStory(pool, 'fs', dir, { songIds: ids });
+  const chart = story.blocks[0];
+  assert.strictEqual(chart.variant, 'focus-shift');
+  assert.deepStrictEqual(chart.groups.map((g) => g.n), [0, 4, 12]);
+  assert.strictEqual(chart.examples.industry_only.length, 1);
+  assert.notStrictEqual(chart.examples.industry_only[0].id, ids[0], 'the other story already features ids[0]');
+  const c = await cohortFns.loadCohort(pool, { songIds: ids });
+  const industryIds = c.songs.filter((s) => s.focus === 'industry_only').map((s) => s.id).sort((a, b) => a - b);
+  assert.strictEqual(chart.examples.industry_only[0].id, industryIds[1], 'the next-lowest fresh song is used instead');
+  assert.deepStrictEqual(chart.examples.animal_only, []);
+  for (const m of chart.metrics) assert.strictEqual(m.values[0], null, 'an empty group has no value');
+});
+
+test('focus-shift ignores a story that does not parse when collecting used songs', async () => {
+  const { ids } = await seed();
+  write('fs2', ['---', 'title: F', '---', '@chart focus-shift'].join('\n'));
+  write('garbage', '---\ntitle: G\n---\n@nonsense\n');
+  const story = await stories.loadStory(pool, 'fs2', dir, { songIds: ids });
+  assert.strictEqual(story.blocks[0].variant, 'focus-shift');
+});
