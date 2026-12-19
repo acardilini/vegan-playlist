@@ -182,3 +182,105 @@ export function flowTable(chart) {
     .map((e) => [name.get(e.a), name.get(e.i), String(e.count)]);
   return { head: ['Animal', 'Industry', 'Songs'], rows };
 }
+
+// ---- world treemap --------------------------------------------------------------------------------------------
+export const TREEMAP_MIN_WIDTH = 560;
+const WORLD_PAD = 2;
+const WORLD_HEADER = 18;
+const LABEL_MIN_W = 56;
+const LABEL_MIN_H = 26;
+const CHAR_W = 7; // generous width of a bold 12px label character, so a label never overruns its block
+
+// Squarified treemap (Bruls, Huizing and van Wijk): the cells tile the rectangle, each area proportional to its value.
+// Values of zero or less are dropped; ties keep input order, so the result is deterministic.
+export function squarify(items, rect) {
+  const clean = (items || [])
+    .map((d, i) => ({ key: d.key, value: d.value, i }))
+    .filter((d) => isNum(d.value) && d.value > 0)
+    .sort((a, b) => b.value - a.value || a.i - b.i);
+  const total = clean.reduce((sum, d) => sum + d.value, 0);
+  if (!clean.length || !(rect.w > 0) || !(rect.h > 0)) return [];
+  const scale = (rect.w * rect.h) / total;
+  const scaled = clean.map((d) => ({ key: d.key, area: d.value * scale }));
+  const out = [];
+
+  const worst = (row, side) => {
+    if (!row.length || side <= 0) return Infinity;
+    let sum = 0;
+    let big = 0;
+    let small = Infinity;
+    for (const r of row) { sum += r.area; big = Math.max(big, r.area); small = Math.min(small, r.area); }
+    return Math.max((side * side * big) / (sum * sum), (sum * sum) / (side * side * small));
+  };
+  const lay = (row, box) => {
+    const sum = row.reduce((a, r) => a + r.area, 0);
+    if (box.w >= box.h) {
+      const colW = sum / box.h;
+      let y = box.y;
+      for (const r of row) { const h = r.area / colW; out.push({ key: r.key, x: box.x, y, w: colW, h }); y += h; }
+      return { x: box.x + colW, y: box.y, w: Math.max(0, box.w - colW), h: box.h };
+    }
+    const rowH = sum / box.w;
+    let x = box.x;
+    for (const r of row) { const w = r.area / rowH; out.push({ key: r.key, x, y: box.y, w, h: rowH }); x += w; }
+    return { x: box.x, y: box.y + rowH, w: box.w, h: Math.max(0, box.h - rowH) };
+  };
+
+  let box = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
+  let row = [];
+  for (const item of scaled) {
+    const side = Math.min(box.w, box.h);
+    if (!row.length || worst([...row, item], side) <= worst(row, side)) {
+      row.push(item);
+    } else {
+      box = lay(row, box);
+      row = [item];
+    }
+  }
+  if (row.length) lay(row, box);
+  return out;
+}
+
+function fitLabel(label, w, h) {
+  const text = String(label || '');
+  const maxChars = Math.floor((w - 12) / CHAR_W);
+  if (w < LABEL_MIN_W || h < LABEL_MIN_H || maxChars < 4) return { showLabel: false, text };
+  return { showLabel: true, text: text.length <= maxChars ? text : `${text.slice(0, maxChars - 1).trimEnd()}…` };
+}
+
+// Worlds are sized by how many times their groups are named (a song naming two groups counts in both), the groups
+// inside by their own counts. A world with no group drawn is left out.
+export function treemapLayout(kindData, { width, height }) {
+  const worlds = Array.isArray(kindData && kindData.worlds) ? kindData.worlds : [];
+  const sized = worlds
+    .map((w) => ({ w, children: (Array.isArray(w.children) ? w.children : []).filter((c) => isNum(c.count) && c.count > 0) }))
+    .map((x) => ({ ...x, value: x.children.reduce((s, c) => s + c.count, 0) }))
+    .filter((x) => x.value > 0);
+  const blocks = squarify(sized.map((x) => ({ key: x.w.key, value: x.value })), { x: 0, y: 0, w: width, h: height });
+  const byKey = new Map(blocks.map((b) => [b.key, b]));
+  return {
+    worlds: sized.filter((x) => byKey.has(x.w.key)).map((x) => {
+      const b = byKey.get(x.w.key);
+      const headerH = b.w >= 90 && b.h >= 70 ? WORLD_HEADER : 0;
+      const inner = { x: b.x + WORLD_PAD, y: b.y + WORLD_PAD + headerH, w: b.w - WORLD_PAD * 2, h: b.h - WORLD_PAD * 2 - headerH };
+      const cells = squarify(x.children.map((c) => ({ key: c.code, value: c.count })), inner).map((cell) => {
+        const c = x.children.find((k) => k.code === cell.key);
+        return { code: c.code, label: c.label, count: c.count, x: cell.x, y: cell.y, w: cell.w, h: cell.h, ...fitLabel(c.label, cell.w, cell.h) };
+      });
+      return { key: x.w.key, title: x.w.title, x: b.x, y: b.y, w: b.w, h: b.h, headerH, cells };
+    }),
+  };
+}
+
+export function treemapTable(chart, kind) {
+  const total = isNum(chart && chart.total) ? chart.total : 0;
+  const data = chart && chart.kinds ? chart.kinds[kind] : null;
+  const rows = [];
+  for (const w of Array.isArray(data && data.worlds) ? data.worlds : []) {
+    for (const c of Array.isArray(w.children) ? w.children : []) {
+      rows.push([c.label, w.title, String(c.count), total >= MIN_SHARE_TOTAL ? `${Math.round((c.count / total) * 100)}%` : '–']);
+    }
+  }
+  return { head: ['Group', 'World', 'Songs', 'Share'], rows };
+}
+const MIN_SHARE_TOTAL = 10; // the server's MIN_N: a share of a total under this is not quoted

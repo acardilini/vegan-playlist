@@ -3847,3 +3847,15 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 @media (prefers-reduced-motion: no-preference) {
   .story2-ribbon, .story2-node { transition: opacity 280ms ease; }
 }
+
+.story2-tree { display: flex; flex-direction: column; gap: var(--space-3); }
+.story2-tree-svg { display: block; max-width: 100%; }
+.story2-tree-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-3); font: var(--text-body-sm); color: var(--text-secondary); }
+.story2-tree-key i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; }
+.story2-world { fill: none; stroke-width: 1.2; rx: 5; opacity: 0.7; }
+.story2-world-title { font: 700 11px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
+.story2-cell { cursor: pointer; outline: none; }
+.story2-cell-label { fill: var(--text-on-accent); font: 700 12px var(--font-body); pointer-events: none; }
+.story2-cell-n { fill: var(--text-on-accent); font: 11px var(--font-mono); pointer-events: none; }
+.story2-cell.is-selected rect { stroke: var(--text-primary); stroke-width: 2.5; }
+.story2-cell:focus-visible rect { stroke: var(--text-primary); stroke-width: 2.5; }

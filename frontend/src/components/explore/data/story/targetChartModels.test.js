@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   slopeRows, slopeLayout, filterRows, slopeTable, trendWords, gapWords, signatureRows, signatureTable,
   flowLayout, isolate, flowTable, FLOW_MIN_WIDTH,
+  squarify, treemapLayout, treemapTable, TREEMAP_MIN_WIDTH,
 } from './targetChartModels.js';
 
 const metric = (key, cat, values, dir = 'down') => ({ key, label: key.toUpperCase(), cat, dir, basis: 'lyric', values });
@@ -209,4 +210,83 @@ test('flowTable lists every edge by count with names, strongest first', () => {
   assert.deepEqual(t.rows[1], ['Dogs', 'Vivisection', '18']);
   assert.equal(t.rows.length, 3); // the unlisted ghost animal has no name to show
   assert.equal(FLOW_MIN_WIDTH, 560);
+});
+
+// ---- world treemap --------------------------------------------------------------------------------------------
+const area = (c) => c.w * c.h;
+const overlap = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
+test('squarify tiles the rectangle: areas add up to it, are proportional to value, and cells never overlap', () => {
+  const rect = { x: 10, y: 20, w: 400, h: 200 };
+  const cells = squarify([{ key: 'a', value: 50 }, { key: 'b', value: 30 }, { key: 'c', value: 15 }, { key: 'd', value: 5 }], rect);
+  assert.equal(cells.length, 4);
+  assert.ok(Math.abs(cells.reduce((s, c) => s + area(c), 0) - rect.w * rect.h) < 1e-6);
+  const by = Object.fromEntries(cells.map((c) => [c.key, c]));
+  assert.ok(Math.abs(area(by.a) / (rect.w * rect.h) - 0.5) < 1e-9);
+  assert.ok(Math.abs(area(by.d) / (rect.w * rect.h) - 0.05) < 1e-9);
+  for (const c of cells) assert.ok(c.x >= rect.x - 1e-9 && c.y >= rect.y - 1e-9 && c.x + c.w <= rect.x + rect.w + 1e-6 && c.y + c.h <= rect.y + rect.h + 1e-6);
+  for (let i = 0; i < cells.length; i += 1) for (let j = i + 1; j < cells.length; j += 1) assert.ok(overlap(cells[i], cells[j]) < 1e-6);
+});
+
+test('squarify drops values of zero or less, handles one item and no items, and is deterministic', () => {
+  const rect = { x: 0, y: 0, w: 100, h: 50 };
+  assert.deepEqual(squarify([], rect), []);
+  assert.deepEqual(squarify([{ key: 'z', value: 0 }, { key: 'n', value: -3 }], rect), []);
+  assert.deepEqual(squarify([{ key: 'only', value: 7 }], rect), [{ key: 'only', x: 0, y: 0, w: 100, h: 50 }]);
+  assert.deepEqual(squarify([{ key: 'a', value: 2 }, { key: 'b', value: 2 }, { key: 'c', value: 1 }], rect), squarify([{ key: 'a', value: 2 }, { key: 'b', value: 2 }, { key: 'c', value: 1 }], rect));
+  assert.deepEqual(squarify([{ key: 'a', value: 1 }], { x: 0, y: 0, w: 0, h: 50 }), []);
+});
+
+const kindData = {
+  label: 'Animals', songs: 120,
+  worlds: [
+    { key: 'farmed', title: 'Farmed animals', songs: 100, pct: 10, children: [
+      { code: 'cows', label: 'Cows', count: 60, topGenres: ['Punk'], examples: [] },
+      { code: 'pigs', label: 'Pigs', count: 30, topGenres: [], examples: [] },
+      { code: 'sheep', label: 'Sheep and Lambs', count: 2, topGenres: [], examples: [] },
+    ] },
+    { key: 'ocean', title: 'Ocean life', songs: 20, pct: 2, children: [{ code: 'whales', label: 'Whales and Dolphins', count: 20, topGenres: [], examples: [] }] },
+    { key: 'empty', title: 'Nothing here', songs: 0, pct: 0, children: [] },
+  ],
+};
+
+test('treemapLayout lays out the worlds that have songs, each with its own cells inside its block', () => {
+  const L = treemapLayout(kindData, { width: 700, height: 400 });
+  assert.deepEqual(L.worlds.map((w) => w.key), ['farmed', 'ocean']);
+  for (const w of L.worlds) {
+    assert.ok(w.x >= 0 && w.y >= 0 && w.x + w.w <= 700 + 1e-6 && w.y + w.h <= 400 + 1e-6);
+    for (const c of w.cells) assert.ok(c.x >= w.x - 1e-6 && c.y >= w.y - 1e-6 && c.x + c.w <= w.x + w.w + 1e-6 && c.y + c.h <= w.y + w.h + 1e-6);
+  }
+  assert.equal(L.worlds[0].cells.length, 3);
+  assert.ok(area(L.worlds[0]) > area(L.worlds[1])); // farmed has more mentions
+  assert.deepEqual(L.worlds[0].cells.map((c) => c.code), ['cows', 'pigs', 'sheep']);
+});
+
+test('treemapLayout hides the label of a cell too small for its text and truncates a long one', () => {
+  const L = treemapLayout(kindData, { width: 700, height: 400 });
+  const cows = L.worlds[0].cells.find((c) => c.code === 'cows');
+  const sheep = L.worlds[0].cells.find((c) => c.code === 'sheep');
+  assert.equal(cows.showLabel, true);
+  assert.equal(sheep.showLabel, false);
+  const tight = treemapLayout({ worlds: [{ key: 'w', title: 'W', songs: 1, pct: null, children: [{ code: 'x', label: 'A very long animal name indeed', count: 5, examples: [] }] }] }, { width: 120, height: 80 });
+  const x = tight.worlds[0].cells[0];
+  assert.equal(x.showLabel, true);
+  assert.ok(x.text.length < 'A very long animal name indeed'.length && x.text.endsWith('…'));
+});
+
+test('treemapLayout with nothing to show is empty', () => {
+  assert.deepEqual(treemapLayout(null, { width: 700, height: 400 }), { worlds: [] });
+  assert.deepEqual(treemapLayout({ worlds: [] }, { width: 700, height: 400 }), { worlds: [] });
+});
+
+test('treemapTable lists every group of the chosen kind with its world, songs and share of coded songs', () => {
+  const chart = { total: 1000, kinds: { animal: kindData } };
+  const t = treemapTable(chart, 'animal');
+  assert.deepEqual(t.head, ['Group', 'World', 'Songs', 'Share']);
+  assert.deepEqual(t.rows[0], ['Cows', 'Farmed animals', '60', '6%']);
+  assert.deepEqual(t.rows[3], ['Whales and Dolphins', 'Ocean life', '20', '2%']);
+  assert.equal(t.rows.length, 4);
+  assert.deepEqual(treemapTable(chart, 'industry').rows, []);
+  assert.equal(treemapTable({ total: 5, kinds: { animal: kindData } }, 'animal').rows[0][3], '–'); // under 10 songs: no share
+  assert.equal(TREEMAP_MIN_WIDTH, 560);
 });
