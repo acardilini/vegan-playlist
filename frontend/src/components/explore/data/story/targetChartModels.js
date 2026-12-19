@@ -86,3 +86,35 @@ export function gapWords(row, groups) {
   const higher = String((diff > 0 ? groups[0] : groups[2]).label).toLowerCase();
   return `${Math.abs(diff)} percentage points higher in ${higher} songs`;
 }
+
+// ---- genre signature ------------------------------------------------------------------------------------------
+const MIN_BAR = 4; // percent of the track: a real but small share never draws as nothing
+
+// The bars for one genre. 'lift' = most distinctive (subjects with a lift, highest first); 'freq' = most frequent.
+export function signatureRows(genre, mode, limit = 8) {
+  const subjects = Array.isArray(genre && genre.subjects) ? genre.subjects : [];
+  const lift = mode === 'lift';
+  const ranked = subjects
+    .filter((s) => (lift ? isNum(s.lift) : s.count > 0))
+    .sort((a, b) => (lift ? b.lift - a.lift || b.count - a.count : b.count - a.count) || (a.code < b.code ? -1 : 1))
+    .slice(0, limit);
+  const value = (s) => (lift ? s.lift : s.pct);
+  const top = Math.max(...ranked.map(value), 0);
+  return ranked.map((s) => ({
+    code: s.code, label: s.label, kind: s.kind, count: s.count, pct: s.pct, lift: s.lift,
+    liftText: isNum(s.lift) ? `${s.lift.toFixed(1)}x the catalogue rate` : null,
+    widthPct: top > 0 ? Math.round(Math.max(MIN_BAR, (value(s) / top) * 100) * 10) / 10 : MIN_BAR,
+    examples: Array.isArray(s.examples) ? s.examples : [],
+  }));
+}
+
+export function signatureTable(chart, genreCode) {
+  const genres = Array.isArray(chart && chart.genres) ? chart.genres : [];
+  const genre = genres.find((g) => g.code === genreCode);
+  const subjects = genre && Array.isArray(genre.subjects) ? genre.subjects.slice() : [];
+  subjects.sort((a, b) => b.count - a.count || (a.code < b.code ? -1 : 1));
+  return {
+    head: ['Animal or industry', 'Kind', 'Songs', 'Share of genre', 'Versus catalogue'],
+    rows: subjects.map((s) => [s.label, s.kind === 'animal' ? 'Animal' : 'Industry', String(s.count), valueText(s.pct, '%'), isNum(s.lift) ? `${s.lift.toFixed(1)}x` : 'too few songs']),
+  };
+}

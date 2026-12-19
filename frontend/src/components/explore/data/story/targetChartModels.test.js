@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { slopeRows, slopeLayout, filterRows, slopeTable, trendWords, gapWords } from './targetChartModels.js';
+import {
+  slopeRows, slopeLayout, filterRows, slopeTable, trendWords, gapWords, signatureRows, signatureTable,
+} from './targetChartModels.js';
 
 const metric = (key, cat, values, dir = 'down') => ({ key, label: key.toUpperCase(), cat, dir, basis: 'lyric', values });
 const chart = {
@@ -107,4 +109,45 @@ test('gapWords names the higher pole and the whole-point difference as displayed
   assert.equal(gapWords(rows[0], chart.groups), '26 percentage points higher in animal-focused songs');
   assert.equal(gapWords(rows[1], chart.groups), '37 percentage points higher in industry-focused songs');
   assert.equal(gapWords(rows[4], chart.groups), null);
+});
+
+// ---- genre signature ------------------------------------------------------------------------------------------
+const subj = (code, kind, count, pct, lift) => ({ code, label: code.toUpperCase(), kind, count, pct, lift, examples: [] });
+const sig = {
+  variant: 'genre-signature',
+  genres: [
+    { code: 'metal', label: 'Metal', n: 263, subjects: [subj('cows', 'animal', 14, 5.3, 0.5), subj('vivisection', 'industry', 39, 14.8, 1.3), subj('mink', 'animal', 2, 0.8, null), subj('whaling', 'industry', 5, 1.9, 2.5)] },
+    { code: 'hip-hop', label: 'Hip-Hop', n: 91, subjects: [] },
+  ],
+};
+
+test('signatureRows distinctive mode ranks by lift, leaves out a null lift, and scales bar widths to the largest', () => {
+  const rows = signatureRows(sig.genres[0], 'lift');
+  assert.deepEqual(rows.map((r) => r.code), ['whaling', 'vivisection', 'cows']);
+  assert.equal(rows[0].widthPct, 100);
+  assert.equal(rows[1].widthPct, 52); // 1.3 / 2.5
+  assert.equal(rows[0].liftText, '2.5x the catalogue rate');
+  assert.equal(rows[2].liftText, '0.5x the catalogue rate');
+});
+
+test('signatureRows frequent mode ranks by count, keeps a null-lift subject, and scales on the share', () => {
+  const rows = signatureRows(sig.genres[0], 'freq');
+  assert.deepEqual(rows.map((r) => r.code), ['vivisection', 'cows', 'whaling', 'mink']);
+  assert.equal(rows[0].widthPct, 100);
+  assert.equal(rows[3].liftText, null);
+  assert.ok(rows[3].widthPct >= 4); // a bar never vanishes
+});
+
+test('signatureRows honours the limit and an empty or missing genre gives no rows', () => {
+  assert.equal(signatureRows(sig.genres[0], 'freq', 2).length, 2);
+  assert.deepEqual(signatureRows(sig.genres[1], 'lift'), []);
+  assert.deepEqual(signatureRows(null, 'lift'), []);
+});
+
+test('signatureTable lists every subject of the chosen genre by count with the share and the lift', () => {
+  const t = signatureTable(sig, 'metal');
+  assert.deepEqual(t.head, ['Animal or industry', 'Kind', 'Songs', 'Share of genre', 'Versus catalogue']);
+  assert.deepEqual(t.rows[0], ['VIVISECTION', 'Industry', '39', '15%', '1.3x']);
+  assert.deepEqual(t.rows[3], ['MINK', 'Animal', '2', '1%', 'too few songs']);
+  assert.deepEqual(signatureTable(sig, 'nope').rows, []);
 });
