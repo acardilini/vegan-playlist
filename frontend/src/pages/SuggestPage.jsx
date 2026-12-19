@@ -128,7 +128,7 @@ function SuggestPage() {
       <div className="page-header">
         <h1>{kind === 'new_song' ? 'Suggest a song' : 'Suggest a correction'}</h1>
         {target && <p>About: <strong>{targetName || (target.type === 'song' ? 'this song' : 'this artist')}</strong></p>}
-        <p>Suggestions are read by a person before anything changes. No account is needed, and we do not keep your name or address.</p>
+        <p>Suggestions are read by a person before anything changes. No account is needed.</p>
       </div>
 
       <form className="suggest-form" onSubmit={send} noValidate>
