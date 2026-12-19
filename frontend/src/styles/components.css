@@ -3772,3 +3772,39 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .story1-pair-row .story1-track { grid-area: auto; height: 10px; }
 .story1-pair-value { text-align: right; color: var(--text-secondary); }
 .story1-fill-compare { background: var(--story1-blue); }
+
+/* ---- Data Story 2 ("Who gets named?"): palette from docs/story2_who_gets_named_template.html ---- */
+:root {
+  --story2-farmed: #de6b38;
+  --story2-companions: #58a4cf;
+  --story2-wild: #6eb887;
+  --story2-ocean: #52b2a4;
+  --story2-entertainment: #e2aa4a;
+  --story2-testing: #a584d6;
+  --story2-materials: #d46a8c;
+}
+.story2-slope { display: flex; flex-direction: column; gap: var(--space-3); }
+.story2-slope-svg { display: block; max-width: 100%; }
+.story2-guide { stroke: var(--border-hairline); stroke-dasharray: 3 4; }
+.story2-rail { stroke: var(--text-muted); stroke-width: 1.6; opacity: 0.5; }
+.story2-col-title { fill: var(--text-primary); font: 700 13px var(--font-display); }
+.story2-col-n { fill: var(--text-secondary); font: 11px var(--font-mono); }
+.story2-line { cursor: pointer; opacity: 0.78; outline: none; }
+.story2-line.is-selected { opacity: 1; }
+.story2-line.is-dim { opacity: 0.14; }
+.story2-line:focus-visible .story2-line-path { stroke-dasharray: 1 0; filter: drop-shadow(0 0 3px var(--text-primary)); }
+.story2-line-hit { fill: none; stroke: transparent; stroke-width: 14; }
+.story2-line-path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.story2-elbow { stroke-width: 1; opacity: 0.55; }
+.story2-dot { stroke: var(--bg-surface); stroke-width: 1.6; }
+.story2-mid { fill: var(--text-primary); font: 700 10.5px var(--font-mono); }
+.story2-end { fill: var(--text-primary); font: 600 11.5px var(--font-body); }
+.story2-spot h3 { margin: 0; font: var(--text-body-md); font-weight: 700; color: var(--text-primary); display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; }
+.story2-tag { font: var(--text-body-sm); font-weight: 600; color: var(--text-secondary); border: 1px solid; border-radius: var(--radius-pill); padding: 0 var(--space-2); }
+.story2-spot p { margin: var(--space-1) 0 0; font: var(--text-body-sm); color: var(--text-secondary); }
+.story2-examples { display: flex; flex-direction: column; gap: var(--space-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .story2-line { transition: opacity 250ms ease; }
+  .story2-line-path, .story2-dot { transition: stroke-width 200ms ease, r 200ms ease; }
+  .story2-mid { transition: opacity 200ms ease; }
+}
