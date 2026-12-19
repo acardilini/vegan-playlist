@@ -130,6 +130,15 @@ export function useMapTransform({ size, params, onCommit, hasMeasuredRef, reduce
   const zoomIn = useCallback(() => zoomBy(ZOOM_STEP), [zoomBy]);
   const zoomOut = useCallback(() => zoomBy(1 / ZOOM_STEP), [zoomBy]);
 
+  // Keyboard pan: shift the view by (dx, dy) screen pixels, clamped like a drag, committed once.
+  const panBy = useCallback((dx, dy) => {
+    cancelMove();
+    const v = viewRef.current;
+    const next = clampView({ k: v.k, tx: v.tx + dx, ty: v.ty + dy }, sizeRef.current);
+    setView(next);
+    commit(next);
+  }, [cancelMove, commit]);
+
   const reset = useCallback(() => {
     cancelMove();
     setView(FIT_VIEW);
@@ -215,6 +224,6 @@ export function useMapTransform({ size, params, onCommit, hasMeasuredRef, reduce
   return {
     view, isDragging,
     onPointerDown, onPointerMove, onPointerUp, onPointerCancel: cancelDrag, didDrag,
-    zoomIn, zoomOut, reset, attachWheel, moveTo,
+    zoomIn, zoomOut, panBy, reset, attachWheel, moveTo,
   };
 }

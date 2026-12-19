@@ -4,7 +4,7 @@ import { useExplorePoints } from './useExplorePoints';
 import { colourScale, dimColour } from './palette';
 import SelectedSongCard from './SelectedSongCard';
 import {
-  easeOutCubic, extentsFor, layout, outsideCore, projectPoint, viewCentredOn,
+  easeOutCubic, extentsFor, keyMove, layout, outsideCore, projectPoint, viewCentredOn,
 } from './mapGeometry';
 import { useMapTransform } from './useMapTransform';
 import { useOrbitCamera } from './useOrbitCamera';
@@ -482,6 +482,18 @@ function ExploreMap() {
   const onWalkNext = () => stepTo(walkNext(data.songs, space, dim, walkPath, selectedId));
   const onWalkBack = () => stepTo(walkBack(walkPath, selectedId));
 
+  // 2D keyboard: arrows pan, + / - zoom, 0 resets (the 3D camera has its own arrow-key orbit).
+  const onMapKey = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const move = keyMove(e.key, size);
+    if (!move) return;
+    e.preventDefault();
+    if (move.pan) gesture.panBy(move.pan.dx, move.pan.dy);
+    else if (move.zoom === 'in') gesture.zoomIn();
+    else if (move.zoom === 'out') gesture.zoomOut();
+    else if (move.reset) gesture.reset();
+  };
+
   const onClick = (e) => {
     // `click` fires after the pointer-up that ended a pan; without this every drag would
     // also select a song.
@@ -555,15 +567,17 @@ function ExploreMap() {
             className={gesture.isDragging ? 'explore-canvas grabbing' : 'explore-canvas'}
             aria-label={`${dim === '3d' ? '3D map' : 'Map'} of ${data.coverage.mapped} songs positioned by ${
               (data.spaces.find(s => s.key === space) || {}).label} similarity, coloured by ${
-              (legend || {}).label}.`}
-            tabIndex={dim === '3d' ? 0 : undefined}
+              (legend || {}).label}. ${dim === '3d'
+              ? 'Arrow keys turn the view.'
+              : 'Arrow keys move the map, plus and minus zoom, 0 resets.'} Find a song in the search box to select it.`}
+            tabIndex={0}
             onPointerDown={gesture.onPointerDown}
             onPointerMove={onMove}
             onPointerUp={gesture.onPointerUp}
             onPointerLeave={() => { gesture.onPointerUp(); setHover(null); }}
             onPointerCancel={() => { gesture.onPointerCancel(); setHover(null); }}
             onContextMenu={dim === '3d' ? orbit.onContextMenu : undefined}
-            onKeyDown={dim === '3d' ? orbit.onKeyDown : undefined}
+            onKeyDown={dim === '3d' ? orbit.onKeyDown : onMapKey}
             onClick={onClick}
           />
           <MapToolbar
@@ -621,6 +635,9 @@ function ExploreMap() {
           )}
         </div>
         <aside className="explore-rail">
+          <p className="visually-hidden" role="status">
+            {selected ? `Selected: ${selected.title} by ${selected.artist}${selected.year ? `, ${selected.year}` : ''}` : ''}
+          </p>
           <div className="explore-rail-label">{(legend || {}).label}</div>
           <ul className="explore-legend">
             {legend && legend.codes.map(c => {

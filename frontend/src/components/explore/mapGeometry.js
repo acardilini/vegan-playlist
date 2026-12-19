@@ -119,3 +119,20 @@ export function zoomAtPoint(view, nextK, px, py) {
   const ratio = k / view.k;
   return { k, tx: px - (px - view.tx) * ratio, ty: py - (py - view.ty) * ratio };
 }
+
+// The keyboard way to move the 2D map (WCAG 2.5.7: every drag has a non-drag path). Arrows pan by a
+// tenth of the plot (the map follows the key), + / - zoom about the centre, 0 resets. Anything else is null.
+export function keyMove(key, size) {
+  const dx = Math.round(size.w / 10);
+  const dy = Math.round(size.h / 10);
+  switch (key) {
+    case 'ArrowLeft': return { pan: { dx, dy: 0 } };
+    case 'ArrowRight': return { pan: { dx: -dx, dy: 0 } };
+    case 'ArrowUp': return { pan: { dx: 0, dy } };
+    case 'ArrowDown': return { pan: { dx: 0, dy: -dy } };
+    case '+': case '=': return { zoom: 'in' };
+    case '-': case '_': return { zoom: 'out' };
+    case '0': return { reset: true };
+    default: return null;
+  }
+}
