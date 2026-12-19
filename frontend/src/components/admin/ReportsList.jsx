@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { adminFetch } from '../../api/adminApi';
 import { relTime } from './relTime';
-import { KIND_LABELS, targetLink, safeLink, fieldLabel, siteSays } from '../../utils/reportsModel';
+import { KIND_LABELS, targetLink, safeLink, fieldLabel, siteSays, suggestionLine } from '../../utils/reportsModel';
 
 // Reports: corrections, broken links and vegan-stance notes that visitors sent (pulled from the host). Each row
 // links to the song or artist it is about; the curator checks it there and makes any change themselves. Done and
@@ -61,7 +61,7 @@ function ReportsList({ refreshKey, onChanged }) {
                     <span className="admin-stub">{relTime(row.created_at)}</span>
                   </div>
                   {says && <div className="rp-says">{says}</div>}
-                  {row.note && <div className="rp-note">“{row.note}”</div>}
+                  {suggestionLine(row) && <div className="rp-note">{suggestionLine(row)}</div>}
                   {(url || evidence) && (
                     <div className="rp-links">
                       {url && <a href={url} target="_blank" rel="noopener noreferrer nofollow">Link they sent</a>}

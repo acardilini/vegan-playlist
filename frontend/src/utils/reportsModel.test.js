@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { KIND_LABELS, targetLink, safeLink, fieldLabel, siteSays } from './reportsModel.js';
+import { KIND_LABELS, targetLink, safeLink, fieldLabel, siteSays, suggestionLine } from './reportsModel.js';
 import { customBack, songsBackLink } from './songsBackLink.js';
 
 test('every kind has a plain label', () => {
@@ -54,4 +54,12 @@ test('siteSays shows the stored value, or says nothing is stored, or nothing for
   assert.equal(siteSays({ kind: 'song_details', field: 'year', current: null }), 'The site has nothing stored for this.');
   assert.equal(siteSays({ kind: 'song_details', field: 'other', current: null }), null);
   assert.equal(siteSays({ kind: 'broken_link', field: 'spotify', current: null }), null);
+});
+
+test('suggestionLine introduces the visitor note as plain text, and says nothing without one', () => {
+  assert.equal(suggestionLine({ note: 'It is 2002' }), 'The suggestion is: It is 2002');
+  assert.equal(suggestionLine({ note: '<b>x</b>' }), 'The suggestion is: <b>x</b>');
+  assert.equal(suggestionLine({ note: '   ' }), null);
+  assert.equal(suggestionLine({ note: null }), null);
+  assert.equal(suggestionLine(null), null);
 });

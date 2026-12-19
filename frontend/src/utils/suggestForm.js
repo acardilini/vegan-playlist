@@ -35,6 +35,9 @@ const REQUIRED = new Map([
 const TARGET_TYPE = new Map([['broken_link', 'song'], ['song_details', 'song'], ['artist_details', 'artist'], ['vegan_stance', 'artist']]);
 const MAX = { title: 200, artist_name: 200, album: 200, note: 500, link: 300, evidence_url: 300 };
 
+// Whether a form input must be filled before Send works (the page marks these with a small asterisk).
+export const isRequired = (kind, key) => (REQUIRED.get(kind) || []).includes(key);
+
 export const fieldsFor = (kind) => [...(FIELDS.get(kind) || [])];
 
 // The kinds that make sense for what is being corrected: a song, an artist, or nothing (a new song).

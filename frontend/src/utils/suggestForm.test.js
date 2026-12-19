@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { KINDS, CHOICES, fieldsFor, kindsForTarget, prefillFromSearch, canSend, buildPayload, suggestionsEnabled } from './suggestForm.js';
+import { KINDS, CHOICES, fieldsFor, kindsForTarget, prefillFromSearch, canSend, buildPayload, suggestionsEnabled, isRequired } from './suggestForm.js';
 
 const blank = { kind: 'new_song', target: null, field: '', title: '', artist_name: '', album: '', release_year: '', link: '', note: '', evidence_url: '' };
 const f = (over) => ({ ...blank, ...over });
@@ -95,5 +95,21 @@ test('the suggestion screens never put visitor text in as markup', () => {
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
   for (const file of ['pages/SuggestPage.jsx', 'components/SuggestCorrection.jsx', 'components/admin/ReportsList.jsx', 'utils/suggestForm.js', 'utils/turnstile.js']) {
     assert.ok(!/dangerouslySetInnerHTML|\.innerHTML/.test(readFileSync(join(root, file), 'utf8')), file);
+  }
+});
+
+test('isRequired marks exactly the inputs canSend insists on', () => {
+  assert.equal(isRequired('new_song', 'title'), true);
+  assert.equal(isRequired('new_song', 'artist_name'), true);
+  assert.equal(isRequired('new_song', 'album'), false);
+  assert.equal(isRequired('song_details', 'field'), true);
+  assert.equal(isRequired('song_details', 'note'), true);
+  assert.equal(isRequired('vegan_stance', 'evidence_url'), true);
+  assert.equal(isRequired('constructor', 'title'), false);
+  for (const [kind] of KINDS) {
+    for (const key of fieldsFor(kind)) {
+      const base = { kind, target: { type: kind === 'new_song' ? null : (kind.startsWith('artist') || kind === 'vegan_stance' ? 'artist' : 'song'), id: 1 }, title: 'T', artist_name: 'A', album: '', release_year: '', link: 'https://x.org', evidence_url: 'https://x.org', note: 'n', field: (CHOICES.get(kind) || [[''] ])[0][0] };
+      if (isRequired(kind, key)) assert.equal(canSend({ ...base, [key]: '' }), false, `${kind}.${key} required`);
+    }
   }
 });

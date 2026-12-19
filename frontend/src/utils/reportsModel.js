@@ -44,6 +44,12 @@ export function safeLink(url) {
   return isSafeHttpUrl(url) ? url : null;
 }
 
+// The visitor's own words, introduced the same way as what the site says. Nothing when they wrote no note.
+export function suggestionLine(report) {
+  if (!report || typeof report.note !== 'string' || report.note.trim() === '') return null;
+  return `The suggestion is: ${report.note}`;
+}
+
 // What the site holds now for the field a visitor is reporting on. Nothing is said for a field with no stored value
 // to compare (Something else, the link fields).
 const NO_STORED_VALUE = new Set(['other', 'spotify', 'video', 'apple_music', 'deezer', 'tidal']);

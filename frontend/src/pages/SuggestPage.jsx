@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import useSuggestionsStatus from '../components/useSuggestionsStatus';
 import { loadTurnstile } from '../utils/turnstile';
-import { KINDS, CHOICES, fieldsFor, kindsForTarget, prefillFromSearch, canSend, buildPayload } from '../utils/suggestForm';
+import { KINDS, CHOICES, fieldsFor, isRequired, kindsForTarget, prefillFromSearch, canSend, buildPayload } from '../utils/suggestForm';
 
 const LABELS = {
   title: 'Song title', artist_name: 'Artist', album: 'Album', release_year: 'Year', link: 'A link to the song (optional)',
@@ -82,6 +82,7 @@ function SuggestPage() {
   }
 
   const kinds = kindsForTarget(target);
+  const star = (k, key) => (isRequired(k, key) ? <span className="sg-req" aria-hidden="true"> *</span> : null);
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const current = { ...form, kind, target };
   const ready = canSend(current) && formToken !== '' && turnstileToken !== '' && phase === 'form';
@@ -142,13 +143,15 @@ function SuggestPage() {
             </div>
           )}
 
+          <p className="sg-legend"><span className="sg-req" aria-hidden="true">*</span> needed before you can send</p>
+
           {shown.map((key) => {
             const id = `sg-${key}`;
             if (key === 'field') {
               return (
                 <div className="field" key={key}>
-                  <label htmlFor={id} className="field-label">{LABELS.field}</label>
-                  <select id={id} className="input" value={form.field} onChange={set('field')}>
+                  <label htmlFor={id} className="field-label">{LABELS.field}{star(kind, key)}</label>
+                  <select id={id} className="input" required aria-required="true" value={form.field} onChange={set('field')}>
                     <option value="">Choose…</option>
                     {choices.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
                   </select>
@@ -160,10 +163,10 @@ function SuggestPage() {
                 : key === 'evidence_url' ? (EVIDENCE_LABEL[kind] || LABELS.evidence_url) : LABELS[key];
             return (
               <div className="field" key={key}>
-                <label htmlFor={id} className="field-label">{label}</label>
+                <label htmlFor={id} className="field-label">{label}{star(kind, key)}</label>
                 {key === 'note'
-                  ? <textarea id={id} className="textarea" rows={4} maxLength={MAXLEN.note} value={form.note} onChange={set('note')} />
-                  : <input id={id} className="input" type={key === 'link' || key === 'evidence_url' ? 'url' : 'text'}
+                  ? <textarea id={id} className="textarea" rows={4} aria-required={isRequired(kind, key) || undefined} maxLength={MAXLEN.note} value={form.note} onChange={set('note')} />
+                  : <input id={id} className="input" aria-required={isRequired(kind, key) || undefined} type={key === 'link' || key === 'evidence_url' ? 'url' : 'text'}
                     inputMode={key === 'release_year' ? 'numeric' : undefined} maxLength={MAXLEN[key] || 4}
                     value={form[key]} onChange={set(key)} />}
               </div>

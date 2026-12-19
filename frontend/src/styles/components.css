@@ -2151,6 +2151,8 @@
 .suggest-form .input, .suggest-form .textarea { width: 100%; box-sizing: border-box; min-height: 44px; }
 .suggest-form .btn { min-height: 44px; }
 /* The honeypot: out of sight and out of the tab order, but still in the page for a bot to find. */
+.sg-req { color: var(--accent-ember-60); font-weight: 700; }
+.sg-legend { margin: 0 0 var(--space-3); font-size: 0.85rem; color: var(--text-muted); }
 .sg-hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 .sg-turnstile { min-height: 65px; }
 .suggest-correction { margin: var(--space-5) 0 0; font: var(--text-body-sm); color: var(--text-muted); }
