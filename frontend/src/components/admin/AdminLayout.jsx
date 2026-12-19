@@ -91,7 +91,7 @@ function AdminLayout() {
         ))}
         <button className="admin-logout" onClick={logout}>Log out</button>
       </nav>
-      <main className="admin-main"><Outlet /></main>
+      <main className="admin-main" id="main-content" tabIndex={-1}><Outlet /></main>
     </div>
   );
 }

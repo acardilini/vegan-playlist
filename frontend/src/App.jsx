@@ -1,8 +1,12 @@
 import './App.css'
 import './styles/components.css' // design system — must come after App.css to win the cascade
 import './styles/explore-words.css'
-import { BrowserRouter as Router, Routes, Route, Link, Navigate, useParams } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate, useParams, useLocation } from 'react-router-dom';
 import NavigationMenu from './components/NavigationMenu';
+import SkipLink from './components/SkipLink';
+import useRouteFocus from './components/useRouteFocus';
+import useDocumentTitle from './components/useDocumentTitle';
+import { pageName } from './utils/pageTitles';
 import HomePage from './pages/HomePage';
 import SongDetailPage from './pages/SongDetailPage';
 import PlaylistsPage from './pages/PlaylistsPage';
@@ -47,17 +51,13 @@ function OldStoryLink() {
   return <Navigate to={`/explore/stories/${encodeURIComponent(slug)}`} replace />;
 }
 
-function App() {
-  return (
-    <Router>
-      <div className="app-container">
-        <header className="app-header">
-          <div className="header-content">
-            <Link to="/" className="site-title">The Vegan Playlist</Link>
-            <NavigationMenu />
-          </div>
-        </header>
-
+// Inside the router so it can read the location. The admin area draws its own <main>, so only public pages get this one.
+function AppShell() {
+  const { pathname } = useLocation();
+  useRouteFocus();
+  useDocumentTitle(pageName(pathname));
+  const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+  const routes = (
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/search" element={<SearchResults />} />
@@ -110,11 +110,31 @@ function App() {
             <Route path="artist/:id" element={<ArtistWorkbench />} />
           </Route>
         </Routes>
+  );
 
-        <footer className="app-footer">
-          <p>&copy; {new Date().getFullYear()} The Vegan Playlist</p>
-        </footer>
-      </div>
+  return (
+    <div className="app-container">
+      <SkipLink />
+      <header className="app-header">
+        <div className="header-content">
+          <Link to="/" className="site-title">The Vegan Playlist</Link>
+          <NavigationMenu />
+        </div>
+      </header>
+
+      {isAdmin ? routes : <main id="main-content" tabIndex={-1}>{routes}</main>}
+
+      <footer className="app-footer">
+        <p>&copy; {new Date().getFullYear()} The Vegan Playlist</p>
+      </footer>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <Router>
+      <AppShell />
     </Router>
   );
 }

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import useDocumentTitle from '../components/useDocumentTitle';
 import { useNavigate, useParams } from 'react-router-dom';
 import { playlistService } from '../api/playlistService';
 import { listState } from '../utils/songListNav';
@@ -13,6 +14,7 @@ function PlaylistDetailPage() {
   const { playlistId } = useParams();
   const navigate = useNavigate();
   const [playlist, setPlaylist] = useState(null);
+  useDocumentTitle(playlist && playlist.name ? playlist.name : undefined);
   const [songs, setSongs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

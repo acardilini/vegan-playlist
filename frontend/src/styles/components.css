@@ -116,6 +116,24 @@
   transform: none;
 }
 
+/* The title link covers the whole card (a real link, so it opens in a new tab and a screen reader reads its name). */
+.song-card .song-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.song-card .song-title a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.song-card .song-title a:focus-visible {
+  box-shadow: none;
+}
+.song-card:has(.song-title a:focus-visible) {
+  box-shadow: 0 0 0 3px var(--focus-ring);
+}
+
 /* Scoped to .song-card: playlist rows / admin lists have their own
    small .song-artwork thumbnails that must keep their fixed sizes */
 .song-card .song-artwork {
@@ -3176,7 +3194,7 @@ a.explore-card:hover { border-color: var(--border-strong); }
 
 .markdown-body strong { color: var(--text-primary); }
 
-.markdown-body a { color: var(--accent-ember-60); }
+.markdown-body a { color: var(--accent-ember-60); text-decoration: underline; text-underline-offset: 2px; } /* a link inside a paragraph must not rely on colour alone */
 
 /* --- About: reference glossary ---------------------------------------------------- */
 .reference-intro,

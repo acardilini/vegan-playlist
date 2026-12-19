@@ -67,6 +67,38 @@ textarea {
   box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
+/* Windows high-contrast and other forced-colour modes drop box-shadow, so draw a real outline there. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px;
+  }
+}
+
+/* The page region takes focus after a route change (see useRouteFocus); it is not a control, so it draws no ring. */
+#main-content:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+/* First stop for keyboard users: hidden until it has focus. */
+.skip-link {
+  position: absolute;
+  left: var(--space-3);
+  top: var(--space-3);
+  z-index: 1000;
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-surface-raised);
+  color: var(--text-primary);
+  border: 2px solid var(--accent-ember-60);
+  border-radius: var(--radius-md);
+  font: var(--text-label);
+  transform: translateY(-300%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
 ::selection {
   background: var(--accent-ember-40);
   color: var(--text-primary);

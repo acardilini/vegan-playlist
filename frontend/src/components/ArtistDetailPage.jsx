@@ -2,6 +2,7 @@ import { isSafeHttpUrl } from '../utils/safeUrl';
 import { summaryLine, memberList } from '../utils/artistFactsText';
 import { listState } from '../utils/songListNav';
 import { useState, useEffect } from 'react';
+import useDocumentTitle from './useDocumentTitle';
 import { useParams, useNavigate } from 'react-router-dom';
 import { spotifyService } from '../api/spotifyService';
 import SuggestCorrection from './SuggestCorrection';
@@ -10,6 +11,7 @@ function ArtistDetailPage() {
   const { artistId } = useParams();
   const navigate = useNavigate();
   const [artistData, setArtistData] = useState(null);
+  useDocumentTitle(artistData && artistData.artist ? artistData.artist.name : undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
