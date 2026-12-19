@@ -39,7 +39,7 @@ function PaginationControls({ currentPage, totalPages, onPageChange }) {
   };
 
   return (
-    <div className="pagination">
+    <nav className="pagination" aria-label="Pagination">
       <div className="pagination-info">
         Page {currentPage} of {totalPages}
       </div>
@@ -51,7 +51,7 @@ function PaginationControls({ currentPage, totalPages, onPageChange }) {
           onClick={() => currentPage > 1 && onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
         >
-          ← Previous
+          <span aria-hidden="true">←</span> Previous
         </button>
 
         {/* Page numbers */}
@@ -61,6 +61,9 @@ function PaginationControls({ currentPage, totalPages, onPageChange }) {
             className={`pagination-btn ${page === currentPage ? 'active' : ''} ${page === '...' ? 'ellipsis' : ''}`}
             onClick={() => typeof page === 'number' && onPageChange(page)}
             disabled={page === '...' || page === currentPage}
+            aria-current={page === currentPage ? 'page' : undefined}
+            aria-label={typeof page === 'number' ? `Page ${page}` : undefined}
+            aria-hidden={page === '...' ? 'true' : undefined}
           >
             {page}
           </button>
@@ -72,10 +75,10 @@ function PaginationControls({ currentPage, totalPages, onPageChange }) {
           onClick={() => currentPage < totalPages && onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
         >
-          Next →
+          Next <span aria-hidden="true">→</span>
         </button>
       </div>
-    </div>
+    </nav>
   );
 }
 

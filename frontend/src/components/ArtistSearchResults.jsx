@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import ArtistSearchAndFilter from './ArtistSearchAndFilter';
 import { spotifyService } from '../api/spotifyService';
 
 function ArtistSearchResults() {
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [results, setResults] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -48,10 +47,6 @@ function ArtistSearchResults() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleArtistClick = (artistId) => {
-    navigate(`/artist/${artistId}`);
   };
 
   // null → striped placeholder (never a blank box, never an external fallback)
@@ -139,20 +134,7 @@ function ArtistSearchResults() {
           {results.artists.length > 0 && (
             <div className="artists-grid">
               {results.artists.map((artist) => (
-                <div
-                  key={artist.id}
-                  className="artist-card"
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Open artist ${artist.name}`}
-                  onClick={() => handleArtistClick(artist.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleArtistClick(artist.id);
-                    }
-                  }}
-                >
+                <div key={artist.id} className="artist-card">
                   <div className="artist-image">
                     {getArtistImage(artist) ? (
                       <img
@@ -165,7 +147,7 @@ function ArtistSearchResults() {
                   </div>
                   
                   <div className="artist-info">
-                    <h3 className="artist-name">{artist.name}</h3>
+                    <h3 className="artist-name"><Link to={`/artist/${artist.id}`} className="card-link">{artist.name}</Link></h3>
                     
                     <div className="artist-stats">
                       <span className="song-count">{artist.song_count} songs</span>

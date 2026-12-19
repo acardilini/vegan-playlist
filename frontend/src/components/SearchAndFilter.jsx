@@ -28,6 +28,28 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
   const [scalarFacets, setScalarFacets] = useState({});
   const [audioFacets, setAudioFacets] = useState({});
   const [drawerOpen, setDrawerOpen] = useState(false);
+  // Below 900px the sidebar is an off-screen drawer: while closed it must not be reachable by Tab, while open it behaves as a dialog.
+  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches);
+  const drawerToggleRef = useRef(null);
+  const drawerCloseRef = useRef(null);
+  const drawerWasOpen = useRef(false);
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 900px)');
+    const onChange = () => setNarrow(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  useEffect(() => {
+    if (drawerOpen && narrow) {
+      drawerWasOpen.current = true;
+      drawerCloseRef.current?.focus();
+      const onKey = (e) => { if (e.key === 'Escape') setDrawerOpen(false); };
+      document.addEventListener('keydown', onKey);
+      return () => document.removeEventListener('keydown', onKey);
+    }
+    if (drawerWasOpen.current) { drawerWasOpen.current = false; drawerToggleRef.current?.focus(); }
+    return undefined;
+  }, [drawerOpen, narrow]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -464,7 +486,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
           <div className="search-container">
             <input type="text" className="search-input" placeholder="Search songs, artists, albums..."
               value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-            <button className="filter-toggle drawer-toggle" onClick={() => setDrawerOpen(true)}>
+            <button ref={drawerToggleRef} className="filter-toggle drawer-toggle" onClick={() => setDrawerOpen(true)}>
               Filters {activeCount > 0 && <span className="filter-badge">{activeCount}</span>}
             </button>
             {activeCount > 0 && (
@@ -497,10 +519,16 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
       </div>
 
       <div className="browse-body">
-        <aside className={`browse-sidebar ${drawerOpen ? 'open' : ''}`}>
+        <aside
+          className={`browse-sidebar ${drawerOpen ? 'open' : ''}`}
+          aria-label="Filters"
+          role={narrow && drawerOpen ? 'dialog' : undefined}
+          aria-modal={narrow && drawerOpen ? 'true' : undefined}
+          inert={narrow && !drawerOpen}
+        >
           <div className="sidebar-drawer-head">
             <h2 className="sidebar-title">Filters</h2>
-            <button className="drawer-close" onClick={() => setDrawerOpen(false)} aria-label="Close filters">✕</button>
+            <button ref={drawerCloseRef} className="drawer-close" onClick={() => setDrawerOpen(false)} aria-label="Close filters">✕</button>
           </div>
           {filterGroups}
         </aside>

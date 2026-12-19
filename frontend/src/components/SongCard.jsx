@@ -50,7 +50,7 @@ function SongCard({ song, songId, songList }) {
       <div className="song-info">
         {/* The title is the card's one real link; its ::after stretches over the whole card, so the card is clickable. */}
         <h3 className="song-title">
-          <Link to={`/song/${songId}`} state={listState(songList)}>{song.title}</Link>
+          <Link to={`/song/${songId}`} state={listState(songList)} className="card-link">{song.title}</Link>
         </h3>
         <p className="song-artist">
           {Array.isArray(song.artists) ? song.artists.join(', ') : song.artists}

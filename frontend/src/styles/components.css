@@ -116,22 +116,31 @@
   transform: none;
 }
 
-/* The title link covers the whole card (a real link, so it opens in a new tab and a screen reader reads its name). */
-.song-card .song-title a {
+/* A card is clickable through ONE real link (its title): the link's ::after covers the whole card, so the card opens in a
+   new tab, a screen reader reads a sensible name, and the focus ring is drawn around the card. The link is kept at least
+   24px high (WCAG 2.5.8). Cards that use it need position: relative. */
+.song-card, .artist-card, .similar-song-card, .song-item, .playlist-card { position: relative; }
+.card-link {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: inherit;
+  vertical-align: top;
+  padding-block: 3px;
   color: inherit;
   text-decoration: none;
 }
-.song-card .song-title a::after {
+.card-link::after {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  border-radius: var(--radius-md);
 }
-.song-card .song-title a:focus-visible {
-  box-shadow: none;
-}
-.song-card:has(.song-title a:focus-visible) {
-  box-shadow: 0 0 0 3px var(--focus-ring);
+.card-link:focus-visible { box-shadow: none; }
+.card-link:focus-visible::after { box-shadow: 0 0 0 3px var(--focus-ring); }
+@media (forced-colors: active) {
+  .card-link:focus-visible::after { outline: 3px solid Highlight; }
 }
 
 /* Scoped to .song-card: playlist rows / admin lists have their own
@@ -654,7 +663,7 @@
   justify-content: space-between;
   margin: 0 0 var(--space-2);
 }
-.artists-strip-head h4 {
+.artists-strip-head h3 {
   margin: 0;
   font: var(--text-body-sm);
   font-weight: 600;
