@@ -3422,7 +3422,7 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-table-toggle:hover, .data-toggle button:hover { color: var(--text-primary); }
 .data-table-toggle:focus-visible, .data-toggle button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 1px; }
 .data-toggle button.active { background: var(--bg-surface-raised); color: var(--text-primary); }
-.data-toggle { display: inline-flex; gap: var(--space-1); }
+.data-toggle { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); max-width: 100%; }
 .data-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); list-style: none; margin: var(--space-3) 0 0; padding: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .data-legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
 .data-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
