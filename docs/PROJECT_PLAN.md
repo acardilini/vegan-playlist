@@ -612,6 +612,7 @@ The analysis project's handoffs are committed in `docs/`: [`MAIN_PROJECT_EXPLORE
   remain browsable.
 - **Audio previews / embedded player.** Song-card play buttons currently show a "coming soon"
   alert.
+- **Background play / search-to-playlist (curator idea, 2026-12-16; brainstorm before the freeze).** A play function someone can leave running in the background that plays through songs, perhaps those in a particular search, or that turns a search into a playlist they can add to YouTube, Spotify, etc. Related to Audio previews and to Public playlist creation; needs its own brainstorm (what actually plays, export routes and their sign-in limits, phone background-play behaviour).
 - **Clickable stat tiles** ("show all songs/artists" from the homepage stats).
 - **Analytics event tracking** (PRD §3.4).
 - **Custom visualisation builder** (PRD §3.4).
