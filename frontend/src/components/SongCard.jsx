@@ -2,12 +2,14 @@ import { useNavigate } from 'react-router-dom';
 import MoodBadge from './MoodBadge';
 import GENRE_HIERARCHY from '../../../backend/data/genre_hierarchy.json';
 import { parentGenreOf } from '../utils/genreHierarchy';
+import { listState } from '../utils/songListNav';
 
-function SongCard({ song, songId }) {
+// `songList` (optional): the ids of the list this card sits in, so the song page can offer Previous / Next.
+function SongCard({ song, songId, songList }) {
   const navigate = useNavigate();
 
   const handleSongClick = () => {
-    navigate(`/song/${songId}`);
+    navigate(`/song/${songId}`, { state: listState(songList) });
   };
 
   // Format duration from milliseconds

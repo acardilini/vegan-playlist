@@ -1,16 +1,17 @@
 import { Link } from 'react-router-dom';
 import WordsSelectionChips from './WordsSelectionChips';
 import { orderedCardWords } from '../../utils/wordsModel';
+import { listState } from '../../utils/songListNav';
 
 const titleCase = (s) => String(s).replace(/(^|[ -])([a-z])/g, (m, sep, c) => sep + c.toUpperCase());
 
-function SongCard({ song, selected, index, onToggleWord, onSongClick }) {
+function SongCard({ song, selected, index, onToggleWord, onSongClick, stepState }) {
   const sel = new Set(selected);
   return (
     <article className="ew-card">
       {/* The header is the link; the word pills are siblings, so there is no button inside a link and
           middle-click / Ctrl-click on a card open the song in a new tab. */}
-      <Link className="ew-card-link" to={`/song/${song.id}`} state={{ fromLabel: 'Back to Words' }} onClick={onSongClick}>
+      <Link className="ew-card-link" to={`/song/${song.id}`} state={{ fromLabel: 'Back to Words', ...stepState }} onClick={onSongClick}>
         <span className="ew-card-top">
           <span className="ew-card-title">{song.t}</span>
           <span className="ew-card-year">{song.y || '—'}</span>
@@ -41,6 +42,7 @@ function WordsDrawer({
   open, narrow, songs, selected, index, sort, limit, listRef, titleRef,
   onSort, onMore, onToggleWord, onClear, onClose, onListScroll, onSongClick,
 }) {
+  const stepState = listState(songs.map((s) => s.id));
   return (
     <aside id="ew-drawer" className={`ew-drawer${open ? ' is-open' : ''}${narrow ? ' is-narrow' : ''}`} aria-label="Matching songs" inert={!open}>
       <div className="ew-drawer-head">
@@ -66,7 +68,7 @@ function WordsDrawer({
       <div className="ew-drawer-list" ref={listRef} onScroll={onListScroll}>
         {songs.length === 0 && <p className="ew-sub ew-empty">No songs match all selected words.</p>}
         {songs.slice(0, limit).map((song) => (
-          <SongCard key={song.id} song={song} selected={selected} index={index} onToggleWord={onToggleWord} onSongClick={onSongClick} />
+          <SongCard key={song.id} song={song} selected={selected} index={index} onToggleWord={onToggleWord} onSongClick={onSongClick} stepState={stepState} />
         ))}
         {songs.length > limit && (
           <button type="button" className="ew-more" onClick={onMore}>Show more ({songs.length - limit} remaining)</button>

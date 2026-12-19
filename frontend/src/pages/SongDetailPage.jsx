@@ -6,6 +6,7 @@ import LyricalAnalysis from '../components/LyricalAnalysis';
 import SimilarSongs from '../components/SimilarSongs';
 import { listenLinks } from '../utils/platformLinks';
 import { backLabel, canGoBack } from '../utils/backNav';
+import { readList, neighbours } from '../utils/songListNav';
 import { isSafeHttpUrl } from '../utils/safeUrl';
 import SuggestCorrection from '../components/SuggestCorrection';
 
@@ -38,6 +39,10 @@ function SongDetailPage() {
   const location = useLocation();
   // Back goes where the visitor came from (e.g. the exact Words cloud and drawer); a direct visit goes home.
   const goBack = () => (canGoBack(location.key) ? navigate(-1) : navigate('/'));
+  // Opened from a list (results, playlist, artist, drawer)? Then Previous / Next step through that list. They replace
+  // this history entry, so Back still returns to wherever the list was.
+  const around = neighbours(readList(location.state), songId);
+  const goTo = (id) => { window.scrollTo(0, 0); navigate(`/song/${id}`, { replace: true, state: location.state }); };
   const [song, setSong] = useState(null);
   const [youtubeVideos, setYoutubeVideos] = useState([]);
   const [selectedVideoId, setSelectedVideoId] = useState(null);
@@ -143,6 +148,13 @@ function SongDetailPage() {
         <button className="back-button" onClick={goBack}>
           ← {backLabel(location.state) || 'Back'}
         </button>
+        {around && (
+          <nav className="song-step" aria-label="Songs in this list">
+            <button type="button" className="back-button" disabled={around.prev === null} onClick={() => goTo(around.prev)} aria-label="Previous song in the list">‹ Previous</button>
+            <span className="song-step-count" aria-live="polite">{around.position} of {around.total}</span>
+            <button type="button" className="back-button" disabled={around.next === null} onClick={() => goTo(around.next)} aria-label="Next song in the list">Next ›</button>
+          </nav>
+        )}
         <button
           className="share-button"
           onClick={() => navigator.clipboard.writeText(window.location.href)}

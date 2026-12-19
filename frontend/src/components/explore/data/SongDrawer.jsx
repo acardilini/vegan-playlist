@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { DRAWER_LIMIT, capSongs, songSubline, songTags } from './drawerModel';
+import { listState } from '../../../utils/songListNav';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -14,6 +15,7 @@ function SongDrawer({ open, title, sub, songs, labels, browseHref, note, onClose
   const panelRef = useRef(null);
   const titleRef = useRef(null);
   const { shown, hidden } = capSongs(songs, DRAWER_LIMIT);
+  const stepState = listState(shown.map((s) => s.id));
 
   // Move focus in on open; give it back to the opener on close (or unmount).
   useEffect(() => {
@@ -88,7 +90,7 @@ function SongDrawer({ open, title, sub, songs, labels, browseHref, note, onClose
             <ul className="data-drawer-list">
               {shown.map(song => (
                 <li key={song.id}>
-                  <Link className="data-drawer-item" to={`/song/${song.id}`} state={{ fromLabel: 'Back to Data' }}>
+                  <Link className="data-drawer-item" to={`/song/${song.id}`} state={{ fromLabel: 'Back to Data', ...stepState }}>
                     <span className="data-drawer-item-title">{song.t}</span>
                     <span className="data-drawer-item-meta">{songSubline(song)}</span>
                     <span className="data-drawer-tags">

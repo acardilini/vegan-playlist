@@ -210,6 +210,7 @@ function SearchSection({ initialSearchQuery = '' }) {
                         key={song.id}
                         song={song}
                         songId={song.id}
+                        songList={searchResults.songs.map((s) => s.id)}
                       />
                     ))}
                   </div>

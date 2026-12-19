@@ -1,5 +1,6 @@
 import { isSafeHttpUrl } from '../utils/safeUrl';
 import { summaryLine, memberList } from '../utils/artistFactsText';
+import { listState } from '../utils/songListNav';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { spotifyService } from '../api/spotifyService';
@@ -65,7 +66,7 @@ function ArtistDetailPage() {
   };
 
   const handleSongClick = (songId) => {
-    navigate(`/song/${songId}`);
+    navigate(`/song/${songId}`, { state: listState(albumGroups.flatMap((g) => g.songs.map((s) => s.id))) });
   };
 
   if (loading) {

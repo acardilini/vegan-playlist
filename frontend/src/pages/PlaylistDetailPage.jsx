@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { playlistService } from '../api/playlistService';
+import { listState } from '../utils/songListNav';
 
 function formatDuration(durationMs) {
   const minutes = Math.floor(durationMs / 60000);
@@ -30,7 +31,7 @@ function PlaylistDetailPage() {
       .finally(() => setLoading(false));
   }, [playlistId]);
 
-  const openSong = (songId) => navigate(`/song/${songId}`);
+  const openSong = (songId) => navigate(`/song/${songId}`, { state: listState(songs.map((s) => s.id)) });
 
   if (loading) {
     return (
