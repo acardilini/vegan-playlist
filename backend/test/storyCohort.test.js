@@ -4,7 +4,7 @@ const pool = require('../database/db');
 const cohort = require('../services/storyCohort');
 const stories = require('../services/stories');
 
-// Unique fixture sentinel per test file: ZZZSC1. Fixtures sit in 1905 (no other test uses the 1900s) and every read passes `songIds`, so the live
+// Unique fixture sentinel per test file: ZZZSC1. Fixtures sit in 1855 (no other test uses the 1850s; storiesLoad owns 1880s-1910s, storiesData 1920s-1940s) and every read passes `songIds`, so the live
 // catalogue cannot change a count.
 const P = 'ZZZSC1';
 
@@ -108,7 +108,7 @@ async function mkAudio(songId, { vocals, bpm, stability }) {
 let ids;
 async function seed() {
   if (ids) return ids;
-  const album = await mkAlbum(1905);
+  const album = await mkAlbum(1855);
   const a = await mkSong('a coded + audio', album);
   await mkLyric(a, { perspective: 'CAPTIVE_ANIMAL', tone: 'SATIRICAL', emotions: ['GRIEF', 'ZZZ_FAKE', 'OUTRAGE'] });
   await mkAudio(a, { vocals: ['CLEAN_MELODIC', 'ZZZ_FAKE'], bpm: 120, stability: 'STABLE' });
@@ -144,7 +144,7 @@ test('loadCohort reads published songs only and gates every code', async () => {
   assert.deepStrictEqual(a.vocals, ['CLEAN_MELODIC'], 'the invented vocal code is dropped');
   assert.strictEqual(a.bpm, 120);
   assert.ok(a.hasLyric && a.hasAudio);
-  assert.strictEqual(a.year, 1905);
+  assert.strictEqual(a.year, 1855);
 
   const b = byId.get(s.b);
   assert.strictEqual(b.bpm, null, 'a beatless tempo is hidden');

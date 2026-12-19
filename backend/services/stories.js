@@ -195,6 +195,9 @@ function nOf(result, decade) {
 // too few songs behind it is never printed (BAD_TOKEN), see storyCohort.MIN_N.
 // ---------------------------------------------------------------------------------------------------------------
 const cohortFns = require('./storyCohort');
+const storyCharts = require('./storyCharts');
+
+const COHORT_VARIANTS = new Set(['unit-field', 'profile-shift', 'contrast-mirror']);
 
 const COHORT_TOKENS = new Set(['n_total', 'n_code', 'pct_overall', 'pct_in', 'median_in']);
 
@@ -300,6 +303,27 @@ function browseHref(spec) {
   return `/?${new URLSearchParams(pairs.map(([k, ...v]) => [k, v.join(':')])).toString()}`;
 }
 
+// The three Story 1 charts. A builder's BAD_ARGS (an unknown code, a missing argument) is the story file's mistake: BAD_BLOCK.
+function cohortChart(cohort, block) {
+  const { variant, args } = block;
+  const need = (name) => { if (!args[name]) throw new StoryError('BAD_BLOCK', `@chart ${variant} needs ${name}=`); return args[name]; };
+  try {
+    if (variant === 'unit-field') {
+      return storyCharts.buildUnitField(cohort, { dimension: need('dimension'), highlights: csv(args.group_highlights) });
+    }
+    if (variant === 'profile-shift') {
+      return storyCharts.buildProfileShift(cohort, {
+        dimension: need('dimension'), codes: csv(need('codes')), defaultCode: need('default'), compareCode: need('compare'),
+      });
+    }
+    return storyCharts.buildContrastMirror(cohort, { dimension: need('dimension'), codes: csv(need('codes')), compareCode: need('compare') });
+  } catch (err) {
+    if (err instanceof StoryError) throw err;
+    if (err && err.code === 'BAD_ARGS') throw new StoryError('BAD_BLOCK', `@chart ${variant}: ${err.message}`);
+    throw err;
+  }
+}
+
 async function loadStory(db, slug, dir = DEFAULT_DIR, opts = {}) {
   const file = typeof slug === 'string' ? storyFiles(dir).get(slug) : undefined;
   if (!file) throw new StoryError('NOT_FOUND', 'No such story');
@@ -323,6 +347,7 @@ async function loadStory(db, slug, dir = DEFAULT_DIR, opts = {}) {
   }
   const loaded = {};
   for (const d of tokenDims) loaded[d] = await shares(d);
+  if (blocks.some((b) => b.kind === 'chart' && COHORT_VARIANTS.has(b.variant))) usesCohort = true;
   const cohort = usesCohort ? await cohortFns.loadCohort(db, { songIds: opts.songIds }) : null;
   const resolve = (name, args) => {
     if (COHORT_TOKENS.has(name)) return resolveCohortToken(cohort, name, args);
@@ -370,6 +395,8 @@ async function loadStory(db, slug, dir = DEFAULT_DIR, opts = {}) {
           caption: captionFor(args.dimension, result.decades.reduce((a, d) => a + d.n, 0), `with a release year; decades with fewer than ${MIN_POINT_N} songs are not plotted`),
         });
       }
+    } else if (kind === 'chart' && COHORT_VARIANTS.has(b.variant)) {
+      out.push(cohortChart(cohort, b));
     } else {
       throw new StoryError('BAD_BLOCK', `Unsupported block @${kind}${b.variant ? ` ${b.variant}` : ''}`);
     }
