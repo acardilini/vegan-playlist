@@ -69,6 +69,17 @@ test('profileRows reads value, compare and average, with a bar width from the ax
   assert.equal(rows[1].deltaText, '-10 BPM vs the average');
 });
 
+test('profileRows places the average and compare ticks on the same axis, null when missing', () => {
+  const rows = profileRows(profile, 'P', 'Q');
+  assert.equal(rows[0].averagePct, 40);
+  assert.equal(rows[0].comparePct, 20);
+  assert.equal(rows[1].averagePct, 50);
+  assert.equal(rows[1].comparePct, 75);
+  const nul = profileRows(profile, 'R', 'R');
+  assert.equal(nul[0].comparePct, null);
+  assert.equal(profileRows({ ...profile, catalogueAverage: {} }, 'P', 'Q')[0].averagePct, null);
+});
+
 test('profileRows words no difference, and gives null delta and a zero bar when a side is missing', () => {
   const same = profileRows({ ...profile, catalogueAverage: { ...profile.catalogueAverage, cleanPct: 52 } }, 'P', 'Q');
   assert.equal(same[0].deltaText, 'same as the average');

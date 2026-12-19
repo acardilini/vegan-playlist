@@ -3730,3 +3730,30 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 @media (prefers-reduced-motion: no-preference) {
   .story1-dot { transition: opacity 1.05s ease; }
 }
+
+.story1-profile { display: flex; flex-direction: column; gap: var(--space-3); }
+.story1-profile-title { margin: 0; font: var(--text-display-sm); color: var(--text-primary); }
+.story1-profile-title span { font: var(--text-body-sm); color: var(--text-secondary); }
+.story1-key-bar { border-radius: 2px !important; width: 18px !important; height: 8px !important; background: var(--story1-ember); }
+.story1-key-tick { width: 2px !important; height: 12px !important; border-radius: 0 !important; background: var(--text-secondary); }
+.story1-key-tick-compare { background: var(--story1-blue); }
+.story1-metrics { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.story1-metrics li { display: grid; grid-template-columns: 11rem 1fr 4.5rem; grid-template-areas: "label track value" ". delta delta"; align-items: center; gap: var(--space-1) var(--space-3); font: var(--text-body-sm); color: var(--text-primary); }
+.story1-metric-label { grid-area: label; }
+.story1-metric-label small { color: var(--text-secondary); }
+.story1-track { grid-area: track; position: relative; height: 18px; background: var(--bg-surface-raised); border-radius: 4px; }
+.story1-fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--story1-ember); }
+.story1-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--text-secondary); }
+.story1-tick-compare { background: var(--story1-blue); }
+.story1-metric-value { grid-area: value; text-align: right; font-weight: 600; }
+.story1-metric-delta { grid-area: delta; color: var(--text-secondary); }
+.story1-metric-none { grid-column: 2 / 4; color: var(--text-secondary); font-style: italic; }
+.story1-facts { margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
+.story1-facts b { color: var(--text-primary); font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) {
+  .story1-fill { transition: width 0.95s cubic-bezier(0.22, 0.61, 0.36, 1); }
+}
+@media (max-width: 560px) {
+  .story1-metrics li { grid-template-columns: 1fr 4.5rem; grid-template-areas: "label value" "track track" "delta delta"; }
+  .story1-metric-none { grid-column: 1 / 3; }
+}

@@ -58,6 +58,13 @@ function deltaWords(value, average, unit) {
   return `${d > 0 ? '+' : '-'}${Math.abs(d)} ${what} vs the average`.replace(/ {2,}/g, ' ');
 }
 
+// Where a value sits on a metric's axis, 0..100; null when there is no value or the axis has no width.
+function axisPct(value, m) {
+  const span = m.max - m.min;
+  if (!isNum(value) || !(span > 0)) return null;
+  return round1(clamp(((value - m.min) / span) * 100, 0, 100));
+}
+
 function valueOf(profile, key) {
   const v = profile && profile.values ? profile.values[key] : null;
   return isNum(v) ? v : null;
@@ -72,16 +79,18 @@ export function profileRows(chart, code, compareCode) {
   return (Array.isArray(chart && chart.metrics) ? chart.metrics : []).map((m) => {
     const value = valueOf(mine, m.key);
     const avg = isNum(average[m.key]) ? average[m.key] : null;
-    const span = m.max - m.min;
+    const other_ = valueOf(other, m.key);
     return {
       key: m.key,
       label: m.label,
       unit: m.unit,
       note: m.note,
       value,
-      compare: valueOf(other, m.key),
+      compare: other_,
       average: avg,
-      pct: value === null || !(span > 0) ? 0 : round1(clamp(((value - m.min) / span) * 100, 0, 100)),
+      pct: axisPct(value, m) ?? 0,
+      averagePct: axisPct(avg, m),
+      comparePct: axisPct(other_, m),
       deltaText: deltaWords(value, avg, m.unit),
     };
   });
