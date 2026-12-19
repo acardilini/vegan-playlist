@@ -13,7 +13,7 @@ html {
 
 body {
   margin: 0;
-  min-width: 320px;
+  /* No min-width: with a desktop scrollbar a 320px floor made the page 22px wider than a 320px window (WCAG 1.4.10 reflow). */
   min-height: 100vh;
   background-color: var(--bg-canvas);
   color: var(--text-secondary);
@@ -116,4 +116,16 @@ textarea {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/* WCAG 2.3.3 / the visitor's own setting: with reduced motion requested, CSS animations and transitions are
+   effectively instant (spinners stop turning; nothing depends on an animation or transition finishing). The
+   map, words and chart animations that run in JavaScript read the same setting themselves. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
