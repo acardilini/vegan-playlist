@@ -196,14 +196,25 @@ function nOf(result, decade) {
 // ---------------------------------------------------------------------------------------------------------------
 const cohortFns = require('./storyCohort');
 const storyCharts = require('./storyCharts');
+const targetCharts = require('./storyTargetCharts');
+const storyExamples = require('./storyExamples');
 
-const COHORT_VARIANTS = new Set(['unit-field', 'profile-shift', 'contrast-mirror']);
+const STORY1_VARIANTS = new Set(['unit-field', 'profile-shift', 'contrast-mirror']);
+const STORY2_VARIANTS = new Set(['focus-shift', 'genre-signature', 'bipartite-flow', 'world-treemap']);
+const COHORT_VARIANTS = new Set([...STORY1_VARIANTS, ...STORY2_VARIANTS]);
 
-const COHORT_TOKENS = new Set(['n_total', 'n_code', 'pct_overall', 'pct_in', 'median_in']);
+const COHORT_TOKENS = new Set([
+  'n_total', 'n_code', 'pct_overall', 'pct_in', 'median_in',
+  'n_overlap', 'n_codes', 'pct_world', 'n_pair', 'n_focus', 'pct_focus', // Story 2
+]);
+
+const FOCUS_DIMS = new Set(['emotions', 'perspective', 'moral_frames', 'lyrical_tone', 'vocal_style']);
 
 // Dimensions only the Story 1 cohort reads (never a decade-bars / decade-lines column, so not in DIMENSIONS).
 const COHORT_ONLY = new Map([
   ['advocacy', { clean: (v) => (v || []).filter((c) => analysis.SUBDIM.advocacy.has(c)) }],
+  ['targets', { clean: (v) => (v || []).filter((c) => cohortFns.TARGET_KIND(c) !== null) }],
+  ['moral_frames', { clean: (v) => (v || []).filter((c) => analysis.SUBDIM.moral_frames.has(c)) }],
 ]);
 
 function cohortDim(name) {
@@ -240,6 +251,31 @@ function resolveCohortToken(cohort, name, args) {
     need(3);
     if (args[2] !== 'tempo_bpm') throw new StoryError('BAD_TOKEN', 'median_in only reads tempo_bpm');
     return String(quoted(cohortFns.medianIn(cohort, args[0], cohortCode(args[0], args[1]))));
+  }
+  if (name === 'n_overlap') { need(0); return String(cohort.songs.filter((s) => s.hasLyric && s.hasAudio).length); }
+  if (name === 'n_codes') {
+    need(1);
+    if (args[0] !== 'animal' && args[0] !== 'industry') throw new StoryError('BAD_TOKEN', 'n_codes needs animal or industry');
+    return String(cohortFns.targetCodes(args[0]).length);
+  }
+  if (name === 'pct_world') { need(1); return pctText(quoted(cohortFns.worldShare(cohort, args[0]))); }
+  if (name === 'n_pair') {
+    need(2);
+    if (cohortFns.TARGET_KIND(args[0]) !== 'animal' || cohortFns.TARGET_KIND(args[1]) !== 'industry') {
+      throw new StoryError('BAD_TOKEN', 'n_pair needs an animal code then an industry code');
+    }
+    return String(cohortFns.pairCount(cohort, args[0], args[1]));
+  }
+  if (name === 'n_focus') {
+    need(1);
+    if (!cohortFns.FOCUS_GROUPS.includes(args[0])) throw new StoryError('BAD_TOKEN', 'Unknown focus group');
+    return String(cohortFns.focusSongs(cohort, args[0]).length);
+  }
+  if (name === 'pct_focus') {
+    need(3);
+    if (!cohortFns.FOCUS_GROUPS.includes(args[0])) throw new StoryError('BAD_TOKEN', 'Unknown focus group');
+    if (!FOCUS_DIMS.has(args[1])) throw new StoryError('BAD_TOKEN', 'Token names an unknown dimension');
+    return pctText(quoted(cohortFns.shareInFocus(cohort, args[0], args[1], cohortCode(args[1], args[2]))));
   }
   throw new StoryError('BAD_TOKEN', `Unknown or malformed token "${name}"`);
 }
@@ -309,10 +345,16 @@ function browseHref(spec) {
 }
 
 // The three Story 1 charts. A builder's BAD_ARGS (an unknown code, a missing argument) is the story file's mistake: BAD_BLOCK.
-function cohortChart(cohort, block) {
+function cohortChart(cohort, block, exclude = new Set()) {
   const { variant, args } = block;
   const need = (name) => { if (!args[name]) throw new StoryError('BAD_BLOCK', `@chart ${variant} needs ${name}=`); return args[name]; };
   try {
+    if (variant === 'focus-shift') return targetCharts.buildFocusShift(cohort, { exclude });
+    if (variant === 'world-treemap') return targetCharts.buildWorldTreemap(cohort, { exclude });
+    if (variant === 'bipartite-flow') return targetCharts.buildBipartiteFlow(cohort, { presets: csv(args.presets), exclude });
+    if (variant === 'genre-signature') {
+      return targetCharts.buildGenreSignature(cohort, { minGenreN: args.min_genre_n === undefined ? 30 : Number(args.min_genre_n), exclude });
+    }
     if (variant === 'unit-field') {
       return storyCharts.buildUnitField(cohort, { dimension: need('dimension'), highlights: csv(args.group_highlights) });
     }
@@ -354,6 +396,8 @@ async function loadStory(db, slug, dir = DEFAULT_DIR, opts = {}) {
   for (const d of tokenDims) loaded[d] = await shares(d);
   if (blocks.some((b) => b.kind === 'chart' && COHORT_VARIANTS.has(b.variant))) usesCohort = true;
   const cohort = usesCohort ? await cohortFns.loadCohort(db, { songIds: opts.songIds }) : null;
+  // Songs other stories already feature: Story 2's example pickers never repeat them (computed, not typed).
+  const exclude = blocks.some((b) => b.kind === 'chart' && STORY2_VARIANTS.has(b.variant)) ? storyExamples.usedSongIds(dir, slug) : new Set();
   const resolve = (name, args) => {
     if (COHORT_TOKENS.has(name)) return resolveCohortToken(cohort, name, args);
     if (name === 'pct' && args.length === 3) return pct(loaded[args[0]], args[1], args[2]);
@@ -401,7 +445,7 @@ async function loadStory(db, slug, dir = DEFAULT_DIR, opts = {}) {
         });
       }
     } else if (kind === 'chart' && COHORT_VARIANTS.has(b.variant)) {
-      out.push(cohortChart(cohort, b));
+      out.push(cohortChart(cohort, b, exclude));
     } else {
       throw new StoryError('BAD_BLOCK', `Unsupported block @${kind}${b.variant ? ` ${b.variant}` : ''}`);
     }
