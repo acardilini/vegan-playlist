@@ -456,6 +456,9 @@
   border: 1px solid var(--border-hairline);
 }
 
+.stat-badge.stat-link { text-decoration: none; color: inherit; }
+.stat-badge.stat-link:hover { border-color: var(--accent-ember-60); }
+
 .stat-badge .stat-value {
   font: 800 1.5rem/1 var(--font-display);
   color: var(--accent-ember-60);

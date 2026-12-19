@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { spotifyService } from '../api/spotifyService';
 import { readBrowseState } from '../utils/browseUrlState';
 import SearchAndFilter from '../components/SearchAndFilter';
@@ -26,14 +26,15 @@ function HeroArea() {
         <p>Tagged by theme, genre, artist, and date.</p>
       </div>
       <div className="hero-stats">
-        <div className="stat-badge">
+        {/* Songs jumps to the full collection further down this page; Artists opens the artist list. Hours has nothing to open. */}
+        <a className="stat-badge stat-link" href="#browse">
           <span className="stat-value">{statValue(stats?.songs)}</span>
           <span className="stat-label">Songs</span>
-        </div>
-        <div className="stat-badge">
+        </a>
+        <Link className="stat-badge stat-link" to="/artists">
           <span className="stat-value">{statValue(stats?.artists)}</span>
           <span className="stat-label">Artists</span>
-        </div>
+        </Link>
         <div className="stat-badge">
           <span className="stat-value">{statValue(stats?.hours)}</span>
           <span className="stat-label">Hours</span>
@@ -158,7 +159,7 @@ function SearchSection({ initialSearchQuery = '' }) {
   }, []);
 
   return (
-    <section className="search-section">
+    <section className="search-section" id="browse">
       <div className="search-section-content">
         <div className="section-header centered">
           <h2>Browse the collection</h2>
