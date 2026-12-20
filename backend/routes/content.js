@@ -2,6 +2,8 @@ const express = require('express');
 const fs = require('fs/promises');
 const path = require('path');
 const router = express.Router();
+const pool = require('../database/db');
+const { publicTexts } = require('../services/siteText');
 
 // Curator-editable page copy. The curator writes prose in backend/data/*.md and a browser
 // refresh picks it up — no rebuild, no deploy.
@@ -15,6 +17,17 @@ const PAGES = new Map([
   ['analysis', 'analysis.md'],
   ['accessibility', 'accessibility.md'],
 ]);
+
+// The curator's wording overrides for the few registered strings (services/siteText.js). Registered BEFORE '/:slug' so
+// 'text' is never looked up as a page. A failure answers a fixed message and the pages fall back to their own text.
+router.get('/text', async (req, res) => {
+  try {
+    res.json({ texts: await publicTexts(pool) });
+  } catch (e) {
+    console.error('site text read error:', e.code || 'error');
+    res.status(500).json({ error: 'Failed to load text' });
+  }
+});
 
 router.get('/:slug', async (req, res) => {
   const file = PAGES.get(req.params.slug);

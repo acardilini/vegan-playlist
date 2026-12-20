@@ -94,6 +94,7 @@ async function main() {
     '/api/analytics/dataset',
     '/api/analytics/words',
     '/api/content/about',
+    '/api/content/text',
     '/api/stories',
   ];
   if (artistRow) routes.push(`/api/spotify/artists/${artistRow.id}`);
