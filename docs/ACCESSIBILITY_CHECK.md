@@ -36,7 +36,7 @@ How to repeat the automated sweep by hand. Design: `docs/superpowers/specs/2026-
 | `/song/7` | A song with analysis, audio timeline and similar songs |
 | `/artists` | Artist search |
 | `/artist/7` | An artist page |
-| `/playlists` | (the catalogue has no public playlists, so only the empty page is checked; `/playlist/:id` has no live example) |
+| `/my-playlist` | My playlist: empty, with songs, with the clear-list confirmation open, and the shared view `/my-playlist?songs=<ids>` (item vi, 2026-12-20) |
 | `/suggest` | Shows "not open yet" unless `SUGGESTIONS_ENABLED=true`; check both if possible |
 | `/about`, `/about/analysis`, `/about/reference` | About tabs |
 | `/explore` | Landing |
@@ -81,6 +81,23 @@ Violations from the WCAG A/AA tags, per route, at 1280 px and in a true 375 px v
 | `/explore/data/voices` | 0 | 0 | 2026-12-20 |
 | `/explore/data/themes` | 0 | 0 | 2026-12-20 |
 | `/accessibility` | 0 | 0 | 2026-12-20 |
+
+### My playlist surfaces (item vi, 2026-12-20): a sweep of the new surfaces only, NOT a review
+
+Not an accessibility review, so the statement's "Last reviewed" date was not changed. Same method (axe A/AA tags + best-practice, real iframe widths, the page scrolled and its buttons pressed where noted).
+
+| Surface | 1280 px | 375 px |
+| --- | --- | --- |
+| `/my-playlist` empty | 0 | 0 |
+| `/my-playlist` with 6 songs | 0 | 0 |
+| `/my-playlist` with "Clear all 6 songs?" open | 0 | 0 |
+| `/my-playlist?songs=...` shared view | 0 | 0 |
+| `/` with some cards Added | 0 | 0 |
+| `/?genres=Blues` with Add all / Open all pressed (YouTube link shown) | 0 | 0 |
+| `/artist/192` (Add all + row buttons) | 0 | 0 |
+| `/song/341` (hero Add, similar-song Add buttons) | 0 | 0 |
+
+Best-practice: 0 everywhere. No horizontal scroll at 1280 or 375; at 320 px `/my-playlist`, filtered Browse and the artist page have no horizontal scroll and 0 violations. By hand (in the browser): Remove moves focus to the next row's Remove, else the previous, else the heading; Clear list moves focus to Keep, and the heading after Yes, clear; the one polite status region announces every add, remove and clear.
 
 ## Manual checks (recorded in the review ledger, summarised here)
 
