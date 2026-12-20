@@ -2,6 +2,7 @@ const express = require('express');
 const pool = require('../database/db');
 const dataset = require('../services/dataset');
 const words = require('../services/words');
+const world = require('../services/world');
 const router = express.Router();
 
 // The one public analytics read: every live song with the slim fields the Explore > Data charts use.
@@ -22,6 +23,16 @@ router.get('/words', async (req, res) => {
   } catch (err) {
     console.error('Error building the words payload:', err.message);
     res.status(500).json({ error: 'Failed to load the words' });
+  }
+});
+
+// Explore > World: where the artists come from (confirmed countries only), the atlas outlines and hexes, and the live songs.
+router.get('/world', async (req, res) => {
+  try {
+    res.json(await world.getWorldPayload(pool));
+  } catch (err) {
+    console.error('Error building the world payload:', err.message);
+    res.status(500).json({ error: 'Failed to load the world map' });
   }
 });
 

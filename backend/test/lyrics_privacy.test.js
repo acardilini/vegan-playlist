@@ -52,7 +52,7 @@ test('the admin curation service is the one place that reads it, and only behind
 
 // The Explore > Data payload is public: it must carry no lyric/transcript text and no audio samples.
 test('the dataset service and its route never reference lyric text, transcripts or audio samples', () => {
-  for (const f of ['services/dataset.js', 'services/words.js', 'routes/analytics.js', 'services/stories.js', 'services/storyCohort.js', 'services/storyCharts.js', 'services/storyExamples.js', 'services/storyTargetCharts.js', 'routes/stories.js']) {
+  for (const f of ['services/dataset.js', 'services/words.js', 'services/world.js', 'services/worldAtlas.js', 'routes/analytics.js', 'services/stories.js', 'services/storyCohort.js', 'services/storyCharts.js', 'services/storyExamples.js', 'services/storyTargetCharts.js', 'routes/stories.js']) {
     const src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
     for (const word of ['song_lyrics', 'translation', 'song_audio_transcripts', 'audio_samples']) {
       assert.ok(!src.includes(word), `${f} must not reference ${word}`);
@@ -127,6 +127,7 @@ test('public song, search, analysis and artist payloads have no lyric, translati
       `/api/analysis/songs/${song.id}/similar`,
       '/api/spotify/artists/search?limit=5',
       '/api/analytics/words',
+      '/api/analytics/world',
     ];
     if (song.artist_id) paths.push(`/api/spotify/artists/${song.artist_id}`);
     for (const p of paths) {
