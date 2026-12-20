@@ -1,36 +1,38 @@
-# Site text review (admin) - design
+# Site text review and editing (admin) - design
 
 Date: 2026-12-20. Branch: `session-last-items` (same branch; merged together with the last-items work).
 
 ## Intent and why
-The curator wants to review the site's general text (about, home, explore, stories, footer, buttons) in the admin, not in a Markdown file: see the pages as a site map, read each block of text, tick it as reviewed and say what should change. The curator asked for this after seeing `docs/TEXT_AUDIT.md` (715 text blocks in 28 sections). They chose **option 1**: a review tracker only. Nothing on the public site becomes editable from the admin.
+The curator wants to review the site's general text (about, home, explore, stories, footer, buttons) in the admin: see the pages as a site map, read each block of text, tick it reviewed and say what should change, and edit the long-form pages directly. They also want text to be able to live in the database (it travels with the snapshot, so a wording change on the hosted site needs no code deploy). Brainstorm outcome (2026-12-20): **option 2 plus the `siteText` fallback approach**: a review tracker, a direct editor for the Markdown pages, and a small database-backed override mechanism that a few strings use now and the rest can adopt in batches after launch.
 
 ## Goals
-- An admin page **Site text** (`/admin/text`): left, the site map (one entry per page or section, each with "n of N reviewed" and a link that opens the page); right, that section's text blocks.
-- Per block: a **Reviewed** tick and a decision: *OK*, *Change* (with the new wording in a box) or *Cut*. Saved as you go.
-- Filters: All, Not reviewed, Changes to apply (Change and Cut).
-- A script prints the changes to apply, each with its source file, so they can be applied to the code in one pass (Claude does this, as Task 10 of the last-items plan does for the audit).
-- Review state survives re-generating the inventory when the text itself did not change.
+- Admin page **Site text** (`/admin/text`), two tabs:
+  - **Review:** left, the site map (one entry per page or section, with "n of N reviewed" and an Open page link); right, that section's blocks (715 from `docs/TEXT_AUDIT.md`). Per block a **Reviewed** tick and a decision: *OK*, *Change* (new wording in a box) or *Cut*. Filters: All, Not reviewed, Changes to apply. Saved as you go.
+  - **Pages:** edit `about.md`, `analysis.md`, `accessibility.md` (the files `/api/content/:slug` serves live) in a textarea with a Preview toggle and Save.
+- **`siteText` mechanism:** a public table `site_text(text_key, text)` of curator overrides, `GET /api/content/text`, and a frontend hook `useSiteText()` returning `text(key, fallback)`: the override if one exists, else the string already written in the code (so a page can never be blank). A **registry** `backend/data/site_text_keys.json` lists the keys and their code fallbacks. Pilot keys (7): `footer.feedback`, `explore.lead` and the five Explore card hints. A block in the Review tab whose text is a registry fallback shows a **Live** pill: its *Change* wording is published as the override at once; choosing OK or Cut, or clearing it, removes the override (the code text shows again).
+- A script prints the changes to apply (Change and Cut) with their source files, for the blocks that are still in code.
+- Review state survives re-generating the inventory when a block's text did not change.
 
 ## Non-goals / anti-goals
-- No editing of live site text from the admin, no Markdown editor, no change to any public page or route. (Option 2/3 in the brainstorm: not chosen; direct editing of the Markdown pages can be a later backlog item.)
-- No public route may read the review table; no visitor data is involved.
-- The inventory is not a translation or CMS layer: it is a reading copy.
+- No change to public wording or behaviour: with no overrides the site reads exactly as today. No new public feature (freeze 23 December): the mechanism is dormant until the curator changes a keyed block.
+- No editing of story files from the admin (their `@` blocks and `{{tokens}}` need a live data check; stories stay files). No raw HTML anywhere: override text and the Markdown pages render as plain text / the existing escaping Markdown renderer.
+- Not moving all 715 blocks into the database now: later batches, each adding keys to the registry.
 
 ## Approaches considered
-1. **Review tracker (chosen).** Static inventory file plus a small private table of review state. Cheap, safe before the 23 December freeze.
-2. Tracker plus direct editing of the Markdown pages: more code and a second writer of `backend/data/*.md`; deferred.
-3. All text in the database: rewrites nearly every page; rejected before the freeze.
+1. Tracker only: cheapest, but nothing the curator writes ever goes live from the admin.
+2. **Tracker + Markdown page editor + `siteText` fallback (chosen).** Small, safe before the freeze, and gives the route to option 3 in batches.
+3. Everything in the database now: rewrite of nearly every page (links and live numbers inside sentences, plurals), accessibility re-check, new failure mode when the text request fails. Deferred, not rejected.
 
 ## Design
-- **Inventory:** `backend/data/text_inventory.json` = `{ generated, sections: [{ id, title, source, route|null, blocks: [{ id, element, text }] }] }`, produced from `docs/TEXT_AUDIT.md` by `backend/scripts/importTextAudit.js` (the audit is generated from the rendered pages; the existing generator lives outside the repo, so the import starts from the Markdown). Block ids are the audit ids (`HOME-3`). A section's `route` comes from a fixed map in the importer (a section with no public route has none).
-- **State:** web-owned, PRIVATE table `text_review(text_id PK, text_hash, reviewed, decision ok|change|cut|null, edit, reviewed_at, updated_at)`, migration 036, classified private in `dataBoundary.js` (never in a snapshot, never read by a public route; `edit` is plain text, max 1000 characters, never rendered as HTML). `text_hash` is the sha1 of the block text when the row was saved: when the current inventory text hashes differently the row is flagged **changed since reviewed** and is not counted as reviewed.
-- **Service** `services/textReview.js`: `loadInventory()` (cached), `list(db)` -> sections with each block merged with its state and `stale`, plus per-section counts; `save(db, id, {reviewed, decision, edit})` validates the id against the inventory, the decision against the three values and the edit length; `change` requires a non-empty edit; any other decision clears the edit; `reviewed` is a boolean. Routes `GET /api/admin/text-review`, `PUT /api/admin/text-review/:id`, behind the existing admin guard, fixed error text.
-- **Frontend:** `components/admin/TextReviewArea.jsx` over pure `utils/textReviewModel.js` (`sectionProgress`, `filterBlocks`, `blockState`), admin nav item **Site text**, route `/admin/text`, `.adm-*` table, phone not required (admin only).
-- **Apply script:** `backend/scripts/textChanges.js` prints every Change/Cut with id, section, source file, the current text and the new wording (read-only).
+- **Inventory:** `backend/data/text_inventory.json` = `{ generated, sections: [{ id, title, source, route|null, blocks: [{ id, element, text, key|null }] }] }`, produced from `docs/TEXT_AUDIT.md` by `backend/scripts/importTextAudit.js` (the audit is generated from the rendered pages by a generator that lives outside the repo, so the import starts from the Markdown). Block ids are the audit ids. `key` is set when the block's text equals a registry fallback.
+- **Tables (migration 036):** `text_review(text_id PK, text_hash, reviewed, decision ok|change|cut, edit <=1000, reviewed_at, updated_at)` PRIVATE; `site_text(text_key PK, text <=500, updated_at)` PUBLIC (travels in the snapshot; the web role gets SELECT through `webRoleSql.js`, and `publicSmoke` covers the route). `text_hash` = sha1 of the block text at save: a differing current hash flags the row **stale** and it is not counted as reviewed.
+- **Service `services/textReview.js`:** `list(db)`, `save(db, id, {reviewed, decision, edit})` (validates id against the inventory, decision, boolean `reviewed`, edit length; `change` needs wording; other decisions clear it; for a keyed block `change` upserts `site_text` and anything else deletes it, all in one transaction). `services/siteText.js` `publicTexts(db)` returns `{key: text}` limited to registry keys. **`services/contentPages.js`:** `PAGES` Map shared with `routes/content.js` (still the only slug-to-file lookup), `readPage`, `writePage(dir, slug, markdown)` (validates: string, not blank, <= 100,000 characters, no NUL; keeps the file's existing line endings; writes a temp file and renames).
+- **Routes (admin guard):** `GET /api/admin/text-review`, `PUT /api/admin/text-review/:id`, `GET /api/admin/pages`, `GET|PUT /api/admin/pages/:slug`. **Public:** `GET /api/content/text` (registered before `/:slug`), fixed error text, no admin data.
+- **Frontend:** `utils/siteText.js` (pure `pick(texts, key, fallback)`), `components/useSiteText.js` (module-cached fetch like `useSuggestionsStatus`), pilot wiring in `SuggestNudge.jsx` and `ExploreLanding.jsx`; admin `TextReviewArea.jsx` + `PagesEditor.jsx` over pure `utils/textReviewModel.js`; nav item **Site text**.
+- **Drift guard:** a test asserts every registry key appears as `text('<key>'` in the frontend source and every registry fallback appears as an inventory block, so code, registry and inventory cannot diverge unnoticed.
 
 ## Constraints
-Website feature freeze 23 December 2026 (admin-only addition; no public change). Admin UI standard `docs/ADMIN_UI.md`. Backend tests need a unique sentinel (`ZZZTXR`). Frontend tests are pure `node --test`.
+Freeze 23 December (admin-only plus a dormant public mechanism). `docs/ADMIN_UI.md`. Sentinel `ZZZTXR` etc. Every test that writes uses injected inventories / temp directories / sentinel keys: **never the real `backend/data/*.md` files and never real registry keys** (lesson from the Apple-link incident).
 
 ## Left to the builder
-Exact wording of labels; the section-to-route map; layout details. Calls to mark in the final message.
+Labels and layout; the section-to-route map; the pilot keys' exact ids. Mark calls in the final message.
