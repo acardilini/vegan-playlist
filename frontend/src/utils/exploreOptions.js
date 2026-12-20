@@ -3,17 +3,17 @@
 // giving it a route and clearing `soon`.
 export const EXPLORE_OPTIONS = [
   {
-    key: 'map',
-    to: '/explore/map',
-    title: 'Map',
-    hint: 'Every song as a dot, placed by how alike they sound or what they say. Zoom in, take a guided walk, or view it in 3D.',
+    key: 'world',
+    to: '/explore/world',
+    title: 'World map',
+    hint: 'Where the artists come from: a globe that unfolds into a map, and a hex map where one hexagon is one song.',
     soon: false,
   },
   {
-    key: 'stories',
-    to: '/explore/stories',
-    title: 'Stories',
-    hint: 'Short guided reads, one question each, answered with charts and songs.',
+    key: 'map',
+    to: '/explore/map',
+    title: 'Song map',
+    hint: 'Every song as a dot, placed by how alike they sound or what they say. Zoom in, take a guided walk, or view it in 3D.',
     soon: false,
   },
   {
@@ -31,10 +31,10 @@ export const EXPLORE_OPTIONS = [
     soon: false,
   },
   {
-    key: 'world',
-    to: '/explore/world',
-    title: 'World map',
-    hint: 'Where the artists come from: a globe that unfolds into a map, and a hex map where one hexagon is one song.',
+    key: 'stories',
+    to: '/explore/stories',
+    title: 'Stories',
+    hint: 'Short guided reads, one question each, answered with charts and songs.',
     soon: false,
   },
 ];

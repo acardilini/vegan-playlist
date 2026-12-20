@@ -4,12 +4,17 @@ import { EXPLORE_OPTIONS, optionForPath, hasMapState } from './exploreOptions.js
 
 test('the five options come in the agreed order with the right routes', () => {
   assert.deepEqual(EXPLORE_OPTIONS.map(o => [o.key, o.to]), [
+    ['world', '/explore/world'],
     ['map', '/explore/map'],
-    ['stories', '/explore/stories'],
     ['data', '/explore/data'],
     ['words', '/explore/words'],
-    ['world', '/explore/world'],
+    ['stories', '/explore/stories'],
   ]);
+});
+
+test('the song map is called Song map and the world map stays World map', () => {
+  assert.equal(EXPLORE_OPTIONS.find(o => o.key === 'map').title, 'Song map');
+  assert.equal(EXPLORE_OPTIONS.find(o => o.key === 'world').title, 'World map');
 });
 
 test('every option is live now, and the world map is called World map', () => {

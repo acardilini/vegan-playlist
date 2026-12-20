@@ -12,7 +12,7 @@ const STATIC = new Map([
   ['/about/analysis', 'How the analysis works'],
   ['/about/reference', 'Analysis reference'],
   ['/explore', 'Explore'],
-  ['/explore/map', 'Explore: Map'],
+  ['/explore/map', 'Explore: Song map'],
   ['/explore/words', 'Explore: Words'],
   ['/explore/world', 'Explore: World'],
   ['/explore/stories', 'Explore: Stories'],
