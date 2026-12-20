@@ -6,6 +6,7 @@ import { BrowserRouter as Router, Routes, Route, Link, Navigate, useParams, useL
 import NavigationMenu from './components/NavigationMenu';
 import SkipLink from './components/SkipLink';
 import PlaylistStatus from './components/PlaylistStatus';
+import SuggestNudge from './components/SuggestNudge';
 import useRouteFocus from './components/useRouteFocus';
 import useDocumentTitle from './components/useDocumentTitle';
 import { pageName } from './utils/pageTitles';
@@ -131,7 +132,7 @@ function AppShell() {
       {isAdmin ? routes : <main id="main-content" tabIndex={-1}>{routes}</main>}
 
       <footer className="app-footer">
-        <p>&copy; {new Date().getFullYear()} The Vegan Playlist · <Link to="/accessibility">Accessibility</Link></p>
+        <p>&copy; {new Date().getFullYear()} The Vegan Playlist · <Link to="/accessibility">Accessibility</Link><SuggestNudge context="footer" inline /></p>
       </footer>
     </div>
   );

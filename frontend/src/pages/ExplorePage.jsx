@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { optionForPath } from '../utils/exploreOptions';
+import SuggestNudge from '../components/SuggestNudge';
 
 // The shell for every Explore page. /explore itself is the landing page of option cards (it brings its own heading);
 // every page under it gets the same one-line breadcrumb header, "Explore › Name" (the link goes back to the landing page).
@@ -22,6 +23,7 @@ function ExplorePage() {
         </header>
       )}
       <Outlet />
+      <SuggestNudge context={/^\/explore\/stories(\/|$)/.test(pathname) ? 'stories' : 'explore'} />
     </div>
   );
 }

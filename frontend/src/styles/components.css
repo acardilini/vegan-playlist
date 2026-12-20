@@ -3994,3 +3994,10 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .song-list-actions-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .song-list-actions [aria-disabled="true"] { opacity: 0.6; cursor: progress; }
 .youtube-parts-compact { display: flex; flex-direction: column; gap: var(--space-1); }
+
+/* A quiet pointer to the Suggest page (footer, Explore, About, Stories). Wraps on a phone. */
+.suggest-nudge { font: var(--text-meta); color: var(--text-muted); margin: var(--space-5) 0 0; text-align: center; }
+.suggest-nudge a { color: var(--text-secondary); text-decoration: underline; text-underline-offset: 3px; display: inline-block; min-height: 24px; box-sizing: border-box; padding-block: 2px; }
+.suggest-nudge a:hover { color: var(--text-primary); }
+.app-footer .suggest-nudge { margin: 0; }
+.app-footer .suggest-nudge::before { content: ' · '; white-space: pre; }
