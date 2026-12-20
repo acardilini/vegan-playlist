@@ -35,6 +35,8 @@ export function savePayload(state) {
 
 const CONFIDENCE = new Map([['HIGH', 'High'], ['MEDIUM', 'Medium'], ['LOW', 'Low']]);
 export const confidenceLabel = (c) => CONFIDENCE.get(c) || 'None';
+// The YouTube page of the video the audio analysis heard (only a well-formed 11-character id goes into a link), else null.
+export const listenHref = (row) => (row && /^[a-zA-Z0-9_-]{11}$/.test(String(row.youtube_id || '')) ? `https://www.youtube.com/watch?v=${row.youtube_id}` : null);
 export const languagesText = (langs) => (Array.isArray(langs) ? langs.join(', ') : '');
 
 const REASONS = [

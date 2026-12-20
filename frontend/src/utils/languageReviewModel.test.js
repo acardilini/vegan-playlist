@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  TIERS, tierFrom, tierLabel, initialState, toggle, tickAll, tickedCount, savePayload, skippedMessage, confidenceLabel, languagesText,
+  TIERS, tierFrom, tierLabel, initialState, toggle, tickAll, tickedCount, savePayload, skippedMessage, confidenceLabel, languagesText, listenHref,
 } from './languageReviewModel.js';
 
 const row = (id, tier, extra = {}) => ({ id, title: `Song ${id}`, artist: 'A', languages: ['English'], source: 'analysis', confidence: 'HIGH', tier, ...extra });
@@ -59,4 +59,12 @@ test('confidence and language text are plain words', () => {
   assert.equal(confidenceLabel(null), 'None');
   assert.equal(languagesText(['English', 'Spanish']), 'English, Spanish');
   assert.equal(languagesText(null), '');
+});
+
+test('listenHref links only a well-formed video id', () => {
+  assert.equal(listenHref({ youtube_id: 'dQw4w9WgXcQ' }), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+  assert.equal(listenHref({ youtube_id: 'short' }), null);
+  assert.equal(listenHref({ youtube_id: 'x" onmouseover="' }), null);
+  assert.equal(listenHref({ youtube_id: null }), null);
+  assert.equal(listenHref(null), null);
 });

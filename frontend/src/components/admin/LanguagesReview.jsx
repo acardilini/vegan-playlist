@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { adminFetch } from '../../api/adminApi';
+import { anywhereUrl } from '../../utils/lyricsSearchUrls';
 import {
-  TIERS, tierFrom, initialState, toggle, tickAll, tickedCount, savePayload, skippedMessage, confidenceLabel, languagesText,
+  TIERS, tierFrom, initialState, toggle, tickAll, tickedCount, savePayload, skippedMessage, confidenceLabel, languagesText, listenHref,
 } from '../../utils/languageReviewModel';
 
 // Songs > Review languages: confirm the analysis project's detected language for many live songs at once. English and
@@ -98,6 +99,7 @@ function LanguagesReview({ onChanged }) {
               <span className="adm-col-name">Song</span>
               <span className="lr-col-lang">Suggested</span>
               <span className="lr-col-conf">Confidence</span>
+              <span className="lr-col-check">Check</span>
             </li>
             {list.map((r) => (
               <li key={r.id} className="adm-row">
@@ -111,6 +113,10 @@ function LanguagesReview({ onChanged }) {
                 </span>
                 <span className="lr-col-lang">{languagesText(r.languages)}{r.source === 'transcript' ? ' (from the audio)' : ''}</span>
                 <span className="lr-col-conf"><span className={`adm-pill${r.tier === 'low' ? ' is-warn' : ''}`}>{confidenceLabel(r.confidence)}</span></span>
+                <span className="lr-col-check">
+                  {listenHref(r) && <a href={listenHref(r)} target="_blank" rel="noopener noreferrer" aria-label={`Listen to ${r.title}`}>Listen</a>}
+                  <a href={anywhereUrl({ title: r.title, artist: r.artist })} target="_blank" rel="noopener noreferrer" aria-label={`Search the web for the lyrics of ${r.title}`}>Lyrics</a>
+                </span>
               </li>
             ))}
           </ul>

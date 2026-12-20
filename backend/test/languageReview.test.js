@@ -27,6 +27,7 @@ const listed = async (tier) => (await curation.languageReviewRows(pool, { tier }
 
 after(async () => {
   await pool.query(`DELETE FROM song_lyric_analysis WHERE song_id IN (SELECT id FROM songs WHERE title LIKE 'ZZZLNR%')`);
+  await pool.query(`DELETE FROM youtube_videos WHERE song_id IN (SELECT id FROM songs WHERE title LIKE 'ZZZLNR%')`);
   await pool.query(`DELETE FROM song_artists WHERE song_id IN (SELECT id FROM songs WHERE title LIKE 'ZZZLNR%')`);
   await pool.query(`DELETE FROM songs WHERE title LIKE 'ZZZLNR%'`);
   await pool.query(`DELETE FROM artists WHERE name LIKE 'ZZZLNR%'`);
@@ -39,11 +40,25 @@ test('a live song with a HIGH English suggestion is listed in the english tier w
   const rows = await curation.languageReviewRows(pool, { tier: 'english' });
   const row = rows.find((r) => r.id === id);
   assert.ok(row);
-  assert.deepStrictEqual(Object.keys(row).sort(), ['artist', 'confidence', 'id', 'languages', 'source', 'tier', 'title']);
+  assert.deepStrictEqual(Object.keys(row).sort(), ['artist', 'confidence', 'id', 'languages', 'source', 'tier', 'title', 'youtube_id']);
   assert.deepStrictEqual(row.languages, ['English']);
   assert.strictEqual(row.source, 'analysis');
   assert.strictEqual(row.tier, 'english');
   assert.strictEqual(row.artist, 'ZZZLNR Artist');
+  assert.strictEqual(row.youtube_id, null);
+});
+
+test('the row carries the video the audio analysis hears: the chosen one, else the primary', async () => {
+  const id = await mkSong('ZZZLNR video'); await addAnalysis(id);
+  const add = async (yid, primary) => (await pool.query(`INSERT INTO youtube_videos (song_id, youtube_id, is_primary) VALUES ($1,$2,$3) RETURNING id`, [id, yid, primary])).rows[0].id;
+  await add('AAAAAAAAAAA', false);
+  const primary = await add('BBBBBBBBBBB', true);
+  const find = async () => (await curation.languageReviewRows(pool, { tier: 'english' })).find((r) => r.id === id);
+  assert.strictEqual((await find()).youtube_id, 'BBBBBBBBBBB');
+  assert.ok(primary);
+  const other = (await pool.query(`SELECT id FROM youtube_videos WHERE song_id=$1 AND youtube_id='AAAAAAAAAAA'`, [id])).rows[0].id;
+  await pool.query(`UPDATE songs SET audio_video_id=$2 WHERE id=$1`, [id, other]);
+  assert.strictEqual((await find()).youtube_id, 'AAAAAAAAAAA');
 });
 
 test('other and low tiers list their own songs; an unknown tier lists english', async () => {

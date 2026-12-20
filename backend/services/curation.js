@@ -592,13 +592,15 @@ async function languageReviewRows(db, { tier } = {}) {
   const r = await db.query(
     `SELECT s.id, s.title,
             (SELECT a.name FROM song_artists sa JOIN artists a ON a.id = sa.artist_id WHERE sa.song_id = s.id ORDER BY sa.id LIMIT 1) AS artist,
+            (SELECT yv.youtube_id FROM youtube_videos yv WHERE yv.song_id = s.id
+              ORDER BY (yv.id = s.audio_video_id) DESC NULLS LAST, yv.is_primary DESC, yv.id LIMIT 1) AS youtube_id,
             COALESCE(an.langs, tr.langs) AS languages,
             CASE WHEN an.langs IS NOT NULL THEN 'analysis' ELSE 'transcript' END AS source,
             CASE WHEN an.langs IS NOT NULL THEN an.conf ELSE tr.conf END AS confidence
      ${REVIEW_BASE} AND COALESCE(an.langs, tr.langs) IS NOT NULL
      ORDER BY s.title, s.id`);
   return r.rows
-    .map((x) => ({ id: x.id, title: x.title, artist: x.artist, languages: x.languages, source: x.source, confidence: x.confidence,
+    .map((x) => ({ id: x.id, title: x.title, artist: x.artist, languages: x.languages, youtube_id: x.youtube_id, source: x.source, confidence: x.confidence,
       tier: languageTiers.tierOf({ languages: x.languages, confidence: x.confidence, source: x.source }) }))
     .filter((x) => x.tier === want);
 }

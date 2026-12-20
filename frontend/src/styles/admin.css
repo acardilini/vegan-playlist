@@ -534,6 +534,7 @@ a.band-chip:hover { text-decoration: underline; }
 /* Review languages (Songs): the shared .adm-* table plus two fixed columns */
 .lr-col-lang { flex: none; width: 14rem; font-size: 0.8rem; }
 .lr-col-conf { flex: none; width: 6rem; }
+.lr-col-check { flex: none; width: 7rem; display: flex; gap: var(--space-3); justify-content: flex-end; font-size: 0.8rem; }
 .lr-artist { color: var(--text-secondary); font-size: 0.8rem; }
 .lr-note { font-size: 0.85rem; color: var(--text-secondary); margin: var(--space-2) 0; }
 .fs-panel { margin: 0 0 var(--space-3); font-size: 0.85rem; }
