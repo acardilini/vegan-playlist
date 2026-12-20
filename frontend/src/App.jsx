@@ -10,8 +10,7 @@ import useDocumentTitle from './components/useDocumentTitle';
 import { pageName } from './utils/pageTitles';
 import HomePage from './pages/HomePage';
 import SongDetailPage from './pages/SongDetailPage';
-import PlaylistsPage from './pages/PlaylistsPage';
-import PlaylistDetailPage from './pages/PlaylistDetailPage';
+import MyPlaylistPage from './pages/MyPlaylistPage';
 import AboutPage from './pages/AboutPage';
 import AboutOverview from './pages/about/AboutOverview';
 import AnalysisExplainer from './pages/about/AnalysisExplainer';
@@ -66,8 +65,8 @@ function AppShell() {
           <Route path="/song/:songId" element={<SongDetailPage />} />
           <Route path="/artists" element={<ArtistSearchResults />} />
           <Route path="/artist/:artistId" element={<ArtistDetailPage />} />
-          <Route path="/playlists" element={<PlaylistsPage />} />
-          <Route path="/playlist/:playlistId" element={<PlaylistDetailPage />} />
+          <Route path="/my-playlist" element={<MyPlaylistPage />} />
+          <Route path="/playlists" element={<Navigate to="/my-playlist" replace />} />
           <Route path="/suggest" element={<SuggestPage />} />
           <Route path="/accessibility" element={<AccessibilityPage />} />
           <Route path="/submit" element={<Navigate to="/suggest" replace />} />

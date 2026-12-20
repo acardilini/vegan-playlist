@@ -6,7 +6,7 @@ const STATIC = new Map([
   ['/', 'Home'],
   ['/search', 'Browse songs'],
   ['/artists', 'Artists'],
-  ['/playlists', 'Playlists'],
+  ['/my-playlist', 'My playlist'],
   ['/suggest', 'Suggest a song or a correction'],
   ['/about', 'About'],
   ['/about/analysis', 'How the analysis works'],
@@ -28,7 +28,6 @@ const STATIC = new Map([
 const DYNAMIC = [
   [/^\/song\/[^/]+$/, 'Song'],
   [/^\/artist\/[^/]+$/, 'Artist'],
-  [/^\/playlist\/[^/]+$/, 'Playlist'],
   [/^\/explore\/stories\/[^/]+$/, 'Story'],
   [/^\/admin(\/|$)/, 'Admin'],
 ];

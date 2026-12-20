@@ -3946,3 +3946,20 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .song-hero-add { margin-block: var(--space-3); }
 .song-hero-add .playlist-add { background: var(--bg-overlay); backdrop-filter: blur(6px); }
 .artist-songs > .btn { margin-block: var(--space-2) var(--space-3); }
+
+/* My playlist page */
+.my-playlist-hint { font: var(--text-meta); color: var(--text-muted); margin: var(--space-2) 0 0; }
+.my-playlist-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-5); }
+.my-playlist-copy { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.youtube-parts { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
+.youtube-parts-note { font: var(--text-meta); color: var(--text-muted); margin: 0; }
+.youtube-parts-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.my-playlist-list { list-style: none; counter-reset: playlist-row; margin: 0; padding: 0; border-top: 1px solid var(--border-hairline); }
+.my-playlist-row::before { counter-increment: playlist-row; content: counter(playlist-row); width: 2ch; flex-shrink: 0; font: var(--text-meta); color: var(--text-muted); }
+.my-playlist-song { flex: 1; }
+.my-playlist-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: 10px 4px; border-bottom: 1px solid var(--border-hairline); color: var(--text-muted); }
+.my-playlist-song { display: inline-flex; flex-direction: column; min-width: 0; vertical-align: top; }
+.my-playlist-title { display: inline-block; min-height: 24px; padding-block: 2px; color: var(--text-primary); overflow-wrap: anywhere; }
+.my-playlist-artist { font: var(--text-meta); color: var(--text-muted); overflow-wrap: anywhere; }
+.my-playlist-row .playlist-add { flex-shrink: 0; }
+.my-playlist-clear { margin-top: var(--space-5); }
