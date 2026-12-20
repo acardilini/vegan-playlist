@@ -10,6 +10,7 @@ const PUBLIC_TABLES = [
   'artists',
   'playlist_songs',
   'playlists',
+  'site_text',
   'song_artists',
   'song_audio_analysis',
   'song_coordinates',
@@ -47,6 +48,7 @@ const PRIVATE_TABLES = [
   'song_submissions',
   'spotify_update_log',
   'suggestion_reports',
+  'text_review',
   'visitor_suggestions',
 ];
 

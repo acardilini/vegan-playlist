@@ -20,6 +20,7 @@ const bandCheck = require('../services/bandCheck');
 const artistsSvc = require('../services/artists');
 const artistFacts = require('../services/artistFacts');
 const artistEnrichment = require('../services/artistEnrichment');
+const textReview = require('../services/textReview');
 const artistMerge = require('../services/artistMerge');
 const leadsSvc = require('../services/leads');
 const overviewSvc = require('../services/overview');
@@ -1537,6 +1538,24 @@ router.put('/artists/:id/enrichment/finish', async (req, res) => {
     if (typeof finished !== 'boolean') return res.status(400).json({ error: 'BAD_INPUT', message: 'finished must be true or false' });
     res.json(await artistEnrichment.finish(pool, artistId(req), finished));
   } catch (e) { artistError(res, e, 'update the review status'); }
+});
+
+// --- Site text review: the curator's review state for every block of site text, and the live overrides of the few
+// registered keys (see services/textReview.js). Ids are the audit's ids (HOME-3); anything else is refused. ---
+function textError(res, e, label) {
+  const status = { NOT_FOUND: 404, BAD_INPUT: 400 }[e.code];
+  if (status) return res.status(status).json({ error: e.code, message: e.message });
+  console.error(`site text ${label} error:`, e.code || 'error');
+  return res.status(500).json({ error: `Failed to ${label}` });
+}
+router.get('/text-review', async (req, res) => {
+  try { res.json(await textReview.list(pool)); } catch (e) { textError(res, e, 'read the site text'); }
+});
+router.put('/text-review/:id', async (req, res) => {
+  try {
+    if (!/^[A-Za-z0-9-]{1,40}$/.test(req.params.id)) return res.status(400).json({ error: 'BAD_INPUT', message: 'bad text id' });
+    res.json({ success: true, block: await textReview.save(pool, req.params.id, req.body) });
+  } catch (e) { textError(res, e, 'save the review'); }
 });
 
 // --- Fill safe facts: bulk fill-only Accept all across the To review queue. Only the two named parameters reach the service
