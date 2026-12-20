@@ -49,6 +49,12 @@ export const spotifyService = {
       }
       const result = await response.json();
       
+      // The same filters without paging, for "Add all" / "Open all" on the results (see BrowseBulkActions).
+      const exportParams = new URLSearchParams(params);
+      exportParams.delete('page');
+      exportParams.delete('limit');
+      result.exportQuery = exportParams.toString();
+      
       // Validate the response structure
       if (!result || typeof result !== 'object') {
         throw new Error('Invalid response format');
