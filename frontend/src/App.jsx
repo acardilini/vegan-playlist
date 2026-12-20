@@ -19,6 +19,7 @@ import SearchResults from './components/SearchResults';
 import ArtistSearchResults from './components/ArtistSearchResults';
 import ArtistDetailPage from './components/ArtistDetailPage';
 import SuggestPage from './pages/SuggestPage';
+import AccessibilityPage from './pages/AccessibilityPage';
 import DataPage from './pages/DataPage';
 import StoriesIndex from './pages/StoriesIndex';
 import StoryPage from './pages/StoryPage';
@@ -67,6 +68,7 @@ function AppShell() {
           <Route path="/playlists" element={<PlaylistsPage />} />
           <Route path="/playlist/:playlistId" element={<PlaylistDetailPage />} />
           <Route path="/suggest" element={<SuggestPage />} />
+          <Route path="/accessibility" element={<AccessibilityPage />} />
           <Route path="/submit" element={<Navigate to="/suggest" replace />} />
           <Route path="/explore" element={<ExplorePage />}>
             <Route index element={<ExploreLanding />} />
@@ -125,7 +127,7 @@ function AppShell() {
       {isAdmin ? routes : <main id="main-content" tabIndex={-1}>{routes}</main>}
 
       <footer className="app-footer">
-        <p>&copy; {new Date().getFullYear()} The Vegan Playlist</p>
+        <p>&copy; {new Date().getFullYear()} The Vegan Playlist · <Link to="/accessibility">Accessibility</Link></p>
       </footer>
     </div>
   );

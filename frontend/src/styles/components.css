@@ -78,6 +78,8 @@
   color: var(--text-muted);
   margin: 0;
 }
+.app-footer a { color: var(--text-secondary); text-decoration: underline; display: inline-block; min-height: 24px; box-sizing: border-box; padding-block: 2px; }
+.app-footer a:hover { color: var(--text-primary); }
 
 /* ---------------------------------------------------------------- */
 /* Song card                                                          */

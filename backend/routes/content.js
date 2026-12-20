@@ -13,6 +13,7 @@ const router = express.Router();
 const PAGES = new Map([
   ['about', 'about.md'],
   ['analysis', 'analysis.md'],
+  ['accessibility', 'accessibility.md'],
 ]);
 
 router.get('/:slug', async (req, res) => {
