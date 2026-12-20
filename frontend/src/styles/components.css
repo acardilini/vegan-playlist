@@ -924,7 +924,7 @@
   cursor: pointer;
   white-space: nowrap;
 }
-.sort-dir-toggle:hover { border-color: var(--accent-ember); }
+.sort-dir-toggle:hover { border-color: var(--accent-ember-60); }
 
 /* Filters panel */
 .filters-panel {
@@ -2003,14 +2003,8 @@
 }
 
 /* ============================================================
-   Playlists page (Session 3.3)
+   Playlist card (the admin Manage Playlists tab; the public Playlists pages were retired)
    ============================================================ */
-
-.playlists-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: var(--grid-gutter);
-}
 
 .playlist-card {
   display: flex;
@@ -2037,46 +2031,10 @@
   box-shadow: var(--shadow-card), 0 0 0 3px var(--focus-ring);
 }
 
-.playlist-card .artwork-placeholder,
-.playlist-card-cover {
+.playlist-card .artwork-placeholder {
   aspect-ratio: 1 / 1;
   width: 100%;
   border-radius: var(--radius-sm);
-}
-
-.playlist-card-cover {
-  object-fit: cover;
-  display: block;
-}
-
-.playlist-card-name {
-  font: var(--text-display-sm);
-  color: var(--text-primary);
-  margin: 0;
-}
-
-.playlist-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-3);
-  font: var(--text-meta);
-  color: var(--text-muted);
-}
-
-.playlist-card-desc {
-  font: var(--text-body-sm);
-  color: var(--text-secondary);
-  margin: 0;
-}
-
-.playlist-detail-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-  justify-content: center;
-  font: var(--text-meta);
-  color: var(--text-muted);
-  margin-top: var(--space-2);
 }
 
 /* ============================================================
@@ -2417,7 +2375,7 @@
   background: none;
   border: none;
   color: var(--text-primary);
-  font: var(--text-body);
+  font: inherit;
   font-weight: 700;
   text-align: left;
   cursor: pointer;
@@ -2434,7 +2392,7 @@
 }
 /* Rows: bigger, left-aligned, level-distinct typography */
 .theme-facet-tree .filter-option .filter-label { font: var(--text-body-sm); }
-.facet-subdim .filter-label { font: var(--text-body); font-weight: 600; }
+.facet-subdim .filter-label { font: inherit; font-weight: 600; }
 .facet-subdim-label { display: inline-flex; align-items: center; }
 .facet-group-label {
   text-transform: uppercase;

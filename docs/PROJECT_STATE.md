@@ -654,15 +654,7 @@ After launch (or sooner if the curator reprioritises; see the geography paragrap
 - The 2026-10 deferred minors from the Spotify push and the D/C reviews are in the archive; none block anything.
 
 ### Known Context / Watch-outs
-- **Two CSS custom properties used in `components.css` are undefined, pre-existing, not from
-  triage 6** (found by that session's Task 9 token audit while confirming `.about-container`/
-  `.page-container`). `components.css:846` uses `var(--accent-ember)` and `:2317`/`:2335` use
-  `var(--text-body)` — neither token exists anywhere in `tokens/`; only `--accent-ember-{40,50,60,80}`
-  and `--text-body-{lg,md,sm}` do, and neither use site has a fallback, so both resolve to nothing
-  (the property is simply absent, not a visible bug — but a trap if either rule is ever debugged in
-  isolation). `:2359`'s `var(--radius-full, 999px)` is also undefined but degrades gracefully via
-  its own fallback, so it's fine as-is. Left untouched — fold into whichever session next opens the
-  rules those lines belong to.
+- ~~Two undefined CSS custom properties in `components.css` (`--accent-ember`, `--text-body`)~~ fixed 2026-12-20 in the deferred-minors sweep (`docs/DEFERRED_MINORS.md`); `var(--radius-full, 999px)` is still undefined but degrades through its own fallback.
 - ~~**`/explore` has a ~1080px content-driven minimum width**~~ **Fixed 2026-08-04 during the
   curator's smoke** (`.explore-canvas` out of flow + `width:100%` on `.explore-page`). Two things
   worth keeping from it. **(1) A canvas sized from its own container is a ratchet.** ResizeObserver

@@ -45,7 +45,8 @@ router.get('/db-stats', async (req, res) => {
 // Get featured/random songs for homepage - MANUAL PINS + SMART SELECTION
 router.get('/songs/featured', async (req, res) => {
   try {
-    const limit = Math.min(parseInt(req.query.limit) || 4, 4); // Max 4 songs
+    const asked = parseInt(req.query.limit, 10);
+    const limit = Number.isSafeInteger(asked) && asked >= 1 ? Math.min(asked, 4) : 4; // 1 to 4 songs; junk or a negative number gives 4
     
     // SIMPLIFIED: Just get manually featured songs first, then fill with random
     let featuredSongs = [];
@@ -675,8 +676,11 @@ router.get('/artists/search', async (req, res) => {
     }
 
     // Minimum songs filter
+    // a junk or huge value falls back to 1: it must never reach the query as NaN
+    const askedMin = parseInt(min_songs, 10);
+    const minSongs = Number.isSafeInteger(askedMin) && askedMin >= 1 && askedMin <= 100000 ? askedMin : 1;
     const havingClause = `HAVING COUNT(DISTINCT s.id) >= $${paramIndex}`;
-    queryParams.push(parseInt(min_songs));
+    queryParams.push(minSongs);
     paramIndex++;
 
     // Build WHERE clause
@@ -753,7 +757,7 @@ router.get('/artists/search', async (req, res) => {
       filters_applied: {
         query: query || null,
         genres: genres ? (Array.isArray(genres) ? genres : [genres]) : null,
-        min_songs: parseInt(min_songs),
+        min_songs: minSongs,
         min_followers: min_followers ? parseInt(min_followers) : null,
         max_followers: max_followers ? parseInt(max_followers) : null,
         min_popularity: min_popularity ? parseInt(min_popularity) : null,
