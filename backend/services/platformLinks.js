@@ -204,8 +204,13 @@ const linksForSong = async (db, songId) => (await db.query(
 const publicLinks = async (db, songId) => (await db.query(
   `SELECT platform, url FROM song_platform_links WHERE song_id = $1 AND status = 'confirmed' ORDER BY ${PUBLIC_ORDER}`, [songId])).rows;
 
-// Proposed Apple Music links on LIVE songs whose title and artist match what Apple returned exactly (folded with normTitle
-// and staging.normalizeName; a title that folds to nothing never matches). Only these may be confirmed in bulk; any other
+// A title key that keeps brackets and a trailing " - ...": "Song (Live)" and "Song - Remastered" are NOT the same as "Song".
+// Only case, accents and punctuation are folded. (normTitle, used by the search itself, drops those parts on purpose.)
+const strictTitle = (s) => String(s == null ? '' : s)
+  .normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+// Proposed Apple Music links on LIVE songs whose title and artist match what Apple returned exactly (the title with brackets
+// and version suffixes counting, the artist folded with staging.normalizeName; a title that folds to nothing never matches). Only these may be confirmed in bulk; any other
 // proposed link needs the curator's eye in Check links.
 async function exactCandidates(db, titleLike = null) {
   const r = await db.query(
@@ -217,9 +222,9 @@ async function exactCandidates(db, titleLike = null) {
   const exact = [];
   let left = 0;
   for (const x of r.rows) {
-    const t = normTitle(x.title);
+    const t = strictTitle(x.title);
     const a = normalizeName(x.artist);
-    const ok = t !== '' && a !== '' && normTitle(x.match_title) === t && normalizeName(x.match_artist) === a;
+    const ok = t !== '' && a !== '' && strictTitle(x.match_title) === t && normalizeName(x.match_artist) === a;
     if (ok) exact.push(x.song_id); else left += 1;
   }
   return { exact, left };

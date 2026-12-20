@@ -43,8 +43,14 @@ before(async () => {
 after(async () => { server.close(); await clean(); await pool.end(); });
 
 test('an exact title and first-artist match is confirmed; a different artist stays proposed; reviewed and not-live links are untouched', async () => {
-  const exact = await mkSong('ZZZPLX Exact Song (Remastered)', 'ZZZPLX Exact Band');
-  await link(exact, 'proposed', 'zzzplx exact song', 'ZZZPLX EXACT band');
+  const exact = await mkSong('ZZZPLX Exact Song (Live)', 'ZZZPLX Exact Band');
+  await link(exact, 'proposed', 'zzzplx exact song (live)', 'ZZZPLX EXACT band');   // brackets equal on both sides: exact
+  const bracket = await mkSong('ZZZPLX Bracket Song', 'ZZZPLX Bracket Band');
+  await link(bracket, 'proposed', 'ZZZPLX Bracket Song (Live)', 'ZZZPLX Bracket Band');   // Apple's has a bracket yours lacks: not exact
+  const suffix = await mkSong('ZZZPLX Suffix Song', 'ZZZPLX Suffix Band');
+  await link(suffix, 'proposed', 'ZZZPLX Suffix Song - Remastered 2011', 'ZZZPLX Suffix Band');   // version suffix counts too
+  const accents = await mkSong('ZZZPLX Café Song', 'ZZZPLX Accent Band');
+  await link(accents, 'proposed', 'zzzplx cafe song!', 'ZZZPLX Accent Band');   // case, accents, punctuation still fold: exact
   const same = await mkSong('ZZZPLX Same Song', 'ZZZPLX Same Band');
   await link(same, 'proposed', 'ZZZPLX same SONG', 'zzzplx same band');
   const diff = await mkSong('ZZZPLX Diff Song', 'ZZZPLX Diff Band');
@@ -58,8 +64,11 @@ test('an exact title and first-artist match is confirmed; a different artist sta
 
   const before = await platformLinks.counts(pool, ONLY);
   const res = await platformLinks.confirmExact(pool, ONLY);
-  assert.ok(res.confirmed >= 2);
+  assert.ok(res.confirmed >= 3);
   assert.strictEqual(await status(exact), 'confirmed');
+  assert.strictEqual(await status(accents), 'confirmed');
+  assert.strictEqual(await status(bracket), 'proposed');
+  assert.strictEqual(await status(suffix), 'proposed');
   assert.strictEqual(await status(same), 'confirmed');
   assert.strictEqual(await status(diff), 'proposed');
   assert.strictEqual(await status(rej), 'rejected');

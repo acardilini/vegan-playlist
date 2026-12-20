@@ -32,9 +32,9 @@ Screen: **Admin > Songs > Language > Review languages**.
 
 Screen: **Admin > Dashboard > Platform links**.
 
-- Today: **932** proposed links match the song's title and artist exactly, and about 30 more differ.
-- Press **Confirm these 932** and then **Confirm** on the inline question ("They will appear on song pages"). That moves them to confirmed in one step.
-- Then open **Check links** (Songs rail) for the rest: each shows what Apple called the track beside yours; Confirm or Reject.
+- Today: **874** proposed links match the song's title and artist exactly. "Exactly" counts brackets and version suffixes, so "Song (Live)", "Song (Remastered 2014)", "Song (feat. X)" and "Song - Remastered" are NOT exact against "Song"; only case, accents and punctuation are ignored. About 90 more links differ and need your eye.
+- Press **Confirm these 874** and then **Confirm** on the inline question ("They will appear on song pages"). That moves them to confirmed in one step.
+- Then open **Check links** (Songs rail) for the rest: each shows what Apple called the track beside yours; Confirm or Reject. Many are a live, remastered, remixed or "feat." version of your song; reject those unless you want that version's link.
 - Progress: the `Apple Music links:` line.
 
 ## 4. Artist facts and bios
