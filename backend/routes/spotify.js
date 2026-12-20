@@ -4,6 +4,7 @@ const analysis = require('../services/analysis');
 const artistFacts = require('../services/artistFacts');
 const genres_svc = require('../services/genres');
 const browse = require('../services/browseFilters');
+const { liveSearchParts } = require('../services/browseQuery');
 const codebook = require('../services/metadataCodebook');
 const acousticCodebook = require('../services/acousticCodebook');
 const audioAnalysis = require('../services/audioAnalysis');
@@ -125,6 +126,50 @@ router.get('/songs/featured', async (req, res) => {
 });
 
 // Get single song by ID
+// "My playlist": the live songs among up to 300 ids, in the order asked, as slim rows (id, title, artists and the
+// song page's default video). Registered before /songs/:id so "by-ids" is not read as an id.
+const PLAYLIST_ROW_SQL = `
+  s.id,
+  s.title,
+  ARRAY_AGG(DISTINCT a.name) AS artists,
+  yv.youtube_id`;
+const PLAYLIST_VIDEO_JOIN = `
+  LEFT JOIN LATERAL (
+    SELECT youtube_id FROM youtube_videos
+    WHERE song_id = s.id
+    ORDER BY is_primary DESC, created_at DESC, id DESC
+    LIMIT 1
+  ) yv ON true`;
+
+router.get('/songs/by-ids', async (req, res) => {
+  try {
+    const raw = req.query.ids;
+    if (typeof raw !== 'string' || raw === '') return res.status(400).json({ error: 'Bad request' });
+    const parts = raw.split(',');
+    if (parts.length > 300) return res.status(400).json({ error: 'Bad request' });
+    const ids = [];
+    for (const part of parts) {
+      const id = parseId(part);
+      if (id === null) return res.status(400).json({ error: 'Bad request' });
+      if (!ids.includes(id)) ids.push(id);
+    }
+    const result = await pool.query(`
+      SELECT ${PLAYLIST_ROW_SQL}
+      FROM songs s
+      JOIN song_artists sart ON sart.song_id = s.id
+      JOIN artists a ON a.id = sart.artist_id
+      ${PLAYLIST_VIDEO_JOIN}
+      WHERE s.id = ANY($1::bigint[]) AND s.status = 'included' AND s.published = true
+      GROUP BY s.id, yv.youtube_id
+      ORDER BY array_position($1::bigint[], s.id)
+    `, [ids]);
+    res.json({ songs: result.rows });
+  } catch (error) {
+    console.error('Error fetching songs by ids:', error.code || 'error');
+    res.status(500).json({ error: 'Failed to fetch songs' });
+  }
+});
+
 router.get('/songs/:id', async (req, res) => {
   try {
     const songId = parseId(req.params.id);
@@ -197,20 +242,11 @@ router.get('/search', async (req, res) => {
     } = req.query;
     const { page, limit, offset } = clampPaging(req.query);
 
-    const bw = browse.buildWhere(req.query, { startIndex: 1 });
-    const whereConditions = [`s.status = 'included' AND s.published = true`, ...bw.where];
-    const queryParams = [...bw.params];
-    let paramIndex = bw.nextIndex;
-    const effectiveGenreJoin = bw.joins.effectiveGenre ? genres_svc.EFFECTIVE_GENRE_JOIN : '';
-    const facetJoin = [
-      bw.joins.analysis ? `JOIN ${analysis.LATEST_ANALYSIS} sa ON sa.song_id = s.id` : '',
-      bw.joins.scalarAnalysis ? `JOIN ${analysis.LATEST_ANALYSIS} sca ON sca.song_id = s.id` : '',
-      bw.joins.audio ? `JOIN ${audioAnalysis.LATEST_AUDIO} sau ON sau.song_id = s.id` : '',
-    ].filter(Boolean).join(' ');
-
-    // Build WHERE clause
-    const whereClause = whereConditions.length > 0 ?
-      `WHERE ${whereConditions.join(' AND ')}` : '';
+    const parts = liveSearchParts(req.query);
+    const queryParams = [...parts.params];
+    const paramIndex = parts.nextIndex;
+    const whereClause = parts.whereClause;
+    const extraJoins = parts.extraJoins;
 
     // Sorting (whitelisted field + direction; see services/browseFilters.buildOrderBy)
     const orderBy = browse.buildOrderBy(sort_by, req.query.dir);
@@ -238,8 +274,7 @@ router.get('/search', async (req, res) => {
       JOIN song_artists sart ON s.id = sart.song_id
       JOIN artists a ON sart.artist_id = a.id
       LEFT JOIN LATERAL UNNEST(COALESCE(a.genres, ARRAY[]::text[])) AS genre_elem ON true
-      ${effectiveGenreJoin}
-      ${facetJoin}
+      ${extraJoins}
       ${whereClause}
       GROUP BY s.id, al.id
       ${orderBy}
@@ -255,8 +290,7 @@ router.get('/search', async (req, res) => {
       LEFT JOIN albums al ON s.album_id = al.id
       JOIN song_artists sart ON s.id = sart.song_id
       JOIN artists a ON sart.artist_id = a.id
-      ${effectiveGenreJoin}
-      ${facetJoin}
+      ${extraJoins}
       ${whereClause}
     `;
     
@@ -281,6 +315,39 @@ router.get('/search', async (req, res) => {
   } catch (error) {
     console.error('Error in advanced search:', error);
     res.status(500).json({ error: 'Failed to search songs' });
+  }
+});
+
+// "My playlist": every song a browse search matches (no paging), as slim rows, for "Add all" and "Open all in
+// YouTube". Same filters, live gate and ordering as /search because it shares liveSearchParts; capped at 2000 rows,
+// `total` is the true match count.
+const EXPORT_CEILING = 2000;
+router.get('/search/export', async (req, res) => {
+  try {
+    const { sort_by = 'popularity' } = req.query;
+    const parts = liveSearchParts(req.query);
+    const orderBy = browse.buildOrderBy(sort_by, req.query.dir);
+    const from = `
+      FROM songs s
+      LEFT JOIN albums al ON s.album_id = al.id
+      JOIN song_artists sart ON s.id = sart.song_id
+      JOIN artists a ON sart.artist_id = a.id
+      ${parts.extraJoins}`;
+
+    const rows = await pool.query(`
+      SELECT ${PLAYLIST_ROW_SQL}
+      ${from}
+      ${PLAYLIST_VIDEO_JOIN}
+      ${parts.whereClause}
+      GROUP BY s.id, al.id, yv.youtube_id
+      ${orderBy}
+      LIMIT ${EXPORT_CEILING}
+    `, parts.params);
+    const count = await pool.query(`SELECT COUNT(DISTINCT s.id) AS total ${from} ${parts.whereClause}`, parts.params);
+    res.json({ total: parseInt(count.rows[0].total, 10), songs: rows.rows });
+  } catch (error) {
+    console.error('Error exporting search:', error.code || 'error');
+    res.status(500).json({ error: 'Failed to export songs' });
   }
 });
 
