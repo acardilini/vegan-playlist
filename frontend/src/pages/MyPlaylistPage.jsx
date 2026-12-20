@@ -62,7 +62,7 @@ function TakeItAway({ songs, shareIds, extra }) {
       <div className="my-playlist-copy">
         <button type="button" className="btn btn-secondary" onClick={() => run(listText(songs), 'Copied the list.')}>Copy list</button>
         {shareIds && (
-          <InfoTip text="Copies a link to this particular list. Anyone you send it to sees these songs and can add them to their own playlist." focusable={false}>
+          <InfoTip text="Copies a link to this particular list. Anyone you send it to will see these songs." focusable={false}>
             <button type="button" className="btn btn-secondary" onClick={() => run(`${window.location.origin}${sharePath(shareIds)}`, 'Copied the share link.')}>
               Copy share link
             </button>
