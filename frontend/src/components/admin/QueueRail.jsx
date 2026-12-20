@@ -23,6 +23,7 @@ const GROUPS = [
     ['check-links', 'Check links', false],
     ['polish-summaries', 'Polish summaries', false],
   ]],
+  ['Language', [['languages', 'Review languages', false]]],
   ['Parked', [['to-transcribe', 'To transcribe', false], ['lyrics-on-hold', 'Lyrics on hold', false], ['remind-later', 'Remind me later', false]]],
   ['Publish', [['to-finalise', 'To finalise', false], ['live', 'Live', false], ['featured', 'Featured', false]]],
   ['Everything', [['all', 'All songs', false]]],

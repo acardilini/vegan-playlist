@@ -531,6 +531,11 @@ a.band-chip:hover { text-decoration: underline; }
 .cr-col-country .input { width: 100%; box-sizing: border-box; padding: 4px 8px; font-size: 0.8rem; border-radius: var(--radius-sm); }
 .cr-col-source { flex: none; width: 12rem; }
 .cr-col-search { flex: none; width: 3.4rem; text-align: right; font-size: 0.8rem; }
+/* Review languages (Songs): the shared .adm-* table plus two fixed columns */
+.lr-col-lang { flex: none; width: 14rem; font-size: 0.8rem; }
+.lr-col-conf { flex: none; width: 6rem; }
+.lr-artist { color: var(--text-secondary); font-size: 0.8rem; }
+.lr-note { font-size: 0.85rem; color: var(--text-secondary); margin: var(--space-2) 0; }
 .cat-table { container-type: inline-size; }
 /* Narrow (a phone, or a narrow window): the header goes, and each song stacks its release, sources and lyrics under its title. */
 @container (max-width: 48rem) {
