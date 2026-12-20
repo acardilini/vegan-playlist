@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import MoodBadge from './MoodBadge';
 import GENRE_HIERARCHY from '../../../backend/data/genre_hierarchy.json';
 import { parentGenreOf } from '../utils/genreHierarchy';
@@ -6,12 +6,6 @@ import { listState } from '../utils/songListNav';
 
 // `songList` (optional): the ids of the list this card sits in, so the song page can offer Previous / Next.
 function SongCard({ song, songId, songList }) {
-  const navigate = useNavigate();
-
-  const handleSongClick = () => {
-    navigate(`/song/${songId}`, { state: listState(songList) });
-  };
-
   // Format duration from milliseconds
   const formatDuration = (durationMs) => {
     const minutes = Math.floor(durationMs / 60000);
@@ -34,19 +28,7 @@ function SongCard({ song, songId, songList }) {
   const getParentGenre = () => parentGenreOf(GENRE_HIERARCHY, song.genre);
 
   return (
-    <div
-      className="song-card"
-      role="button"
-      tabIndex={0}
-      aria-label={`Open song ${song.title}`}
-      onClick={handleSongClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          handleSongClick();
-        }
-      }}
-    >
+    <div className="song-card">
       <div className="song-artwork">
         {getArtwork() ? (
           <img
@@ -66,7 +48,10 @@ function SongCard({ song, songId, songList }) {
       </div>
 
       <div className="song-info">
-        <h3 className="song-title">{song.title}</h3>
+        {/* The title is the card's one real link; its ::after stretches over the whole card, so the card is clickable. */}
+        <h3 className="song-title">
+          <Link to={`/song/${songId}`} state={listState(songList)} className="card-link">{song.title}</Link>
+        </h3>
         <p className="song-artist">
           {Array.isArray(song.artists) ? song.artists.join(', ') : song.artists}
         </p>

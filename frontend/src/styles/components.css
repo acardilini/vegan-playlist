@@ -78,6 +78,8 @@
   color: var(--text-muted);
   margin: 0;
 }
+.app-footer a { color: var(--text-secondary); text-decoration: underline; display: inline-block; min-height: 24px; box-sizing: border-box; padding-block: 2px; }
+.app-footer a:hover { color: var(--text-primary); }
 
 /* ---------------------------------------------------------------- */
 /* Song card                                                          */
@@ -114,6 +116,33 @@
 
 .song-card:active {
   transform: none;
+}
+
+/* A card is clickable through ONE real link (its title): the link's ::after covers the whole card, so the card opens in a
+   new tab, a screen reader reads a sensible name, and the focus ring is drawn around the card. The link is kept at least
+   24px high (WCAG 2.5.8). Cards that use it need position: relative. */
+.song-card, .artist-card, .similar-song-card, .song-item, .playlist-card { position: relative; }
+.card-link {
+  display: inline-block;
+  max-width: 100%;
+  /* Wrap rather than truncate with an ellipsis: with the WCAG 1.4.12 text spacing applied a clipped title lost words. */
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+  padding-block: 3px;
+  color: inherit;
+  text-decoration: none;
+}
+.card-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-md);
+}
+.card-link:focus-visible { box-shadow: none; }
+.card-link:focus-visible::after { box-shadow: 0 0 0 3px var(--focus-ring); }
+@media (forced-colors: active) {
+  .card-link:focus-visible::after { outline: 3px solid Highlight; }
 }
 
 /* Scoped to .song-card: playlist rows / admin lists have their own
@@ -636,7 +665,7 @@
   justify-content: space-between;
   margin: 0 0 var(--space-2);
 }
-.artists-strip-head h4 {
+.artists-strip-head h3 {
   margin: 0;
   font: var(--text-body-sm);
   font-weight: 600;
@@ -2751,6 +2780,18 @@ a.explore-card:hover { border-color: var(--border-strong); }
 .explore-maptools-pill--sub .explore-maptool {
   padding: 1px var(--space-2);
   font-size: 0.72rem;
+  min-height: 24px; /* WCAG 2.5.8 target size */
+}
+
+/* On a phone the centred toolbar ran under the zoom buttons (the two covered each other's targets).
+   Left-align it and keep it clear of them. */
+@media (max-width: 560px) {
+  .explore-maptools {
+    left: var(--space-2);
+    transform: none;
+    align-items: flex-start;
+    max-width: calc(100% - 150px);
+  }
 }
 
 /* The year strip along the bottom edge of the plot. It stops short of the right-hand corner,
@@ -2793,7 +2834,7 @@ a.explore-card:hover { border-color: var(--border-strong); }
   position: relative;
   flex: 1 1 160px;
   min-width: 120px;
-  height: 20px;
+  height: 24px; /* WCAG 2.5.8: the slider is at least 24 px tall */
 }
 
 .explore-yearstrip-track {
@@ -2834,22 +2875,26 @@ a.explore-card:hover { border-color: var(--border-strong); }
   -webkit-appearance: none;
   appearance: none;
   pointer-events: auto;
-  width: 16px;
-  height: 16px;
-  margin-top: 2px;
+  width: 24px; /* a 24 px grab area around the 16 px dot (WCAG 2.5.8) */
+  height: 24px;
+  margin-top: 0;
+  box-sizing: border-box;
   border-radius: 50%;
-  border: 2px solid var(--bg-surface);
+  border: 4px solid transparent;
   background: var(--accent-moss-60);
+  background-clip: padding-box;
   cursor: grab;
 }
 
 .explore-yearstrip-range::-moz-range-thumb {
   pointer-events: auto;
-  width: 12px;
-  height: 12px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
   border-radius: 50%;
-  border: 2px solid var(--bg-surface);
+  border: 4px solid transparent;
   background: var(--accent-moss-60);
+  background-clip: padding-box;
   cursor: grab;
 }
 
@@ -2889,6 +2934,7 @@ a.explore-card:hover { border-color: var(--border-strong); }
   color: var(--text-secondary);
   border-radius: var(--radius-pill);
   padding: 2px var(--space-3);
+  min-height: 24px;
   font: var(--text-label);
   cursor: pointer;
 }
@@ -2989,6 +3035,7 @@ a.explore-card:hover { border-color: var(--border-strong); }
   background: none;
   border: 0;
   padding: 2px 0;
+  min-height: 24px;
   color: inherit;
   text-align: left;
   cursor: pointer;
@@ -3176,7 +3223,7 @@ a.explore-card:hover { border-color: var(--border-strong); }
 
 .markdown-body strong { color: var(--text-primary); }
 
-.markdown-body a { color: var(--accent-ember-60); }
+.markdown-body a { color: var(--accent-ember-60); text-decoration: underline; text-underline-offset: 2px; } /* a link inside a paragraph must not rely on colour alone */
 
 /* --- About: reference glossary ---------------------------------------------------- */
 .reference-intro,
@@ -3377,7 +3424,7 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-table-toggle:hover, .data-toggle button:hover { color: var(--text-primary); }
 .data-table-toggle:focus-visible, .data-toggle button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 1px; }
 .data-toggle button.active { background: var(--bg-surface-raised); color: var(--text-primary); }
-.data-toggle { display: inline-flex; gap: var(--space-1); }
+.data-toggle { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); max-width: 100%; }
 .data-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); list-style: none; margin: var(--space-3) 0 0; padding: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .data-legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
 .data-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
@@ -3813,7 +3860,7 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .story2-modes { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .story2-sig-note { margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .story2-sig-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.story2-sig-row { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr minmax(5.5rem, auto); gap: var(--space-3); align-items: center; padding: var(--space-2); border-radius: var(--radius-md); border: 1px solid transparent; cursor: pointer; font: var(--text-body-sm); color: var(--text-primary); }
+.story2-sig-row { width: 100%; background: transparent; text-align: left; display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr minmax(5.5rem, auto); gap: var(--space-3); align-items: center; padding: var(--space-2); border-radius: var(--radius-md); border: 1px solid transparent; cursor: pointer; font: var(--text-body-sm); color: var(--text-primary); }
 .story2-sig-row.is-selected { border-color: var(--border-hairline); background: var(--bg-surface-raised); }
 .story2-sig-row:focus-visible { outline: 2px solid var(--accent-ember-60); outline-offset: 1px; }
 .story2-sig-row .story1-track { grid-area: auto; }
@@ -3859,3 +3906,17 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .story2-cell-n { fill: var(--text-on-accent); font: 11px var(--font-mono); pointer-events: none; }
 .story2-cell.is-selected rect { stroke: var(--text-primary); stroke-width: 2.5; }
 .story2-cell:focus-visible rect { stroke: var(--text-primary); stroke-width: 2.5; }
+
+/* Links inside running text are underlined, so they are not told apart by colour alone (WCAG 1.4.1). */
+.reference-intro a { text-decoration: underline; }
+.reference-family:focus { outline: none; }
+
+/* WCAG 2.5.8: small controls get a 24px tall hit area (padding / min-height, no visual redesign). */
+.site-title, .explore-back, .story-back, .watch-on-youtube-link, .artists-strip-head a { display: inline-block; min-height: 24px; box-sizing: border-box; padding-block: 2px; }
+.filter-title, .expand-toggle { min-height: 24px; }
+.expand-toggle { min-width: 24px; }
+.infotip-trigger { display: inline-flex; align-items: center; min-height: 24px; box-sizing: border-box; }
+.explore-colour-by select, .explore-search input, .explore-yearstrip-play { min-height: 24px; }
+
+/* WCAG 2.4.11: the Reference page's sticky jump bar must not cover a link that Tab scrolls into view. */
+:root:has(.reference-page) { scroll-padding-top: 4.5rem; }

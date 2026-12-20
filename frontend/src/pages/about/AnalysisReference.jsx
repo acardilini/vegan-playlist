@@ -60,6 +60,11 @@ function CodedComponent({ component, extra }) {
   );
 }
 
+// A jump link scrolls natively; this also moves keyboard focus to the section, so the next Tab starts inside it.
+const focusSection = (id) => () => {
+  setTimeout(() => document.getElementById(id)?.focus({ preventScroll: true }), 0);
+};
+
 function AnalysisReference() {
   const { data, error } = useCodebook();
 
@@ -76,23 +81,23 @@ function AnalysisReference() {
       </p>
 
       <nav className="reference-jump" aria-label="Jump to a section">
-        <a href="#themes">Themes</a>
-        <a href="#lyric-metadata">The lyrics</a>
-        <a href="#sound">Sound</a>
+        <a href="#themes" onClick={focusSection('themes')}>Themes</a>
+        <a href="#lyric-metadata" onClick={focusSection('lyric-metadata')}>The lyrics</a>
+        <a href="#sound" onClick={focusSection('sound')}>Sound</a>
       </nav>
 
-      <section id="themes" className="reference-family">
-        <h2>Themes</h2>
+      <section id="themes" className="reference-family" tabIndex={-1} aria-labelledby="themes-h">
+        <h2 id="themes-h">Themes</h2>
         {data.thematic.map(d => <ThematicDimension key={d.key} dimension={d} />)}
       </section>
 
-      <section id="lyric-metadata" className="reference-family">
-        <h2>The lyrics</h2>
+      <section id="lyric-metadata" className="reference-family" tabIndex={-1} aria-labelledby="lyric-metadata-h">
+        <h2 id="lyric-metadata-h">The lyrics</h2>
         {data.metadata.map(m => <CodedComponent key={m.key} component={m} />)}
       </section>
 
-      <section id="sound" className="reference-family">
-        <h2>Sound</h2>
+      <section id="sound" className="reference-family" tabIndex={-1} aria-labelledby="sound-h">
+        <h2 id="sound-h">Sound</h2>
         {data.acoustic.map(a => <CodedComponent key={a.key} component={a} />)}
         {data.objective && data.objective.length > 0 && (
           <FilterSection title="Measured by software">

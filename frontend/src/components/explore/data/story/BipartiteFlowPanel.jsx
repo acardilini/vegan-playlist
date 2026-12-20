@@ -42,7 +42,7 @@ function BipartiteFlowPanel({ chart }) {
                 role="button"
                 tabIndex={0}
                 aria-pressed={!!isFocus}
-                aria-label={`${n.label}, named in ${n.count} songs. Select to follow its links.`}
+                aria-label={`${n.label} ${n.count}. Named in ${n.count} songs. Select to follow its links.`}
                 onClick={() => toggle(kind, n.code)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(kind, n.code); } }}
               >

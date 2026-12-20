@@ -29,9 +29,6 @@ function GenreSignaturePanel({ chart }) {
     setMode(id);
     setPicked(null);
   }
-  function rowKey(e, code) {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPicked(code); }
-  }
 
   return (
     <section className="story-panel story2-panel" ref={ref}>
@@ -67,27 +64,26 @@ function GenreSignaturePanel({ chart }) {
               {rows.map((r) => {
                 const isSel = chosen && r.code === chosen.code;
                 return (
-                  <li
-                    key={r.code}
-                    className={`story2-sig-row${isSel ? ' is-selected' : ''}`}
-                    role="button"
-                    tabIndex={0}
-                    aria-pressed={isSel}
-                    onClick={() => setPicked(r.code)}
-                    onKeyDown={(e) => rowKey(e, r.code)}
-                  >
-                    <span className="story2-sig-name">
-                      <i className={`story2-sig-dot is-${r.kind}`} aria-hidden="true" />
-                      {r.label}
-                      <small>{r.kind === 'animal' ? 'animal' : 'industry'}</small>
-                    </span>
-                    <span className="story1-track">
-                      <i className={`story1-fill story2-fill is-${r.kind}`} style={{ width: seen ? `${r.widthPct}%` : '0%' }} />
-                    </span>
-                    <span className="story2-sig-num">
-                      {mode === 'lift' ? <b>{r.lift.toFixed(1)}x</b> : <b>{Math.round(r.pct)}%</b>}
-                      <span> ({r.count} songs)</span>
-                    </span>
+                  <li key={r.code}>
+                    <button
+                      type="button"
+                      className={`story2-sig-row${isSel ? ' is-selected' : ''}`}
+                      aria-pressed={isSel}
+                      onClick={() => setPicked(r.code)}
+                    >
+                      <span className="story2-sig-name">
+                        <i className={`story2-sig-dot is-${r.kind}`} aria-hidden="true" />
+                        {r.label}
+                        <small>{r.kind === 'animal' ? 'animal' : 'industry'}</small>
+                      </span>
+                      <span className="story1-track">
+                        <i className={`story1-fill story2-fill is-${r.kind}`} style={{ width: seen ? `${r.widthPct}%` : '0%' }} />
+                      </span>
+                      <span className="story2-sig-num">
+                        {mode === 'lift' ? <b>{r.lift.toFixed(1)}x</b> : <b>{Math.round(r.pct)}%</b>}
+                        <span> ({r.count} songs)</span>
+                      </span>
+                    </button>
                   </li>
                 );
               })}

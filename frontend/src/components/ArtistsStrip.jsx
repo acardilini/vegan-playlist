@@ -25,7 +25,7 @@ function ArtistsStrip({ query }) {
   return (
     <div className="artists-strip">
       <div className="artists-strip-head">
-        <h4>Artists</h4>
+        <h3>Artists</h3>
         <Link to={`/artists?q=${encodeURIComponent(q)}`}>See all artists &rarr;</Link>
       </div>
       <div className="artists-strip-chips">

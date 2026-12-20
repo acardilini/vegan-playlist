@@ -19,6 +19,8 @@ function ResultRow({ result, onSave }) {
         {!result.saved && !found && <span className="section-note">{result.note}</span>}
         {found && <button type="button" className="btn btn-primary btn-sm" disabled={busy} onClick={press}>Save lyrics</button>}
       </div>
+      {/* A scrolling region must be reachable by keyboard. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
       {found && <pre className="bcl-lyrics" tabIndex={0}>{result.lyrics}</pre>}
       {message && <span className="modal-result">{message}</span>}
     </li>

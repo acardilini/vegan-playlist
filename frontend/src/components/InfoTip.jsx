@@ -48,6 +48,8 @@ function InfoTip({ text, children, focusable = true, block = false }) {
   };
 
   return (
+    // The wrapper only listens for hover, focus and Escape bubbling up from the trigger inside it; the trigger is the control.
+    // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <span
       ref={wrapRef}
       className={block ? 'infotip infotip-row' : 'infotip'}
@@ -57,6 +59,8 @@ function InfoTip({ text, children, focusable = true, block = false }) {
       onBlur={hide}
       onKeyDown={(e) => { if (e.key === 'Escape') hide(); }}
     >
+      {/* A tooltip trigger around plain text must be reachable by keyboard, or its help is hover-only. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
       <span className="infotip-trigger" tabIndex={focusable ? 0 : undefined} aria-describedby={open ? id : undefined}>
         {children}
       </span>

@@ -16,7 +16,7 @@
 
   --text-primary: oklch(0.96 0.006 60);   /* headings, high-emphasis */
   --text-secondary: oklch(0.76 0.012 60); /* body copy */
-  --text-muted: oklch(0.55 0.014 60);     /* metadata, timestamps */
+  --text-muted: oklch(0.64 0.014 60);     /* metadata, timestamps; 4.7:1 on the raised surface (was 0.55: 3.3:1) */
   --text-on-accent: oklch(0.17 0.02 40);  /* text on filled accent buttons */
 
   /* Accent — Ember (coral) : primary actions, links, active states */
@@ -38,5 +38,5 @@
   --color-link: var(--accent-ember-60);
 
   /* Focus ring */
-  --focus-ring: oklch(0.72 0.15 40 / 0.55);
+  --focus-ring: oklch(0.72 0.15 40); /* solid: at 55% opacity the ring fell under 3:1 against the dark page */
 }

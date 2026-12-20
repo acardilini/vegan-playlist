@@ -177,6 +177,9 @@ function SearchSection({ initialSearchQuery = '' }) {
           {/* Song Results */}
           {hasSearched && (
             <div className="home-search-results">
+              <p className="visually-hidden" role="status">
+                {loading ? 'Loading songs' : error ? 'Could not load songs' : searchResults ? `${searchResults.pagination?.total ?? 0} songs found, page ${searchResults.pagination?.page ?? 1}` : ''}
+              </p>
               {loading && <div className="loading">Loading songs…</div>}
               {error && <div className="error-message">{error}</div>}
               {!loading && !error && (!searchResults || searchResults.songs?.length === 0) && (

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import useDocumentTitle from '../components/useDocumentTitle';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { playlistService } from '../api/playlistService';
 import { listState } from '../utils/songListNav';
 
@@ -13,6 +14,7 @@ function PlaylistDetailPage() {
   const { playlistId } = useParams();
   const navigate = useNavigate();
   const [playlist, setPlaylist] = useState(null);
+  useDocumentTitle(playlist && playlist.name ? playlist.name : undefined);
   const [songs, setSongs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -31,7 +33,7 @@ function PlaylistDetailPage() {
       .finally(() => setLoading(false));
   }, [playlistId]);
 
-  const openSong = (songId) => navigate(`/song/${songId}`, { state: listState(songs.map((s) => s.id)) });
+  const songListState = listState(songs.map((s) => s.id));
 
   if (loading) {
     return (
@@ -80,20 +82,7 @@ function PlaylistDetailPage() {
       ) : (
         <div className="songs-list">
           {songs.map((song, index) => (
-            <div
-              key={song.id}
-              className="song-item"
-              role="button"
-              tabIndex={0}
-              aria-label={`Open song ${song.title}`}
-              onClick={() => openSong(song.id)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  openSong(song.id);
-                }
-              }}
-            >
+            <div key={song.id} className="song-item">
               <div className="song-index">{index + 1}</div>
               <div className="song-artwork">
                 {song.album_images?.length ? (
@@ -103,7 +92,7 @@ function PlaylistDetailPage() {
                 )}
               </div>
               <div className="song-info">
-                <div className="song-title">{song.title}</div>
+                <div className="song-title"><Link to={`/song/${song.id}`} state={songListState} className="card-link">{song.title}</Link></div>
                 <div className="song-artist">
                   {Array.isArray(song.artists) ? song.artists.join(', ') : song.artists}
                 </div>

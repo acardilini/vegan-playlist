@@ -9,6 +9,7 @@ import { backLabel, canGoBack } from '../utils/backNav';
 import { readList, neighbours } from '../utils/songListNav';
 import { isSafeHttpUrl } from '../utils/safeUrl';
 import SuggestCorrection from '../components/SuggestCorrection';
+import useDocumentTitle from '../components/useDocumentTitle';
 
 // Label for the artist's own link (stored in bandcamp_url, which holds a Bandcamp OR a website URL).
 function ownSiteLabel(url) {
@@ -44,6 +45,7 @@ function SongDetailPage() {
   const around = neighbours(readList(location.state), songId);
   const goTo = (id) => { window.scrollTo(0, 0); navigate(`/song/${id}`, { replace: true, state: location.state }); };
   const [song, setSong] = useState(null);
+  useDocumentTitle(song && song.title ? song.title : undefined);
   const [youtubeVideos, setYoutubeVideos] = useState([]);
   const [selectedVideoId, setSelectedVideoId] = useState(null);
   const [analysis, setAnalysis] = useState(null);

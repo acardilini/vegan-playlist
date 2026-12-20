@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { playlistService } from '../api/playlistService';
 
 function coverUrl(images) {
@@ -10,7 +10,6 @@ function coverUrl(images) {
 }
 
 function PlaylistsPage() {
-  const navigate = useNavigate();
   const [playlists, setPlaylists] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -24,8 +23,6 @@ function PlaylistsPage() {
       })
       .finally(() => setLoading(false));
   }, []);
-
-  const openPlaylist = (playlistId) => navigate(`/playlist/${playlistId}`);
 
   return (
     <div className="page-container">
@@ -47,20 +44,7 @@ function PlaylistsPage() {
       {!loading && !error && playlists.length > 0 && (
         <div className="playlists-grid">
           {playlists.map((playlist) => (
-            <div
-              key={playlist.id}
-              className="playlist-card"
-              role="button"
-              tabIndex={0}
-              aria-label={`Open playlist ${playlist.name}`}
-              onClick={() => openPlaylist(playlist.id)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  openPlaylist(playlist.id);
-                }
-              }}
-            >
+            <div key={playlist.id} className="playlist-card">
               {coverUrl(playlist.cover_images) ? (
                 <img
                   className="playlist-card-cover"
@@ -73,7 +57,7 @@ function PlaylistsPage() {
                   <span>playlist</span>
                 </div>
               )}
-              <h2 className="playlist-card-name">{playlist.name}</h2>
+              <h2 className="playlist-card-name"><Link to={`/playlist/${playlist.id}`} className="card-link">{playlist.name}</Link></h2>
               <div className="playlist-card-meta">
                 <span>{playlist.song_count} songs</span>
                 <span>{playlist.creator}</span>

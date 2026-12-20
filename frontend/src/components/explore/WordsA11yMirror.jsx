@@ -53,7 +53,7 @@ function WordsA11yMirror({ types, words, selected, counts, onToggleWord, onFocus
         const stop = stopFor(island);
         return (
           <section key={island.key} aria-labelledby={`ew-island-${island.key}`}>
-            <h3 id={`ew-island-${island.key}`}>{island.label}</h3>
+            <h2 id={`ew-island-${island.key}`}>{island.label}</h2>
             <ul>
               {island.words.map((w, i) => (
                 <li key={w.w}>

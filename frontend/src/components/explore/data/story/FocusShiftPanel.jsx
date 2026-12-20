@@ -90,7 +90,8 @@ function FocusShiftPanel({ chart }) {
                       role="button"
                       tabIndex={0}
                       aria-pressed={isSel}
-                      aria-label={`${r.label}: ${r.texts.join(', ')}. Select to read about this trend.`}
+                      // WCAG 2.5.3: the name is the visible text, in reading order (left label and figure, the middle figure only while it is drawn, right figure and label)
+                      aria-label={`${r.label} · ${r.texts[0]}${isSel ? ` ${r.texts[1]}` : ''} ${r.texts[2]} · ${r.label}`}
                       onClick={() => setPicked(r.key)}
                       onKeyDown={(e) => lineKey(e, r.key)}
                     >
@@ -99,9 +100,9 @@ function FocusShiftPanel({ chart }) {
                       <line className="story2-elbow" x1={colX[0] - 8} y1={y0} x2={colX[0] - 18} y2={ly} style={{ stroke: colour }} />
                       <line className="story2-elbow" x1={colX[2] + 8} y1={y2} x2={colX[2] + 18} y2={ry} style={{ stroke: colour }} />
                       {[y0, y1, y2].map((yy, i) => <circle key={i} cx={colX[i]} cy={yy} r={isSel ? 6.6 : 4.8} style={{ fill: colour }} className="story2-dot" />)}
-                      <text className="story2-mid" x={colX[1]} y={y1 - 9} textAnchor="middle" style={{ opacity: isSel ? 1 : 0 }}>{r.texts[1]}</text>
                       <text className="story2-end" x={colX[0] - 22} y={ly + 4} textAnchor="end">{r.label} · {r.texts[0]}</text>
-                      <text className="story2-end" x={colX[2] + 22} y={ry + 4} textAnchor="start">{r.texts[2]} · {r.label}</text>
+                      <text className="story2-mid" x={colX[1]} y={y1 - 9} textAnchor="middle" style={{ opacity: isSel ? 1 : 0 }}>{' '}{r.texts[1]}</text>
+                      <text className="story2-end" x={colX[2] + 22} y={ry + 4} textAnchor="start">{' '}{r.texts[2]} · {r.label}</text>
                     </g>
                   );
                 })}

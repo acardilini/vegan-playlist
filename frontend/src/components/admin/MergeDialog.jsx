@@ -120,7 +120,9 @@ function MergeDialog({ artist, initialOther, onClose, onMerged }) {
   };
 
   return (
-    <div className="aw-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+    <div className="aw-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
+      {/* The keydown handler is the focus trap and Escape: it listens to keys bubbling up from the controls inside. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions */}
       <div className="aw-dialog" role="dialog" aria-modal="true" aria-labelledby="aw-merge-title" ref={dialogRef} onKeyDown={onKeyDown}>
         <h2 id="aw-merge-title">Merge two artists</h2>
         {error && (

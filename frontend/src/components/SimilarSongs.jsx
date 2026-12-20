@@ -1,31 +1,17 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { spotifyService } from '../api/spotifyService';
 
 function SongGrid({ songs }) {
-  const navigate = useNavigate();
   return (
     <div className="similar-songs-grid">
       {songs.map((song) => (
-        <div
-          key={song.id}
-          className="similar-song-card"
-          role="button"
-          tabIndex={0}
-          aria-label={`Open song ${song.title}`}
-          onClick={() => navigate(`/song/${song.id}`)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              navigate(`/song/${song.id}`);
-            }
-          }}
-        >
+        <div key={song.id} className="similar-song-card">
           <div className="similar-artwork">
             {song.album_images?.[0]?.url && <img src={song.album_images[0].url} alt="" />}
           </div>
           <div className="similar-info">
-            <h3 className="similar-title">{song.title}</h3>
+            <h3 className="similar-title"><Link to={`/song/${song.id}`} className="card-link">{song.title}</Link></h3>
             <p className="similar-artist">
               {Array.isArray(song.artists) ? song.artists.join(', ') : song.artists}
             </p>

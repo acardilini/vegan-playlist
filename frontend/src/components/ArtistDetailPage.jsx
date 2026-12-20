@@ -2,7 +2,8 @@ import { isSafeHttpUrl } from '../utils/safeUrl';
 import { summaryLine, memberList } from '../utils/artistFactsText';
 import { listState } from '../utils/songListNav';
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import useDocumentTitle from './useDocumentTitle';
+import { useParams, useNavigate, Link } from 'react-router-dom';
 import { spotifyService } from '../api/spotifyService';
 import SuggestCorrection from './SuggestCorrection';
 
@@ -10,6 +11,7 @@ function ArtistDetailPage() {
   const { artistId } = useParams();
   const navigate = useNavigate();
   const [artistData, setArtistData] = useState(null);
+  useDocumentTitle(artistData && artistData.artist ? artistData.artist.name : undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -65,9 +67,6 @@ function ArtistDetailPage() {
     return null;
   };
 
-  const handleSongClick = (songId) => {
-    navigate(`/song/${songId}`, { state: listState(albumGroups.flatMap((g) => g.songs.map((s) => s.id))) });
-  };
 
   if (loading) {
     return (
@@ -114,13 +113,14 @@ function ArtistDetailPage() {
     const bDate = b.releaseDate ? new Date(b.releaseDate).getTime() : 0;
     return bDate - aDate;
   });
+  const songListState = listState(albumGroups.flatMap((g) => g.songs.map((s) => s.id)));
 
   return (
     <div className="artist-detail-container">
       {/* Photo hero: overlay controls up top, name/genres/stats in the scrim */}
       <div className="artist-hero-cover">
         {getArtistImage() && (
-          <img src={getArtistImage()} alt={`${artist.name} photo`} />
+          <img src={getArtistImage()} alt={artist.name} />
         )}
 
         <div className="artist-hero-top">
@@ -254,24 +254,11 @@ function ArtistDetailPage() {
 
             <div className="songs-list">
               {group.songs.map((song, index) => (
-                <div
-                  key={song.id}
-                  className="song-item"
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Open song ${song.title}`}
-                  onClick={() => handleSongClick(song.id)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      handleSongClick(song.id);
-                    }
-                  }}
-                >
+                <div key={song.id} className="song-item">
                   <span className="song-index">{index + 1}</span>
 
                   <div className="song-info">
-                    <h3 className="song-title">{song.title}</h3>
+                    <h3 className="song-title"><Link to={`/song/${song.id}`} state={songListState} className="card-link">{song.title}</Link></h3>
                   </div>
 
                   <div className="song-stats">

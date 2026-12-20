@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   FIT_VIEW, MAX_K, MIN_K, PAD, PAN_SLACK,
   applyView, clampView, easeOutCubic, extentsFor, layout, outsideCore, projectPoint, viewCentredOn,
-  zoomAtPoint,
+  zoomAtPoint, keyMove,
 } from './mapGeometry.js';
 
 const SIZE = { w: 800, h: 520 };
@@ -165,4 +165,20 @@ test('viewCentredOn puts the point at the centre unless the clamp stops it', () 
   // at fit there is no room to move: the clamp keeps the plot covered
   const fit = viewCentredOn(FIT_VIEW, { x: 790, y: 300 }, SIZE);
   assert.deepEqual(fit, FIT_VIEW);
+});
+
+test('keyMove: arrows pan by a tenth of the plot, the map follows the key', () => {
+  assert.deepEqual(keyMove('ArrowLeft', SIZE), { pan: { dx: 80, dy: 0 } });
+  assert.deepEqual(keyMove('ArrowRight', SIZE), { pan: { dx: -80, dy: 0 } });
+  assert.deepEqual(keyMove('ArrowUp', SIZE), { pan: { dx: 0, dy: 52 } });
+  assert.deepEqual(keyMove('ArrowDown', SIZE), { pan: { dx: 0, dy: -52 } });
+});
+
+test('keyMove: plus, minus and zero zoom in, zoom out and reset; other keys are ignored', () => {
+  assert.deepEqual(keyMove('+', SIZE), { zoom: 'in' });
+  assert.deepEqual(keyMove('=', SIZE), { zoom: 'in' });
+  assert.deepEqual(keyMove('-', SIZE), { zoom: 'out' });
+  assert.deepEqual(keyMove('0', SIZE), { reset: true });
+  assert.equal(keyMove('a', SIZE), null);
+  assert.equal(keyMove('Tab', SIZE), null);
 });

@@ -29,6 +29,17 @@ test('each whitelisted page serves its markdown', async () => {
   });
 });
 
+test('the accessibility statement is served', async () => {
+  await withServer(async (base) => {
+    const res = await fetch(`${base}/api/content/accessibility`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.slug, 'accessibility');
+    assert.ok(body.markdown.trim().length > 0);
+    assert.ok(body.markdown.includes('##'));
+  });
+});
+
 test('an unknown page 404s', async () => {
   await withServer(async (base) => {
     const res = await fetch(`${base}/api/content/nope`);

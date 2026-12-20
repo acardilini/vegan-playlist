@@ -127,6 +127,8 @@ function CatalogueReview({ artistId, identity, onNeedIdentity, onAdded, reviewed
     const button = <button className="cat-link" onClick={() => toggleRow(s.key)}>{open ? 'Hide' : (found && !text ? 'Read' : 'Add lyrics')}</button>;
     const panel = open && (
       <div className="lyr-panel">
+        {/* A scrolling region must be reachable by keyboard. */}
+        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
         {found && !text && <pre className="bcl-lyrics" tabIndex={0}>{res.lyrics}</pre>}
         {!(found && !text) && (
           <textarea className="input" rows={5} aria-label={`Lyrics for ${s.title}`} placeholder="Paste lyrics here" value={pasted.get(s.key) || ''}

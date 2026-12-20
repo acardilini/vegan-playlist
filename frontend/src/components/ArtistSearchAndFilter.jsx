@@ -670,8 +670,9 @@ function ArtistSearchAndFilter({ onResults, onLoading, onError, initialQuery = '
 
       {/* Sort Options */}
       <div className="sort-container">
-        <label>Sort by:</label>
+        <label htmlFor="artist-sort-by">Sort by:</label>
         <select
+          id="artist-sort-by"
           value={filters.sort_by}
           onChange={(e) => handleFilterChange('sort_by', e.target.value)}
         >
