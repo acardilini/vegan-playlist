@@ -15,7 +15,9 @@ function NavigationMenu() {
     { path: '/explore', label: 'Explore' },
     ...(suggestionsOpen ? [{ path: '/suggest', label: 'Suggest' }] : []),
     { path: '/about', label: 'About' },
-    { path: '/admin', label: 'Admin' },
+    // The curator's own link: shown under `npm run dev` (the launcher), never in a production build. The hosted site does
+    // not mount the admin routes at all; /admin stays reachable by address for the curator.
+    ...(import.meta.env.DEV ? [{ path: '/admin', label: 'Admin' }] : []),
   ];
 
   return (
