@@ -9,6 +9,7 @@ import { backLabel, canGoBack } from '../utils/backNav';
 import { readList, neighbours } from '../utils/songListNav';
 import { isSafeHttpUrl } from '../utils/safeUrl';
 import SuggestCorrection from '../components/SuggestCorrection';
+import AddToPlaylistButton from '../components/AddToPlaylistButton';
 import useDocumentTitle from '../components/useDocumentTitle';
 
 // Label for the artist's own link (stored in bandcamp_url, which holds a Bandcamp OR a website URL).
@@ -216,6 +217,10 @@ function SongDetailPage() {
                 <span className="stat-cell-value">{song.language.join(', ')}</span>
               </div>
             )}
+          </div>
+
+          <div className="song-hero-add">
+            <AddToPlaylistButton song={{ id: song.id, title: song.title }} />
           </div>
 
           {(bandcampUrl || soundcloudUrl || listen.length > 0 || lyricsUrl) && (

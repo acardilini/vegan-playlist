@@ -3,6 +3,7 @@ import MoodBadge from './MoodBadge';
 import GENRE_HIERARCHY from '../../../backend/data/genre_hierarchy.json';
 import { parentGenreOf } from '../utils/genreHierarchy';
 import { listState } from '../utils/songListNav';
+import AddToPlaylistButton from './AddToPlaylistButton';
 
 // `songList` (optional): the ids of the list this card sits in, so the song page can offer Previous / Next.
 function SongCard({ song, songId, songList }) {
@@ -74,6 +75,8 @@ function SongCard({ song, songId, songList }) {
           </span>
           <span className="song-duration">{formatDuration(song.duration_ms)}</span>
         </div>
+
+        <AddToPlaylistButton song={{ id: songId, title: song.title }} />
       </div>
     </div>
   );

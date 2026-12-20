@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { spotifyService } from '../api/spotifyService';
+import AddToPlaylistButton from './AddToPlaylistButton';
 
 function SongGrid({ songs }) {
   return (
@@ -15,6 +16,7 @@ function SongGrid({ songs }) {
             <p className="similar-artist">
               {Array.isArray(song.artists) ? song.artists.join(', ') : song.artists}
             </p>
+            <AddToPlaylistButton song={{ id: song.id, title: song.title }} />
           </div>
         </div>
       ))}

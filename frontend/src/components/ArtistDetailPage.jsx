@@ -6,6 +6,8 @@ import useDocumentTitle from './useDocumentTitle';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { spotifyService } from '../api/spotifyService';
 import SuggestCorrection from './SuggestCorrection';
+import AddToPlaylistButton from './AddToPlaylistButton';
+import AddAllSongsButton from './AddAllSongsButton';
 
 function ArtistDetailPage() {
   const { artistId } = useParams();
@@ -233,6 +235,7 @@ function ArtistDetailPage() {
 
       <section className="detail-section artist-songs">
         <h2>Songs ({songs.length})</h2>
+        <AddAllSongsButton songs={albumGroups.flatMap((g) => g.songs)} />
         {albumGroups.map((group) => (
           <div key={group.name} className="album-group">
             <div className="album-header">
@@ -264,6 +267,8 @@ function ArtistDetailPage() {
                   <div className="song-stats">
                     <span className="duration">{formatDuration(song.duration_ms)}</span>
                   </div>
+
+                  <AddToPlaylistButton song={{ id: song.id, title: song.title }} />
                 </div>
               ))}
             </div>

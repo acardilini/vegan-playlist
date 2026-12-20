@@ -3941,3 +3941,8 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 }
 .playlist-add:hover { color: var(--text-primary); border-color: var(--text-secondary); }
 .playlist-add.is-added { color: var(--color-success); border-color: var(--color-success); }
+.song-card .playlist-add, .similar-info .playlist-add { align-self: flex-start; margin-top: var(--space-2); }
+.song-item .playlist-add { flex-shrink: 0; }
+.song-hero-add { margin-block: var(--space-3); }
+.song-hero-add .playlist-add { background: var(--bg-overlay); backdrop-filter: blur(6px); }
+.artist-songs > .btn { margin-block: var(--space-2) var(--space-3); }
