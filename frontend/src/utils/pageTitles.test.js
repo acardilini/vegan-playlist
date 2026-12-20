@@ -6,6 +6,7 @@ test('static routes have their own title, with or without a trailing slash', () 
   assert.equal(pageName('/'), 'Home');
   assert.equal(pageName('/about/reference'), 'Analysis reference');
   assert.equal(pageName('/explore/data/over-time/'), 'Data: Over time');
+  assert.equal(pageName('/explore/world'), 'Explore: World');
 });
 
 test('My playlist has its title; the retired public playlist pages have none', () => {

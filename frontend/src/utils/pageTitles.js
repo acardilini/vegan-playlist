@@ -14,6 +14,7 @@ const STATIC = new Map([
   ['/explore', 'Explore'],
   ['/explore/map', 'Explore: Map'],
   ['/explore/words', 'Explore: Words'],
+  ['/explore/world', 'Explore: World'],
   ['/explore/stories', 'Explore: Stories'],
   ['/explore/data', 'Explore: Data'],
   ['/explore/data/over-time', 'Data: Over time'],

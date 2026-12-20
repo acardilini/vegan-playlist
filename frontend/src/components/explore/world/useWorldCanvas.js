@@ -4,7 +4,7 @@ import { createRenderer } from './worldRenderer.js';
 // Owns the World canvas: creates the renderer once per dataset, keeps it sized, forwards pointer, wheel and pinch input
 // and mirrors the page's view and model into it. Pointer rules: a drag turns the globe or pans the flat and hex maps; a
 // press that never moved is a click; hover is for mouse and pen only (a finger has no hover).
-export function useWorldCanvas({ data, idx, view, model, onSelect, onHover }) {
+export default function useWorldCanvas({ data, idx, view, model, onSelect, onHover }) {
   const containerRef = useRef(null);
   const canvasRef = useRef(null);
   const rendererRef = useRef(null);

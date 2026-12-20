@@ -8,15 +8,13 @@ test('the five options come in the agreed order with the right routes', () => {
     ['stories', '/explore/stories'],
     ['data', '/explore/data'],
     ['words', '/explore/words'],
-    ['world', null],
+    ['world', '/explore/world'],
   ]);
 });
 
-test('only the world map is coming soon, and it has no route', () => {
-  const soon = EXPLORE_OPTIONS.filter(o => o.soon);
-  assert.deepEqual(soon.map(o => o.key), ['world']);
-  assert.equal(soon[0].to, null);
-  assert.equal(soon[0].title, 'World map');
+test('every option is live now, and the world map is called World map', () => {
+  assert.deepEqual(EXPLORE_OPTIONS.filter(o => o.soon), []);
+  assert.equal(EXPLORE_OPTIONS.find(o => o.key === 'world').title, 'World map');
 });
 
 test('every option has a title and a hint', () => {
@@ -31,6 +29,7 @@ test('optionForPath finds the option a path belongs to, including sub-pages and 
   assert.equal(optionForPath('/explore/stories/from-shouts-to-growls').key, 'stories');
   assert.equal(optionForPath('/explore/data/over-time').key, 'data');
   assert.equal(optionForPath('/explore/words/').key, 'words');
+  assert.equal(optionForPath('/explore/world').key, 'world');
 });
 
 test('optionForPath gives null for the landing page, non-Explore paths and look-alikes', () => {
@@ -38,7 +37,7 @@ test('optionForPath gives null for the landing page, non-Explore paths and look-
   assert.equal(optionForPath('/explore/'), null);
   assert.equal(optionForPath('/artists'), null);
   assert.equal(optionForPath('/explore/mapping'), null);
-  assert.equal(optionForPath('/explore/world'), null);
+  assert.equal(optionForPath('/explore/worldly'), null);
 });
 
 test('hasMapState is true when there is any query parameter, with or without the question mark', () => {

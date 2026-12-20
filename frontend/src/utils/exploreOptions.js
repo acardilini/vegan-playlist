@@ -1,6 +1,6 @@
 // The Explore options: one list feeds the landing page's cards and the header title on every Explore page.
 // An option with `soon: true` and `to: null` is shown as a non-clickable "Coming soon" card; switching it on later is
-// giving it a route and clearing `soon` (World map waits on artists' countries being confirmed).
+// giving it a route and clearing `soon`.
 export const EXPLORE_OPTIONS = [
   {
     key: 'map',
@@ -32,10 +32,10 @@ export const EXPLORE_OPTIONS = [
   },
   {
     key: 'world',
-    to: null,
+    to: '/explore/world',
     title: 'World map',
-    hint: 'Where the artists come from, once their home countries are confirmed.',
-    soon: true,
+    hint: 'Where the artists come from: a globe that unfolds into a map, and a hex map where one hexagon is one song.',
+    soon: false,
   },
 ];
 

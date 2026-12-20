@@ -1,6 +1,7 @@
 import './App.css'
 import './styles/components.css' // design system — must come after App.css to win the cascade
 import './styles/explore-words.css'
+import './styles/explore-world.css'
 import { BrowserRouter as Router, Routes, Route, Link, Navigate, useParams, useLocation } from 'react-router-dom';
 import NavigationMenu from './components/NavigationMenu';
 import SkipLink from './components/SkipLink';
@@ -34,6 +35,7 @@ import ExplorePage from './pages/ExplorePage';
 import ExploreLanding from './pages/ExploreLanding';
 import ExploreMap from './components/explore/ExploreMap';
 import ExploreWords from './components/explore/ExploreWords';
+import ExploreWorld from './components/explore/world/ExploreWorld';
 import './styles/admin.css';
 import AdminLayout from './components/admin/AdminLayout';
 import Dashboard from './components/admin/Dashboard';
@@ -76,6 +78,7 @@ function AppShell() {
             <Route path="stories" element={<StoriesIndex />} />
             <Route path="stories/:slug" element={<StoryPage />} />
             <Route path="words" element={<ExploreWords />} />
+            <Route path="world" element={<ExploreWorld />} />
             {/* Redirects sit beside DataPage, not inside it: DataPage shows a loading line instead of its outlet until the
                 dataset arrives, and a redirect must not wait for (or fail with) the data. A lens that is not built yet, and
                 any other subpath, land on the cards. */}
