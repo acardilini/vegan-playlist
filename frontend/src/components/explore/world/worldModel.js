@@ -310,3 +310,12 @@ export function histogram(data, yearRange = data.meta.yearRange) {
   for (const s of data.songs) if (s.cs.length && s.y != null && s.y >= lo && s.y <= hi) bins[s.y - lo] += 1;
   return bins;
 }
+
+// The row `step` places after `id` in a ranked list of table rows (wrapping); no id starts at the top (or the bottom
+// when stepping back). Null for an empty list. Used by the keyboard path through the countries.
+export function rankNeighbour(rows, id, step) {
+  if (!rows.length) return null;
+  const i = rows.findIndex(r => r.id === id);
+  if (i === -1) return step > 0 ? rows[0] : rows[rows.length - 1];
+  return rows[(i + step + rows.length) % rows.length];
+}

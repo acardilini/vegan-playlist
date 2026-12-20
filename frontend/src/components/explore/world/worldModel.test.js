@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   availableLayers, buildIndex, legendEntries, bucketOf, songBuckets, songInWindow, aggregate, heatValue, heatRange,
-  countryInsights, hexItems, notDrawn, tableRows, coverageLine, finderHits, histogram, NOT_CODED, REST,
+  countryInsights, hexItems, notDrawn, tableRows, coverageLine, finderHits, histogram, rankNeighbour, NOT_CODED, REST,
 } from './worldModel.js';
 
 const COUNTRIES = [
@@ -203,4 +203,14 @@ test('the histogram counts placed songs per year and is empty without years', ()
   assert.equal(h.length, 2017 - 1990 + 1); // the catalogue's own range, 1990 to 2017
   assert.equal(h.reduce((a, b) => a + b, 0), 21);
   assert.deepEqual(histogram({ songs: [], meta: { yearRange: [null, null] } }), []);
+});
+
+test('rankNeighbour steps through the ranked rows, wrapping, and starts at an end when nothing is chosen', () => {
+  const rows = [{ id: 'a' }, { id: 'b' }, { id: 'c' }];
+  assert.equal(rankNeighbour(rows, null, 1).id, 'a');
+  assert.equal(rankNeighbour(rows, null, -1).id, 'c');
+  assert.equal(rankNeighbour(rows, 'a', 1).id, 'b');
+  assert.equal(rankNeighbour(rows, 'c', 1).id, 'a');
+  assert.equal(rankNeighbour(rows, 'a', -1).id, 'c');
+  assert.equal(rankNeighbour([], 'a', 1), null);
 });

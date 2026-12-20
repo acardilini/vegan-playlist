@@ -4,11 +4,14 @@ import useWorldData from './useWorldData';
 import useWorldCanvas from './useWorldCanvas';
 import WorldLegend from './WorldLegend';
 import YearRange from './YearRange';
+import CountryDrawer from './CountryDrawer';
+import WorldTable from './WorldTable';
+import WorldFinder from './WorldFinder';
 import Toggle from '../data/Toggle';
 import { buildColours } from './worldColours';
 import { deriveWorld, formatWorld } from './worldUrlState';
 import {
-  availableLayers, legendEntries, aggregate, hexItems, heatRange, notDrawn, coverageLine, histogram,
+  availableLayers, legendEntries, aggregate, hexItems, heatRange, notDrawn, coverageLine, histogram, tableRows, rankNeighbour,
 } from './worldModel';
 
 const HEATS = [['off', 'Off'], ['bpm', 'Tempo'], ['lufs', 'Loudness'], ['count', 'Count']];
@@ -137,6 +140,37 @@ function WorldStage({ data, idx }) {
   const { containerRef, canvasRef, rendererRef } = useWorldCanvas({ data, idx, view, model, onSelect, onHover });
   flyRef.current = (id) => { if (rendererRef.current) rendererRef.current.flyToCountry(id); };
 
+  // ---- the same numbers as a table, the Finder, and the keyboard path through the countries ----
+  const [showTable, setShowTable] = useState(false);
+  const rows = useMemo(() => tableRows(agg, idx), [agg, idx]);
+  const [kb, setKb] = useState(null); // the country the arrow keys are on (not yet opened)
+  const [announce, setAnnounce] = useState('');
+  const openCountry = useCallback((id) => {
+    write({ c: id });
+    if (flyRef.current) flyRef.current(id);
+  }, [write]);
+  const onPick = useCallback((hit) => {
+    if (hit.kind === 'country') openCountry(hit.id);
+    else if (hit.kind === 'artist') {
+      const a = idx.artistById.get(hit.id);
+      if (a && a.c && idx.placed.has(a.c)) openCountry(a.c);
+      else navigate(`/artist/${hit.id}`, { state: { fromLabel: 'Back to World' } });
+    } else navigate(`/song/${hit.id}`, { state: { fromLabel: 'Back to World' } });
+  }, [idx, openCountry, navigate]);
+  const onMapKey = (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const next = rankNeighbour(rows, kb, e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1);
+      if (!next) return;
+      setKb(next.id);
+      if (rendererRef.current) { rendererRef.current.hover({ cid: next.id, slice: null, hex: null }); rendererRef.current.flyToCountry(next.id); }
+      setAnnounce(`${next.name}: ${next.songs} songs, ${next.artists} artists. Press Enter to open.`);
+    } else if (e.key === 'Enter' && kb) {
+      e.preventDefault();
+      openCountry(kb);
+    }
+  };
+
   const bins = useMemo(() => histogram(data), [data]);
   const missing = useMemo(() => notDrawn(data, idx, state.metric), [data, idx, state.metric]);
   const [dockOpen, setDockOpen] = useState(false);
@@ -151,6 +185,8 @@ function WorldStage({ data, idx }) {
           <Toggle label="Projection" value={state.proj} options={[['globe', 'Globe'], ['flat', 'Flat']]} onChange={v => write({ proj: v })} />
         )}
         <Toggle label="Count" value={state.metric} options={[['songs', 'Songs'], ['artists', 'Artists']]} onChange={v => write({ metric: v })} />
+        <Toggle label="Show" value={showTable ? 'table' : 'map'} options={[['map', 'Map'], ['table', 'Table']]} onChange={v => setShowTable(v === 'table')} />
+        <WorldFinder data={data} idx={idx} onPick={onPick} />
         <button type="button" className="data-table-toggle world-layers-btn" aria-expanded={dockOpen} aria-controls="world-dock" onClick={() => setDockOpen(o => !o)}>
           Layers
         </button>
@@ -172,12 +208,14 @@ function WorldStage({ data, idx }) {
           )}
         </div>
 
-        <div className="world-stage" ref={containerRef}>
+        <div className="world-stage" ref={containerRef} hidden={showTable}>
           <canvas
             ref={canvasRef}
             className="world-canvas"
             role="img"
-            aria-label={`Map of where the music comes from. ${coverageLine(data.meta)}. A table of the same numbers is below.`}
+            aria-label={`Map of where the music comes from. ${coverageLine(data.meta)}. Arrow keys move between countries, Enter opens one. The Table view lists the same numbers.`}
+            tabIndex={0}
+            onKeyDown={onMapKey}
           />
           {empty && <p className="world-empty">No songs in this window.</p>}
           {tip && stageRect && (
@@ -189,6 +227,9 @@ function WorldStage({ data, idx }) {
         </div>
       </div>
 
+      {showTable && <WorldTable rows={rows} windowText={`${years[0]} to ${years[1]}`} onOpen={openCountry} />}
+      <div className="world-visually-hidden" role="status" aria-live="polite">{announce}</div>
+
       <YearRange bounds={bounds} bins={bins} y0={years[0]} y1={years[1]} onChange={commitYears} playing={playing} onPlay={onPlay} />
 
       <p className="world-coverage">{coverageLine(data.meta)}.</p>
@@ -198,6 +239,7 @@ function WorldStage({ data, idx }) {
           {missing.overflow > 0 && <>{missing.overflow} {state.metric === 'artists' ? 'artists have' : 'songs have'} no room in the atlas yet.</>}
         </p>
       )}
+      <CountryDrawer countryId={state.c} data={data} idx={idx} agg={agg} layer={state.layer} onClose={() => write({ c: null })} />
     </section>
   );
 }
