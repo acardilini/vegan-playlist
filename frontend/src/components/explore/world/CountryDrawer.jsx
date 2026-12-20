@@ -4,6 +4,8 @@ import Toggle from '../data/Toggle';
 import useModalFocus from './useModalFocus';
 import { countryInsights } from './worldModel';
 import { listState } from '../../../utils/songListNav';
+import AddToPlaylistButton from '../../AddToPlaylistButton';
+import SongListActions from '../../SongListActions';
 
 const LIMIT = 100;
 const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -37,7 +39,7 @@ function CountryDrawer({ countryId, data, idx, agg, layer, onClose }) {
   return (
     <div role="presentation" className={`data-drawer-backdrop${open ? ' is-open' : ''}`} inert={!open} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
       <div ref={panelRef} className="data-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <header className="data-drawer-head">
+        <div className="data-drawer-head">
           <div className="data-drawer-heading">
             <h2 id={titleId} ref={titleRef} tabIndex={-1} className="data-drawer-title">{country ? country.name : ''}</h2>
             {rec ? (
@@ -52,7 +54,7 @@ function CountryDrawer({ countryId, data, idx, agg, layer, onClose }) {
             )}
           </div>
           <button type="button" className="data-drawer-close" onClick={onClose} aria-label="Close country panel">Close</button>
-        </header>
+        </div>
         <div className="data-drawer-body">
           {insights.length > 0 && (
             <ul className="world-insights">{insights.map(i => <li key={i.kind + i.text}>{i.text}</li>)}</ul>
@@ -67,13 +69,15 @@ function CountryDrawer({ countryId, data, idx, agg, layer, onClose }) {
               {tab === 'songs' ? (
                 <>
                   {cappedSongs.length === 0 && <p className="data-drawer-empty">No matching songs.</p>}
+                  {shownSongs.length > 0 && <SongListActions key={`${shownSongs.length}:${shownSongs[0].id}:${shownSongs[shownSongs.length - 1].id}`} songs={shownSongs} />}
                   <ul className="data-drawer-list">
                     {cappedSongs.map(s => (
-                      <li key={s.id}>
+                      <li key={s.id} className="data-drawer-row">
                         <Link className="data-drawer-item" to={`/song/${s.id}`} state={{ fromLabel: 'Back to World', ...step }}>
                           <span className="data-drawer-item-title">{s.t}</span>
                           <span className="data-drawer-item-meta">{[s.a, s.y].filter(Boolean).join(' · ')}</span>
                         </Link>
+                        <AddToPlaylistButton song={{ id: s.id, title: s.t }} />
                       </li>
                     ))}
                   </ul>

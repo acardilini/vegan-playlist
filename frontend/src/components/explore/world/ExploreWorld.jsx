@@ -67,6 +67,7 @@ function WorldStage({ data, idx }) {
   yearsRef.current = years;
   const timer = useRef(0);
   const [playing, setPlaying] = useState(false);
+  const playEnd = useRef(0);
   useEffect(() => { setYears([state.y0, state.y1]); }, [state.y0, state.y1]);
   useEffect(() => () => clearTimeout(timer.current), []);
   const commitYears = useCallback((a, b) => {
@@ -78,7 +79,8 @@ function WorldStage({ data, idx }) {
     if (!playing) return undefined;
     const id = setInterval(() => {
       const [a, b] = yearsRef.current;
-      if (b >= bounds[1]) { setPlaying(false); return; }
+      // The sweep runs inside the chosen window: the end grows from the start year up to where the end handle was.
+      if (b + 1 >= playEnd.current) { setYears([a, playEnd.current]); setPlaying(false); return; }
       setYears([a, b + 1]);
     }, PLAY_MS);
     return () => {
@@ -89,7 +91,9 @@ function WorldStage({ data, idx }) {
   const onPlay = () => {
     if (playing) { setPlaying(false); return; }
     const [a, b] = yearsRef.current;
-    if (b >= bounds[1]) setYears([a, a]);
+    if (b <= a) return; // nothing to sweep
+    playEnd.current = b;
+    setYears([a, a]);
     setPlaying(true);
   };
 

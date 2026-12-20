@@ -50,3 +50,9 @@ test('a solo that fits another layer is dropped for this one', () => {
 test('foreign params are preserved and owned defaults are removed', () => {
   assert.equal(formatWorld({ ...defaultsFor(data), view: 'hex' }, '?foo=1&view=geo&y0=1992', data), '?foo=1&view=hex');
 });
+
+test('the page opens on artists, and Songs is the one written to the URL', () => {
+  assert.equal(defaultsFor(data).metric, 'artists');
+  assert.equal(formatWorld({ ...defaultsFor(data), metric: 'songs' }, '', data), '?metric=songs');
+  assert.equal(formatWorld(defaultsFor(data), '', data), '');
+});

@@ -2,6 +2,8 @@ import { useEffect, useId, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { DRAWER_LIMIT, capSongs, songSubline, songTags } from './drawerModel';
 import { listState } from '../../../utils/songListNav';
+import AddToPlaylistButton from '../../AddToPlaylistButton';
+import SongListActions from '../../SongListActions';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -77,20 +79,21 @@ function SongDrawer({ open, title, sub, songs, labels, browseHref, note, onClose
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div ref={panelRef} className="data-drawer" role="dialog" aria-modal="true" aria-labelledby={titleId}>
-        <header className="data-drawer-head">
+        <div className="data-drawer-head">
           <div className="data-drawer-heading">
             <h2 id={titleId} ref={titleRef} tabIndex={-1} className="data-drawer-title">{title}</h2>
             {sub && <p className="data-drawer-sub">{sub}</p>}
             {note && <p className="data-drawer-note">{note}</p>}
           </div>
           <button type="button" className="data-drawer-close" onClick={onClose} aria-label="Close song list">Close</button>
-        </header>
+        </div>
         <div className="data-drawer-body">
           {shown.length === 0 && <p className="data-drawer-empty">No matching songs.</p>}
+          {shown.length > 0 && <SongListActions key={`${songs.length}:${songs[0].id}:${songs[songs.length - 1].id}`} songs={songs} />}
           {shown.length > 0 && (
             <ul className="data-drawer-list">
               {shown.map(song => (
-                <li key={song.id}>
+                <li key={song.id} className="data-drawer-row">
                   <Link className="data-drawer-item" to={`/song/${song.id}`} state={{ fromLabel: 'Back to Data', ...stepState }}>
                     <span className="data-drawer-item-title">{song.t}</span>
                     <span className="data-drawer-item-meta">{songSubline(song)}</span>
@@ -98,6 +101,7 @@ function SongDrawer({ open, title, sub, songs, labels, browseHref, note, onClose
                       {songTags(song, labels).map((tag, i) => <span key={i} className="data-drawer-tag">{tag}</span>)}
                     </span>
                   </Link>
+                  <AddToPlaylistButton song={{ id: song.id, title: song.t }} />
                 </li>
               ))}
             </ul>

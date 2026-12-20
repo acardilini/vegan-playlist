@@ -21,7 +21,7 @@ function year(raw, [lo, hi], fallback) {
 
 export function defaultsFor(data) {
   const [lo, hi] = data.meta.yearRange;
-  return { view: 'geo', proj: 'globe', metric: 'songs', layer: 'genre', heat: 'off', c: null, y0: lo, y1: hi, solo: null };
+  return { view: 'geo', proj: 'globe', metric: 'artists', layer: 'genre', heat: 'off', c: null, y0: lo, y1: hi, solo: null };
 }
 
 export function deriveWorld(search, { data, idx }) {

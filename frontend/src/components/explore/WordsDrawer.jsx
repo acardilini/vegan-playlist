@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom';
 import WordsSelectionChips from './WordsSelectionChips';
 import { orderedCardWords } from '../../utils/wordsModel';
 import { listState } from '../../utils/songListNav';
+import AddToPlaylistButton from '../AddToPlaylistButton';
+import SongListActions from '../SongListActions';
 
 const titleCase = (s) => String(s).replace(/(^|[ -])([a-z])/g, (m, sep, c) => sep + c.toUpperCase());
 
@@ -9,6 +11,7 @@ function SongCard({ song, selected, index, onToggleWord, onSongClick, stepState 
   const sel = new Set(selected);
   return (
     <article className="ew-card">
+      <span className="ew-card-add"><AddToPlaylistButton song={{ id: song.id, title: song.t }} /></span>
       {/* The header is the link; the word pills are siblings, so there is no button inside a link and
           middle-click / Ctrl-click on a card open the song in a new tab. */}
       <Link className="ew-card-link" to={`/song/${song.id}`} state={{ fromLabel: 'Back to Words', ...stepState }} onClick={onSongClick}>
@@ -67,6 +70,7 @@ function WordsDrawer({
       </div>
       <div className="ew-drawer-list" ref={listRef} onScroll={onListScroll}>
         {songs.length === 0 && <p className="ew-sub ew-empty">No songs match all selected words.</p>}
+        {songs.length > 0 && <SongListActions key={`${songs.length}:${songs[0].id}:${songs[songs.length - 1].id}`} songs={songs} />}
         {songs.slice(0, limit).map((song) => (
           <SongCard key={song.id} song={song} selected={selected} index={index} onToggleWord={onToggleWord} onSongClick={onSongClick} stepState={stepState} />
         ))}

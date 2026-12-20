@@ -3985,3 +3985,12 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .browse-bulk { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-4); }
 .browse-bulk-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .browse-bulk [aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+
+/* Drawers: an Add button beside each song row, and the list-wide actions above the rows. */
+.data-drawer-row { display: flex; align-items: flex-start; gap: var(--space-2); }
+.data-drawer-row > .data-drawer-item { flex: 1; min-width: 0; }
+.data-drawer-row > .playlist-tip { flex: none; margin-top: var(--space-2); }
+.song-list-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-3); }
+.song-list-actions-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.song-list-actions [aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+.youtube-parts-compact { display: flex; flex-direction: column; gap: var(--space-1); }

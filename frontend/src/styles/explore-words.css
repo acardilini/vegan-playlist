@@ -282,3 +282,7 @@
 @media (max-width: 819px) {
   .ew-whisper { display: none; }
 }
+
+.ew-card { position: relative; }
+.ew-card-add { position: absolute; top: 8px; right: 8px; }
+.ew-card-top { padding-right: 34px; }

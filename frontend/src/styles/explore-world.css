@@ -121,3 +121,5 @@
 .world-table-btn { background: none; border: 0; padding: 0; color: var(--text-primary); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 24px; }
 .world-table-btn:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
 .world-empty-table { padding: var(--space-3); color: var(--text-secondary); margin: 0; }
+
+.world-years-dual { flex: none; width: 100%; min-width: 0; }
