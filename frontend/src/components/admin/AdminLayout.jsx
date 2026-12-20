@@ -10,6 +10,7 @@ const AREAS = [
   ['/admin/crosscheck', 'Playlist cross-check', false],
   ['/admin/playlists', 'Playlists', false],
   ['/admin/data-quality', 'Data quality', false],
+  ['/admin/text', 'Site text', false],
 ];
 
 function AdminLayout() {

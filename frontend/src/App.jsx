@@ -45,6 +45,7 @@ import Workbench from './components/admin/Workbench';
 import ArtistsArea from './components/admin/ArtistsArea';
 import PlaylistCrosscheck from './components/admin/PlaylistCrosscheck';
 import LeadsArea from './components/admin/LeadsArea';
+import TextReviewArea from './components/admin/TextReviewArea';
 import ArtistWorkbench from './components/admin/ArtistWorkbench';
 import ManagePlaylistsTab from './components/ManagePlaylistsTab';
 import DuplicateManager from './components/DuplicateManager';
@@ -112,6 +113,7 @@ function AppShell() {
             <Route path="crosscheck" element={<PlaylistCrosscheck />} />
             <Route path="playlists" element={<ManagePlaylistsTab />} />
             <Route path="data-quality" element={<DuplicateManager />} />
+            <Route path="text" element={<TextReviewArea />} />
             <Route path="song/:id" element={<Workbench />} />
             <Route path="artist/:id" element={<ArtistWorkbench />} />
           </Route>
