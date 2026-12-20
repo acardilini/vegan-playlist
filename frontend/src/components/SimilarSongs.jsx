@@ -13,10 +13,12 @@ function SongGrid({ songs }) {
           </div>
           <div className="similar-info">
             <h3 className="similar-title"><Link to={`/song/${song.id}`} className="card-link">{song.title}</Link></h3>
-            <p className="similar-artist">
-              {Array.isArray(song.artists) ? song.artists.join(', ') : song.artists}
-            </p>
-            <AddToPlaylistButton song={{ id: song.id, title: song.title }} />
+            <div className="similar-artist-row">
+              <p className="similar-artist">
+                {Array.isArray(song.artists) ? song.artists.join(', ') : song.artists}
+              </p>
+              <AddToPlaylistButton song={{ id: song.id, title: song.title }} />
+            </div>
           </div>
         </div>
       ))}

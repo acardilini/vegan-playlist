@@ -3921,28 +3921,38 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 /* WCAG 2.4.11: the Reference page's sticky jump bar must not cover a link that Tab scrolls into view. */
 :root:has(.reference-page) { scroll-padding-top: 4.5rem; }
 
-/* My playlist: the Add toggle on every song surface. Above the stretched .card-link::after so it can be pressed
-   without opening the song; at least 24px high (WCAG 2.5.8). */
+/* My playlist: the quiet Add toggle on every song surface: a small "+" (a "✓" once added) with a tooltip, on the artist
+   line at the right of a card. Above the stretched .card-link::after so it can be pressed without opening the song;
+   28px square (WCAG 2.5.8 asks for 24). */
 .playlist-add {
   position: relative;
   z-index: 1;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  min-height: 28px;
-  padding: 2px var(--space-3, 12px);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-sm);
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--border-hairline);
+  border-radius: 50%;
   background: transparent;
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 1.05rem;
+  line-height: 1;
   cursor: pointer;
 }
 .playlist-add:hover { color: var(--text-primary); border-color: var(--text-secondary); }
 .playlist-add.is-added { color: var(--color-success); border-color: var(--color-success); }
-.song-card .playlist-add, .similar-info .playlist-add { align-self: flex-start; margin-top: var(--space-2); }
-.song-item .playlist-add { flex-shrink: 0; }
+/* The tooltip sits under the button and is anchored to its right edge so it stays inside the card; in the song hero the
+   button is at the left, so the bubble opens rightwards there. */
+.playlist-tip { display: inline-flex; flex-shrink: 0; }
+.playlist-tip .infotip-trigger { cursor: pointer; }
+.playlist-tip .infotip-bubble { left: auto; right: 0; }
+.song-hero-add .playlist-tip .infotip-bubble { left: 0; right: auto; }
+.song-artist-row, .similar-artist-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.song-artist-row .song-artist, .similar-artist-row .similar-artist { min-width: 0; overflow-wrap: anywhere; }
+.similar-artist-row .similar-artist { flex: 1; }
 .song-hero-add { margin-block: var(--space-3); }
 .song-hero-add .playlist-add { background: var(--bg-overlay); backdrop-filter: blur(6px); }
 .artist-songs > .btn { margin-block: var(--space-2) var(--space-3); }
@@ -3961,8 +3971,17 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .my-playlist-song { display: inline-flex; flex-direction: column; min-width: 0; vertical-align: top; }
 .my-playlist-title { display: inline-block; min-height: 24px; padding-block: 2px; color: var(--text-primary); overflow-wrap: anywhere; }
 .my-playlist-artist { font: var(--text-meta); color: var(--text-muted); overflow-wrap: anywhere; }
-.my-playlist-row .playlist-add { flex-shrink: 0; }
-.my-playlist-clear { margin-top: var(--space-5); }
+.my-playlist-row .playlist-remove { flex-shrink: 0; }
+/* Remove is a quiet dark-orange outline button (not the green "added" colour). */
+.playlist-remove {
+  min-height: 28px; padding: 2px var(--space-3); font: inherit; font-size: 0.85rem; cursor: pointer;
+  background: transparent; color: var(--accent-ember-60); border: 1px solid var(--accent-ember-50); border-radius: var(--radius-sm);
+}
+.playlist-remove:hover { background: var(--accent-ember-40); color: var(--text-primary); }
+/* The Copy share link tooltip opens under the whole button row, so on a phone it cannot run off the screen. */
+.my-playlist-copy { position: relative; align-items: center; }
+.my-playlist-copy .infotip { position: static; }
+.my-playlist-copy .infotip-bubble { left: 0; right: auto; max-width: min(22rem, 100%); }
 .browse-bulk { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-bottom: var(--space-4); }
 .browse-bulk-buttons { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 .browse-bulk [aria-disabled="true"] { opacity: 0.6; cursor: progress; }

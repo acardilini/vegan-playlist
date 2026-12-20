@@ -6,6 +6,7 @@ import { listText } from '../utils/playlistExport';
 import { listState } from '../utils/songListNav';
 import { fetchSongsByIds } from '../api/playlistExportApi';
 import YouTubeParts from '../components/YouTubeParts';
+import InfoTip from '../components/InfoTip';
 
 // Copy text to the clipboard; falls back to a hidden textarea where the clipboard API is missing (older browsers,
 // an insecure address). Resolves true when it worked.
@@ -48,8 +49,9 @@ function SongRows({ songs, children }) {
   );
 }
 
-// The Open / Copy buttons both views share. `shareIds` adds "Copy share link" (own list only).
-function TakeItAway({ songs, shareIds }) {
+// The Open / Copy buttons both views share. `shareIds` adds "Copy share link" (own list only); `extra` is more
+// controls for the same row (the own list puts Clear list there, at the top, so it is reachable without scrolling).
+function TakeItAway({ songs, shareIds, extra }) {
   const [note, setNote] = useState('');
   const run = async (text, done) => {
     setNote((await copyText(text)) ? done : 'Could not copy. Select the text and copy it yourself.');
@@ -60,10 +62,13 @@ function TakeItAway({ songs, shareIds }) {
       <div className="my-playlist-copy">
         <button type="button" className="btn btn-secondary" onClick={() => run(listText(songs), 'Copied the list.')}>Copy list</button>
         {shareIds && (
-          <button type="button" className="btn btn-secondary" onClick={() => run(`${window.location.origin}${sharePath(shareIds)}`, 'Copied the share link.')}>
-            Copy share link
-          </button>
+          <InfoTip text="Copies a link to this particular list. Anyone you send it to sees these songs and can add them to their own playlist." focusable={false}>
+            <button type="button" className="btn btn-secondary" onClick={() => run(`${window.location.origin}${sharePath(shareIds)}`, 'Copied the share link.')}>
+              Copy share link
+            </button>
+          </InfoTip>
         )}
+        {extra}
       </div>
       <p className="my-playlist-hint">
         Copy list gives one &ldquo;Title – Artist&rdquo; line per song, to paste into a playlist converter for Spotify, Apple Music and others.
@@ -135,6 +140,16 @@ function OwnPlaylist() {
     removeSong(song.id, song.title);
   };
 
+  const clearControl = !confirming ? (
+    <button type="button" className="btn btn-ghost" onClick={() => setConfirming(true)}>Clear list</button>
+  ) : (
+    <div role="group" aria-label="Clear my playlist">
+      <span>Clear all {songsWord(ids.length)}?</span>{' '}
+      <button type="button" className="btn btn-secondary btn-sm" onClick={() => { focusId.current = 'heading'; clear(); setConfirming(false); }}>Yes, clear</button>{' '}
+      <button type="button" className="btn btn-ghost btn-sm" ref={keepRef} onClick={() => setConfirming(false)}>Keep</button>
+    </div>
+  );
+
   return (
     <div className="page-container my-playlist">
       <div className="page-header">
@@ -159,24 +174,14 @@ function OwnPlaylist() {
 
       {songs.length > 0 && (
         <>
-          <TakeItAway songs={songs} shareIds={ids} />
+          <TakeItAway songs={songs} shareIds={ids} extra={clearControl} />
           <SongRows songs={songs}>
             {(song) => (
-              <button type="button" className="playlist-add is-added" data-remove-id={song.id} onClick={() => remove(song)}>
+              <button type="button" className="playlist-remove" data-remove-id={song.id} onClick={() => remove(song)}>
                 Remove<span className="visually-hidden"> {song.title} from my playlist</span>
               </button>
             )}
           </SongRows>
-          <div className="my-playlist-clear">
-            {!confirming && <button type="button" className="btn btn-ghost" onClick={() => setConfirming(true)}>Clear list</button>}
-            {confirming && (
-              <div role="group" aria-label="Clear my playlist">
-                <span>Clear all {songsWord(ids.length)}?</span>{' '}
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => { focusId.current = 'heading'; clear(); setConfirming(false); }}>Yes, clear</button>{' '}
-                <button type="button" className="btn btn-ghost btn-sm" ref={keepRef} onClick={() => setConfirming(false)}>Keep</button>
-              </div>
-            )}
-          </div>
         </>
       )}
     </div>

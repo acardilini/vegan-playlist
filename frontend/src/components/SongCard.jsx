@@ -53,9 +53,12 @@ function SongCard({ song, songId, songList }) {
         <h3 className="song-title">
           <Link to={`/song/${songId}`} state={listState(songList)} className="card-link">{song.title}</Link>
         </h3>
-        <p className="song-artist">
-          {Array.isArray(song.artists) ? song.artists.join(', ') : song.artists}
-        </p>
+        <div className="song-artist-row">
+          <p className="song-artist">
+            {Array.isArray(song.artists) ? song.artists.join(', ') : song.artists}
+          </p>
+          <AddToPlaylistButton song={{ id: songId, title: song.title }} />
+        </div>
 
         {/* Show genre information if available */}
         {(getPrimaryGenre() || getParentGenre()) && (
@@ -75,8 +78,6 @@ function SongCard({ song, songId, songList }) {
           </span>
           <span className="song-duration">{formatDuration(song.duration_ms)}</span>
         </div>
-
-        <AddToPlaylistButton song={{ id: songId, title: song.title }} />
       </div>
     </div>
   );
