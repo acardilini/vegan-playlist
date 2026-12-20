@@ -6,6 +6,7 @@ const audioAnalysis = require('./audioAnalysis');
 const summaries = require('./summaries');
 const { getParentGenre } = require('../utils/genreMapping');
 const { parentSql } = require('./genres');
+const languageTiers = require('./languageTiers');
 const PARK_REASONS = ['awaiting_community', 'needs_transcription', 'listened_unclear'];
 
 async function getProcessing(db, songId) {
@@ -573,6 +574,82 @@ async function chooseLanguage(db, id, { source } = {}) {
   return getWorkbench(db, id);
 }
 
+// ---- Language review: bulk confirmation of detected languages for live songs that have none ----
+// One row per live song with an empty language and a detected-language suggestion (lyric analysis first, else the OK audio
+// transcript, the same order as languageSuggestions). Only names, languages, source and confidence leave the database;
+// never lyric or transcript text. The tier is languageTiers.tierOf.
+const REVIEW_BASE = `
+  FROM songs s
+  LEFT JOIN LATERAL (SELECT sla.detected_languages AS langs, sla.language_confidence AS conf FROM song_lyric_analysis sla
+        WHERE sla.song_id = s.id AND cardinality(sla.detected_languages) > 0
+        ORDER BY sla.analyzed_at DESC NULLS LAST LIMIT 1) an ON TRUE
+  LEFT JOIN LATERAL (SELECT sat.detected_languages AS langs, sat.confidence AS conf FROM song_audio_transcripts sat
+        WHERE sat.song_id = s.id AND sat.status = 'OK' AND cardinality(sat.detected_languages) > 0 LIMIT 1) tr ON TRUE
+ WHERE s.status = 'included' AND s.published AND (s.language IS NULL OR cardinality(s.language) = 0)`;
+
+async function languageReviewRows(db, { tier } = {}) {
+  const want = languageTiers.TIERS.includes(tier) ? tier : 'english';
+  const r = await db.query(
+    `SELECT s.id, s.title,
+            (SELECT a.name FROM song_artists sa JOIN artists a ON a.id = sa.artist_id WHERE sa.song_id = s.id ORDER BY sa.id LIMIT 1) AS artist,
+            COALESCE(an.langs, tr.langs) AS languages,
+            CASE WHEN an.langs IS NOT NULL THEN 'analysis' ELSE 'transcript' END AS source,
+            CASE WHEN an.langs IS NOT NULL THEN an.conf ELSE tr.conf END AS confidence
+     ${REVIEW_BASE} AND COALESCE(an.langs, tr.langs) IS NOT NULL
+     ORDER BY s.title, s.id`);
+  return r.rows
+    .map((x) => ({ id: x.id, title: x.title, artist: x.artist, languages: x.languages, source: x.source, confidence: x.confidence,
+      tier: languageTiers.tierOf({ languages: x.languages, confidence: x.confidence, source: x.source }) }))
+    .filter((x) => x.tier === want);
+}
+
+async function languageReviewCounts(db) {
+  const counts = { english: 0, other: 0, low: 0, none: 0 };
+  for (const t of languageTiers.TIERS) counts[t] = (await languageReviewRows(db, { tier: t })).length;
+  counts.none = Number((await db.query(`SELECT count(*)::int AS n ${REVIEW_BASE} AND COALESCE(an.langs, tr.langs) IS NULL`)).rows[0].n);
+  return counts;
+}
+
+// Save the first suggestion for each named song. The client names only song ids; the server re-reads the suggestion and
+// writes it through normLanguages, exactly what chooseLanguage writes. One transaction per song with the row locked, so a
+// second or racing save writes nothing.
+async function saveOneLanguage(db, item) {
+  const id = item && typeof item === 'object' ? item.songId : undefined;
+  if (typeof id !== 'number' || !Number.isSafeInteger(id) || id <= 0 || id > 2147483647) return { reason: 'not_found' };
+  const client = await db.connect();
+  try {
+    await client.query('BEGIN');
+    const s = (await client.query(`SELECT id, status, published, language FROM songs WHERE id = $1 FOR UPDATE`, [id])).rows[0];
+    if (!s) { await client.query('ROLLBACK'); return { reason: 'not_found' }; }
+    if (s.status !== 'included' || !s.published) { await client.query('ROLLBACK'); return { reason: 'not_live' }; }
+    if (Array.isArray(s.language) && s.language.length > 0) { await client.query('ROLLBACK'); return { reason: 'has_language' }; }
+    const pick = (await languageSuggestions(client, id, null))[0];
+    if (!pick) { await client.query('ROLLBACK'); return { reason: 'no_suggestion' }; }
+    await client.query(`UPDATE songs SET language=$2, updated_at=CURRENT_TIMESTAMP WHERE id=$1`, [id, normLanguages(pick.languages)]);
+    await client.query('COMMIT');
+    return { saved: true };
+  } catch (e) {
+    try { await client.query('ROLLBACK'); } catch { /* report the original error */ }
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+async function saveLanguageChoices(db, items) {
+  if (!Array.isArray(items) || items.length > languageTiers.MAX_LANGUAGE_SAVES) {
+    const e = new Error(`send an array of at most ${languageTiers.MAX_LANGUAGE_SAVES} songs`); e.code = 'BAD_INPUT'; throw e;
+  }
+  let saved = 0;
+  const skipped = [];
+  for (const item of items) {
+    const r = await saveOneLanguage(db, item);
+    if (r.saved) saved += 1;
+    else skipped.push({ songId: item && typeof item === 'object' ? item.songId : null, reason: r.reason });
+  }
+  return { saved, skipped };
+}
+
 // Reject (true) or restore (false) the song's AI draft transcript. A missing or non-boolean value is refused: it must be said
 // out loud. Rejecting stamps the song, so the draft leaves the Check transcripts rail and the workbench; the song stays in
 // Needs lyrics. A newer transcript from the analysis project is a new draft and shows again.
@@ -827,4 +904,5 @@ async function quickCapture(db, { title, artist } = {}) {
 module.exports = { PARK_REASONS, QUEUE_NAMES, LYRICS_STATUSES, HAS_LYRICS_SQL, TRANSCRIPT_TIERS,
   getProcessing, setProcessing, listCurationQueue, queueCounts, catalogueStats, recentlyEdited, getWorkbench, hasArt,
   saveDetails, saveLyrics, saveHighlights, saveLinks, saveAlbum, setCover, setNoVideo, setAudioSamples, setDraftRejected, setSampleSource, setSummary, quickCapture, setFeatured, listLanguages,
-  chooseGenre, chooseLanguage, genreConflictPairs, audioSourceFor };
+  chooseGenre, chooseLanguage, genreConflictPairs, audioSourceFor,
+  languageReviewRows, languageReviewCounts, saveLanguageChoices };

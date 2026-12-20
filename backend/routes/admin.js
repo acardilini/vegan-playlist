@@ -1554,6 +1554,23 @@ router.post('/countries/save', async (req, res) => {
   catch (e) { artistError(res, e, 'save the countries'); }
 });
 
+// --- Language review: bulk confirmation of detected languages for live songs with none. The client names only song ids;
+// the server re-reads each suggestion (see curation.saveLanguageChoices). Static paths. ---
+router.get('/language-review/counts', async (req, res) => {
+  try { res.json(await curation.languageReviewCounts(pool)); }
+  catch (e) { artistError(res, e, 'count the languages to review'); }
+});
+router.get('/language-review', async (req, res) => {
+  try {
+    const tier = ['english', 'other', 'low'].includes(req.query.tier) ? req.query.tier : 'english';
+    res.json({ tier, rows: await curation.languageReviewRows(pool, { tier }) });
+  } catch (e) { artistError(res, e, 'list the languages to review'); }
+});
+router.post('/language-review/save', async (req, res) => {
+  try { res.json(await curation.saveLanguageChoices(pool, (req.body || {}).items)); }
+  catch (e) { artistError(res, e, 'save the languages'); }
+});
+
 // --- Artist merge (piece 3). ':id' is the duplicate that would disappear (the loser); the keeper is named by the client.
 // Preview is read-only; merge needs the preview's hash, so it refuses if either artist changed since. ---
 const keeperParam = (v) => (typeof v === 'string' && /^\d{1,10}$/.test(v) ? Number(v) : -1);
