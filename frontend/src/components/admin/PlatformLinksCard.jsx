@@ -11,6 +11,8 @@ function PlatformLinksCard() {
   const [counts, setCounts] = useState(null);
   const [run, setRun] = useState(null);      // { state, total, done, found, skipped } while or after a run started here
   const [msg, setMsg] = useState('');
+  const [asking, setAsking] = useState(false);   // the inline "Confirm N links?" step
+  const [confirming, setConfirming] = useState(false);
   const timer = useRef(null);
 
   const loadCounts = useCallback(() => (
@@ -46,7 +48,22 @@ function PlatformLinksCard() {
     } catch { setMsg('Could not start the run.'); }
   };
 
+  const confirmExact = async () => {
+    setConfirming(true);
+    setMsg('');
+    try {
+      const r = await adminFetch('/api/admin/platform-links/confirm-exact', { method: 'POST', body: {} });
+      if (!r.ok) throw new Error('confirm failed');
+      const d = await r.json();
+      setMsg(`Confirmed ${d.confirmed} ${d.confirmed === 1 ? 'link' : 'links'}.${d.left ? ` ${d.left} still need a look in Check links.` : ''}`);
+      setAsking(false);
+      await loadCounts();
+    } catch { setMsg('Could not confirm the links. Nothing may have changed; reload to check.'); }
+    finally { setConfirming(false); }
+  };
+
   const running = run && run.state === 'running';
+  const exact = counts ? counts.exactProposed || 0 : 0;
   const c = counts && counts.confirmed;
   return (
     <div className="platform-links-card dash-platform">
@@ -61,7 +78,23 @@ function PlatformLinksCard() {
         title="Slow on purpose: Apple allows about 20 searches a minute, so leave the server running.">
         {running ? 'Looking…' : 'Find links'}
       </button>
-      {msg && <div className="modal-result dash-platform-line">{msg}</div>}
+      {exact > 0 && (
+        <div className="dash-platform-line">
+          {asking ? (
+            <>
+              <span>Confirm {exact} {exact === 1 ? 'link' : 'links'}? They will appear on song pages.</span>{' '}
+              <button type="button" className="btn btn-primary btn-sm" disabled={confirming} onClick={confirmExact}>{confirming ? 'Confirming…' : 'Confirm'}</button>{' '}
+              <button type="button" className="btn btn-ghost btn-sm" disabled={confirming} onClick={() => setAsking(false)}>Cancel</button>
+            </>
+          ) : (
+            <>
+              <span>{exact} proposed {exact === 1 ? 'link matches' : 'links match'} the song's title and artist exactly.</span>{' '}
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAsking(true)}>Confirm these {exact}</button>
+            </>
+          )}
+        </div>
+      )}
+      {msg && <div className="modal-result dash-platform-line" role="status">{msg}</div>}
       {run && (
         <p className="dash-muted dash-platform-line">
           {running

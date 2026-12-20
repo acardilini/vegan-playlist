@@ -1,6 +1,7 @@
 // Links to a song on other listening platforms. The adapters here take an injected `fetch` so tests never touch the
 // network. Only public data leaves this server (an ISRC, or a public title + artist), and NOTHING here may log or
 // rethrow a URL or a fetch error's message: failures are a null (a miss) or a fixed-string Error with `.code`.
+const { normalizeName } = require('./staging');
 
 // Case, diacritics and punctuation folded; parentheticals and a trailing " - ..." (a version suffix) dropped.
 function normTitle(s) {
@@ -203,14 +204,46 @@ const linksForSong = async (db, songId) => (await db.query(
 const publicLinks = async (db, songId) => (await db.query(
   `SELECT platform, url FROM song_platform_links WHERE song_id = $1 AND status = 'confirmed' ORDER BY ${PUBLIC_ORDER}`, [songId])).rows;
 
+// Proposed Apple Music links on LIVE songs whose title and artist match what Apple returned exactly (folded with normTitle
+// and staging.normalizeName; a title that folds to nothing never matches). Only these may be confirmed in bulk; any other
+// proposed link needs the curator's eye in Check links.
+async function exactCandidates(db) {
+  const r = await db.query(
+    `SELECT l.song_id, s.title, l.match_title, l.match_artist,
+            (SELECT a.name FROM song_artists sa JOIN artists a ON a.id = sa.artist_id WHERE sa.song_id = s.id ORDER BY sa.id LIMIT 1) AS artist
+       FROM song_platform_links l JOIN songs s ON s.id = l.song_id
+      WHERE l.status = 'proposed' AND l.platform = 'apple_music' AND s.status = 'included' AND s.published`);
+  const exact = [];
+  let left = 0;
+  for (const x of r.rows) {
+    const t = normTitle(x.title);
+    const a = normalizeName(x.artist);
+    const ok = t !== '' && a !== '' && normTitle(x.match_title) === t && normalizeName(x.match_artist) === a;
+    if (ok) exact.push(x.song_id); else left += 1;
+  }
+  return { exact, left };
+}
+
+// Confirm every exact Apple Music match in one transaction. `status = 'proposed'` stays in the WHERE so a link the curator
+// reviewed meanwhile is never overridden.
+async function confirmExact(db) {
+  const { exact, left } = await exactCandidates(db);
+  if (!exact.length) return { confirmed: 0, left };
+  const r = await db.query(
+    `UPDATE song_platform_links SET status = 'confirmed'
+      WHERE platform = 'apple_music' AND status = 'proposed' AND song_id = ANY($1::int[])`, [exact]);
+  return { confirmed: r.rowCount, left: left + (exact.length - r.rowCount) };
+}
+
 async function counts(db) {
   const r = await db.query(`SELECT platform, status, COUNT(*)::int AS n FROM song_platform_links GROUP BY 1, 2`);
-  const out = { proposed: 0, confirmed: Object.fromEntries(PLATFORMS.map((p) => [p, 0])) };
+  const out = { proposed: 0, confirmed: Object.fromEntries(PLATFORMS.map((p) => [p, 0])), exactProposed: 0 };
   for (const x of r.rows) {
     if (x.status === 'proposed') out.proposed += x.n;
     if (x.status === 'confirmed' && x.platform in out.confirmed) out.confirmed[x.platform] += x.n;
   }
+  out.exactProposed = (await exactCandidates(db)).exact.length;
   return out;
 }
 
-module.exports = { normTitle, deezerByIsrc, appleSearch, spotifyIsrc, makeSpotifyToken, startRun, getRun, waitForRun, reviewLink, linksForSong, publicLinks, counts, PLATFORMS };
+module.exports = { normTitle, deezerByIsrc, appleSearch, spotifyIsrc, makeSpotifyToken, startRun, getRun, waitForRun, reviewLink, confirmExact, linksForSong, publicLinks, counts, PLATFORMS };

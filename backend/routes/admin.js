@@ -2098,6 +2098,9 @@ router.get('/platform-links/runs/:runId', (req, res) => {
 router.get('/platform-links/counts', async (req, res) => {
   try { res.json(await platformLinks.counts(pool)); } catch (e) { platformLinksError(res, e, 'read the counts'); }
 });
+router.post('/platform-links/confirm-exact', async (req, res) => {
+  try { res.json(await platformLinks.confirmExact(pool)); } catch (e) { platformLinksError(res, e, 'confirm the exact matches'); }
+});
 router.get('/platform-links/song/:id', async (req, res) => {
   try {
     const id = parseInt(req.params.id);
