@@ -60,6 +60,10 @@ Progress: the `Lyrics:` line.
 
 Screen: **Admin > Songs > Needs sample approval** (362 today). Decide per song whether the detected samples may be shown on its page.
 
+## 8. Site text (review every word the public sees)
+
+Screen: **Admin > Site text**. **Review** lists every piece of text on the public pages by section (the rail shows how many you have reviewed). Tick **Reviewed**, or choose **OK as it is**, **Change** (type the new wording) or **Cut**. **Pages** edits the About, How the analysis works and Accessibility Markdown pages directly (Save changes the file; the site shows it after a refresh). A few lines carry a **Can go live** tag: a Change there goes live on the site at once. Everything else is a note for me to apply in the code: when you have finished, run `cd backend && node scripts/textChanges.js` (or ask me) to print the list of changes to apply. A block whose text changes after you reviewed it comes back as "text changed since you reviewed it".
+
 ## Data lock
 
 Pick a **data-lock date** (suggested: the end of 2026-12-23, the feature freeze, or a date you choose after step 1 reaches your bar). From that date:
