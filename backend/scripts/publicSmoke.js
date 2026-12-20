@@ -75,6 +75,10 @@ async function main() {
     '/api/spotify/search?q=50%25&limit=5',
     '/api/spotify/search?limit=5&sort_by=title&dir=asc&year_from=1990&tempo_from=60',
     '/api/spotify/browse-facets?q=a',
+    // My playlist: the slim rows (songs joined to artists and the primary video) and the unpaged export.
+    `/api/spotify/songs/by-ids?ids=${songId}`,
+    '/api/spotify/search/export?q=a',
+    '/api/spotify/search/export?genres=rock&year_from=1990',
     '/api/spotify/filter-options',
     '/api/spotify/browse-facets',
     '/api/spotify/artist-filter-options',

@@ -8,6 +8,12 @@ test('static routes have their own title, with or without a trailing slash', () 
   assert.equal(pageName('/explore/data/over-time/'), 'Data: Over time');
 });
 
+test('My playlist has its title; the retired public playlist pages have none', () => {
+  assert.equal(pageName('/my-playlist'), 'My playlist');
+  assert.equal(pageName('/playlists'), null);
+  assert.equal(pageName('/playlist/3'), null);
+});
+
 test('routes with an id get a generic name until the page knows the real one', () => {
   assert.equal(pageName('/song/12'), 'Song');
   assert.equal(pageName('/artist/7'), 'Artist');

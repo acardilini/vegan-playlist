@@ -3,6 +3,7 @@ import MoodBadge from './MoodBadge';
 import GENRE_HIERARCHY from '../../../backend/data/genre_hierarchy.json';
 import { parentGenreOf } from '../utils/genreHierarchy';
 import { listState } from '../utils/songListNav';
+import AddToPlaylistButton from './AddToPlaylistButton';
 
 // `songList` (optional): the ids of the list this card sits in, so the song page can offer Previous / Next.
 function SongCard({ song, songId, songList }) {
@@ -52,9 +53,12 @@ function SongCard({ song, songId, songList }) {
         <h3 className="song-title">
           <Link to={`/song/${songId}`} state={listState(songList)} className="card-link">{song.title}</Link>
         </h3>
-        <p className="song-artist">
-          {Array.isArray(song.artists) ? song.artists.join(', ') : song.artists}
-        </p>
+        <div className="song-artist-row">
+          <p className="song-artist">
+            {Array.isArray(song.artists) ? song.artists.join(', ') : song.artists}
+          </p>
+          <AddToPlaylistButton song={{ id: songId, title: song.title }} />
+        </div>
 
         {/* Show genre information if available */}
         {(getPrimaryGenre() || getParentGenre()) && (

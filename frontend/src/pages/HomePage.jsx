@@ -6,6 +6,7 @@ import SearchAndFilter from '../components/SearchAndFilter';
 import SongCard from '../components/SongCard';
 import ArtistsStrip from '../components/ArtistsStrip';
 import PaginationControls from '../components/PaginationControls';
+import BrowseBulkActions from '../components/BrowseBulkActions';
 
 // Exact live figure; '…' while loading
 const statValue = (value) => (value ? value.toLocaleString() : '…');
@@ -119,6 +120,12 @@ function isActiveFilterValue(value) {
   return true;
 }
 
+// True when the results are a search or filter (not the whole collection): the heading then reads "N songs found"
+// and the Add all / Open all buttons are offered.
+function isFilteredResults(results) {
+  return Boolean(results?.filters_applied?.query) || Object.values(results?.filters_applied || {}).some(isActiveFilterValue);
+}
+
 function SearchSection({ initialSearchQuery = '' }) {
   const [searchResults, setSearchResults] = useState(null);
   const [loading, setLoading] = useState(true); // Start with loading true to load initial songs
@@ -191,8 +198,7 @@ function SearchSection({ initialSearchQuery = '' }) {
               {!loading && !error && searchResults && searchResults.songs?.length > 0 && (
                 <div className="search-results-container">
                   <h3>
-                    {searchResults.filters_applied?.query ||
-                     Object.values(searchResults.filters_applied || {}).some(isActiveFilterValue) ? (
+                    {isFilteredResults(searchResults) ? (
                       <>
                         {searchResults.pagination.total} songs found
                         {searchResults.filters_applied?.query && (
@@ -203,6 +209,10 @@ function SearchSection({ initialSearchQuery = '' }) {
                       <>Showing {searchResults.pagination.total} songs</>
                     )}
                   </h3>
+
+                  {isFilteredResults(searchResults) && searchResults.exportQuery !== undefined && (
+                    <BrowseBulkActions key={searchResults.exportQuery} total={searchResults.pagination.total} exportQuery={searchResults.exportQuery} />
+                  )}
 
                   {/* Applied-filter summary removed — the removable chips at the top of
                       the results column are the single source of truth for active filters. */}
