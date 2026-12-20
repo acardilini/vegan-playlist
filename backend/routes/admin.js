@@ -21,6 +21,7 @@ const artistsSvc = require('../services/artists');
 const artistFacts = require('../services/artistFacts');
 const artistEnrichment = require('../services/artistEnrichment');
 const textReview = require('../services/textReview');
+const contentPages = require('../services/contentPages');
 const artistMerge = require('../services/artistMerge');
 const leadsSvc = require('../services/leads');
 const overviewSvc = require('../services/overview');
@@ -1556,6 +1557,17 @@ router.put('/text-review/:id', async (req, res) => {
     if (!/^[A-Za-z0-9-]{1,40}$/.test(req.params.id)) return res.status(400).json({ error: 'BAD_INPUT', message: 'bad text id' });
     res.json({ success: true, block: await textReview.save(pool, req.params.id, req.body) });
   } catch (e) { textError(res, e, 'save the review'); }
+});
+
+// --- Markdown pages (About, How the analysis works, Accessibility): the curator edits the files behind GET /api/content/:slug.
+// The slug is only ever looked up in a Map (services/contentPages.js); the error text is fixed. ---
+router.get('/pages', (req, res) => res.json(contentPages.list()));
+router.get('/pages/:slug', async (req, res) => {
+  try { res.json(await contentPages.readPage(contentPages.DATA_DIR, req.params.slug)); } catch (e) { textError(res, e, 'read the page'); }
+});
+router.put('/pages/:slug', async (req, res) => {
+  try { res.json({ success: true, ...(await contentPages.writePage(contentPages.DATA_DIR, req.params.slug, (req.body || {}).markdown)) }); }
+  catch (e) { textError(res, e, 'save the page'); }
 });
 
 // --- Fill safe facts: bulk fill-only Accept all across the To review queue. Only the two named parameters reach the service
