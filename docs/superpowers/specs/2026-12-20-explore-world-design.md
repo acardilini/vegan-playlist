@@ -53,7 +53,7 @@ The Explore landing already has a "World map" card marked "Coming soon". This it
 
 ### Hex honesty
 
-The atlas was baked on 13 December from the analysis project's own counts (1 hex = 1 item). Live counts will differ while countries are being confirmed. Rule: each country's items fill its baked hexes in order (active filter matches first); hexes with no item show as empty room; items beyond the hexes are not drawn and the caption says "N songs not drawn (the atlas has no room)"; a country with songs but no hexes (for example Venezuela) is named under the map and listed in the Table view. When the curator has finished confirming, the analysis project re-exports the atlas from the final data and the new JSON replaces the file; nothing in the code changes. This is recorded as a launch-checklist item.
+The atlas was baked on 13 December from the analysis project's own counts (1 hex = 1 item). Live counts will differ while countries are being confirmed. Rule: each country's items fill its baked hexes in order (active filter matches first); hexes with no item show as empty room; items beyond the hexes are not drawn and the caption says "N songs not drawn (the atlas has no room)"; a country with songs but no hexes (for example Fiji; Venezuela does have 7) is named under the map and listed in the Table view. When the curator has finished confirming, the analysis project re-exports the atlas from the final data and the new JSON replaces the file; nothing in the code changes. This is recorded as a launch-checklist item.
 
 ### Frontend (`frontend/src/components/explore/world/`)
 

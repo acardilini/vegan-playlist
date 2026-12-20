@@ -104,3 +104,17 @@ Best-practice: 0 everywhere. No horizontal scroll at 1280 or 375; at 320 px `/my
 - Keyboard: skip link, route focus, map (arrows / + / - / 0), year strip, drawers (inert while closed, Escape, focus returns), story marks (Enter / Space), Reference jump links.
 - Reflow at 320 px and text spacing (1.4.12) on every public route; target size 24 px; focus not covered by the sticky Reference bar; reduced motion by reading the CSS and the hooks (the media query cannot be emulated from the browser tool).
 - Never done: a real screen reader, a physical phone, any browser but Chrome. The statement at `/accessibility` says so; keep it true.
+
+### World surfaces (item vii, 2026-12-20): a sweep of the new surfaces only, NOT a review
+
+Not an accessibility review, so the statement's "Last reviewed" date was not changed. Same method (axe A/AA tags + best-practice, real iframe widths).
+
+| Surface | 1200 px | 390 px |
+| --- | --- | --- |
+| `/explore/world` (globe) | 0 | 0 |
+| `/explore/world` Flat with a shaded layer | n/a | 0 |
+| `/explore/world` World Hex, Tone layer | n/a | 0 |
+| `/explore/world` Table view | 0 | n/a |
+| `/explore/world` with a country panel open | 0 | 0 |
+
+Found and fixed: the two year sliders were 16 px tall (target size, WCAG 2.5.8), now 24 px. No horizontal scroll at 390 px. By hand: the country panel moves focus to its title, traps Tab, closes on Escape and returns focus; the Finder opens with `/`; arrow keys step through countries with a polite announcement and Enter opens one; the Table view is the non-pointer path to every number. Not tested: a real screen reader or phone.
