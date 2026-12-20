@@ -1,0 +1,4427 @@
+{
+ "generated": "2026-12-20",
+ "sections": [
+  {
+   "id": "SITE",
+   "title": "Site frame (header and footer on every page)",
+   "source": "frontend/src/components/NavigationMenu.jsx, frontend/src/App.jsx, frontend/src/utils/suggestNudge.js",
+   "route": null,
+   "blocks": [
+    {
+     "id": "SITE-1",
+     "element": "li",
+     "text": "Home",
+     "key": null
+    },
+    {
+     "id": "SITE-2",
+     "element": "li",
+     "text": "Artists",
+     "key": null
+    },
+    {
+     "id": "SITE-3",
+     "element": "li",
+     "text": "My playlist",
+     "key": null
+    },
+    {
+     "id": "SITE-4",
+     "element": "li",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "SITE-5",
+     "element": "li",
+     "text": "Suggest",
+     "key": null
+    },
+    {
+     "id": "SITE-6",
+     "element": "li",
+     "text": "About",
+     "key": null
+    },
+    {
+     "id": "SITE-7",
+     "element": "li",
+     "text": "Admin",
+     "key": null
+    },
+    {
+     "id": "SITE-8",
+     "element": "div",
+     "text": "The Vegan Playlist",
+     "key": null
+    },
+    {
+     "id": "SITE-9",
+     "element": "footer",
+     "text": "© 2026 The Vegan Playlist · Accessibility",
+     "key": null
+    },
+    {
+     "id": "SITE-10",
+     "element": "a",
+     "text": "Feedback on this page",
+     "key": "footer.feedback"
+    }
+   ]
+  },
+  {
+   "id": "HOME",
+   "title": "Home",
+   "source": "frontend/src/pages/HomePage.jsx (+ the Browse filters in frontend/src/components/SearchAndFilter.jsx; facet names in backend/data/master_metadata_codebook.json and acoustic_codebook.json)",
+   "route": "/",
+   "blocks": [
+    {
+     "id": "HOME-1",
+     "element": "h1",
+     "text": "A searchable database of vegan & animal-liberation songs",
+     "key": null
+    },
+    {
+     "id": "HOME-2",
+     "element": "p",
+     "text": "Tagged by theme, genre, artist, and date.",
+     "key": null
+    },
+    {
+     "id": "HOME-3",
+     "element": "div",
+     "text": "70 Hours",
+     "key": null
+    },
+    {
+     "id": "HOME-4",
+     "element": "div",
+     "text": "1,357 Songs 643 Artists",
+     "key": null
+    },
+    {
+     "id": "HOME-5",
+     "element": "h2",
+     "text": "Featured songs",
+     "key": null
+    },
+    {
+     "id": "HOME-6",
+     "element": "h2",
+     "text": "Browse the collection",
+     "key": null
+    },
+    {
+     "id": "HOME-7",
+     "element": "p",
+     "text": "Search by title, artist, or use filters to narrow by genre and theme.",
+     "key": null
+    },
+    {
+     "id": "HOME-8",
+     "element": "button",
+     "text": "Filters",
+     "key": null
+    },
+    {
+     "id": "HOME-9",
+     "element": "label",
+     "text": "Sort by:",
+     "key": null
+    },
+    {
+     "id": "HOME-10",
+     "element": "button",
+     "text": "Newest",
+     "key": null
+    },
+    {
+     "id": "HOME-11",
+     "element": "h2",
+     "text": "Filters",
+     "key": null
+    },
+    {
+     "id": "HOME-12",
+     "element": "button",
+     "text": "Genre",
+     "key": null
+    },
+    {
+     "id": "HOME-13",
+     "element": "p",
+     "text": "133 songs have no genre tag.",
+     "key": null
+    },
+    {
+     "id": "HOME-14",
+     "element": "div",
+     "text": "to",
+     "key": null
+    },
+    {
+     "id": "HOME-15",
+     "element": "div",
+     "text": "Year",
+     "key": null
+    },
+    {
+     "id": "HOME-16",
+     "element": "button",
+     "text": "Short (< 2 min) 257",
+     "key": null
+    },
+    {
+     "id": "HOME-17",
+     "element": "button",
+     "text": "Medium (2–4 min) 769",
+     "key": null
+    },
+    {
+     "id": "HOME-18",
+     "element": "button",
+     "text": "Long (4+ min) 304",
+     "key": null
+    },
+    {
+     "id": "HOME-19",
+     "element": "div",
+     "text": "Length",
+     "key": null
+    },
+    {
+     "id": "HOME-20",
+     "element": "button",
+     "text": "Themes",
+     "key": null
+    },
+    {
+     "id": "HOME-21",
+     "element": "button",
+     "text": "The lyrics",
+     "key": null
+    },
+    {
+     "id": "HOME-22",
+     "element": "button",
+     "text": "Sound",
+     "key": null
+    },
+    {
+     "id": "HOME-23",
+     "element": "button",
+     "text": "Show only",
+     "key": null
+    },
+    {
+     "id": "HOME-24",
+     "element": "button",
+     "text": "Language",
+     "key": null
+    },
+    {
+     "id": "HOME-25",
+     "element": "p",
+     "text": "1347 songs found, page 1",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "ARTISTS",
+   "title": "Artists list",
+   "source": "frontend/src/components/ArtistSearchResults.jsx",
+   "route": "/artists",
+   "blocks": [
+    {
+     "id": "ARTISTS-1",
+     "element": "h1",
+     "text": "Artists",
+     "key": null
+    },
+    {
+     "id": "ARTISTS-2",
+     "element": "p",
+     "text": "Discover vegan advocacy artists and their songs",
+     "key": null
+    },
+    {
+     "id": "ARTISTS-3",
+     "element": "button",
+     "text": "Filters",
+     "key": null
+    },
+    {
+     "id": "ARTISTS-4",
+     "element": "label",
+     "text": "Sort by:",
+     "key": null
+    },
+    {
+     "id": "ARTISTS-5",
+     "element": "h2",
+     "text": "Found 643 artists",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "SONG",
+   "title": "A song page (sample song; the song's own data is not copy)",
+   "source": "frontend/src/pages/SongDetailPage.jsx and its components",
+   "route": "/song/341",
+   "blocks": [
+    {
+     "id": "SONG-1",
+     "element": "button",
+     "text": "← Back",
+     "key": null
+    },
+    {
+     "id": "SONG-2",
+     "element": "button",
+     "text": "Share",
+     "key": null
+    },
+    {
+     "id": "SONG-3",
+     "element": "h1",
+     "text": "Dead Tradition",
+     "key": null
+    },
+    {
+     "id": "SONG-4",
+     "element": "div",
+     "text": "Abattoirblues Abattoir Blues",
+     "key": null
+    },
+    {
+     "id": "SONG-5",
+     "element": "div",
+     "text": "Year 2018",
+     "key": null
+    },
+    {
+     "id": "SONG-6",
+     "element": "div",
+     "text": "Duration 1:22",
+     "key": null
+    },
+    {
+     "id": "SONG-7",
+     "element": "div",
+     "text": "Genre metalcore",
+     "key": null
+    },
+    {
+     "id": "SONG-8",
+     "element": "div",
+     "text": "Sung in English",
+     "key": null
+    },
+    {
+     "id": "SONG-9",
+     "element": "div",
+     "text": "Listen on Spotify",
+     "key": null
+    },
+    {
+     "id": "SONG-10",
+     "element": "div",
+     "text": "Listen on Bandcamp",
+     "key": null
+    },
+    {
+     "id": "SONG-11",
+     "element": "div",
+     "text": "Explicit",
+     "key": null
+    },
+    {
+     "id": "SONG-12",
+     "element": "h2",
+     "text": "Music video",
+     "key": null
+    },
+    {
+     "id": "SONG-13",
+     "element": "div",
+     "text": "Watch on YouTube ↗",
+     "key": null
+    },
+    {
+     "id": "SONG-14",
+     "element": "h2",
+     "text": "Song analysis",
+     "key": null
+    },
+    {
+     "id": "SONG-15",
+     "element": "h3",
+     "text": "Through the song",
+     "key": null
+    },
+    {
+     "id": "SONG-16",
+     "element": "button",
+     "text": "Grit",
+     "key": null
+    },
+    {
+     "id": "SONG-17",
+     "element": "button",
+     "text": "Beat Pulse",
+     "key": null
+    },
+    {
+     "id": "SONG-18",
+     "element": "div",
+     "text": "0:04 / 10:21 Loudness 74% Grit 42% Pulse 95%",
+     "key": null
+    },
+    {
+     "id": "SONG-19",
+     "element": "h3",
+     "text": "The Lyrics",
+     "key": null
+    },
+    {
+     "id": "SONG-20",
+     "element": "p",
+     "text": "In shortRefusing to accept eating flesh as normal, the speaker rejects society's comfortable excuses and chooses compassion over convenience.",
+     "key": null
+    },
+    {
+     "id": "SONG-21",
+     "element": "h4",
+     "text": "What it’s about",
+     "key": null
+    },
+    {
+     "id": "SONG-22",
+     "element": "button",
+     "text": "Show quotes",
+     "key": null
+    },
+    {
+     "id": "SONG-23",
+     "element": "div",
+     "text": "Lvl of Animal Focus Central (Explicit)",
+     "key": null
+    },
+    {
+     "id": "SONG-24",
+     "element": "div",
+     "text": "Themes Apathy & Denial ; Societal Hypocrisy ; Systemic Violence",
+     "key": null
+    },
+    {
+     "id": "SONG-25",
+     "element": "div",
+     "text": "Subjects Consumer Demand ; Social Conditioning ; Apathy",
+     "key": null
+    },
+    {
+     "id": "SONG-26",
+     "element": "div",
+     "text": "Actions & advocacy Vegan Lifestyle",
+     "key": null
+    },
+    {
+     "id": "SONG-27",
+     "element": "div",
+     "text": "Moral frames Ethical Veganism ; Moral Consistency ; Care Ethics",
+     "key": null
+    },
+    {
+     "id": "SONG-28",
+     "element": "h4",
+     "text": "Style & tone",
+     "key": null
+    },
+    {
+     "id": "SONG-29",
+     "element": "div",
+     "text": "Point of view Third-Person Critic",
+     "key": null
+    },
+    {
+     "id": "SONG-30",
+     "element": "div",
+     "text": "Attitude Indictment",
+     "key": null
+    },
+    {
+     "id": "SONG-31",
+     "element": "div",
+     "text": "Speaking to Meat & Dairy Consumers",
+     "key": null
+    },
+    {
+     "id": "SONG-32",
+     "element": "div",
+     "text": "Emotions Outrage; Defiance; Disillusionment",
+     "key": null
+    },
+    {
+     "id": "SONG-33",
+     "element": "h3",
+     "text": "The Sound",
+     "key": null
+    },
+    {
+     "id": "SONG-34",
+     "element": "p",
+     "text": "In shortPounding drums and heavy distorted guitars shift through fast screamed verses, shouted group vocals, and slow chugging breakdowns.",
+     "key": null
+    },
+    {
+     "id": "SONG-35",
+     "element": "div",
+     "text": "Musical mood Aggressive ; Empowering",
+     "key": null
+    },
+    {
+     "id": "SONG-36",
+     "element": "div",
+     "text": "Intensity Heavy",
+     "key": null
+    },
+    {
+     "id": "SONG-37",
+     "element": "div",
+     "text": "Production Distorted",
+     "key": null
+    },
+    {
+     "id": "SONG-38",
+     "element": "div",
+     "text": "Dynamics Tempo Shifts",
+     "key": null
+    },
+    {
+     "id": "SONG-39",
+     "element": "div",
+     "text": "Vocals Screamed / Growled ; Group Chants",
+     "key": null
+    },
+    {
+     "id": "SONG-40",
+     "element": "div",
+     "text": "Rhythm Breakdowns",
+     "key": null
+    },
+    {
+     "id": "SONG-41",
+     "element": "div",
+     "text": "Instruments Distorted Guitar ; Clean Guitar ; Live Drums",
+     "key": null
+    },
+    {
+     "id": "SONG-42",
+     "element": "div",
+     "text": "Tempo · Key 143 BPM · D major",
+     "key": null
+    },
+    {
+     "id": "SONG-43",
+     "element": "h2",
+     "text": "You might also like",
+     "key": null
+    },
+    {
+     "id": "SONG-44",
+     "element": "button",
+     "text": "Similar message",
+     "key": null
+    },
+    {
+     "id": "SONG-45",
+     "element": "button",
+     "text": "Similar sound",
+     "key": null
+    },
+    {
+     "id": "SONG-46",
+     "element": "p",
+     "text": "Spotted a mistake? Tell us about a link that does not work or something wrong about this song.",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "ARTIST",
+   "title": "An artist page (sample artist; the artist's own data is not copy)",
+   "source": "frontend/src/components/ArtistDetailPage.jsx",
+   "route": "/artist/192",
+   "blocks": [
+    {
+     "id": "ARTIST-1",
+     "element": "button",
+     "text": "← Back",
+     "key": null
+    },
+    {
+     "id": "ARTIST-2",
+     "element": "button",
+     "text": "Share artist",
+     "key": null
+    },
+    {
+     "id": "ARTIST-3",
+     "element": "div",
+     "text": "Open in Spotify",
+     "key": null
+    },
+    {
+     "id": "ARTIST-4",
+     "element": "h1",
+     "text": "Abattoirblues",
+     "key": null
+    },
+    {
+     "id": "ARTIST-5",
+     "element": "div",
+     "text": "melodic hardcore",
+     "key": null
+    },
+    {
+     "id": "ARTIST-6",
+     "element": "div",
+     "text": "Songs 7",
+     "key": null
+    },
+    {
+     "id": "ARTIST-7",
+     "element": "div",
+     "text": "Albums 1",
+     "key": null
+    },
+    {
+     "id": "ARTIST-8",
+     "element": "div",
+     "text": "Spotify followers 86",
+     "key": null
+    },
+    {
+     "id": "ARTIST-9",
+     "element": "h2",
+     "text": "Songs (7)",
+     "key": null
+    },
+    {
+     "id": "ARTIST-10",
+     "element": "button",
+     "text": "Add all 7 songs to my playlist",
+     "key": null
+    },
+    {
+     "id": "ARTIST-11",
+     "element": "p",
+     "text": "Spotted a mistake? Tell us about something wrong about this artist or whether the band is vegan.",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "PLAYLIST",
+   "title": "My playlist",
+   "source": "frontend/src/pages/MyPlaylistPage.jsx",
+   "route": "/my-playlist",
+   "blocks": [
+    {
+     "id": "PLAYLIST-1",
+     "element": "h1",
+     "text": "My playlist",
+     "key": null
+    },
+    {
+     "id": "PLAYLIST-2",
+     "element": "p",
+     "text": "0 songs",
+     "key": null
+    },
+    {
+     "id": "PLAYLIST-3",
+     "element": "p",
+     "text": "Saved in this browser only.",
+     "key": null
+    },
+    {
+     "id": "PLAYLIST-4",
+     "element": "p",
+     "text": "Your playlist is empty. Press Add on a song to start one.",
+     "key": null
+    },
+    {
+     "id": "PLAYLIST-5",
+     "element": "p",
+     "text": "Browse songs or explore the collection.",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "SUGGEST",
+   "title": "Suggest",
+   "source": "frontend/src/pages/SuggestPage.jsx",
+   "route": "/suggest",
+   "blocks": [
+    {
+     "id": "SUGGEST-1",
+     "element": "h1",
+     "text": "Suggest a song",
+     "key": null
+    },
+    {
+     "id": "SUGGEST-2",
+     "element": "p",
+     "text": "Suggestions are read by a person before anything changes. No account is needed.",
+     "key": null
+    },
+    {
+     "id": "SUGGEST-3",
+     "element": "p",
+     "text": "needed before you can send",
+     "key": null
+    },
+    {
+     "id": "SUGGEST-4",
+     "element": "label",
+     "text": "Song title",
+     "key": null
+    },
+    {
+     "id": "SUGGEST-5",
+     "element": "label",
+     "text": "Artist",
+     "key": null
+    },
+    {
+     "id": "SUGGEST-6",
+     "element": "label",
+     "text": "Album",
+     "key": null
+    },
+    {
+     "id": "SUGGEST-7",
+     "element": "label",
+     "text": "Year",
+     "key": null
+    },
+    {
+     "id": "SUGGEST-8",
+     "element": "label",
+     "text": "A link to the song (optional)",
+     "key": null
+    },
+    {
+     "id": "SUGGEST-9",
+     "element": "label",
+     "text": "Anything else we should know",
+     "key": null
+    },
+    {
+     "id": "SUGGEST-10",
+     "element": "button",
+     "text": "Send",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "ABOUT",
+   "title": "About",
+   "source": "backend/data/about.md (served live; bundled fallback is the same file)",
+   "route": "/about",
+   "blocks": [
+    {
+     "id": "ABOUT-1",
+     "element": "h1",
+     "text": "About The Vegan Playlist",
+     "key": null
+    },
+    {
+     "id": "ABOUT-2",
+     "element": "nav",
+     "text": "About How the analysis works Reference",
+     "key": null
+    },
+    {
+     "id": "ABOUT-3",
+     "element": "p",
+     "text": "Since 2017 I've been collecting songs about animals, animal liberation, and veganism.",
+     "key": null
+    },
+    {
+     "id": "ABOUT-4",
+     "element": "h2",
+     "text": "The Purpose",
+     "key": null
+    },
+    {
+     "id": "ABOUT-5",
+     "element": "p",
+     "text": "The Vegan Playlist is a searchable database of songs with vegan, animal-rights, animal-liberation, care, and appreciation themes.",
+     "key": null
+    },
+    {
+     "id": "ABOUT-6",
+     "element": "p",
+     "text": "Music has power and can deeply effect how we feel and think. Song lyrics tell stories and motivate action, they can demand justice and drive passion, and we can learn from them.",
+     "key": null
+    },
+    {
+     "id": "ABOUT-7",
+     "element": "p",
+     "text": "I started collecting songs about animals, veganism, animal liberation, and activism becuse they inspired me. Their pleas for justice and unflinching conviction that animals matter articulated what I feel. I wanted to find as many songs as I could.",
+     "key": null
+    },
+    {
+     "id": "ABOUT-8",
+     "element": "p",
+     "text": "When I started looking I found hundreds of songs that advocated for animals. Songs that I thought others might find inspiration in or learn from. They include many genres, cover dozens of topics and messages.",
+     "key": null
+    },
+    {
+     "id": "ABOUT-9",
+     "element": "p",
+     "text": "A simple long list of songs wasn't really accessible because it didn't allow people to find the type of song they were looking for. So I decided to make the songs accessible to others by categorising them by their sound and lyrics.",
+     "key": null
+    },
+    {
+     "id": "ABOUT-10",
+     "element": "p",
+     "text": "Right now it holds 1,357 songs by 643 artists.",
+     "key": null
+    },
+    {
+     "id": "ABOUT-11",
+     "element": "h2",
+     "text": "What we include",
+     "key": null
+    },
+    {
+     "id": "ABOUT-12",
+     "element": "li",
+     "text": "Songs that directly advocate for animal rights and liberation",
+     "key": null
+    },
+    {
+     "id": "ABOUT-13",
+     "element": "li",
+     "text": "Songs that promote plant-based living and veganism",
+     "key": null
+    },
+    {
+     "id": "ABOUT-14",
+     "element": "li",
+     "text": "Songs addressing environmental issues tied to animal agriculture",
+     "key": null
+    },
+    {
+     "id": "ABOUT-15",
+     "element": "li",
+     "text": "Songs of compassion and empathy for animals",
+     "key": null
+    },
+    {
+     "id": "ABOUT-16",
+     "element": "li",
+     "text": "Songs that critique animal exploitation",
+     "key": null
+    },
+    {
+     "id": "ABOUT-17",
+     "element": "h2",
+     "text": "Our approach",
+     "key": null
+    },
+    {
+     "id": "ABOUT-18",
+     "element": "p",
+     "text": "Every song is described along several dimensions, so you can find music by what it says and how it says it:",
+     "key": null
+    },
+    {
+     "id": "ABOUT-19",
+     "element": "li",
+     "text": "Advocacy style: direct, educational, subtle, or storytelling",
+     "key": null
+    },
+    {
+     "id": "ABOUT-20",
+     "element": "li",
+     "text": "Animal focus: all animals, a domain such as factory farming, or specific species",
+     "key": null
+    },
+    {
+     "id": "ABOUT-21",
+     "element": "li",
+     "text": "Themes: animal rights, health, ethics",
+     "key": null
+    },
+    {
+     "id": "ABOUT-22",
+     "element": "li",
+     "text": "Musical genre: rock, hip-hop, punk, electronic, and more",
+     "key": null
+    },
+    {
+     "id": "ABOUT-23",
+     "element": "p",
+     "text": "For how those descriptions are actually produced — and where AI is involved — see How the analysis works.",
+     "key": null
+    },
+    {
+     "id": "ABOUT-24",
+     "element": "h2",
+     "text": "Get involved",
+     "key": null
+    },
+    {
+     "id": "ABOUT-25",
+     "element": "p",
+     "text": "Know a song with vegan, animal-rights/liberation, or animal-appreciation themes we're missing? Suggest it — together we can build the most complete collection of animal advocacy music.",
+     "key": null
+    },
+    {
+     "id": "ABOUT-26",
+     "element": "div",
+     "text": "Suggest a song",
+     "key": null
+    },
+    {
+     "id": "ABOUT-27",
+     "element": "div",
+     "text": "1,357 Songs curated",
+     "key": null
+    },
+    {
+     "id": "ABOUT-28",
+     "element": "div",
+     "text": "2017 Playlist started",
+     "key": null
+    },
+    {
+     "id": "ABOUT-29",
+     "element": "div",
+     "text": "643 Artists featured",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "ANALYSIS",
+   "title": "About > How the analysis works",
+   "source": "backend/data/analysis.md",
+   "route": "/about/analysis",
+   "blocks": [
+    {
+     "id": "ANALYSIS-1",
+     "element": "h1",
+     "text": "About The Vegan Playlist",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-2",
+     "element": "nav",
+     "text": "About How the analysis works Reference",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-3",
+     "element": "p",
+     "text": "Every song here is described in three ways: by what its lyrics say, by how its recording sounds, and by where it sits relative to every other song. This page explains how each of those is produced, and says plainly which parts involve AI.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-4",
+     "element": "h2",
+     "text": "The codebooks are human work",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-5",
+     "element": "p",
+     "text": "Before anything could be coded, there had to be something to code it with. The taxonomy behind this site — the themes, the subjects, the kinds of advocacy, the moral framings — was designed, tested and revised over multiple rounds until it described this music rather than music in general. That is the part with a person's judgement in it, and everything below depends on it.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-6",
+     "element": "p",
+     "text": "You can read the whole vocabulary, definition by definition, on the Reference page.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-7",
+     "element": "h2",
+     "text": "Reading the lyrics",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-8",
+     "element": "p",
+     "text": "A large language model reads each song's lyrics and applies that codebook: it picks the thematic codes that fit, and makes a set of judgements about how the song speaks — its narrative perspective, its tone, how direct it is, who it seems to be addressing.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-9",
+     "element": "p",
+     "text": "Each song shows its most recent coding pass. When the codebook improves and the songs are coded again, what a song carries can change.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-10",
+     "element": "h2",
+     "text": "Listening to the sound",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-11",
+     "element": "p",
+     "text": "The sound of each song is described by an AI model that listens to the recording itself. It applies a second codebook, written by hand like the first, covering the mood of the music, its intensity, its production style, its vocal delivery, its rhythm, its instruments, how it moves from start to finish, and any non-musical audio samples in it (a speech clip, a news report, animal sounds). It also writes a one-sentence summary of how the track sounds. The Reference page lists every code with its definition.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-12",
+     "element": "p",
+     "text": "Alongside that, audio-analysis software measures the things that can be measured directly: the tempo, the loudness and an estimate of the musical key. Those are numbers taken from the waveform, not judgements, although a key estimate in particular can be wrong.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-13",
+     "element": "p",
+     "text": "Where a song contains audio samples, whether their details appear on its page is the curator's decision.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-14",
+     "element": "h2",
+     "text": "Placing songs next to each other",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-15",
+     "element": "p",
+     "text": "Each song's lyrics are turned into an embedding — a long list of numbers that puts songs saying similar things near one another. That embedding is what positions a song on the Explore map's Thematic space. Its Sound space is positioned by an audio model's reading of the recording together with the sound codes, and its Holistic space using both the lyric reading and the audio reading. The map is a flattened picture of whichever space you're looking at, and the \"You might also like\" suggestions on a song page read from the same sources directly.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-16",
+     "element": "p",
+     "text": "There are two of those, and they measure different things. One compares what songs say, using the lyric embedding; the other compares what they sound like, using that audio reading. A song can be a close match on one and nowhere near on the other, which is usually the interesting case.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-17",
+     "element": "h2",
+     "text": "Where the rest of the information comes from",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-18",
+     "element": "p",
+     "text": "A song's genre starts from Spotify's genre for the artist; the curator can set it by hand or accept the genre the AI hears in the audio, and the choice is recorded. Album and release date come from Spotify.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-19",
+     "element": "p",
+     "text": "The mood badge on a song card is the first mood the AI hears in the recording. Languages and the highlighted lyrics on a song page are entered by hand.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-20",
+     "element": "h2",
+     "text": "Where AI is used",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-21",
+     "element": "p",
+     "text": "Plainly, so there is no guessing:",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-22",
+     "element": "li",
+     "text": "The codebooks — human. Designed and revised by a person over multiple rounds.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-23",
+     "element": "li",
+     "text": "The per-song lyric coding — AI. A language model applies the codebook to each song.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-24",
+     "element": "li",
+     "text": "The per-song sound coding — AI. A Gemini model listens to the audio and applies the sound codebook, and writes the sound summary. Tempo, loudness and key — measured by software. The audio reading also places a song on the Explore map's Sound space and drives the \"Similar sound\" tab on a song page.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-25",
+     "element": "li",
+     "text": "The song positions and similarity everywhere else — AI. An embedding model reading the lyrics; it drives the \"Similar message\" tab and the Explore map's Thematic space. The Holistic space is positioned using both that lyric reading and the audio reading.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-26",
+     "element": "li",
+     "text": "Curation — human. Which songs are here at all, and whether a song belongs, is always a person's decision.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-27",
+     "element": "p",
+     "text": "As of December 2026, each song's most recent coding pass came from gemini-4-hydrogen and gemini-3.5-flash-lite. The sound analysis dates from December 2026 and came from gemini-4-hydrogen.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-28",
+     "element": "h2",
+     "text": "What this doesn't tell you",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-29",
+     "element": "p",
+     "text": "Not every song has been analysed. 1,013 of 1,357 songs currently carry a coding pass (75%), and 1,315 appear on the Explore map. The rest are in the collection and searchable, but have no codes yet.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-30",
+     "element": "p",
+     "text": "Not every song has been listened to. 1,297 of 1,357 songs have a sound analysis (96%). Some recordings could not be fetched, so those songs have no sound description yet.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-31",
+     "element": "p",
+     "text": "The per-song coding is machine-generated and currently unchecked. The codebooks were built and refined by hand, but no one has gone through song by song to confirm that the model applied them correctly. Human checking — and human coding — may follow.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-32",
+     "element": "p",
+     "text": "The sound coding is machine-generated and unchecked, like the lyric coding. The key estimate is the least reliable number on a song page.",
+     "key": null
+    },
+    {
+     "id": "ANALYSIS-33",
+     "element": "p",
+     "text": "The codes describe what a song says, not whether it is any good. Nothing here is a rating.",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "REF",
+   "title": "About > Reference (intro and headings; the glossary entries are codebook data)",
+   "source": "frontend/src/pages/about/AnalysisReference.jsx, backend/data/master_metadata_codebook.json, acoustic_codebook.json",
+   "route": "/about/reference",
+   "blocks": [
+    {
+     "id": "REF-1",
+     "element": "h1",
+     "text": "About The Vegan Playlist",
+     "key": null
+    },
+    {
+     "id": "REF-2",
+     "element": "nav",
+     "text": "About How the analysis works Reference",
+     "key": null
+    },
+    {
+     "id": "REF-3",
+     "element": "p",
+     "text": "Every word the site uses to describe a song, with its definition and how many songs currently carry it. Terms no song carries yet are listed too — the vocabulary is larger than the part of the collection that has been coded. How these are produced is on How the analysis works.",
+     "key": null
+    },
+    {
+     "id": "REF-4",
+     "element": "nav",
+     "text": "Themes The lyrics Sound",
+     "key": null
+    },
+    {
+     "id": "REF-5",
+     "element": "h2",
+     "text": "Themes",
+     "key": null
+    },
+    {
+     "id": "REF-6",
+     "element": "button",
+     "text": "Core Sentiments & Themes",
+     "key": null
+    },
+    {
+     "id": "REF-7",
+     "element": "button",
+     "text": "Targets & Species",
+     "key": null
+    },
+    {
+     "id": "REF-8",
+     "element": "button",
+     "text": "Actions & Advocacy",
+     "key": null
+    },
+    {
+     "id": "REF-9",
+     "element": "button",
+     "text": "Moral Frames & Ethical Justifications",
+     "key": null
+    },
+    {
+     "id": "REF-10",
+     "element": "h2",
+     "text": "The lyrics",
+     "key": null
+    },
+    {
+     "id": "REF-11",
+     "element": "button",
+     "text": "Point of view",
+     "key": null
+    },
+    {
+     "id": "REF-12",
+     "element": "button",
+     "text": "Attitude",
+     "key": null
+    },
+    {
+     "id": "REF-13",
+     "element": "button",
+     "text": "How direct",
+     "key": null
+    },
+    {
+     "id": "REF-14",
+     "element": "button",
+     "text": "How central",
+     "key": null
+    },
+    {
+     "id": "REF-15",
+     "element": "button",
+     "text": "Speaking to",
+     "key": null
+    },
+    {
+     "id": "REF-16",
+     "element": "button",
+     "text": "Emotions",
+     "key": null
+    },
+    {
+     "id": "REF-17",
+     "element": "h2",
+     "text": "Sound",
+     "key": null
+    },
+    {
+     "id": "REF-18",
+     "element": "button",
+     "text": "Musical mood",
+     "key": null
+    },
+    {
+     "id": "REF-19",
+     "element": "button",
+     "text": "Intensity",
+     "key": null
+    },
+    {
+     "id": "REF-20",
+     "element": "button",
+     "text": "Production",
+     "key": null
+    },
+    {
+     "id": "REF-21",
+     "element": "button",
+     "text": "Dynamics",
+     "key": null
+    },
+    {
+     "id": "REF-22",
+     "element": "button",
+     "text": "Vocals",
+     "key": null
+    },
+    {
+     "id": "REF-23",
+     "element": "button",
+     "text": "Rhythm",
+     "key": null
+    },
+    {
+     "id": "REF-24",
+     "element": "button",
+     "text": "Instruments",
+     "key": null
+    },
+    {
+     "id": "REF-25",
+     "element": "button",
+     "text": "Audio samples",
+     "key": null
+    },
+    {
+     "id": "REF-26",
+     "element": "button",
+     "text": "Measured by software",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "ACCESS",
+   "title": "Accessibility statement",
+   "source": "backend/data/accessibility.md",
+   "route": "/accessibility",
+   "blocks": [
+    {
+     "id": "ACCESS-1",
+     "element": "h1",
+     "text": "Accessibility",
+     "key": null
+    },
+    {
+     "id": "ACCESS-2",
+     "element": "h2",
+     "text": "Our aim",
+     "key": null
+    },
+    {
+     "id": "ACCESS-3",
+     "element": "p",
+     "text": "We want The Vegan Playlist to be usable by everyone, including people who use a keyboard, a screen reader, zoom or a phone. We aim to meet the Web Content Accessibility Guidelines (WCAG) 2.2, level AA. We have not had the site audited by an outside expert, and we do not claim it is perfect. What follows is what we checked and what we know is still limited.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-4",
+     "element": "h2",
+     "text": "What we checked",
+     "key": null
+    },
+    {
+     "id": "ACCESS-5",
+     "element": "p",
+     "text": "Last reviewed: 20 December 2026.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-6",
+     "element": "li",
+     "text": "Automated checks. We ran the axe-core accessibility checker on every public page, both on a desktop-width window and on a phone-width window, and fixed what it found.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-7",
+     "element": "li",
+     "text": "Keyboard. We used the main journeys with the keyboard alone: browsing and searching, opening a song or an artist, the Suggest form, the Explore map, Words, the Data charts and the Stories.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-8",
+     "element": "li",
+     "text": "Zoom and narrow screens. We checked that every public page fits a 320 pixel wide window without scrolling sideways, and that text still reads when its spacing is increased.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-9",
+     "element": "li",
+     "text": "Not tested. We did not test with a real screen reader (such as NVDA, JAWS, VoiceOver or TalkBack) or on a physical phone, and we only tested in Chrome. Please treat the screen reader and phone experience as less certain than the rest.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-10",
+     "element": "h2",
+     "text": "What works",
+     "key": null
+    },
+    {
+     "id": "ACCESS-11",
+     "element": "li",
+     "text": "A \"Skip to main content\" link is the first thing a keyboard user reaches, and every page has a clear title and one main heading.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-12",
+     "element": "li",
+     "text": "Every button, link and form control can be reached and used with the keyboard, and the focus outline is visible. The one visual exception is the dots on the Explore map, see below.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-13",
+     "element": "li",
+     "text": "Song, artist and playlist cards are real links, not clickable boxes.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-14",
+     "element": "li",
+     "text": "Every chart on the Data and Stories pages has a Table view with the same numbers. On a narrow screen the table is shown instead of the picture.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-15",
+     "element": "li",
+     "text": "The Explore map can be moved and zoomed without dragging: arrow keys move it, plus and minus zoom, 0 resets, and there are on-screen buttons.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-16",
+     "element": "li",
+     "text": "Charts do not rely on colour alone: the important marks also have a label, a ring or a different shape.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-17",
+     "element": "li",
+     "text": "If your device asks for reduced motion, the site's animations and transitions are switched off or made instant.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-18",
+     "element": "li",
+     "text": "Text and controls meet the contrast levels WCAG asks for, and buttons and other controls are at least 24 pixels tall.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-19",
+     "element": "h2",
+     "text": "Known limitations",
+     "key": null
+    },
+    {
+     "id": "ACCESS-20",
+     "element": "li",
+     "text": "The Explore map is a visual tool. Each dot is a song positioned by how similar it is to the others, and its colour shows a property such as the genre or the intensity. There is no text list of every dot. To get the same information without seeing the map, type a title or artist into \"Find a song\", choose a match from the list, and read the selected song card, which states the song's colour category in words. Song pages hold the full detail for every song. The 3D view is turned with the arrow keys.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-21",
+     "element": "li",
+     "text": "The Words picture is drawn on a canvas. The same words are available as a list of buttons that you can reach with the keyboard or a screen reader.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-22",
+     "element": "li",
+     "text": "The Data and Stories charts are drawings, and we do not describe every mark in them. Use the Table view for the exact figures.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-23",
+     "element": "li",
+     "text": "Embedded and third-party parts are not ours. The YouTube video player on song pages and the Cloudflare check on the Suggest form are made by other companies and we cannot change how accessible they are. If the Suggest form's check does not work for you, email us instead (see below).",
+     "key": null
+    },
+    {
+     "id": "ACCESS-24",
+     "element": "li",
+     "text": "The curator's private tools (the admin area) are not part of this review.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-25",
+     "element": "h2",
+     "text": "Tell us about a problem",
+     "key": null
+    },
+    {
+     "id": "ACCESS-26",
+     "element": "p",
+     "text": "If something on the site is hard or impossible for you to use, please tell us. It helps if you say which page it was, what you were trying to do, and what you use (for example your browser and any assistive technology). We will do our best to fix it and to reply.",
+     "key": null
+    },
+    {
+     "id": "ACCESS-27",
+     "element": "p",
+     "text": "Email: theveganplaylist@gmail.com",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "EXPLORE",
+   "title": "Explore landing",
+   "source": "frontend/src/utils/exploreOptions.js, frontend/src/pages/ExploreLanding.jsx",
+   "route": "/explore",
+   "blocks": [
+    {
+     "id": "EXPLORE-1",
+     "element": "h1",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "EXPLORE-2",
+     "element": "p",
+     "text": "Five ways into the catalogue.",
+     "key": "explore.lead"
+    },
+    {
+     "id": "EXPLORE-3",
+     "element": "h2",
+     "text": "World map",
+     "key": null
+    },
+    {
+     "id": "EXPLORE-4",
+     "element": "p",
+     "text": "Where the artists come from: a globe that unfolds into a map, and a hex map where one hexagon is one song.",
+     "key": "explore.hint.world"
+    },
+    {
+     "id": "EXPLORE-5",
+     "element": "h2",
+     "text": "Song map",
+     "key": null
+    },
+    {
+     "id": "EXPLORE-6",
+     "element": "p",
+     "text": "Every song as a dot, placed by how alike they sound or what they say. Zoom in, take a guided walk, or view it in 3D.",
+     "key": "explore.hint.map"
+    },
+    {
+     "id": "EXPLORE-7",
+     "element": "h2",
+     "text": "Data",
+     "key": null
+    },
+    {
+     "id": "EXPLORE-8",
+     "element": "p",
+     "text": "Charts of the whole catalogue by decade and genre: who sings what, and how it changed.",
+     "key": "explore.hint.data"
+    },
+    {
+     "id": "EXPLORE-9",
+     "element": "h2",
+     "text": "Words",
+     "key": null
+    },
+    {
+     "id": "EXPLORE-10",
+     "element": "p",
+     "text": "The words songs actually use, in islands. Click words to narrow to the songs that use them.",
+     "key": "explore.hint.words"
+    },
+    {
+     "id": "EXPLORE-11",
+     "element": "h2",
+     "text": "Stories",
+     "key": null
+    },
+    {
+     "id": "EXPLORE-12",
+     "element": "p",
+     "text": "Short guided reads, one question each, answered with charts and songs.",
+     "key": "explore.hint.stories"
+    }
+   ]
+  },
+  {
+   "id": "MAP",
+   "title": "Explore > Song map",
+   "source": "frontend/src/components/explore/ExploreMap.jsx and its parts",
+   "route": "/explore/map",
+   "blocks": [
+    {
+     "id": "MAP-1",
+     "element": "h1",
+     "text": "Song map",
+     "key": null
+    },
+    {
+     "id": "MAP-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "MAP-3",
+     "element": "button",
+     "text": "Thematic",
+     "key": null
+    },
+    {
+     "id": "MAP-4",
+     "element": "button",
+     "text": "Sound",
+     "key": null
+    },
+    {
+     "id": "MAP-5",
+     "element": "button",
+     "text": "Holistic",
+     "key": null
+    },
+    {
+     "id": "MAP-6",
+     "element": "label",
+     "text": "Colour by",
+     "key": null
+    },
+    {
+     "id": "MAP-7",
+     "element": "label",
+     "text": "Find a song",
+     "key": null
+    },
+    {
+     "id": "MAP-8",
+     "element": "div",
+     "text": "Space",
+     "key": null
+    },
+    {
+     "id": "MAP-9",
+     "element": "p",
+     "text": "Positioned by an analysis of the lyrics.",
+     "key": null
+    },
+    {
+     "id": "MAP-10",
+     "element": "button",
+     "text": "2D",
+     "key": null
+    },
+    {
+     "id": "MAP-11",
+     "element": "button",
+     "text": "3D",
+     "key": null
+    },
+    {
+     "id": "MAP-12",
+     "element": "button",
+     "text": "Reset",
+     "key": null
+    },
+    {
+     "id": "MAP-13",
+     "element": "button",
+     "text": "Labels",
+     "key": null
+    },
+    {
+     "id": "MAP-14",
+     "element": "button",
+     "text": "Lines",
+     "key": null
+    },
+    {
+     "id": "MAP-15",
+     "element": "button",
+     "text": "Play",
+     "key": null
+    },
+    {
+     "id": "MAP-16",
+     "element": "div",
+     "text": "All years",
+     "key": null
+    },
+    {
+     "id": "MAP-17",
+     "element": "div",
+     "text": "Intensity",
+     "key": null
+    },
+    {
+     "id": "MAP-18",
+     "element": "button",
+     "text": "Quiet (39)",
+     "key": null
+    },
+    {
+     "id": "MAP-19",
+     "element": "button",
+     "text": "Moderate (140)",
+     "key": null
+    },
+    {
+     "id": "MAP-20",
+     "element": "button",
+     "text": "Energetic (218)",
+     "key": null
+    },
+    {
+     "id": "MAP-21",
+     "element": "button",
+     "text": "Heavy (460)",
+     "key": null
+    },
+    {
+     "id": "MAP-22",
+     "element": "button",
+     "text": "Extreme (138)",
+     "key": null
+    },
+    {
+     "id": "MAP-23",
+     "element": "button",
+     "text": "Not coded (18)",
+     "key": null
+    },
+    {
+     "id": "MAP-24",
+     "element": "div",
+     "text": "Selected",
+     "key": null
+    },
+    {
+     "id": "MAP-25",
+     "element": "p",
+     "text": "Click a song to see what it is.",
+     "key": null
+    },
+    {
+     "id": "MAP-26",
+     "element": "p",
+     "text": "Showing 1,013 of 1,357 songs — only songs the analysis has mapped appear here.",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "WORLD",
+   "title": "Explore > World map",
+   "source": "frontend/src/components/explore/world/*.jsx",
+   "route": "/explore/world",
+   "blocks": [
+    {
+     "id": "WORLD-1",
+     "element": "h1",
+     "text": "World map",
+     "key": null
+    },
+    {
+     "id": "WORLD-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "WORLD-3",
+     "element": "button",
+     "text": "Globe / map",
+     "key": null
+    },
+    {
+     "id": "WORLD-4",
+     "element": "button",
+     "text": "World hex",
+     "key": null
+    },
+    {
+     "id": "WORLD-5",
+     "element": "button",
+     "text": "Globe",
+     "key": null
+    },
+    {
+     "id": "WORLD-6",
+     "element": "button",
+     "text": "Flat",
+     "key": null
+    },
+    {
+     "id": "WORLD-7",
+     "element": "button",
+     "text": "Songs",
+     "key": null
+    },
+    {
+     "id": "WORLD-8",
+     "element": "button",
+     "text": "Artists",
+     "key": null
+    },
+    {
+     "id": "WORLD-9",
+     "element": "button",
+     "text": "Map",
+     "key": null
+    },
+    {
+     "id": "WORLD-10",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "WORLD-11",
+     "element": "button",
+     "text": "Find",
+     "key": null
+    },
+    {
+     "id": "WORLD-12",
+     "element": "button",
+     "text": "Layers",
+     "key": null
+    },
+    {
+     "id": "WORLD-13",
+     "element": "h2",
+     "text": "Colour by",
+     "key": null
+    },
+    {
+     "id": "WORLD-14",
+     "element": "button",
+     "text": "Genre",
+     "key": null
+    },
+    {
+     "id": "WORLD-15",
+     "element": "button",
+     "text": "Vocals",
+     "key": null
+    },
+    {
+     "id": "WORLD-16",
+     "element": "button",
+     "text": "Tone",
+     "key": null
+    },
+    {
+     "id": "WORLD-17",
+     "element": "button",
+     "text": "Metal 296",
+     "key": null
+    },
+    {
+     "id": "WORLD-18",
+     "element": "button",
+     "text": "Punk 128",
+     "key": null
+    },
+    {
+     "id": "WORLD-19",
+     "element": "button",
+     "text": "Hardcore 119",
+     "key": null
+    },
+    {
+     "id": "WORLD-20",
+     "element": "button",
+     "text": "Folk 48",
+     "key": null
+    },
+    {
+     "id": "WORLD-21",
+     "element": "button",
+     "text": "Rock 41",
+     "key": null
+    },
+    {
+     "id": "WORLD-22",
+     "element": "button",
+     "text": "Hip-Hop 29",
+     "key": null
+    },
+    {
+     "id": "WORLD-23",
+     "element": "button",
+     "text": "Blues 17",
+     "key": null
+    },
+    {
+     "id": "WORLD-24",
+     "element": "button",
+     "text": "Other 77",
+     "key": null
+    },
+    {
+     "id": "WORLD-25",
+     "element": "button",
+     "text": "Not coded 4",
+     "key": null
+    },
+    {
+     "id": "WORLD-26",
+     "element": "h2",
+     "text": "Shade countries by",
+     "key": null
+    },
+    {
+     "id": "WORLD-27",
+     "element": "button",
+     "text": "Off",
+     "key": null
+    },
+    {
+     "id": "WORLD-28",
+     "element": "button",
+     "text": "Tempo",
+     "key": null
+    },
+    {
+     "id": "WORLD-29",
+     "element": "button",
+     "text": "Loudness",
+     "key": null
+    },
+    {
+     "id": "WORLD-30",
+     "element": "button",
+     "text": "Count",
+     "key": null
+    },
+    {
+     "id": "WORLD-31",
+     "element": "button",
+     "text": "Play",
+     "key": null
+    },
+    {
+     "id": "WORLD-32",
+     "element": "label",
+     "text": "First year",
+     "key": null
+    },
+    {
+     "id": "WORLD-33",
+     "element": "label",
+     "text": "Last year",
+     "key": null
+    },
+    {
+     "id": "WORLD-34",
+     "element": "output",
+     "text": "1967 to 2026",
+     "key": null
+    },
+    {
+     "id": "WORLD-35",
+     "element": "p",
+     "text": "759 of 1,357 songs placed on a country · 265 of 643 artists.",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "DATA",
+   "title": "Explore > Data landing",
+   "source": "frontend/src/utils/dataLenses.js, frontend/src/components/explore/data/DataLanding.jsx",
+   "route": "/explore/data",
+   "blocks": [
+    {
+     "id": "DATA-1",
+     "element": "h1",
+     "text": "Data",
+     "key": null
+    },
+    {
+     "id": "DATA-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "DATA-3",
+     "element": "p",
+     "text": "Choose a question to explore the catalogue. Marks in each view open the songs behind them.",
+     "key": null
+    },
+    {
+     "id": "DATA-4",
+     "element": "h2",
+     "text": "How do the genres sound?",
+     "key": null
+    },
+    {
+     "id": "DATA-5",
+     "element": "p",
+     "text": "Every song placed by speed or loudness, grouped by genre or voice.",
+     "key": null
+    },
+    {
+     "id": "DATA-6",
+     "element": "div",
+     "text": "Sound · 1,297 songs Open view →",
+     "key": null
+    },
+    {
+     "id": "DATA-7",
+     "element": "h2",
+     "text": "How has the catalogue shifted across the decades?",
+     "key": null
+    },
+    {
+     "id": "DATA-8",
+     "element": "p",
+     "text": "Decade rankings on top, five-year volume below, with a shared era scrubber.",
+     "key": null
+    },
+    {
+     "id": "DATA-9",
+     "element": "div",
+     "text": "History · 1967–2026 Open view →",
+     "key": null
+    },
+    {
+     "id": "DATA-10",
+     "element": "h2",
+     "text": "Which sounds carry which messages?",
+     "key": null
+    },
+    {
+     "id": "DATA-11",
+     "element": "p",
+     "text": "Compare voices, genres and moods against lyrical attitudes, or build your own grid.",
+     "key": null
+    },
+    {
+     "id": "DATA-12",
+     "element": "div",
+     "text": "Sound × Message · 995 songs Open view →",
+     "key": null
+    },
+    {
+     "id": "DATA-13",
+     "element": "h2",
+     "text": "Which animals and industries do songs talk about?",
+     "key": null
+    },
+    {
+     "id": "DATA-14",
+     "element": "p",
+     "text": "Song-packed clusters, with the genres that focus on each target highlighted.",
+     "key": null
+    },
+    {
+     "id": "DATA-15",
+     "element": "div",
+     "text": "Targets · 1,013 songs Open view →",
+     "key": null
+    },
+    {
+     "id": "DATA-16",
+     "element": "h2",
+     "text": "Who is holding the mic?",
+     "key": null
+    },
+    {
+     "id": "DATA-17",
+     "element": "p",
+     "text": "How emotions, vocals and genres shift from outside critic to captive animal or oppressor.",
+     "key": null
+    },
+    {
+     "id": "DATA-18",
+     "element": "div",
+     "text": "Perspectives · 1,013 songs Open view →",
+     "key": null
+    },
+    {
+     "id": "DATA-19",
+     "element": "h2",
+     "text": "Which ideas travel together?",
+     "key": null
+    },
+    {
+     "id": "DATA-20",
+     "element": "p",
+     "text": "Which themes and moral arguments share the same songs, and which stand alone.",
+     "key": null
+    },
+    {
+     "id": "DATA-21",
+     "element": "div",
+     "text": "Ideas · 1,013 songs Open view →",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "OVERTIME",
+   "title": "Data > Over time",
+   "source": "frontend/src/components/explore/data/OverTimeLens.jsx, overTimeText.js",
+   "route": "/explore/data/over-time",
+   "blocks": [
+    {
+     "id": "OVERTIME-1",
+     "element": "h1",
+     "text": "Data",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-3",
+     "element": "nav",
+     "text": "← All views Sound Shape Over Time Punchcard Animals & Industries Holding the Mic Theme Arcs",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-4",
+     "element": "button",
+     "text": "Genres",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-5",
+     "element": "button",
+     "text": "Voices",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-6",
+     "element": "button",
+     "text": "Attitudes",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-7",
+     "element": "button",
+     "text": "Flowing stream",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-8",
+     "element": "button",
+     "text": "100% share",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-9",
+     "element": "button",
+     "text": "Metal",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-10",
+     "element": "button",
+     "text": "Punk",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-11",
+     "element": "button",
+     "text": "Hardcore",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-12",
+     "element": "button",
+     "text": "Hip-Hop",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-13",
+     "element": "button",
+     "text": "Rock",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-14",
+     "element": "button",
+     "text": "Folk",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-15",
+     "element": "button",
+     "text": "Other",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-16",
+     "element": "h2",
+     "text": "Decade rankings",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-17",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-18",
+     "element": "p",
+     "text": "Based on 1316 dated songs with a genre, in decades with at least 10 of them: 1980s (41), 1990s (108), 2000s (213), 2010s (485), 2020s (469). Rank 1 is the most common of the top 6.",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-19",
+     "element": "label",
+     "text": "Scrub era",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-20",
+     "element": "p",
+     "text": "2015–19 (295 songs): #1 Punk (27%) · #2 Metal (17%) · #3 Hardcore (16%)",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-21",
+     "element": "button",
+     "text": "View era songs",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-22",
+     "element": "h2",
+     "text": "Five-year eras",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-23",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "OVERTIME-24",
+     "element": "p",
+     "text": "Based on 1323 dated songs with a genre, in five-year eras (except ≤1979 and 2025–26). The stream is as thick as the era is large.",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "SOUND",
+   "title": "Data > Sound shape",
+   "source": "frontend/src/components/explore/data/SoundLens.jsx, soundText.js",
+   "route": "/explore/data/sound",
+   "blocks": [
+    {
+     "id": "SOUND-1",
+     "element": "h1",
+     "text": "Data",
+     "key": null
+    },
+    {
+     "id": "SOUND-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "SOUND-3",
+     "element": "nav",
+     "text": "← All views Sound Shape Over Time Punchcard Animals & Industries Holding the Mic Theme Arcs",
+     "key": null
+    },
+    {
+     "id": "SOUND-4",
+     "element": "button",
+     "text": "Speed (BPM)",
+     "key": null
+    },
+    {
+     "id": "SOUND-5",
+     "element": "button",
+     "text": "Loudness (LUFS)",
+     "key": null
+    },
+    {
+     "id": "SOUND-6",
+     "element": "button",
+     "text": "Genre",
+     "key": null
+    },
+    {
+     "id": "SOUND-7",
+     "element": "button",
+     "text": "Vocal style",
+     "key": null
+    },
+    {
+     "id": "SOUND-8",
+     "element": "h2",
+     "text": "Sound shape",
+     "key": null
+    },
+    {
+     "id": "SOUND-9",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "SOUND-10",
+     "element": "p",
+     "text": "1,285 of 1,297 sound-analysed songs have a measured speed. 12 songs have no steady beat and are not drawn. Each song is in one lane. 7 lanes: the 7 largest genres, each with at least 10 measured songs. 111 songs belong to smaller groups and are not drawn.",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "PUNCH",
+   "title": "Data > Punchcard",
+   "source": "frontend/src/components/explore/data/PunchcardLens.jsx, punchcardText.js",
+   "route": "/explore/data/punchcard",
+   "blocks": [
+    {
+     "id": "PUNCH-1",
+     "element": "h1",
+     "text": "Data",
+     "key": null
+    },
+    {
+     "id": "PUNCH-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "PUNCH-3",
+     "element": "nav",
+     "text": "← All views Sound Shape Over Time Punchcard Animals & Industries Holding the Mic Theme Arcs",
+     "key": null
+    },
+    {
+     "id": "PUNCH-4",
+     "element": "button",
+     "text": "Voice × Attitude",
+     "key": null
+    },
+    {
+     "id": "PUNCH-5",
+     "element": "button",
+     "text": "Genre × Attitude",
+     "key": null
+    },
+    {
+     "id": "PUNCH-6",
+     "element": "button",
+     "text": "Mood × Attitude",
+     "key": null
+    },
+    {
+     "id": "PUNCH-7",
+     "element": "button",
+     "text": "Decade × Actions",
+     "key": null
+    },
+    {
+     "id": "PUNCH-8",
+     "element": "button",
+     "text": "Build your own",
+     "key": null
+    },
+    {
+     "id": "PUNCH-9",
+     "element": "button",
+     "text": "% of row",
+     "key": null
+    },
+    {
+     "id": "PUNCH-10",
+     "element": "button",
+     "text": "Song count",
+     "key": null
+    },
+    {
+     "id": "PUNCH-11",
+     "element": "h2",
+     "text": "Punchcard",
+     "key": null
+    },
+    {
+     "id": "PUNCH-12",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "PUNCH-13",
+     "element": "p",
+     "text": "Stands out: at least 1.35× the average, 5+ songs Typical",
+     "key": null
+    },
+    {
+     "id": "PUNCH-14",
+     "element": "p",
+     "text": "Based on 994 songs carrying both Vocal style and Attitude. A song can appear in several cells. 2 groups with fewer than 10 songs are left out. Only the largest groups are drawn.",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "ANIMALS",
+   "title": "Data > Animals and industries",
+   "source": "frontend/src/components/explore/data/AnimalsLens.jsx, animalsText.js",
+   "route": "/explore/data/animals",
+   "blocks": [
+    {
+     "id": "ANIMALS-1",
+     "element": "h1",
+     "text": "Data",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-3",
+     "element": "nav",
+     "text": "← All views Sound Shape Over Time Punchcard Animals & Industries Holding the Mic Theme Arcs",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-4",
+     "element": "button",
+     "text": "Named animals",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-5",
+     "element": "button",
+     "text": "Industries",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-6",
+     "element": "button",
+     "text": "None (group colours)",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-7",
+     "element": "button",
+     "text": "Metal",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-8",
+     "element": "button",
+     "text": "Punk",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-9",
+     "element": "button",
+     "text": "Hardcore",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-10",
+     "element": "button",
+     "text": "Hip-Hop",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-11",
+     "element": "button",
+     "text": "Indictment",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-12",
+     "element": "button",
+     "text": "Mobilizing",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-13",
+     "element": "button",
+     "text": "Resistance",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-14",
+     "element": "button",
+     "text": "Lamentation",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-15",
+     "element": "button",
+     "text": "Aggressive",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-16",
+     "element": "button",
+     "text": "Empowering",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-17",
+     "element": "button",
+     "text": "Dark",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-18",
+     "element": "h2",
+     "text": "Animals & industries",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-19",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-20",
+     "element": "p",
+     "text": "1 dot = 1 song, coloured by group: Farmed Animals Companion & Lab Wild & Marine",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-21",
+     "element": "p",
+     "text": "Based on 1013 lyric-coded songs; 345 name an animal (34%) and 619 an industry (61%). Bubbles with fewer than 3 songs are left out (1 subject). A song that names several subjects is a dot in each: 524 dots stand for 345 songs.",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-22",
+     "element": "h3",
+     "text": "Cows",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-23",
+     "element": "div",
+     "text": "120 songs",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-24",
+     "element": "h4",
+     "text": "Top genres",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-25",
+     "element": "li",
+     "text": "Hip-Hop 30 of 120 (25%)",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-26",
+     "element": "li",
+     "text": "Punk 29 of 120 (24%)",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-27",
+     "element": "li",
+     "text": "Metal 14 of 120 (12%)",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-28",
+     "element": "h4",
+     "text": "Top attitudes",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-29",
+     "element": "li",
+     "text": "Indictment 58 of 120 (48%)",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-30",
+     "element": "li",
+     "text": "Philosophical 22 of 120 (18%)",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-31",
+     "element": "li",
+     "text": "Satirical 17 of 120 (14%)",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-32",
+     "element": "h4",
+     "text": "Paired industries",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-33",
+     "element": "li",
+     "text": "Dairy Farming 37 of 120 (31%)",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-34",
+     "element": "li",
+     "text": "Slaughterhouses 25 of 120 (21%)",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-35",
+     "element": "li",
+     "text": "Mass Slaughter 20 of 120 (17%)",
+     "key": null
+    },
+    {
+     "id": "ANIMALS-36",
+     "element": "button",
+     "text": "Open 120 songs",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "VOICES",
+   "title": "Data > Who is holding the mic",
+   "source": "frontend/src/components/explore/data/MicLens.jsx, micText.js",
+   "route": "/explore/data/voices",
+   "blocks": [
+    {
+     "id": "VOICES-1",
+     "element": "h1",
+     "text": "Data",
+     "key": null
+    },
+    {
+     "id": "VOICES-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "VOICES-3",
+     "element": "nav",
+     "text": "← All views Sound Shape Over Time Punchcard Animals & Industries Holding the Mic Theme Arcs",
+     "key": null
+    },
+    {
+     "id": "VOICES-4",
+     "element": "button",
+     "text": "Emotions",
+     "key": null
+    },
+    {
+     "id": "VOICES-5",
+     "element": "button",
+     "text": "Vocal delivery",
+     "key": null
+    },
+    {
+     "id": "VOICES-6",
+     "element": "button",
+     "text": "Genres",
+     "key": null
+    },
+    {
+     "id": "VOICES-7",
+     "element": "h2",
+     "text": "Holding the mic",
+     "key": null
+    },
+    {
+     "id": "VOICES-8",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "VOICES-9",
+     "element": "p",
+     "text": "Dot size = share of the voice's songs Stands out: at least 1.35× the average, 5+ songs Typical 10% 40% 80%",
+     "key": null
+    },
+    {
+     "id": "VOICES-10",
+     "element": "button",
+     "text": "Third-Person Critic",
+     "key": null
+    },
+    {
+     "id": "VOICES-11",
+     "element": "p",
+     "text": "Condemns society and slaughter from outside",
+     "key": null
+    },
+    {
+     "id": "VOICES-12",
+     "element": "div",
+     "text": "436 songs · 43%",
+     "key": null
+    },
+    {
+     "id": "VOICES-13",
+     "element": "div",
+     "text": "143 BPM -10.1 LUFS",
+     "key": null
+    },
+    {
+     "id": "VOICES-14",
+     "element": "button",
+     "text": "Activist / Liberator",
+     "key": null
+    },
+    {
+     "id": "VOICES-15",
+     "element": "p",
+     "text": "Collective \"we\" urging rescue and confrontation",
+     "key": null
+    },
+    {
+     "id": "VOICES-16",
+     "element": "div",
+     "text": "224 songs · 22%",
+     "key": null
+    },
+    {
+     "id": "VOICES-17",
+     "element": "div",
+     "text": "143 BPM -9.6 LUFS",
+     "key": null
+    },
+    {
+     "id": "VOICES-18",
+     "element": "button",
+     "text": "Personal Storyteller",
+     "key": null
+    },
+    {
+     "id": "VOICES-19",
+     "element": "p",
+     "text": "Personal vegan life, choices and reflections",
+     "key": null
+    },
+    {
+     "id": "VOICES-20",
+     "element": "div",
+     "text": "201 songs · 20%",
+     "key": null
+    },
+    {
+     "id": "VOICES-21",
+     "element": "div",
+     "text": "120 BPM -11.1 LUFS",
+     "key": null
+    },
+    {
+     "id": "VOICES-22",
+     "element": "button",
+     "text": "Captive Animal",
+     "key": null
+    },
+    {
+     "id": "VOICES-23",
+     "element": "p",
+     "text": "First-person voice inside the cage",
+     "key": null
+    },
+    {
+     "id": "VOICES-24",
+     "element": "div",
+     "text": "71 songs · 7%",
+     "key": null
+    },
+    {
+     "id": "VOICES-25",
+     "element": "div",
+     "text": "125 BPM -9.9 LUFS",
+     "key": null
+    },
+    {
+     "id": "VOICES-26",
+     "element": "button",
+     "text": "Eyewitness",
+     "key": null
+    },
+    {
+     "id": "VOICES-27",
+     "element": "p",
+     "text": "Observer bearing witness at gates and labs",
+     "key": null
+    },
+    {
+     "id": "VOICES-28",
+     "element": "div",
+     "text": "36 songs · 4%",
+     "key": null
+    },
+    {
+     "id": "VOICES-29",
+     "element": "div",
+     "text": "123 BPM -11.2 LUFS",
+     "key": null
+    },
+    {
+     "id": "VOICES-30",
+     "element": "button",
+     "text": "Oppressor Persona",
+     "key": null
+    },
+    {
+     "id": "VOICES-31",
+     "element": "p",
+     "text": "Dark satire wearing the hunter or butcher mask",
+     "key": null
+    },
+    {
+     "id": "VOICES-32",
+     "element": "div",
+     "text": "27 songs · 3%",
+     "key": null
+    },
+    {
+     "id": "VOICES-33",
+     "element": "div",
+     "text": "0% Compassion",
+     "key": null
+    },
+    {
+     "id": "VOICES-34",
+     "element": "div",
+     "text": "0% Solidarity",
+     "key": null
+    },
+    {
+     "id": "VOICES-35",
+     "element": "div",
+     "text": "143 BPM -10.1 LUFS",
+     "key": null
+    },
+    {
+     "id": "VOICES-36",
+     "element": "button",
+     "text": "Animal Revolutionary",
+     "key": null
+    },
+    {
+     "id": "VOICES-37",
+     "element": "div",
+     "text": "10 songs · 1%",
+     "key": null
+    },
+    {
+     "id": "VOICES-38",
+     "element": "div",
+     "text": "0% Compassion",
+     "key": null
+    },
+    {
+     "id": "VOICES-39",
+     "element": "div",
+     "text": "128 BPM -9.6 LUFS",
+     "key": null
+    },
+    {
+     "id": "VOICES-40",
+     "element": "button",
+     "text": "Clinical Analyst (7)",
+     "key": null
+    },
+    {
+     "id": "VOICES-41",
+     "element": "div",
+     "text": "Smaller voices:",
+     "key": null
+    },
+    {
+     "id": "VOICES-42",
+     "element": "p",
+     "text": "Based on 1,012 lyric-coded songs with a narrative perspective. A song counts once per voice.",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "THEMES",
+   "title": "Data > Which ideas travel together",
+   "source": "frontend/src/components/explore/data/ThemesLens.jsx, themesText.js",
+   "route": "/explore/data/themes",
+   "blocks": [
+    {
+     "id": "THEMES-1",
+     "element": "h1",
+     "text": "Data",
+     "key": null
+    },
+    {
+     "id": "THEMES-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "THEMES-3",
+     "element": "nav",
+     "text": "← All views Sound Shape Over Time Punchcard Animals & Industries Holding the Mic Theme Arcs",
+     "key": null
+    },
+    {
+     "id": "THEMES-4",
+     "element": "button",
+     "text": "Themes",
+     "key": null
+    },
+    {
+     "id": "THEMES-5",
+     "element": "button",
+     "text": "Moral arguments",
+     "key": null
+    },
+    {
+     "id": "THEMES-6",
+     "element": "h2",
+     "text": "Theme arcs",
+     "key": null
+    },
+    {
+     "id": "THEMES-7",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "THEMES-8",
+     "element": "p",
+     "text": "Orange arc: stands out (at least 1.35× chance, 5+ shared songs) Dashed blue arc, shown for the selected idea: shares 5+ songs, but under 1.35× chance (not a standout) Dot size = number of songs",
+     "key": null
+    },
+    {
+     "id": "THEMES-9",
+     "element": "p",
+     "text": "Based on 923 lyric-coded songs that carry at least one theme. A song counts once per idea; arcs join ideas that share a song. Human Health & Wellness stands alone in 22% of its songs. The biggest ideas appear in so many songs that they overlap with everything about as often as chance would; arcs show the pairings that go beyond that.",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "WORDS",
+   "title": "Explore > Words (the word buttons themselves are data)",
+   "source": "frontend/src/components/explore/ExploreWords.jsx",
+   "route": "/explore/words",
+   "blocks": [
+    {
+     "id": "WORDS-1",
+     "element": "h1",
+     "text": "Words",
+     "key": null
+    },
+    {
+     "id": "WORDS-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "WORDS-3",
+     "element": "div",
+     "text": "369 words across 1004 songs",
+     "key": null
+    },
+    {
+     "id": "WORDS-4",
+     "element": "div",
+     "text": "Move across the archipelago to lift each group · click words to combine",
+     "key": null
+    },
+    {
+     "id": "WORDS-5",
+     "element": "h2",
+     "text": "Animals",
+     "key": null
+    },
+    {
+     "id": "WORDS-6",
+     "element": "h2",
+     "text": "Places & Industry",
+     "key": null
+    },
+    {
+     "id": "WORDS-7",
+     "element": "h2",
+     "text": "Harm & Body",
+     "key": null
+    },
+    {
+     "id": "WORDS-8",
+     "element": "h2",
+     "text": "Food & Dairy",
+     "key": null
+    },
+    {
+     "id": "WORDS-9",
+     "element": "h2",
+     "text": "Nature & Earth",
+     "key": null
+    },
+    {
+     "id": "WORDS-10",
+     "element": "h2",
+     "text": "Ethics & Systems",
+     "key": null
+    },
+    {
+     "id": "WORDS-11",
+     "element": "h2",
+     "text": "Emotion & Voice",
+     "key": null
+    },
+    {
+     "id": "WORDS-12",
+     "element": "h2",
+     "text": "Action & Freedom",
+     "key": null
+    },
+    {
+     "id": "WORDS-13",
+     "element": "button",
+     "text": "‹ Songs 1004",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "STORIES",
+   "title": "Stories index",
+   "source": "frontend/src/pages/StoriesIndex.jsx; titles and subtitles in backend/data/stories/*.md",
+   "route": "/explore/stories",
+   "blocks": [
+    {
+     "id": "STORIES-1",
+     "element": "h1",
+     "text": "Stories",
+     "key": null
+    },
+    {
+     "id": "STORIES-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "STORIES-3",
+     "element": "li",
+     "text": "From shouts to growls How the voices of vegan music changed, 1980 to now",
+     "key": null
+    },
+    {
+     "id": "STORIES-4",
+     "element": "li",
+     "text": "Who do we hear from? From outside critics and allies to personal stories and animal viewpoints — how the narrator shapes the sound of a song.",
+     "key": null
+    },
+    {
+     "id": "STORIES-5",
+     "element": "li",
+     "text": "Who gets named? From cows and dogs to whales, labs, zoos, and fur — who actually shows up in vegan music, and how that choice shapes the song.",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "STORY1",
+   "title": "Story: From shouts to growls",
+   "source": "backend/data/stories/from-shouts-to-growls.md",
+   "route": "/explore/stories/from-shouts-to-growls",
+   "blocks": [
+    {
+     "id": "STORY1-1",
+     "element": "h1",
+     "text": "Stories",
+     "key": null
+    },
+    {
+     "id": "STORY1-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "STORY1-3",
+     "element": "h1",
+     "text": "From shouts to growls",
+     "key": null
+    },
+    {
+     "id": "STORY1-4",
+     "element": "p",
+     "text": "How the voices of vegan music changed, 1980 to now",
+     "key": null
+    },
+    {
+     "id": "STORY1-5",
+     "element": "p",
+     "text": "A lot of the music in this catalogue is loud. What has changed over the decades is the kind of loud.",
+     "key": null
+    },
+    {
+     "id": "STORY1-6",
+     "element": "p",
+     "text": "We listened to every song in the catalogue that has a sound analysis and noted how it is sung: shouted, chanted by a crowd, sung cleanly, rapped, or growled and screamed. Counting the songs in each decade shows how the voices of the cause changed, though not why.",
+     "key": null
+    },
+    {
+     "id": "STORY1-7",
+     "element": "p",
+     "text": "In the 1980s, the voice was a shout. 73% of the songs from that decade were shouted, and 63% had a gang chant, a crowd answering the singer. Only 3% had a harsh growl or scream.",
+     "key": null
+    },
+    {
+     "id": "STORY1-8",
+     "element": "h2",
+     "text": "The 1980s",
+     "key": null
+    },
+    {
+     "id": "STORY1-9",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "STORY1-10",
+     "element": "li",
+     "text": "Shouted 73%",
+     "key": null
+    },
+    {
+     "id": "STORY1-11",
+     "element": "li",
+     "text": "Group Chants 63%",
+     "key": null
+    },
+    {
+     "id": "STORY1-12",
+     "element": "li",
+     "text": "Melodic 30%",
+     "key": null
+    },
+    {
+     "id": "STORY1-13",
+     "element": "li",
+     "text": "Screamed / Growled 3%",
+     "key": null
+    },
+    {
+     "id": "STORY1-14",
+     "element": "p",
+     "text": "Based on 40 sound-analysed songs from the 1980s. A song can have more than one vocal style, so shares add to more than 100%.",
+     "key": null
+    },
+    {
+     "id": "STORY1-15",
+     "element": "p",
+     "text": "Here are three songs from that decade, each both shouted and chanted.",
+     "key": null
+    },
+    {
+     "id": "STORY1-16",
+     "element": "section",
+     "text": "Animal Liberation Mob 47 · 1984 Shouted, with a chant. Pigman Subhumans · 1985 Shouted, with a chant. No More Youth Of Today · 1988 Shouted, with a chant.",
+     "key": null
+    },
+    {
+     "id": "STORY1-17",
+     "element": "p",
+     "text": "By the 1990s, the growl had arrived. 46% of the decade's songs had a harsh growl or scream. Shouting was still common, at 51%, but the gang chant had dropped to 33%. The grey ticks on the chart below show where each voice stood in the 1980s.",
+     "key": null
+    },
+    {
+     "id": "STORY1-18",
+     "element": "h2",
+     "text": "The 1990s",
+     "key": null
+    },
+    {
+     "id": "STORY1-19",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "STORY1-20",
+     "element": "li",
+     "text": "Screamed / Growled 46% +43 points since the 1980s",
+     "key": null
+    },
+    {
+     "id": "STORY1-21",
+     "element": "li",
+     "text": "Shouted 51% -22 points since the 1980s",
+     "key": null
+    },
+    {
+     "id": "STORY1-22",
+     "element": "li",
+     "text": "Group Chants 33% -30 points since the 1980s",
+     "key": null
+    },
+    {
+     "id": "STORY1-23",
+     "element": "li",
+     "text": "Melodic 21% -9 points since the 1980s",
+     "key": null
+    },
+    {
+     "id": "STORY1-24",
+     "element": "p",
+     "text": "Based on 107 sound-analysed songs from the 1990s. A song can have more than one vocal style, so shares add to more than 100%.",
+     "key": null
+    },
+    {
+     "id": "STORY1-25",
+     "element": "p",
+     "text": "Two songs from the end of that decade show the new voice.",
+     "key": null
+    },
+    {
+     "id": "STORY1-26",
+     "element": "section",
+     "text": "Morality Dictates Earth Crisis · 1996 Growled. Under The Knife Hatebreed · 1999 Growled and shouted together.",
+     "key": null
+    },
+    {
+     "id": "STORY1-27",
+     "element": "p",
+     "text": "Since then the growl has held its ground, and other voices have joined. In the 2020s, 59% of songs had a harsh growl or scream, against 19% with a shout and 25% with a chant. In the 2010s, rap appeared in 16% of songs, and clean singing is present in every decade.",
+     "key": null
+    },
+    {
+     "id": "STORY1-28",
+     "element": "h2",
+     "text": "Across the decades",
+     "key": null
+    },
+    {
+     "id": "STORY1-29",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "STORY1-30",
+     "element": "li",
+     "text": "Screamed / Growled",
+     "key": null
+    },
+    {
+     "id": "STORY1-31",
+     "element": "li",
+     "text": "Shouted",
+     "key": null
+    },
+    {
+     "id": "STORY1-32",
+     "element": "li",
+     "text": "Group Chants",
+     "key": null
+    },
+    {
+     "id": "STORY1-33",
+     "element": "li",
+     "text": "Melodic",
+     "key": null
+    },
+    {
+     "id": "STORY1-34",
+     "element": "li",
+     "text": "Rap / Flow",
+     "key": null
+    },
+    {
+     "id": "STORY1-35",
+     "element": "p",
+     "text": "Based on 1297 sound-analysed songs with a release year; decades with fewer than 10 songs are not plotted. A song can have more than one vocal style, so shares add to more than 100%.",
+     "key": null
+    },
+    {
+     "id": "STORY1-36",
+     "element": "p",
+     "text": "Three songs from recent years show the range.",
+     "key": null
+    },
+    {
+     "id": "STORY1-37",
+     "element": "section",
+     "text": "40-Year-Old Vegan Chokeules · 2014 Rapped and sung. Killing Season Thy Art Is Murder · 2020 Growled. Axe of Kindness To The Grave · 2022 A growl and a shout in one song.",
+     "key": null
+    },
+    {
+     "id": "STORY1-38",
+     "element": "p",
+     "text": "This is a picture of the catalogue, not of all vegan music: it holds the songs curated here, and a song can carry more than one voice. Even so, it shows a shift that is hard to miss.",
+     "key": null
+    },
+    {
+     "id": "STORY1-39",
+     "element": "div",
+     "text": "Explore the growled songs",
+     "key": null
+    },
+    {
+     "id": "STORY1-40",
+     "element": "article",
+     "text": "All stories",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "STORY2",
+   "title": "Story: Who do we hear from?",
+   "source": "backend/data/stories/who-do-we-hear-from.md",
+   "route": "/explore/stories/who-do-we-hear-from",
+   "blocks": [
+    {
+     "id": "STORY2-1",
+     "element": "h1",
+     "text": "Stories",
+     "key": null
+    },
+    {
+     "id": "STORY2-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "STORY2-3",
+     "element": "h1",
+     "text": "Who do we hear from?",
+     "key": null
+    },
+    {
+     "id": "STORY2-4",
+     "element": "p",
+     "text": "From outside critics and allies to personal stories and animal viewpoints — how the narrator shapes the sound of a song.",
+     "key": null
+    },
+    {
+     "id": "STORY2-5",
+     "element": "p",
+     "text": "When someone writes a song for animals, they make a quiet creative choice: who is telling the story? Most songwriters naturally speak from a human vantage point — as an outside critic, an ally rallying listeners, a personal storyteller, or an eyewitness. A smaller group steps into an animal's voice, or puts on an ironic persona.",
+     "key": null
+    },
+    {
+     "id": "STORY2-6",
+     "element": "p",
+     "text": "We read the lyric analysis for every published song in the catalogue with coded lyrics — 1013 songs — and checked the single main point of view each track speaks from.",
+     "key": null
+    },
+    {
+     "id": "STORY2-7",
+     "element": "h2",
+     "text": "Who is speaking?",
+     "key": null
+    },
+    {
+     "id": "STORY2-8",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "STORY2-9",
+     "element": "li",
+     "text": "One song",
+     "key": null
+    },
+    {
+     "id": "STORY2-10",
+     "element": "li",
+     "text": "The animal's own voice",
+     "key": null
+    },
+    {
+     "id": "STORY2-11",
+     "element": "p",
+     "text": "Point at or tap a dot to see the song.",
+     "key": null
+    },
+    {
+     "id": "STORY2-12",
+     "element": "button",
+     "text": "Third-Person Critic 436",
+     "key": null
+    },
+    {
+     "id": "STORY2-13",
+     "element": "button",
+     "text": "Activist / Liberator 224",
+     "key": null
+    },
+    {
+     "id": "STORY2-14",
+     "element": "button",
+     "text": "Personal Storyteller 201",
+     "key": null
+    },
+    {
+     "id": "STORY2-15",
+     "element": "button",
+     "text": "Captive Animal 71",
+     "key": null
+    },
+    {
+     "id": "STORY2-16",
+     "element": "button",
+     "text": "Eyewitness 36",
+     "key": null
+    },
+    {
+     "id": "STORY2-17",
+     "element": "button",
+     "text": "Oppressor Persona 27",
+     "key": null
+    },
+    {
+     "id": "STORY2-18",
+     "element": "button",
+     "text": "Animal Revolutionary 10",
+     "key": null
+    },
+    {
+     "id": "STORY2-19",
+     "element": "button",
+     "text": "Clinical Analyst 7",
+     "key": null
+    },
+    {
+     "id": "STORY2-20",
+     "element": "div",
+     "text": "Choose a perspective to inspect",
+     "key": null
+    },
+    {
+     "id": "STORY2-21",
+     "element": "p",
+     "text": "Based on 1013 published songs with coded lyrics; each song is assigned one primary point of view.",
+     "key": null
+    },
+    {
+     "id": "STORY2-22",
+     "element": "p",
+     "text": "Two human viewpoints make up nearly two-thirds of the catalogue: the third-person critic (43% of coded songs), looking at society from outside, and the activist or liberator (22%), speaking as an ally calling listeners to act. Both tend to move fast around a median 143 beats per minute, often with harsh screams or growls — and 45% of activist tracks bring in a gang chant. The personal storyteller (20%) takes a quieter, everyday angle: tempo eases to 120, clean singing (53%) and rap (31%) step forward, and 53% focus on daily vegan practice.",
+     "key": null
+    },
+    {
+     "id": "STORY2-23",
+     "element": "section",
+     "text": "Killing Season Thy Art Is Murder · 2020 Third-person critic. Growled, ferocious indictment. Show Some Heart (Go Vegan) Antagonist A.D · 2006 Activist ally. Growled, with a gang chant. Be Healthy Dead Prez · 2000 Personal storyteller. Rapped, calm and practical.",
+     "key": null
+    },
+    {
+     "id": "STORY2-24",
+     "element": "p",
+     "text": "What stands out is how closely the music follows the point of view. In songs written from the perspective of a captive animal (7%) or an eyewitness (4%), outrage is much less common, grief takes the lead (70% for captive animals; 69% for eyewitnesses), the pace eases, and clean melodic singing rises to 71%.",
+     "key": null
+    },
+    {
+     "id": "STORY2-25",
+     "element": "h2",
+     "text": "How each voice sounds",
+     "key": null
+    },
+    {
+     "id": "STORY2-26",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "STORY2-27",
+     "element": "button",
+     "text": "Third-Person Critic 436",
+     "key": null
+    },
+    {
+     "id": "STORY2-28",
+     "element": "button",
+     "text": "Activist / Liberator 224",
+     "key": null
+    },
+    {
+     "id": "STORY2-29",
+     "element": "button",
+     "text": "Personal Storyteller 201",
+     "key": null
+    },
+    {
+     "id": "STORY2-30",
+     "element": "button",
+     "text": "Captive Animal 71",
+     "key": null
+    },
+    {
+     "id": "STORY2-31",
+     "element": "button",
+     "text": "Eyewitness 36",
+     "key": null
+    },
+    {
+     "id": "STORY2-32",
+     "element": "button",
+     "text": "Oppressor Persona 27",
+     "key": null
+    },
+    {
+     "id": "STORY2-33",
+     "element": "div",
+     "text": "Choose a perspective to inspect",
+     "key": null
+    },
+    {
+     "id": "STORY2-34",
+     "element": "h3",
+     "text": "Captive Animal 71 songs · 7% of coded songs",
+     "key": null
+    },
+    {
+     "id": "STORY2-35",
+     "element": "li",
+     "text": "Captive Animal",
+     "key": null
+    },
+    {
+     "id": "STORY2-36",
+     "element": "li",
+     "text": "Whole catalogue",
+     "key": null
+    },
+    {
+     "id": "STORY2-37",
+     "element": "li",
+     "text": "Third-Person Critic",
+     "key": null
+    },
+    {
+     "id": "STORY2-38",
+     "element": "li",
+     "text": "Clean singing · sound analysis 71% +31 points vs the average",
+     "key": null
+    },
+    {
+     "id": "STORY2-39",
+     "element": "li",
+     "text": "Growls and screams · sound analysis 29% -14 points vs the average",
+     "key": null
+    },
+    {
+     "id": "STORY2-40",
+     "element": "li",
+     "text": "Outrage · lyric analysis 34% -31 points vs the average",
+     "key": null
+    },
+    {
+     "id": "STORY2-41",
+     "element": "li",
+     "text": "Grief · lyric analysis 70% +48 points vs the average",
+     "key": null
+    },
+    {
+     "id": "STORY2-42",
+     "element": "li",
+     "text": "Median speed · sound analysis 125 BPM -11 BPM vs the average",
+     "key": null
+    },
+    {
+     "id": "STORY2-43",
+     "element": "p",
+     "text": "Most common tone: Lamentation. Most common genres: Punk (24%), Metal (20%), Blues (14%).",
+     "key": null
+    },
+    {
+     "id": "STORY2-44",
+     "element": "li",
+     "text": "Laika Wil Wagner · 2013 · Folk",
+     "key": null
+    },
+    {
+     "id": "STORY2-45",
+     "element": "li",
+     "text": "I Am the Owner of This Coat Maria Daines · 2006 · Rock",
+     "key": null
+    },
+    {
+     "id": "STORY2-46",
+     "element": "p",
+     "text": "Lyric emotions span all 1013 lyric-coded songs; vocal delivery and median speed use the 995 songs with both lyric and sound analyses.",
+     "key": null
+    },
+    {
+     "id": "STORY2-47",
+     "element": "section",
+     "text": "Laika Wil Wagner · 2013 Captive animal. Sung cleanly, mournful grief. 10.000 Tränen Berge · 2015 Captive animal. Sung cleanly, quiet lamentation. You Deserve to Be Free Do No Harm · 2020 Eyewitness. Sung cleanly, grief and compassion.",
+     "key": null
+    },
+    {
+     "id": "STORY2-48",
+     "element": "p",
+     "text": "Two smaller perspectives pull the form in sharper directions. In 27 songs (3%), writers adopt an oppressor persona — speaking ironically as a hunter, butcher, or consumer, leaning on satire (78%) and disgust (78%). And in 10 tracks (1%), an animal revolutionary speaks not in sorrow but in defiance — 90% resistance and 70% vengeance, half aimed directly at perpetrators.",
+     "key": null
+    },
+    {
+     "id": "STORY2-49",
+     "element": "h2",
+     "text": "Small voices, sharp contrasts",
+     "key": null
+    },
+    {
+     "id": "STORY2-50",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "STORY2-51",
+     "element": "li",
+     "text": "This voice",
+     "key": null
+    },
+    {
+     "id": "STORY2-52",
+     "element": "li",
+     "text": "Third-Person Critic",
+     "key": null
+    },
+    {
+     "id": "STORY2-53",
+     "element": "p",
+     "text": "Inside the cage",
+     "key": null
+    },
+    {
+     "id": "STORY2-54",
+     "element": "h3",
+     "text": "Captive Animal 71 songs",
+     "key": null
+    },
+    {
+     "id": "STORY2-55",
+     "element": "p",
+     "text": "The animal speaks for itself, and the music turns toward sorrow.",
+     "key": null
+    },
+    {
+     "id": "STORY2-56",
+     "element": "li",
+     "text": "Grief 70% 25%",
+     "key": null
+    },
+    {
+     "id": "STORY2-57",
+     "element": "li",
+     "text": "Outrage 34% 86%",
+     "key": null
+    },
+    {
+     "id": "STORY2-58",
+     "element": "li",
+     "text": "Clean singing 71% 34%",
+     "key": null
+    },
+    {
+     "id": "STORY2-59",
+     "element": "li",
+     "text": "Growls and screams 29% 49%",
+     "key": null
+    },
+    {
+     "id": "STORY2-60",
+     "element": "p",
+     "text": "Median speed: 125 BPM. Most common genres: Punk, Metal.",
+     "key": null
+    },
+    {
+     "id": "STORY2-61",
+     "element": "p",
+     "text": "Fighting back",
+     "key": null
+    },
+    {
+     "id": "STORY2-62",
+     "element": "h3",
+     "text": "Animal Revolutionary 10 songs",
+     "key": null
+    },
+    {
+     "id": "STORY2-63",
+     "element": "p",
+     "text": "The animal speaks in defiance, not only in grief.",
+     "key": null
+    },
+    {
+     "id": "STORY2-64",
+     "element": "li",
+     "text": "Grief 10% 25%",
+     "key": null
+    },
+    {
+     "id": "STORY2-65",
+     "element": "li",
+     "text": "Outrage 40% 86%",
+     "key": null
+    },
+    {
+     "id": "STORY2-66",
+     "element": "li",
+     "text": "Clean singing 40% 34%",
+     "key": null
+    },
+    {
+     "id": "STORY2-67",
+     "element": "li",
+     "text": "Growls and screams 50% 49%",
+     "key": null
+    },
+    {
+     "id": "STORY2-68",
+     "element": "p",
+     "text": "Median speed: 128 BPM. Most common genres: Metal, Folk.",
+     "key": null
+    },
+    {
+     "id": "STORY2-69",
+     "element": "p",
+     "text": "Wearing the villain's mask",
+     "key": null
+    },
+    {
+     "id": "STORY2-70",
+     "element": "h3",
+     "text": "Oppressor Persona 27 songs",
+     "key": null
+    },
+    {
+     "id": "STORY2-71",
+     "element": "p",
+     "text": "The writer plays the hunter or the butcher, and the irony does the arguing.",
+     "key": null
+    },
+    {
+     "id": "STORY2-72",
+     "element": "li",
+     "text": "Grief 4% 25%",
+     "key": null
+    },
+    {
+     "id": "STORY2-73",
+     "element": "li",
+     "text": "Outrage 41% 86%",
+     "key": null
+    },
+    {
+     "id": "STORY2-74",
+     "element": "li",
+     "text": "Clean singing 26% 34%",
+     "key": null
+    },
+    {
+     "id": "STORY2-75",
+     "element": "li",
+     "text": "Growls and screams 67% 49%",
+     "key": null
+    },
+    {
+     "id": "STORY2-76",
+     "element": "p",
+     "text": "Median speed: 143 BPM. Most common genres: Metal, Punk.",
+     "key": null
+    },
+    {
+     "id": "STORY2-77",
+     "element": "p",
+     "text": "Caution with small numbers: Animal Revolutionary (10 songs) and Oppressor Persona (27 songs) are small pockets of the catalogue, so read these cards as portraits of a few songs, not as broad patterns.",
+     "key": null
+    },
+    {
+     "id": "STORY2-78",
+     "element": "section",
+     "text": "Skin Siouxsie and the Banshees · 1980 Oppressor persona. Sung cleanly, sharp satire. Sink the Nisshen Maru Sweet Goose · 2023 Animal revolutionary. Sung cleanly, with a gang chant. Penitence World of Pleasure · 2022 Animal revolutionary. Growled, fierce defiance.",
+     "key": null
+    },
+    {
+     "id": "STORY2-79",
+     "element": "p",
+     "text": "This is a picture of the songs curated in this catalogue that carry a lyric coding — and, where vocal delivery and speed appear, the subset that also has a sound analysis. Every song is given one main point of view, while vocal styles and emotions can overlap. Together they show how many ways songwriters choose to stand beside — or step inside — the cause, and how distinctly each choice sounds.",
+     "key": null
+    },
+    {
+     "id": "STORY2-80",
+     "element": "div",
+     "text": "Explore captive animal voices",
+     "key": null
+    },
+    {
+     "id": "STORY2-81",
+     "element": "article",
+     "text": "All stories",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "STORY3",
+   "title": "Story: Who gets named?",
+   "source": "backend/data/stories/who-gets-named.md",
+   "route": "/explore/stories/who-gets-named",
+   "blocks": [
+    {
+     "id": "STORY3-1",
+     "element": "h1",
+     "text": "Stories",
+     "key": null
+    },
+    {
+     "id": "STORY3-2",
+     "element": "header",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "STORY3-3",
+     "element": "h1",
+     "text": "Who gets named?",
+     "key": null
+    },
+    {
+     "id": "STORY3-4",
+     "element": "p",
+     "text": "From cows and dogs to whales, labs, zoos, and fur — who actually shows up in vegan music, and how that choice shapes the song.",
+     "key": null
+    },
+    {
+     "id": "STORY3-5",
+     "element": "p",
+     "text": "Most people probably assume vegan songs are mostly about eating plants, animal rights slogans, or anger about slaughterhouses. Look closely at who actually shows up in the lyrics, though, and a much wider world opens up — 22 different animal groups and 22 industries stretching across factory farms, labs, oceans, forests, circuses, and the fur and leather trade.",
+     "key": null
+    },
+    {
+     "id": "STORY3-6",
+     "element": "p",
+     "text": "To map that out, we looked at every specific animal and industry named across the 1013 published songs with coded lyrics.",
+     "key": null
+    },
+    {
+     "id": "STORY3-7",
+     "element": "h2",
+     "text": "Who and what gets named",
+     "key": null
+    },
+    {
+     "id": "STORY3-8",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "STORY3-9",
+     "element": "button",
+     "text": "Animals 345",
+     "key": null
+    },
+    {
+     "id": "STORY3-10",
+     "element": "button",
+     "text": "Industries 619",
+     "key": null
+    },
+    {
+     "id": "STORY3-11",
+     "element": "li",
+     "text": "Farmed Animals",
+     "key": null
+    },
+    {
+     "id": "STORY3-12",
+     "element": "li",
+     "text": "Companion Animals",
+     "key": null
+    },
+    {
+     "id": "STORY3-13",
+     "element": "li",
+     "text": "Wild Land",
+     "key": null
+    },
+    {
+     "id": "STORY3-14",
+     "element": "li",
+     "text": "Ocean & Marine",
+     "key": null
+    },
+    {
+     "id": "STORY3-15",
+     "element": "p",
+     "text": "Block size shows how many songs name each group.",
+     "key": null
+    },
+    {
+     "id": "STORY3-16",
+     "element": "h3",
+     "text": "Cows Farmed Animals",
+     "key": null
+    },
+    {
+     "id": "STORY3-17",
+     "element": "p",
+     "text": "Named in 120 of 1013 songs (12%). Farmed Animals: 20% of songs (199). Most often in Hip-Hop and Punk.",
+     "key": null
+    },
+    {
+     "id": "STORY3-18",
+     "element": "li",
+     "text": "The Truth About Dairy Cows Song a Day · 2011 · Folk",
+     "key": null
+    },
+    {
+     "id": "STORY3-19",
+     "element": "li",
+     "text": "Flesh and Blood Citizen Fish · 1999 · Punk",
+     "key": null
+    },
+    {
+     "id": "STORY3-20",
+     "element": "p",
+     "text": "Among 1013 published songs with coded lyrics. A song can name several animals and industries, so a world's share counts each song once and the worlds overlap.",
+     "key": null
+    },
+    {
+     "id": "STORY3-21",
+     "element": "p",
+     "text": "Unsurprisingly, industrialized farming and slaughter appear most often (41% of coded songs), yet plenty of tracks look beyond factory farms and slaughterhouses — into hunting, zoos, and entertainment (14%), animal testing and laboratories (12%), and fur, leather, and wool (7%). The animals named mirror that mix: farmed animals (20%), companion dogs and cats (8%), wild land animals from mice and primates to bears and foxes (8%), and ocean life from fish to whales (6%).",
+     "key": null
+    },
+    {
+     "id": "STORY3-22",
+     "element": "section",
+     "text": "Looking For Changes Paul McCartney · 1993 Cats, rabbits, and primates inside testing labs. Hands on Stance Ignite · 2000 Bears, circuses, and rodeos outside factory farms. Cruel Circus The Colourfield · 1985 Primates, fur, hunting, and vivisection in one song.",
+     "key": null
+    },
+    {
+     "id": "STORY3-23",
+     "element": "p",
+     "text": "When a song names a particular animal, it usually points straight to what happens to them. Cows show up most often alongside dairy farming (37 songs), even more than slaughterhouses (25). Dogs — the second most mentioned animal in the catalogue — turn up most alongside vivisection (18 songs), blood sports (9), and hunting (8). Vivisection brings several different animals together — dogs, primates, mice and rats, and rabbits — while whales and dolphins tie straight into whaling (10 songs).",
+     "key": null
+    },
+    {
+     "id": "STORY3-24",
+     "element": "h2",
+     "text": "Which animals go with which industries",
+     "key": null
+    },
+    {
+     "id": "STORY3-25",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "STORY3-26",
+     "element": "button",
+     "text": "All links",
+     "key": null
+    },
+    {
+     "id": "STORY3-27",
+     "element": "button",
+     "text": "Dogs",
+     "key": null
+    },
+    {
+     "id": "STORY3-28",
+     "element": "button",
+     "text": "Cows",
+     "key": null
+    },
+    {
+     "id": "STORY3-29",
+     "element": "button",
+     "text": "Vivisection",
+     "key": null
+    },
+    {
+     "id": "STORY3-30",
+     "element": "button",
+     "text": "Whales and Dolphins",
+     "key": null
+    },
+    {
+     "id": "STORY3-31",
+     "element": "div",
+     "text": "Trace a connection",
+     "key": null
+    },
+    {
+     "id": "STORY3-32",
+     "element": "p",
+     "text": "Following Dogs: 4 links to industries.",
+     "key": null
+    },
+    {
+     "id": "STORY3-33",
+     "element": "h3",
+     "text": "Dogs and Vivisection 18 songs · strongest link shown",
+     "key": null
+    },
+    {
+     "id": "STORY3-34",
+     "element": "li",
+     "text": "Evolution Subhumans · 1999 · Punk",
+     "key": null
+    },
+    {
+     "id": "STORY3-35",
+     "element": "li",
+     "text": "Excuse Me The Decline · 2011 · Hardcore",
+     "key": null
+    },
+    {
+     "id": "STORY3-36",
+     "element": "p",
+     "text": "The 10 most-named animals and the 10 most-named industries, among 1013 published songs with coded lyrics. A ribbon joins an animal and an industry named together in at least 3 songs.",
+     "key": null
+    },
+    {
+     "id": "STORY3-37",
+     "element": "section",
+     "text": "Beef Boogie Down Productions · 1990 Cows, chickens, pigs, and slaughterhouses. Evolution Subhumans · 1999 Dogs and rabbits inside vivisection and cosmetic testing. Song Of The World's Last Whale Pete Seeger · 2008 Whales and whaling out on the open ocean.",
+     "key": null
+    },
+    {
+     "id": "STORY3-38",
+     "element": "p",
+     "text": "Different musical scenes also notice different parts of this world. Hip-hop and pop tend to put specific animals front and centre — cows, pigs, chickens, dairy, zoos, and whales — whereas metal focuses almost entirely on the industries themselves, like pharmaceutical testing and mass slaughter, with only minks and furbearers appearing near the top.",
+     "key": null
+    },
+    {
+     "id": "STORY3-39",
+     "element": "h2",
+     "text": "What each musical scene names",
+     "key": null
+    },
+    {
+     "id": "STORY3-40",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "STORY3-41",
+     "element": "button",
+     "text": "Metal 263",
+     "key": null
+    },
+    {
+     "id": "STORY3-42",
+     "element": "button",
+     "text": "Punk 215",
+     "key": null
+    },
+    {
+     "id": "STORY3-43",
+     "element": "button",
+     "text": "Hardcore 159",
+     "key": null
+    },
+    {
+     "id": "STORY3-44",
+     "element": "button",
+     "text": "Hip-Hop 91",
+     "key": null
+    },
+    {
+     "id": "STORY3-45",
+     "element": "button",
+     "text": "Rock 71",
+     "key": null
+    },
+    {
+     "id": "STORY3-46",
+     "element": "button",
+     "text": "Folk 63",
+     "key": null
+    },
+    {
+     "id": "STORY3-47",
+     "element": "button",
+     "text": "Pop 40",
+     "key": null
+    },
+    {
+     "id": "STORY3-48",
+     "element": "div",
+     "text": "Choose a genre",
+     "key": null
+    },
+    {
+     "id": "STORY3-49",
+     "element": "button",
+     "text": "Most distinctive",
+     "key": null
+    },
+    {
+     "id": "STORY3-50",
+     "element": "button",
+     "text": "Most frequent",
+     "key": null
+    },
+    {
+     "id": "STORY3-51",
+     "element": "p",
+     "text": "Metal (263 songs) · how many times the catalogue-wide rate (needs 3 or more songs)",
+     "key": null
+    },
+    {
+     "id": "STORY3-52",
+     "element": "button",
+     "text": "Minks and Furbearersanimal 2.9x (3 songs)",
+     "key": null
+    },
+    {
+     "id": "STORY3-53",
+     "element": "button",
+     "text": "Pharmaceutical Testingindustry 1.7x (9 songs)",
+     "key": null
+    },
+    {
+     "id": "STORY3-54",
+     "element": "button",
+     "text": "Trappingindustry 1.6x (3 songs)",
+     "key": null
+    },
+    {
+     "id": "STORY3-55",
+     "element": "button",
+     "text": "Mass Slaughterindustry 1.6x (97 songs)",
+     "key": null
+    },
+    {
+     "id": "STORY3-56",
+     "element": "button",
+     "text": "Whalingindustry 1.5x (5 songs)",
+     "key": null
+    },
+    {
+     "id": "STORY3-57",
+     "element": "button",
+     "text": "Vivisectionindustry 1.3x (39 songs)",
+     "key": null
+    },
+    {
+     "id": "STORY3-58",
+     "element": "button",
+     "text": "Slaughterhousesindustry 1.3x (40 songs)",
+     "key": null
+    },
+    {
+     "id": "STORY3-59",
+     "element": "button",
+     "text": "Factory Farmingindustry 1.2x (33 songs)",
+     "key": null
+    },
+    {
+     "id": "STORY3-60",
+     "element": "h3",
+     "text": "Metal: Minks and Furbearers Named animal",
+     "key": null
+    },
+    {
+     "id": "STORY3-61",
+     "element": "p",
+     "text": "Named in 3 of 263 metal songs (1%) — 2.9x the catalogue rate.",
+     "key": null
+    },
+    {
+     "id": "STORY3-62",
+     "element": "li",
+     "text": "Human Disgusting Species Animals Killing People · 2008 · Metal",
+     "key": null
+    },
+    {
+     "id": "STORY3-63",
+     "element": "li",
+     "text": "Ultramilitance Earth Crisis · 2008 · Metal",
+     "key": null
+    },
+    {
+     "id": "STORY3-64",
+     "element": "p",
+     "text": "Genres with at least 30 lyric-coded songs, among 1013 published songs with coded lyrics; smaller genres are left out. A song can name several animals and industries, so a genre's shares add to more than 100%. A lift needs at least 3 songs.",
+     "key": null
+    },
+    {
+     "id": "STORY3-65",
+     "element": "section",
+     "text": "My Veganism Sole · 2013 Hip-hop naming cows, pigs, dairy farming, and zoos. Talking Turkeys!! Benjamin Zephaniah · 2011 Spoken word giving centre stage to turkeys. The Devil Is Near Architects · 2014 Metal stepping outside farming to whales and whaling.",
+     "key": null
+    },
+    {
+     "id": "STORY3-66",
+     "element": "p",
+     "text": "That genre split hints at something deeper: focusing a song on who the animals are, versus focusing on the industry around them, changes the feel and message of the whole track. Songs naming only specific animals (89 songs) lean much more on compassion (46% vs. 20%), personal stories (40% vs. 7%), care ethics (34% vs. 21%), and clean singing (55%).",
+     "key": null
+    },
+    {
+     "id": "STORY3-67",
+     "element": "p",
+     "text": "Turn instead to songs naming only industries (363 songs) and the mood swings hard the other way: outrage climbs from 42% to 79%, indictment rises from 21% to 54%, and growled or screamed vocals triple from 17% to 56% — with songs that name both animals and industries (256 songs) bridging the middle.",
+     "key": null
+    },
+    {
+     "id": "STORY3-68",
+     "element": "h2",
+     "text": "What changes as a song moves from animals to industries",
+     "key": null
+    },
+    {
+     "id": "STORY3-69",
+     "element": "button",
+     "text": "Table",
+     "key": null
+    },
+    {
+     "id": "STORY3-70",
+     "element": "button",
+     "text": "All trends",
+     "key": null
+    },
+    {
+     "id": "STORY3-71",
+     "element": "button",
+     "text": "Compassion and care",
+     "key": null
+    },
+    {
+     "id": "STORY3-72",
+     "element": "button",
+     "text": "Outrage and indictment",
+     "key": null
+    },
+    {
+     "id": "STORY3-73",
+     "element": "button",
+     "text": "Vocal sound",
+     "key": null
+    },
+    {
+     "id": "STORY3-74",
+     "element": "div",
+     "text": "Highlight a pattern",
+     "key": null
+    },
+    {
+     "id": "STORY3-75",
+     "element": "h3",
+     "text": "Compassion down from 46% to 20%",
+     "key": null
+    },
+    {
+     "id": "STORY3-76",
+     "element": "p",
+     "text": "Animal-focused 46% · Both 29% · Industry-focused 20%",
+     "key": null
+    },
+    {
+     "id": "STORY3-77",
+     "element": "p",
+     "text": "26 percentage points higher in animal-focused songs",
+     "key": null
+    },
+    {
+     "id": "STORY3-78",
+     "element": "p",
+     "text": "One song from each end",
+     "key": null
+    },
+    {
+     "id": "STORY3-79",
+     "element": "li",
+     "text": "Cats and Dogs Names animals only · Gorilla Biscuits · 1989 · Punk",
+     "key": null
+    },
+    {
+     "id": "STORY3-80",
+     "element": "li",
+     "text": "Some of My Best Friends Are Meat Eaters Names industries only · Antillectual · 2010 · Punk",
+     "key": null
+    },
+    {
+     "id": "STORY3-81",
+     "element": "p",
+     "text": "Lyric measures use the 708 songs that name an animal, an industry or both; vocal delivery uses the 698 of them with a sound analysis. Songs that name neither are left out.",
+     "key": null
+    },
+    {
+     "id": "STORY3-82",
+     "element": "section",
+     "text": "Animal Grace Laura Nyro · 2001 Animal-focused: dogs and birds, clean singing, compassion and care. Meat Is Murder The Smiths · 1985 Names cows and turkeys directly alongside mass slaughter. Wastage To The Grave · 2019 Industry-focused: mass slaughter and blood sports, growled outrage.",
+     "key": null
+    },
+    {
+     "id": "STORY3-83",
+     "element": "p",
+     "text": "This is a snapshot of the 1013 curated songs here with coded lyrics — and, where vocal sound appears, the 995 tracks that also have a sound analysis. Smaller genres are left out of the genre comparison. Because one song can name several animals and industries together, these worlds constantly overlap — showing both how wide the map reaches, and how much shifts when a song puts a creature or a system at the centre.",
+     "key": null
+    },
+    {
+     "id": "STORY3-84",
+     "element": "div",
+     "text": "Explore songs naming specific animals",
+     "key": null
+    },
+    {
+     "id": "STORY3-85",
+     "element": "article",
+     "text": "All stories",
+     "key": null
+    }
+   ]
+  },
+  {
+   "id": "TITLE",
+   "title": "Browser tab titles",
+   "source": "frontend/src/utils/pageTitles.js. The tab reads `<name> - The Vegan Playlist`.",
+   "route": null,
+   "blocks": [
+    {
+     "id": "TITLE-1",
+     "element": "/",
+     "text": "Home",
+     "key": null
+    },
+    {
+     "id": "TITLE-2",
+     "element": "/search",
+     "text": "Browse songs",
+     "key": null
+    },
+    {
+     "id": "TITLE-3",
+     "element": "/artists",
+     "text": "Artists",
+     "key": null
+    },
+    {
+     "id": "TITLE-4",
+     "element": "/my-playlist",
+     "text": "My playlist",
+     "key": null
+    },
+    {
+     "id": "TITLE-5",
+     "element": "/suggest",
+     "text": "Suggest a song or a correction",
+     "key": null
+    },
+    {
+     "id": "TITLE-6",
+     "element": "/about",
+     "text": "About",
+     "key": null
+    },
+    {
+     "id": "TITLE-7",
+     "element": "/about/analysis",
+     "text": "How the analysis works",
+     "key": null
+    },
+    {
+     "id": "TITLE-8",
+     "element": "/about/reference",
+     "text": "Analysis reference",
+     "key": null
+    },
+    {
+     "id": "TITLE-9",
+     "element": "/explore",
+     "text": "Explore",
+     "key": null
+    },
+    {
+     "id": "TITLE-10",
+     "element": "/explore/map",
+     "text": "Explore: Song map",
+     "key": null
+    },
+    {
+     "id": "TITLE-11",
+     "element": "/explore/words",
+     "text": "Explore: Words",
+     "key": null
+    },
+    {
+     "id": "TITLE-12",
+     "element": "/explore/world",
+     "text": "Explore: World",
+     "key": null
+    },
+    {
+     "id": "TITLE-13",
+     "element": "/explore/stories",
+     "text": "Explore: Stories",
+     "key": null
+    },
+    {
+     "id": "TITLE-14",
+     "element": "/explore/data",
+     "text": "Explore: Data",
+     "key": null
+    },
+    {
+     "id": "TITLE-15",
+     "element": "/explore/data/over-time",
+     "text": "Data: Over time",
+     "key": null
+    },
+    {
+     "id": "TITLE-16",
+     "element": "/explore/data/sound",
+     "text": "Data: Sound",
+     "key": null
+    },
+    {
+     "id": "TITLE-17",
+     "element": "/explore/data/punchcard",
+     "text": "Data: Punchcard",
+     "key": null
+    },
+    {
+     "id": "TITLE-18",
+     "element": "/explore/data/animals",
+     "text": "Data: Animals and industries",
+     "key": null
+    },
+    {
+     "id": "TITLE-19",
+     "element": "/explore/data/voices",
+     "text": "Data: Voices",
+     "key": null
+    },
+    {
+     "id": "TITLE-20",
+     "element": "/explore/data/themes",
+     "text": "Data: Themes",
+     "key": null
+    },
+    {
+     "id": "TITLE-21",
+     "element": "/accessibility",
+     "text": "Accessibility",
+     "key": null
+    }
+   ]
+  }
+ ]
+}

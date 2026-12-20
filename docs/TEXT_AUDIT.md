@@ -30,7 +30,8 @@ Source: frontend/src/components/NavigationMenu.jsx, frontend/src/App.jsx, fronte
 | SITE-6 | li | About | |
 | SITE-7 | li | Admin | |
 | SITE-8 | div | The Vegan Playlist | |
-| SITE-9 | footer | © 2026 The Vegan Playlist · Accessibility Know a song we are missing? Suggest it. | |
+| SITE-9 | footer | © 2026 The Vegan Playlist · Accessibility | |
+| SITE-10 | a | Feedback on this page | |
 
 ## Home
 
@@ -41,7 +42,7 @@ Source: frontend/src/pages/HomePage.jsx (+ the Browse filters in frontend/src/co
 | HOME-1 | h1 | A searchable database of vegan & animal-liberation songs | |
 | HOME-2 | p | Tagged by theme, genre, artist, and date. | |
 | HOME-3 | div | 70 Hours **[live number]** | |
-| HOME-4 | div | 1,347 Songs 643 Artists **[live number]** | |
+| HOME-4 | div | 1,357 Songs 643 Artists **[live number]** | |
 | HOME-5 | h2 | Featured songs | |
 | HOME-6 | h2 | Browse the collection | |
 | HOME-7 | p | Search by title, artist, or use filters to narrow by genre and theme. | |
@@ -50,7 +51,7 @@ Source: frontend/src/pages/HomePage.jsx (+ the Browse filters in frontend/src/co
 | HOME-10 | button | Newest | |
 | HOME-11 | h2 | Filters | |
 | HOME-12 | button | Genre | |
-| HOME-13 | p | 123 songs have no genre tag. **[live number]** | |
+| HOME-13 | p | 133 songs have no genre tag. **[live number]** | |
 | HOME-14 | div | to | |
 | HOME-15 | div | Year | |
 | HOME-16 | button | Short (< 2 min) 257 **[live number]** | |
@@ -191,7 +192,7 @@ Source: backend/data/about.md (served live; bundled fallback is the same file)
 | ABOUT-7 | p | I started collecting songs about animals, veganism, animal liberation, and activism becuse they inspired me. Their pleas for justice and unflinching conviction that animals matter articulated what I feel. I wanted to find as many songs as I could. | |
 | ABOUT-8 | p | When I started looking I found hundreds of songs that advocated for animals. Songs that I thought others might find inspiration in or learn from. They include many genres, cover dozens of topics and messages. | |
 | ABOUT-9 | p | A simple long list of songs wasn't really accessible because it didn't allow people to find the type of song they were looking for. So I decided to make the songs accessible to others by categorising them by their sound and lyrics. | |
-| ABOUT-10 | p | Right now it holds 1,347 songs by 643 artists. **[live number]** | |
+| ABOUT-10 | p | Right now it holds 1,357 songs by 643 artists. **[live number]** | |
 | ABOUT-11 | h2 | What we include | |
 | ABOUT-12 | li | Songs that directly advocate for animal rights and liberation | |
 | ABOUT-13 | li | Songs that promote plant-based living and veganism | |
@@ -208,7 +209,7 @@ Source: backend/data/about.md (served live; bundled fallback is the same file)
 | ABOUT-24 | h2 | Get involved | |
 | ABOUT-25 | p | Know a song with vegan, animal-rights/liberation, or animal-appreciation themes we're missing? Suggest it — together we can build the most complete collection of animal advocacy music. | |
 | ABOUT-26 | div | Suggest a song | |
-| ABOUT-27 | div | 1,347 Songs curated **[live number]** | |
+| ABOUT-27 | div | 1,357 Songs curated **[live number]** | |
 | ABOUT-28 | div | 2017 Playlist started | |
 | ABOUT-29 | div | 643 Artists featured **[live number]** | |
 
@@ -246,8 +247,8 @@ Source: backend/data/analysis.md
 | ANALYSIS-26 | li | Curation — human. Which songs are here at all, and whether a song belongs, is always a person's decision. | |
 | ANALYSIS-27 | p | As of December 2026, each song's most recent coding pass came from gemini-4-hydrogen and gemini-3.5-flash-lite. The sound analysis dates from December 2026 and came from gemini-4-hydrogen. **[live number]** | |
 | ANALYSIS-28 | h2 | What this doesn't tell you | |
-| ANALYSIS-29 | p | Not every song has been analysed. 1,013 of 1,347 songs currently carry a coding pass (75%), and 1,315 appear on the Explore map. The rest are in the collection and searchable, but have no codes yet. **[live number]** | |
-| ANALYSIS-30 | p | Not every song has been listened to. 1,297 of 1,347 songs have a sound analysis (96%). Some recordings could not be fetched, so those songs have no sound description yet. **[live number]** | |
+| ANALYSIS-29 | p | Not every song has been analysed. 1,013 of 1,357 songs currently carry a coding pass (75%), and 1,315 appear on the Explore map. The rest are in the collection and searchable, but have no codes yet. **[live number]** | |
+| ANALYSIS-30 | p | Not every song has been listened to. 1,297 of 1,357 songs have a sound analysis (96%). Some recordings could not be fetched, so those songs have no sound description yet. **[live number]** | |
 | ANALYSIS-31 | p | The per-song coding is machine-generated and currently unchecked. The codebooks were built and refined by hand, but no one has gone through song by song to confirm that the model applied them correctly. Human checking — and human coding — may follow. | |
 | ANALYSIS-32 | p | The sound coding is machine-generated and unchecked, like the lyric coding. The key estimate is the least reliable number on a song page. | |
 | ANALYSIS-33 | p | The codes describe what a song says, not whether it is any good. Nothing here is a rating. | |
@@ -337,7 +338,6 @@ Source: frontend/src/utils/exploreOptions.js, frontend/src/pages/ExploreLanding.
 | EXPLORE-10 | p | The words songs actually use, in islands. Click words to narrow to the songs that use them. | |
 | EXPLORE-11 | h2 | Stories | |
 | EXPLORE-12 | p | Short guided reads, one question each, answered with charts and songs. | |
-| EXPLORE-13 | p | Spotted something wrong in the data, or a song missing? Tell us. | |
 
 ## Explore > Song map
 
@@ -370,8 +370,7 @@ Source: frontend/src/components/explore/ExploreMap.jsx and its parts
 | MAP-23 | button | Not coded (18) **[live number]** | |
 | MAP-24 | div | Selected | |
 | MAP-25 | p | Click a song to see what it is. | |
-| MAP-26 | p | Showing 1,013 of 1,347 songs — only songs the analysis has mapped appear here. **[live number]** | |
-| MAP-27 | p | Spotted something wrong in the data, or a song missing? Tell us. | |
+| MAP-26 | p | Showing 1,013 of 1,357 songs — only songs the analysis has mapped appear here. **[live number]** | |
 
 ## Explore > World map
 
@@ -413,8 +412,7 @@ Source: frontend/src/components/explore/world/*.jsx
 | WORLD-32 | label | First year | |
 | WORLD-33 | label | Last year | |
 | WORLD-34 | output | 1967 to 2026 **[live number]** | |
-| WORLD-35 | p | 759 of 1,347 songs placed on a country · 265 of 643 artists. **[live number]** | |
-| WORLD-36 | p | Spotted something wrong in the data, or a song missing? Tell us. | |
+| WORLD-35 | p | 759 of 1,357 songs placed on a country · 265 of 643 artists. **[live number]** | |
 
 ## Explore > Data landing
 
@@ -443,7 +441,6 @@ Source: frontend/src/utils/dataLenses.js, frontend/src/components/explore/data/D
 | DATA-19 | h2 | Which ideas travel together? | |
 | DATA-20 | p | Which themes and moral arguments share the same songs, and which stand alone. | |
 | DATA-21 | div | Ideas · 1,013 songs Open view → **[live number]** | |
-| DATA-22 | p | Spotted something wrong in the data, or a song missing? Tell us. | |
 
 ## Data > Over time
 
@@ -475,7 +472,6 @@ Source: frontend/src/components/explore/data/OverTimeLens.jsx, overTimeText.js
 | OVERTIME-22 | h2 | Five-year eras | |
 | OVERTIME-23 | button | Table | |
 | OVERTIME-24 | p | Based on 1323 dated songs with a genre, in five-year eras (except ≤1979 and 2025–26). The stream is as thick as the era is large. **[live number]** | |
-| OVERTIME-25 | p | Spotted something wrong in the data, or a song missing? Tell us. | |
 
 ## Data > Sound shape
 
@@ -493,7 +489,6 @@ Source: frontend/src/components/explore/data/SoundLens.jsx, soundText.js
 | SOUND-8 | h2 | Sound shape | |
 | SOUND-9 | button | Table | |
 | SOUND-10 | p | 1,285 of 1,297 sound-analysed songs have a measured speed. 12 songs have no steady beat and are not drawn. Each song is in one lane. 7 lanes: the 7 largest genres, each with at least 10 measured songs. 111 songs belong to smaller groups and are not drawn. **[live number]** | |
-| SOUND-11 | p | Spotted something wrong in the data, or a song missing? Tell us. | |
 
 ## Data > Punchcard
 
@@ -515,7 +510,6 @@ Source: frontend/src/components/explore/data/PunchcardLens.jsx, punchcardText.js
 | PUNCH-12 | button | Table | |
 | PUNCH-13 | p | Stands out: at least 1.35× the average, 5+ songs Typical **[live number]** | |
 | PUNCH-14 | p | Based on 994 songs carrying both Vocal style and Attitude. A song can appear in several cells. 2 groups with fewer than 10 songs are left out. Only the largest groups are drawn. **[live number]** | |
-| PUNCH-15 | p | Spotted something wrong in the data, or a song missing? Tell us. | |
 
 ## Data > Animals and industries
 
@@ -559,7 +553,6 @@ Source: frontend/src/components/explore/data/AnimalsLens.jsx, animalsText.js
 | ANIMALS-34 | li | Slaughterhouses 25 of 120 (21%) **[live number]** | |
 | ANIMALS-35 | li | Mass Slaughter 20 of 120 (17%) **[live number]** | |
 | ANIMALS-36 | button | Open 120 songs **[live number]** | |
-| ANIMALS-37 | p | Spotted something wrong in the data, or a song missing? Tell us. | |
 
 ## Data > Who is holding the mic
 
@@ -609,7 +602,6 @@ Source: frontend/src/components/explore/data/MicLens.jsx, micText.js
 | VOICES-40 | button | Clinical Analyst (7) **[live number]** | |
 | VOICES-41 | div | Smaller voices: | |
 | VOICES-42 | p | Based on 1,012 lyric-coded songs with a narrative perspective. A song counts once per voice. **[live number]** | |
-| VOICES-43 | p | Spotted something wrong in the data, or a song missing? Tell us. | |
 
 ## Data > Which ideas travel together
 
@@ -626,7 +618,6 @@ Source: frontend/src/components/explore/data/ThemesLens.jsx, themesText.js
 | THEMES-7 | button | Table | |
 | THEMES-8 | p | Orange arc: stands out (at least 1.35× chance, 5+ shared songs) Dashed blue arc, shown for the selected idea: shares 5+ songs, but under 1.35× chance (not a standout) Dot size = number of songs **[live number]** | |
 | THEMES-9 | p | Based on 923 lyric-coded songs that carry at least one theme. A song counts once per idea; arcs join ideas that share a song. Human Health & Wellness stands alone in 22% of its songs. The biggest ideas appear in so many songs that they overlap with everything about as often as chance would; arcs show the pairings that go beyond that. **[live number]** | |
-| THEMES-10 | p | Spotted something wrong in the data, or a song missing? Tell us. | |
 
 ## Explore > Words (the word buttons themselves are data)
 
@@ -647,7 +638,6 @@ Source: frontend/src/components/explore/ExploreWords.jsx
 | WORDS-11 | h2 | Emotion & Voice | |
 | WORDS-12 | h2 | Action & Freedom | |
 | WORDS-13 | button | ‹ Songs 1004 **[live number]** | |
-| WORDS-14 | p | Spotted something wrong in the data, or a song missing? Tell us. | |
 
 ## Stories index
 
@@ -660,7 +650,6 @@ Source: frontend/src/pages/StoriesIndex.jsx; titles and subtitles in backend/dat
 | STORIES-3 | li | From shouts to growls How the voices of vegan music changed, 1980 to now | |
 | STORIES-4 | li | Who do we hear from? From outside critics and allies to personal stories and animal viewpoints — how the narrator shapes the sound of a song. | |
 | STORIES-5 | li | Who gets named? From cows and dogs to whales, labs, zoos, and fur — who actually shows up in vegan music, and how that choice shapes the song. | |
-| STORIES-6 | p | Think we got something wrong, or have a song for a story? Tell us. | |
 
 ## Story: From shouts to growls
 
@@ -708,7 +697,6 @@ Source: backend/data/stories/from-shouts-to-growls.md
 | STORY1-38 | p | This is a picture of the catalogue, not of all vegan music: it holds the songs curated here, and a song can carry more than one voice. Even so, it shows a shift that is hard to miss. | |
 | STORY1-39 | div | Explore the growled songs | |
 | STORY1-40 | article | All stories | |
-| STORY1-41 | p | Think we got something wrong, or have a song for a story? Tell us. | |
 
 ## Story: Who do we hear from?
 
@@ -797,7 +785,6 @@ Source: backend/data/stories/who-do-we-hear-from.md
 | STORY2-79 | p | This is a picture of the songs curated in this catalogue that carry a lyric coding — and, where vocal delivery and speed appear, the subset that also has a sound analysis. Every song is given one main point of view, while vocal styles and emotions can overlap. Together they show how many ways songwriters choose to stand beside — or step inside — the cause, and how distinctly each choice sounds. | |
 | STORY2-80 | div | Explore captive animal voices | |
 | STORY2-81 | article | All stories | |
-| STORY2-82 | p | Think we got something wrong, or have a song for a story? Tell us. | |
 
 ## Story: Who gets named?
 
@@ -890,7 +877,6 @@ Source: backend/data/stories/who-gets-named.md
 | STORY3-83 | p | This is a snapshot of the 1013 curated songs here with coded lyrics — and, where vocal sound appears, the 995 tracks that also have a sound analysis. Smaller genres are left out of the genre comparison. Because one song can name several animals and industries together, these worlds constantly overlap — showing both how wide the map reaches, and how much shifts when a song puts a creature or a system at the centre. **[live number]** | |
 | STORY3-84 | div | Explore songs naming specific animals | |
 | STORY3-85 | article | All stories | |
-| STORY3-86 | p | Think we got something wrong, or have a song for a story? Tell us. | |
 
 ## Browser tab titles
 
