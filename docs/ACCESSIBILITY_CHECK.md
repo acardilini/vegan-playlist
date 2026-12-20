@@ -14,7 +14,7 @@ How to repeat the automated sweep by hand. Design: `docs/superpowers/specs/2026-
    ```
 
    Run `node axeserve.js <absolute path to frontend/node_modules/axe-core/axe.min.js>`. Note its process id; stop that process (and only that one) when finished. Do not put axe in `frontend/public/` (`npm run build` fails on anything there).
-3. Open a route from the list below in Chrome. At a phone width, resize the window to about 375 px (or, if the tool ignores resizing, cap the page: `document.body.style.maxWidth='375px'; document.body.style.margin='0'`).
+3. Open a route from the list below in Chrome. For a phone width use a **real narrow viewport**: load the route in a same-origin `<iframe>` of width 375 (320 for the reflow check) and inject axe into the iframe's document (`iframe.contentDocument`). Capping the page with `document.body.style.maxWidth` does NOT trigger `@media (max-width)` rules and hides phone-only problems.
 4. In the page's console (or the browser tool's script runner) run, once per page load:
 
    ```js
@@ -50,8 +50,40 @@ How to repeat the automated sweep by hand. Design: `docs/superpowers/specs/2026-
 
 ## Results
 
-Violations from the WCAG A/AA tags, per route, at 1280 px and about 375 px. A dash means not yet run.
+Violations from the WCAG A/AA tags, per route, at 1280 px and in a true 375 px viewport, each page scrolled through so every reveal had run. The final sweep (2026-12-20) also ran the `best-practice` tag (0 everywhere) and checked for horizontal scroll (none), and the 320 px reflow check passed on every route above.
 
 | Route | 1280 px | 375 px | Date |
 | --- | --- | --- | --- |
 | `/` (baseline before fixes) | 2 rules: color-contrast (79 nodes), label-content-name-mismatch (24) | - | 2026-12-19 |
+| `/` | 0 | 0 | 2026-12-20 |
+| `/search?q=propagandhi` | 0 | 0 | 2026-12-20 |
+| `/song/7` | 0 | 0 | 2026-12-20 |
+| `/artists` | 0 | 0 | 2026-12-20 |
+| `/artist/7` | 0 | 0 | 2026-12-20 |
+| `/playlists` | 0 | 0 | 2026-12-20 |
+| `/suggest` | 0 | 0 | 2026-12-20 |
+| `/about` | 0 | 0 | 2026-12-20 |
+| `/about/analysis` | 0 | 0 | 2026-12-20 |
+| `/about/reference` | 0 | 0 | 2026-12-20 |
+| `/explore` | 0 | 0 | 2026-12-20 |
+| `/explore/map` | 0 | 0 | 2026-12-20 |
+| `/explore/map?dim=3d` | 0 | 0 | 2026-12-20 |
+| `/explore/words` | 0 | 0 | 2026-12-20 |
+| `/explore/stories` | 0 | 0 | 2026-12-20 |
+| `/explore/stories/from-shouts-to-growls` | 0 | 0 | 2026-12-20 |
+| `/explore/stories/who-do-we-hear-from` | 0 | 0 | 2026-12-20 |
+| `/explore/stories/who-gets-named` | 0 | 0 | 2026-12-20 |
+| `/explore/data` | 0 | 0 | 2026-12-20 |
+| `/explore/data/over-time` | 0 | 0 | 2026-12-20 |
+| `/explore/data/sound` | 0 | 0 | 2026-12-20 |
+| `/explore/data/punchcard` | 0 | 0 | 2026-12-20 |
+| `/explore/data/animals` | 0 | 0 | 2026-12-20 |
+| `/explore/data/voices` | 0 | 0 | 2026-12-20 |
+| `/explore/data/themes` | 0 | 0 | 2026-12-20 |
+| `/accessibility` | 0 | 0 | 2026-12-20 |
+
+## Manual checks (recorded in the review ledger, summarised here)
+
+- Keyboard: skip link, route focus, map (arrows / + / - / 0), year strip, drawers (inert while closed, Escape, focus returns), story marks (Enter / Space), Reference jump links.
+- Reflow at 320 px and text spacing (1.4.12) on every public route; target size 24 px; focus not covered by the sticky Reference bar; reduced motion by reading the CSS and the hooks (the media query cannot be emulated from the browser tool).
+- Never done: a real screen reader, a physical phone, any browser but Chrome. The statement at `/accessibility` says so; keep it true.
