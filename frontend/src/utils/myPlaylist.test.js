@@ -12,7 +12,8 @@ test('parseStored returns [] for null, garbage JSON, wrong version and non-array
 });
 
 test('parseStored drops 1e3, -4, 0, 2.5, strings and duplicates and keeps order', () => {
-  const raw = JSON.stringify({ v: 1, ids: [5, '1e3', -4, 0, 2.5, 'x', 5, 9, null, 3, 9007199254740993] });
+  // The last id is written as raw JSON text: it is larger than the largest safe integer.
+  const raw = '{"v":1,"ids":[5,"1e3",-4,0,2.5,"x",5,9,null,3,9007199254740993]}';
   assert.deepEqual(parseStored(raw), [5, 9, 3]);
 });
 

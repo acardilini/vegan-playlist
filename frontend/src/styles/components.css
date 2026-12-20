@@ -3920,3 +3920,24 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 
 /* WCAG 2.4.11: the Reference page's sticky jump bar must not cover a link that Tab scrolls into view. */
 :root:has(.reference-page) { scroll-padding-top: 4.5rem; }
+
+/* My playlist: the Add toggle on every song surface. Above the stretched .card-link::after so it can be pressed
+   without opening the song; at least 24px high (WCAG 2.5.8). */
+.playlist-add {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  padding: 2px var(--space-3, 12px);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.playlist-add:hover { color: var(--text-primary); border-color: var(--text-secondary); }
+.playlist-add.is-added { color: var(--color-success); border-color: var(--color-success); }

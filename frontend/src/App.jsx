@@ -4,6 +4,7 @@ import './styles/explore-words.css'
 import { BrowserRouter as Router, Routes, Route, Link, Navigate, useParams, useLocation } from 'react-router-dom';
 import NavigationMenu from './components/NavigationMenu';
 import SkipLink from './components/SkipLink';
+import PlaylistStatus from './components/PlaylistStatus';
 import useRouteFocus from './components/useRouteFocus';
 import useDocumentTitle from './components/useDocumentTitle';
 import { pageName } from './utils/pageTitles';
@@ -117,6 +118,7 @@ function AppShell() {
   return (
     <div className="app-container">
       <SkipLink />
+      <PlaylistStatus />
       <header className="app-header">
         <div className="header-content">
           <Link to="/" className="site-title">The Vegan Playlist</Link>
