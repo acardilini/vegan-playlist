@@ -207,12 +207,13 @@ const publicLinks = async (db, songId) => (await db.query(
 // Proposed Apple Music links on LIVE songs whose title and artist match what Apple returned exactly (folded with normTitle
 // and staging.normalizeName; a title that folds to nothing never matches). Only these may be confirmed in bulk; any other
 // proposed link needs the curator's eye in Check links.
-async function exactCandidates(db) {
+async function exactCandidates(db, titleLike = null) {
   const r = await db.query(
     `SELECT l.song_id, s.title, l.match_title, l.match_artist,
             (SELECT a.name FROM song_artists sa JOIN artists a ON a.id = sa.artist_id WHERE sa.song_id = s.id ORDER BY sa.id LIMIT 1) AS artist
        FROM song_platform_links l JOIN songs s ON s.id = l.song_id
-      WHERE l.status = 'proposed' AND l.platform = 'apple_music' AND s.status = 'included' AND s.published`);
+      WHERE l.status = 'proposed' AND l.platform = 'apple_music' AND s.status = 'included' AND s.published
+        AND ($1::text IS NULL OR s.title ILIKE $1)`, [titleLike]);
   const exact = [];
   let left = 0;
   for (const x of r.rows) {
@@ -226,8 +227,9 @@ async function exactCandidates(db) {
 
 // Confirm every exact Apple Music match in one transaction. `status = 'proposed'` stays in the WHERE so a link the curator
 // reviewed meanwhile is never overridden.
-async function confirmExact(db) {
-  const { exact, left } = await exactCandidates(db);
+// `opts.titleLike` (an ILIKE pattern) is for tests only: it confines a run to fixture songs. The route never passes it.
+async function confirmExact(db, opts = {}) {
+  const { exact, left } = await exactCandidates(db, opts.titleLike || null);
   if (!exact.length) return { confirmed: 0, left };
   const r = await db.query(
     `UPDATE song_platform_links SET status = 'confirmed'
@@ -235,14 +237,14 @@ async function confirmExact(db) {
   return { confirmed: r.rowCount, left: left + (exact.length - r.rowCount) };
 }
 
-async function counts(db) {
+async function counts(db, opts = {}) {
   const r = await db.query(`SELECT platform, status, COUNT(*)::int AS n FROM song_platform_links GROUP BY 1, 2`);
   const out = { proposed: 0, confirmed: Object.fromEntries(PLATFORMS.map((p) => [p, 0])), exactProposed: 0 };
   for (const x of r.rows) {
     if (x.status === 'proposed') out.proposed += x.n;
     if (x.status === 'confirmed' && x.platform in out.confirmed) out.confirmed[x.platform] += x.n;
   }
-  out.exactProposed = (await exactCandidates(db)).exact.length;
+  out.exactProposed = (await exactCandidates(db, opts.titleLike || null)).exact.length;
   return out;
 }
 

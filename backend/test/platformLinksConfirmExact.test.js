@@ -6,8 +6,10 @@ const PW = 'ZZZPLX-pw';
 process.env.ADMIN_PASSWORD = PW;
 const pool = require('../database/db');
 const platformLinks = require('../services/platformLinks');
+const ONLY = { titleLike: 'ZZZPLX%' };
 
-// Fixture sentinel for this file: ZZZPLX (song titles, artist names). Songs are LIVE while the file runs (the confirm only
+// Fixture sentinel for this file: ZZZPLX (song titles, artist names). Every confirmExact call here is confined to the fixture
+// songs with opts.titleLike, and the route is tested with a stubbed service, so a test run can never confirm a real link. Songs are LIVE while the file runs (the confirm only
 // touches live songs) and are removed in after().
 
 let server, base, n = 0;
@@ -54,8 +56,8 @@ test('an exact title and first-artist match is confirmed; a different artist sta
   const pend = await mkSong('ZZZPLX Pending Song', 'ZZZPLX Pend Band', { status: 'pending', published: false });
   await link(pend, 'proposed', 'ZZZPLX Pending Song', 'ZZZPLX Pend Band');
 
-  const before = await platformLinks.counts(pool);
-  const res = await platformLinks.confirmExact(pool);
+  const before = await platformLinks.counts(pool, ONLY);
+  const res = await platformLinks.confirmExact(pool, ONLY);
   assert.ok(res.confirmed >= 2);
   assert.strictEqual(await status(exact), 'confirmed');
   assert.strictEqual(await status(same), 'confirmed');
@@ -65,40 +67,43 @@ test('an exact title and first-artist match is confirmed; a different artist sta
   assert.strictEqual(await status(pend), 'proposed');
   assert.ok(res.left >= 1);
   assert.strictEqual(before.exactProposed, res.confirmed);
-  assert.strictEqual((await platformLinks.counts(pool)).proposed, before.proposed - res.confirmed);
+  assert.strictEqual((await platformLinks.counts(pool, ONLY)).proposed, before.proposed - res.confirmed);
 });
 
 test('a title that folds to nothing never matches', async () => {
   const id = await mkSong('(((', 'ZZZPLX Blank Band');
   await link(id, 'proposed', '(((', 'ZZZPLX Blank Band');
-  await platformLinks.confirmExact(pool);
+  await platformLinks.confirmExact(pool, ONLY);
   assert.strictEqual(await status(id), 'proposed');
 });
 
 test('running it twice confirms nothing the second time', async () => {
   const id = await mkSong('ZZZPLX Twice', 'ZZZPLX Twice Band');
   await link(id, 'proposed', 'ZZZPLX Twice', 'ZZZPLX Twice Band');
-  assert.ok((await platformLinks.confirmExact(pool)).confirmed >= 1);
-  assert.strictEqual((await platformLinks.confirmExact(pool)).confirmed, 0);
-  assert.strictEqual((await platformLinks.counts(pool)).exactProposed, 0);
+  assert.ok((await platformLinks.confirmExact(pool, ONLY)).confirmed >= 1);
+  assert.strictEqual((await platformLinks.confirmExact(pool, ONLY)).confirmed, 0);
+  assert.strictEqual((await platformLinks.counts(pool, ONLY)).exactProposed, 0);
 });
 
 test('only an Apple Music link can be confirmed in bulk', async () => {
   const id = await mkSong('ZZZPLX Deezer', 'ZZZPLX Deezer Band');
   await link(id, 'proposed', 'ZZZPLX Deezer', 'ZZZPLX Deezer Band', 'deezer');
-  await platformLinks.confirmExact(pool);
+  await platformLinks.confirmExact(pool, ONLY);
   assert.strictEqual(await status(id), 'proposed');
 });
 
-test('the route requires the admin header and answers {confirmed, left}', async () => {
+test('the route requires the admin header and answers {confirmed, left} (service stubbed: the route takes no filter)', async () => {
   const none = await fetch(`${base}/platform-links/confirm-exact`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
   assert.strictEqual(none.status, 401);
-  const id = await mkSong('ZZZPLX Route', 'ZZZPLX Route Band');
-  await link(id, 'proposed', 'ZZZPLX Route', 'ZZZPLX Route Band');
-  const ok = await fetch(`${base}/platform-links/confirm-exact`, { method: 'POST', headers: H, body: '{}' });
-  assert.strictEqual(ok.status, 200);
-  const body = await ok.json();
-  assert.deepStrictEqual(Object.keys(body).sort(), ['confirmed', 'left']);
-  assert.ok(body.confirmed >= 1);
-  assert.strictEqual(await status(id), 'confirmed');
+  const real = platformLinks.confirmExact;
+  platformLinks.confirmExact = async (db, ...rest) => { assert.strictEqual(db, pool); assert.strictEqual(rest.length, 0); return { confirmed: 3, left: 1 }; };
+  try {
+    const ok = await fetch(`${base}/platform-links/confirm-exact`, { method: 'POST', headers: H, body: '{}' });
+    assert.strictEqual(ok.status, 200);
+    assert.deepStrictEqual(await ok.json(), { confirmed: 3, left: 1 });
+    platformLinks.confirmExact = async () => { throw new Error('secret detail'); };
+    const bad = await fetch(`${base}/platform-links/confirm-exact`, { method: 'POST', headers: H, body: '{}' });
+    assert.strictEqual(bad.status, 500);
+    assert.ok(!JSON.stringify(await bad.json()).includes('secret detail'));
+  } finally { platformLinks.confirmExact = real; }
 });
