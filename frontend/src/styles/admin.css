@@ -536,6 +536,7 @@ a.band-chip:hover { text-decoration: underline; }
 .lr-col-conf { flex: none; width: 6rem; }
 .lr-artist { color: var(--text-secondary); font-size: 0.8rem; }
 .lr-note { font-size: 0.85rem; color: var(--text-secondary); margin: var(--space-2) 0; }
+.fs-panel { margin: 0 0 var(--space-3); font-size: 0.85rem; }
 .cat-table { container-type: inline-size; }
 /* Narrow (a phone, or a narrow window): the header goes, and each song stacks its release, sources and lyrics under its title. */
 @container (max-width: 48rem) {

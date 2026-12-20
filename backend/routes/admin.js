@@ -1539,6 +1539,15 @@ router.put('/artists/:id/enrichment/finish', async (req, res) => {
   } catch (e) { artistError(res, e, 'update the review status'); }
 });
 
+// --- Fill safe facts: bulk fill-only Accept all across the To review queue. Only the two named parameters reach the service
+// (dryRun is true unless the body says false; limit is clamped by the service); the error text is fixed. ---
+router.post('/enrichment/fill-safe', async (req, res) => {
+  try {
+    const b = req.body || {};
+    res.json(await artistEnrichment.fillSafe(pool, { dryRun: b.dryRun !== false, limit: b.limit }));
+  } catch (e) { artistError(res, e, 'fill the safe facts'); }
+});
+
 // --- Country review: bulk confirmation of artists' countries from the staged proposals. Static /countries paths. The client
 // names an artist and optionally a country; the server derives the source (see artistEnrichment.saveCountries). ---
 router.get('/countries/counts', async (req, res) => {

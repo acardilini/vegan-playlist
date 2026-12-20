@@ -557,6 +557,73 @@ async function acceptAll(db, artistId) {
   return { applied, skipped, review: await getReview(db, artistId) };
 }
 
+// ---- fill safe facts (bulk, fill-only) -----------------------------------------------------------------------------
+// What acceptAll WOULD do for one review, without writing: the same decisions in the same order, as a pure function, so the
+// bulk preview can tally across many artists. Keep it in step with acceptAll (a test compares a dry run with the real run).
+function planFill(r) {
+  const applied = [], skipped = [];
+  const warned = new Set(r.warnings.map((w) => w.field));
+  let approveBlocked = false;
+  const undecided = r.match.state === 'pretrusted' || r.match.state === 'needs-approval';
+  if (undecided && warned.has('match')) { approveBlocked = true; skipped.push({ field: 'match', reason: 'warning' }); }
+  else if (r.match.state === 'pretrusted') applied.push('match');
+  const locked = (row) => row.locked || (approveBlocked && isLocked(row.source, 'needs-approval'));
+  const approved = r.match.state === 'approved' || (r.match.state === 'pretrusted' && !approveBlocked);
+  for (const row of r.fields) {
+    if (locked(row)) { skipped.push({ field: row.field, reason: 'locked' }); continue; }
+    if (warned.has(row.field)) { skipped.push({ field: row.field, reason: 'warning' }); continue; }
+    if (row.current !== null && row.current !== '') { skipped.push({ field: row.field, reason: 'replace' }); continue; }
+    if (row.field === 'bandcamp_url' && !approved) { skipped.push({ field: row.field, reason: 'warning' }); continue; }
+    applied.push(row.field);
+  }
+  for (const row of r.members) {
+    const label = memberLabel(row.name);
+    if (locked(row)) { skipped.push({ field: label, reason: 'locked' }); continue; }
+    if (warned.has('members')) { skipped.push({ field: label, reason: 'warning' }); continue; }
+    if (row.change !== 'new' && row.change !== 'role') { skipped.push({ field: label, reason: 'replace' }); continue; }
+    applied.push(label);
+  }
+  return { applied, skipped };
+}
+
+const MAX_FILL_BATCH = 100;
+const bump = (obj, key) => { obj[key] = (obj[key] || 0) + 1; };
+
+// Fill-only bulk: for artists in the To review queue (id order) that have something fillable, run what Accept all would do.
+// It never replaces a stored value, never approves a warned (shared-id or wrong-identity) match and never touches the Story
+// fields (bio, advocacy notes, stance) because acceptAll does not. `dryRun` defaults to true: nothing is written unless
+// `dryRun === false` is passed. At most `limit` (1..100) artists are processed per call; `remaining` counts the fillable
+// artists beyond that. `_deps` is for tests only (the route never passes it).
+async function fillSafe(db, { dryRun = true, limit = MAX_FILL_BATCH, _deps = {} } = {}) {
+  const lim = Math.min(Math.max(parseInt(limit, 10) || 1, 1), MAX_FILL_BATCH);
+  const doAccept = _deps.acceptAll || acceptAll;
+  const pat = typeof _deps.nameLike === 'string' ? _deps.nameLike : null;
+  const ids = (await db.query(
+    `SELECT a.id ${FROM} WHERE ${PREDICATE.get('enr-review')} AND ($1::text IS NULL OR a.name ILIKE $1) ORDER BY a.id`, [pat])).rows.map((x) => x.id);
+  const out = { dryRun: dryRun !== false, artists: 0, applied: {}, members: 0, skipped: {}, failed: 0, remaining: 0 };
+  const tally = (applied, skipped) => {
+    for (const f of applied) {
+      if (f.startsWith('member:')) out.members += 1; else bump(out.applied, f);
+    }
+    for (const s of skipped) bump(out.skipped, s.reason);
+  };
+  for (const id of ids) {
+    let review;
+    try { review = await getReview(db, id); } catch { out.failed += 1; continue; }
+    if (!review.has_proposal) continue;
+    const plan = planFill(review);
+    if (!plan.applied.length) continue;
+    if (out.artists >= lim) { out.remaining += 1; continue; }
+    out.artists += 1;
+    if (out.dryRun) { tally(plan.applied, plan.skipped); continue; }
+    try {
+      const res = await doAccept(db, id);
+      tally(res.applied, res.skipped);
+    } catch { out.failed += 1; }
+  }
+  return out;
+}
+
 async function finish(db, artistId, finished) {
   if (typeof finished !== 'boolean') throw coded('BAD_INPUT', 'finished must be true or false');
   await getReview(db, artistId); // NOT_FOUND for an unknown artist; a proposal is not required
@@ -677,4 +744,4 @@ async function saveCountries(db, items) {
 }
 
 module.exports = { QUEUES, counts, list, getReview, cleanEvidence, buildStory, matchState, isLocked, buildWarnings,
-  decideMatch, acceptField, acceptMember, acceptStory, acceptAll, finish, TIERS, tierOf, countryQueue, countryCounts, saveCountries, MAX_COUNTRY_SAVES };
+  decideMatch, acceptField, acceptMember, acceptStory, acceptAll, fillSafe, finish, TIERS, tierOf, countryQueue, countryCounts, saveCountries, MAX_COUNTRY_SAVES };

@@ -52,6 +52,27 @@ export function acceptedSummary(applied) {
   });
 }
 
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+// The plain-words result of the bulk Fill safe facts call (dry run or applied). `applied` maps a field to a count; `match` is an
+// approved MusicBrainz match, every other key a fact; `members` counts new members.
+export function fillSafeSummary(result) {
+  if (!result || !result.artists) return 'Nothing to fill.';
+  const applied = result.applied || {};
+  const facts = Object.entries(applied).filter(([k]) => k !== 'match').reduce((n, [, v]) => n + v, 0);
+  const matches = applied.match || 0;
+  const members = result.members || 0;
+  const head = result.dryRun
+    ? `Would fill ${plural(facts, 'fact', 'facts')} and add ${plural(members, 'member', 'members')} across ${plural(result.artists, 'artist', 'artists')}, 100 at a time.`
+    : `Filled ${plural(facts, 'fact', 'facts')} and added ${plural(members, 'member', 'members')} across ${plural(result.artists, 'artist', 'artists')}.`;
+  const parts = [head];
+  if (matches) parts.push(`${result.dryRun ? 'Would approve' : 'Approved'} ${plural(matches, 'exact match', 'exact matches')}.`);
+  if (result.failed) parts.push(`${plural(result.failed, 'artist', 'artists')} could not be filled.`);
+  if (!result.dryRun && result.remaining) parts.push(`${plural(result.remaining, 'more artist has', 'more artists have')} something to fill.`);
+  if (result.dryRun) parts.push('Never replaces a value, never touches bios, notes or stance.');
+  return parts.join(' ');
+}
+
 // A Spotify artist page for a stored Spotify id; anything that is not a 22-character base-62 id gives no link.
 export function spotifyArtistLink(id) {
   return typeof id === 'string' && /^[A-Za-z0-9]{22}$/.test(id) ? `https://open.spotify.com/artist/${id}` : null;

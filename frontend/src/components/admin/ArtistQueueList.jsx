@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { adminFetch } from '../../api/adminApi';
 import { methodLabel } from '../../utils/enrichmentText';
+import FillSafePanel from './FillSafePanel';
 
 const PAGE_SIZE = 50;
 
@@ -48,6 +49,7 @@ function ArtistQueueList({ queue, label, q, page, onQuery, onPage }) {
         <input className="input input-pill" aria-label="Search artists" placeholder="Search artists by name"
           value={text} onChange={(e) => setText(e.target.value)} style={{ width: 220 }} />
       </div>
+      {queue === 'enr-review' && <FillSafePanel onApplied={load} />}
       {error && <div className="admin-message error">{error}</div>}
       {fresh === null ? <div className="queue-empty">Loading…</div>
         : rows.length === 0 ? <div className="queue-empty">Nothing here right now.</div>

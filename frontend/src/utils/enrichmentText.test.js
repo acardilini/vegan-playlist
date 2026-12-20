@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { methodLabel, confidenceLabel, fieldLabel, stateLabel, spotifyArtistLink, albumLine, acceptedSummary } from './enrichmentText.js';
+import { methodLabel, confidenceLabel, fieldLabel, stateLabel, spotifyArtistLink, albumLine, acceptedSummary, fillSafeSummary } from './enrichmentText.js';
 
 test('acceptedSummary names what Accept all applied, in order', () => {
   assert.deepEqual(
@@ -64,4 +64,22 @@ test('stateLabel covers the five match states', () => {
   assert.equal(stateLabel('rejected'), 'Match rejected');
   assert.equal(stateLabel('weird'), 'weird');
   assert.equal(stateLabel(undefined), '');
+});
+
+test('fillSafeSummary: a preview says what would be filled and the promises; an applied run says what was filled', () => {
+  const dry = { dryRun: true, artists: 95, applied: { country: 30, first_release_year: 90, match: 57 }, members: 340, failed: 0, remaining: 5 };
+  const text = fillSafeSummary(dry);
+  assert.match(text, /^Would fill 120 facts and add 340 members across 95 artists, 100 at a time\./);
+  assert.match(text, /approve 57 exact matches/);
+  assert.match(text, /Never replaces a value, never touches bios, notes or stance\./);
+  const done = fillSafeSummary({ ...dry, dryRun: false, failed: 2 });
+  assert.match(done, /^Filled 120 facts and added 340 members across 95 artists\./);
+  assert.match(done, /2 artists could not be filled/);
+});
+
+test('fillSafeSummary: nothing to fill, singular wording and a missing result', () => {
+  assert.equal(fillSafeSummary({ dryRun: true, artists: 0, applied: {}, members: 0, failed: 0, remaining: 0 }), 'Nothing to fill.');
+  assert.equal(fillSafeSummary(null), 'Nothing to fill.');
+  const one = fillSafeSummary({ dryRun: false, artists: 1, applied: { country: 1 }, members: 1, failed: 0, remaining: 0 });
+  assert.match(one, /^Filled 1 fact and added 1 member across 1 artist\./);
 });
