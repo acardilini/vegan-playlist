@@ -1,5 +1,6 @@
 import { Link, useOutletContext } from 'react-router-dom';
 import { DATA_LENSES } from '../../../utils/dataLenses';
+import useSiteText from '../../useSiteText';
 import OverTimePreview from './OverTimePreview';
 import SoundPreview from './SoundPreview';
 import PunchcardPreview from './PunchcardPreview';
@@ -11,13 +12,14 @@ import ThemesPreview from './ThemesPreview';
 // unbuilt one is plain "Coming soon" text, nothing to click or tab to. Same look as the Explore landing's cards.
 function DataLanding() {
   const ctx = useOutletContext();
+  const text = useSiteText();
   const songs = ctx ? ctx.songs : undefined;
   const labels = ctx ? ctx.labels : undefined;
   const meta = ctx ? ctx.meta : undefined;
   const years = meta && Array.isArray(meta.years) ? meta.years : undefined;
   return (
     <section className="data-landing">
-      <p className="data-landing-lead">Choose a question to explore the catalogue. Marks in each view open the songs behind them.</p>
+      <p className="data-landing-lead">{text('data.lead', 'Choose a question to explore the catalogue. Marks in each view open the songs behind them.')}</p>
       <ul className="data-landing-grid">
         {DATA_LENSES.map(lens => (
           <li key={lens.id}>
@@ -34,7 +36,7 @@ function DataLanding() {
                 <div className="data-landing-body">
                   <span className="data-landing-eyebrow">{lens.eyebrow(meta)}</span>
                   <h2 className="data-landing-title">{lens.title}</h2>
-                  <p className="data-landing-hint">{lens.hint}</p>
+                  <p className="data-landing-hint">{text(`data.hint.${lens.id}`, lens.hint)}</p>
                   <span className="data-landing-open">Open view &rarr;</span>
                 </div>
               </Link>
@@ -44,7 +46,7 @@ function DataLanding() {
                 <div className="data-landing-body">
                   <span className="data-landing-eyebrow">{lens.eyebrow(meta)}</span>
                   <h2 className="data-landing-title">{lens.title}</h2>
-                  <p className="data-landing-hint">{lens.hint}</p>
+                  <p className="data-landing-hint">{text(`data.hint.${lens.id}`, lens.hint)}</p>
                 </div>
               </div>
             )}

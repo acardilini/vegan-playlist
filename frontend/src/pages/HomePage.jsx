@@ -7,11 +7,13 @@ import SongCard from '../components/SongCard';
 import ArtistsStrip from '../components/ArtistsStrip';
 import PaginationControls from '../components/PaginationControls';
 import BrowseBulkActions from '../components/BrowseBulkActions';
+import useSiteText from '../components/useSiteText';
 
 // Exact live figure; '…' while loading
 const statValue = (value) => (value ? value.toLocaleString() : '…');
 
 function HeroArea() {
+  const text = useSiteText();
   const [stats, setStats] = useState(null);
 
   useEffect(() => {
@@ -23,8 +25,8 @@ function HeroArea() {
   return (
     <section className="hero">
       <div className="hero-copy">
-        <h1>A searchable database of vegan &amp; animal-liberation songs</h1>
-        <p>Tagged by theme, genre, artist, and date.</p>
+        <h1>{text('home.title', 'A searchable database of vegan & animal-liberation songs')}</h1>
+        <p>{text('home.lead', 'Tagged by theme, genre, artist, and date.')}</p>
       </div>
       <div className="hero-stats">
         {/* Songs jumps to the full collection further down this page; Artists opens the artist list. Hours has nothing to open. */}
@@ -46,6 +48,7 @@ function HeroArea() {
 }
 
 function FeaturedSongs() {
+  const text = useSiteText();
   const [songs, setSongs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -71,7 +74,7 @@ function FeaturedSongs() {
     return (
       <section className="featured-songs">
         <div className="section-header">
-          <h2>Featured songs</h2>
+          <h2>{text('home.featured', 'Featured songs')}</h2>
         </div>
         <div className="loading-placeholder">
           <p>Loading songs…</p>
@@ -84,7 +87,7 @@ function FeaturedSongs() {
     return (
       <section className="featured-songs">
         <div className="section-header">
-          <h2>Featured songs</h2>
+          <h2>{text('home.featured', 'Featured songs')}</h2>
         </div>
         <div className="error-message">
           <p>{error}</p>
@@ -96,7 +99,7 @@ function FeaturedSongs() {
   return (
     <section className="featured-songs">
       <div className="section-header">
-        <h2>Featured songs</h2>
+        <h2>{text('home.featured', 'Featured songs')}</h2>
       </div>
       <div className="songs-grid">
         {songs.map((song) => (
@@ -127,6 +130,7 @@ function isFilteredResults(results) {
 }
 
 function SearchSection({ initialSearchQuery = '' }) {
+  const text = useSiteText();
   const [searchResults, setSearchResults] = useState(null);
   const [loading, setLoading] = useState(true); // Start with loading true to load initial songs
   const [error, setError] = useState(null);
@@ -169,8 +173,8 @@ function SearchSection({ initialSearchQuery = '' }) {
     <section className="search-section" id="browse">
       <div className="search-section-content">
         <div className="section-header centered">
-          <h2>Browse the collection</h2>
-          <p>Search by title, artist, or use filters to narrow by genre and theme.</p>
+          <h2>{text('home.browse.title', 'Browse the collection')}</h2>
+          <p>{text('home.browse.lead', 'Search by title, artist, or use filters to narrow by genre and theme.')}</p>
         </div>
 
         <SearchAndFilter

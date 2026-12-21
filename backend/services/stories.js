@@ -472,6 +472,6 @@ async function listStories(db, dir = DEFAULT_DIR) {
 }
 
 module.exports = {
-  StoryError, parseStory, findTokens, applyTokens,
+  StoryError, parseStory, findTokens, applyTokens, storyFiles,
   MIN_POINT_N, DIMENSIONS, resolveCohortToken, decadeShares, pct, nOf, songCards, loadStory, listStories,
 };

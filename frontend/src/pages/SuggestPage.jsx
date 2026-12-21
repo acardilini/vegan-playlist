@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import useSuggestionsStatus from '../components/useSuggestionsStatus';
+import useSiteText from '../components/useSiteText';
 import { loadTurnstile } from '../utils/turnstile';
 import { KINDS, CHOICES, fieldsFor, isRequired, kindsForTarget, prefillFromSearch, canSend, buildPayload } from '../utils/suggestForm';
 
@@ -19,6 +20,7 @@ const EMPTY = { field: '', title: '', artist_name: '', album: '', release_year: 
 // rendered as markup. Two bot checks sit in front of Send: an invisible field a person never fills, and Cloudflare Turnstile.
 function SuggestPage() {
   const status = useSuggestionsStatus();
+  const text = useSiteText();
   const { search } = useLocation();
   const initial = useRef(prefillFromSearch(search)).current;
   const [target] = useState(initial.target);
@@ -129,7 +131,7 @@ function SuggestPage() {
       <div className="page-header">
         <h1>{kind === 'new_song' ? 'Suggest a song' : 'Suggest a correction'}</h1>
         {target && <p>About: <strong>{targetName || (target.type === 'song' ? 'this song' : 'this artist')}</strong></p>}
-        <p>Suggestions are read by a person before anything changes. No account is needed.</p>
+        <p>{text('suggest.intro', 'Suggestions are read by a person before anything changes. No account is needed.')}</p>
       </div>
 
       <form className="suggest-form" onSubmit={send} noValidate>

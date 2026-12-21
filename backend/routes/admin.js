@@ -20,8 +20,8 @@ const bandCheck = require('../services/bandCheck');
 const artistsSvc = require('../services/artists');
 const artistFacts = require('../services/artistFacts');
 const artistEnrichment = require('../services/artistEnrichment');
-const textReview = require('../services/textReview');
 const contentPages = require('../services/contentPages');
+const siteFields = require('../services/siteFields');
 const artistMerge = require('../services/artistMerge');
 const leadsSvc = require('../services/leads');
 const overviewSvc = require('../services/overview');
@@ -1541,32 +1541,33 @@ router.put('/artists/:id/enrichment/finish', async (req, res) => {
   } catch (e) { artistError(res, e, 'update the review status'); }
 });
 
-// --- Site text review: the curator's review state for every block of site text, and the live overrides of the few
-// registered keys (see services/textReview.js). Ids are the audit's ids (HOME-3); anything else is refused. ---
+// --- Site text (Admin > Site text): static text of a few public pages (services/siteFields.js) and the Markdown pages and
+// stories (services/contentPages.js). Keys and ids are only ever looked up in Maps; error text is fixed. ---
 function textError(res, e, label) {
   const status = { NOT_FOUND: 404, BAD_INPUT: 400 }[e.code];
   if (status) return res.status(status).json({ error: e.code, message: e.message });
   console.error(`site text ${label} error:`, e.code || 'error');
   return res.status(500).json({ error: `Failed to ${label}` });
 }
-router.get('/text-review', async (req, res) => {
-  try { res.json(await textReview.list(pool)); } catch (e) { textError(res, e, 'read the site text'); }
+const textKey = (req) => (/^[a-z0-9.]{1,60}$/.test(req.params.key) ? req.params.key : '');
+router.get('/site-text', async (req, res) => {
+  try { res.json(await siteFields.list(pool)); } catch (e) { textError(res, e, 'read the site text'); }
 });
-router.put('/text-review/:id', async (req, res) => {
-  try {
-    if (!/^[A-Za-z0-9-]{1,40}$/.test(req.params.id)) return res.status(400).json({ error: 'BAD_INPUT', message: 'bad text id' });
-    res.json({ success: true, block: await textReview.save(pool, req.params.id, req.body) });
-  } catch (e) { textError(res, e, 'save the review'); }
+router.put('/site-text/:key', async (req, res) => {
+  try { res.json({ success: true, ...(await siteFields.save(pool, textKey(req), (req.body || {}).text)) }); } catch (e) { textError(res, e, 'save the text'); }
+});
+router.delete('/site-text/:key', async (req, res) => {
+  try { res.json({ success: true, ...(await siteFields.reset(pool, textKey(req))) }); } catch (e) { textError(res, e, 'reset the text'); }
 });
 
-// --- Markdown pages (About, How the analysis works, Accessibility): the curator edits the files behind GET /api/content/:slug.
-// The slug is only ever looked up in a Map (services/contentPages.js); the error text is fixed. ---
+// --- Markdown pages (About, How the analysis works, Accessibility) and the Data stories: the curator edits the files behind
+// GET /api/content/:slug and /api/stories/:slug. A story is checked by loading it before it is saved. ---
 router.get('/pages', (req, res) => res.json(contentPages.list()));
 router.get('/pages/:slug', async (req, res) => {
   try { res.json(await contentPages.readPage(contentPages.DATA_DIR, req.params.slug)); } catch (e) { textError(res, e, 'read the page'); }
 });
 router.put('/pages/:slug', async (req, res) => {
-  try { res.json({ success: true, ...(await contentPages.writePage(contentPages.DATA_DIR, req.params.slug, (req.body || {}).markdown)) }); }
+  try { res.json({ success: true, ...(await contentPages.writePage(contentPages.DATA_DIR, req.params.slug, (req.body || {}).markdown, { db: pool })) }); }
   catch (e) { textError(res, e, 'save the page'); }
 });
 

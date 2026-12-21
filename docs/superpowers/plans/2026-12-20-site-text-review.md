@@ -83,3 +83,12 @@
 **Files:** Create `backend/scripts/textChanges.js` (pure `formatChanges(rows)` + `main`), `backend/test/textChanges.test.js`. Modify `docs/CURATOR_DATA_WORK.md` (a short "Site text" step).
 
 - [ ] **Step 1: Failing test:** groups by section, prints id, source file, current text and new wording or `CUT`, skips keyed blocks already live, prints "No changes to apply." for none. **Step 2:** Implement (read-only). **Step 3:** Full backend and frontend suites; commit `feat: print the site text changes to apply`.
+
+## Revision 2026-12-21 (after the curator's smoke)
+
+The curator found the Review tab (a per-block tracker) too granular and asked for a page-by-page editor instead: see and edit the text of a page, including the Data stories and general pages such as Home; song and artist pages are excluded (their text comes from the records). Calls made:
+- **Removed:** the Review tab, `text_review` (table dropped, it held one smoke-test tick), `textReview.js`, the audit inventory and importer, `textChanges.js`. `docs/TEXT_AUDIT.md` stays as a reading copy.
+- **Site text is now three groups:** Site pages (static lines per page through `siteText`: `backend/data/site_text_pages.json` lists pages and fields, `site_text_keys.json` holds the text written in the code; `services/siteFields.js` list/save/reset; routes `GET /api/admin/site-text`, `PUT|DELETE /api/admin/site-text/:key`), Pages (the three Markdown files) and Stories (`story:<slug>`, saved only if `loadStory` accepts it in a temporary copy of the stories folder).
+- **Wired keys (22):** Home (5), Explore (6), Data landing (7), Suggest intro, My playlist (2), footer link. Text built from live data (chart captions, filter labels, tooltips) is not editable here.
+- A saved line equal to the code text removes its override; a blank or over-500-character line is refused.
+

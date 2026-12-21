@@ -48,7 +48,6 @@ const PRIVATE_TABLES = [
   'song_submissions',
   'spotify_update_log',
   'suggestion_reports',
-  'text_review',
   'visitor_suggestions',
 ];
 

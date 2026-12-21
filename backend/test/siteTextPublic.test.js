@@ -43,21 +43,36 @@ test('GET /api/content/text answers { texts } without the unregistered sentinel 
 });
 
 const registry = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'site_text_keys.json'), 'utf8'));
-const src = (p) => fs.readFileSync(path.join(__dirname, '..', '..', 'frontend', 'src', p), 'utf8');
+const pagesConfig = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'data', 'site_text_pages.json'), 'utf8'));
 
-test('drift guard: every registry key is used by the frontend with the registry text as its fallback', () => {
-  const options = src('utils/exploreOptions.js');
-  const landing = src('pages/ExploreLanding.jsx');
-  const nudge = src('utils/suggestNudge.js');
-  assert.ok(/text\('footer\.feedback'/.test(src('components/SuggestNudge.jsx')), 'footer.feedback is read through text()');
-  assert.ok(nudge.includes(`'${registry['footer.feedback']}'`), 'the footer fallback in code equals the registry');
-  assert.ok(landing.includes("text('explore.lead'"), 'explore.lead is read through text()');
-  assert.ok(landing.includes(registry['explore.lead']), 'the lead fallback in code equals the registry');
-  assert.ok(landing.includes('text(`explore.hint.${o.key}`'), 'the hints are read through text()');
-  for (const [key, fallback] of Object.entries(registry).filter(([k]) => k.startsWith('explore.hint.'))) {
-    const optionKey = key.slice('explore.hint.'.length);
-    assert.ok(options.includes(`key: '${optionKey}'`), `${key}: option exists`);
-    assert.ok(options.includes(`hint: '${fallback}'`), `${key}: hint equals the registry`);
+function frontendSource() {
+  const root = path.join(__dirname, '..', '..', 'frontend', 'src');
+  const out = [];
+  const walk = (d) => {
+    for (const e of fs.readdirSync(d, { withFileTypes: true })) {
+      const p = path.join(d, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(jsx?|mjs)$/.test(e.name) && !/\.test\.js$/.test(e.name)) out.push(fs.readFileSync(p, 'utf8'));
+    }
+  };
+  walk(root);
+  return out.join('\n');
+}
+
+test('drift guard: the registry and the page list name exactly the same keys', () => {
+  const onPages = pagesConfig.flatMap((p) => p.fields.map((f) => f.key));
+  assert.strictEqual(new Set(onPages).size, onPages.length, 'a key appears on two pages');
+  assert.deepStrictEqual([...onPages].sort(), Object.keys(registry).sort());
+  for (const p of pagesConfig) for (const f of p.fields) assert.ok(f.label && f.label.length < 80, `${f.key} has a short label`);
+});
+
+test('drift guard: every key is read by the frontend with the registry text as its fallback', () => {
+  const src = frontendSource();
+  for (const [key, fallback] of Object.entries(registry)) {
+    const prefix = key.replace(/[^.]+$/, '');
+    const direct = src.includes(`text('${key}'`);
+    const templated = ['explore.hint.', 'data.hint.'].includes(prefix) && src.includes(`text(\`${prefix}$\{`);
+    assert.ok(direct || templated, `${key} is read through text()`);
+    assert.ok(src.includes(fallback), `${key}: the text in the code equals the registry`);
   }
-  assert.strictEqual(Object.keys(registry).length, 7);
 });

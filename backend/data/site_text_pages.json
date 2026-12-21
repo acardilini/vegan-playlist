@@ -1,0 +1,132 @@
+[
+  {
+    "id": "home",
+    "title": "Home",
+    "route": "/",
+    "fields": [
+      {
+        "key": "home.title",
+        "label": "Main heading"
+      },
+      {
+        "key": "home.lead",
+        "label": "Line under the heading"
+      },
+      {
+        "key": "home.featured",
+        "label": "Featured songs heading"
+      },
+      {
+        "key": "home.browse.title",
+        "label": "Browse heading"
+      },
+      {
+        "key": "home.browse.lead",
+        "label": "Browse introduction"
+      }
+    ]
+  },
+  {
+    "id": "explore",
+    "title": "Explore",
+    "route": "/explore",
+    "fields": [
+      {
+        "key": "explore.lead",
+        "label": "Introduction"
+      },
+      {
+        "key": "explore.hint.world",
+        "label": "World map card"
+      },
+      {
+        "key": "explore.hint.map",
+        "label": "Song map card"
+      },
+      {
+        "key": "explore.hint.data",
+        "label": "Data card"
+      },
+      {
+        "key": "explore.hint.words",
+        "label": "Words card"
+      },
+      {
+        "key": "explore.hint.stories",
+        "label": "Stories card"
+      }
+    ]
+  },
+  {
+    "id": "data",
+    "title": "Explore > Data",
+    "route": "/explore/data",
+    "fields": [
+      {
+        "key": "data.lead",
+        "label": "Introduction"
+      },
+      {
+        "key": "data.hint.sound",
+        "label": "How do the genres sound? card"
+      },
+      {
+        "key": "data.hint.time",
+        "label": "Across the decades card"
+      },
+      {
+        "key": "data.hint.punch",
+        "label": "Which sounds carry which messages? card"
+      },
+      {
+        "key": "data.hint.animals",
+        "label": "Animals and industries card"
+      },
+      {
+        "key": "data.hint.mic",
+        "label": "Who is holding the mic? card"
+      },
+      {
+        "key": "data.hint.arcs",
+        "label": "Which ideas travel together? card"
+      }
+    ]
+  },
+  {
+    "id": "suggest",
+    "title": "Suggest",
+    "route": "/suggest",
+    "fields": [
+      {
+        "key": "suggest.intro",
+        "label": "Introduction"
+      }
+    ]
+  },
+  {
+    "id": "playlist",
+    "title": "My playlist",
+    "route": "/my-playlist",
+    "fields": [
+      {
+        "key": "playlist.saved",
+        "label": "Note under the heading"
+      },
+      {
+        "key": "playlist.empty",
+        "label": "Message when the list is empty"
+      }
+    ]
+  },
+  {
+    "id": "site",
+    "title": "Footer",
+    "route": "/",
+    "fields": [
+      {
+        "key": "footer.feedback",
+        "label": "Feedback link"
+      }
+    ]
+  }
+]

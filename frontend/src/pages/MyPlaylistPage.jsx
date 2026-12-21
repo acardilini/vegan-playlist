@@ -7,6 +7,7 @@ import { listState } from '../utils/songListNav';
 import { fetchSongsByIds } from '../api/playlistExportApi';
 import YouTubeParts from '../components/YouTubeParts';
 import InfoTip from '../components/InfoTip';
+import useSiteText from '../components/useSiteText';
 
 // Copy text to the clipboard; falls back to a hidden textarea where the clipboard API is missing (older browsers,
 // an insecure address). Resolves true when it worked.
@@ -110,6 +111,7 @@ function useSongRows(ids) {
 
 function OwnPlaylist() {
   const { ids, persisted, removeSong, setIds, clear } = useMyPlaylist();
+  const text = useSiteText();
   const { rows, gone, status } = useSongRows(ids);
   const [confirming, setConfirming] = useState(false);
   const headingRef = useRef(null);
@@ -157,14 +159,14 @@ function OwnPlaylist() {
         <p>{songsWord(ids.length)}</p>
         <p className="my-playlist-hint">
           {persisted
-            ? 'Saved in this browser only.'
+            ? text('playlist.saved', 'Saved in this browser only.')
             : 'This browser cannot save your list, so it will be lost when you close the page.'}
         </p>
       </div>
 
       {ids.length === 0 && (
         <div className="no-results">
-          <p>Your playlist is empty. Press Add on a song to start one.</p>
+          <p>{text('playlist.empty', 'Your playlist is empty. Press Add on a song to start one.')}</p>
           <p><Link to="/">Browse songs</Link> or <Link to="/explore">explore the collection</Link>.</p>
         </div>
       )}

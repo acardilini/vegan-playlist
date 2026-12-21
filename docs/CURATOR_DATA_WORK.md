@@ -60,9 +60,14 @@ Progress: the `Lyrics:` line.
 
 Screen: **Admin > Songs > Needs sample approval** (362 today). Decide per song whether the detected samples may be shown on its page.
 
-## 8. Site text (review every word the public sees)
+## 8. Site text (read and edit the words on the public pages)
 
-Screen: **Admin > Site text**. **Review** lists every piece of text on the public pages by section (the rail shows how many you have reviewed). Tick **Reviewed**, or choose **OK as it is**, **Change** (type the new wording) or **Cut**. **Pages** edits the About, How the analysis works and Accessibility Markdown pages directly (Save changes the file; the site shows it after a refresh). A few lines carry a **Can go live** tag: a Change there goes live on the site at once. Everything else is a note for me to apply in the code: when you have finished, run `cd backend && node scripts/textChanges.js` (or ask me) to print the list of changes to apply. A block whose text changes after you reviewed it comes back as "text changed since you reviewed it".
+Screen: **Admin > Site text**. Pick a page on the left and edit its text.
+
+- **Site pages** (Home, Explore, Explore > Data, Suggest, My playlist, Footer): each line of text is a box showing what the site shows now. **Save** puts your wording on the site (after a refresh); **Back to original** removes the change.
+- **Pages** (About, How the analysis works, Accessibility statement): the whole page as Markdown, with a Preview. Save writes the file in `backend/data`; it shows after a refresh and is a change for git to commit.
+- **Stories**: each Data story as its Markdown file. A story is checked before it is saved (a typed number or an unknown `{{token}}` is refused and the file is left alone).
+- Song and artist pages are not here: their text comes from the song and artist records. Chart captions and labels that are built from the data are edited in the code; ask me.
 
 ## Data lock
 
