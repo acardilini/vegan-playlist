@@ -76,15 +76,6 @@ function audioSourceFor(model) {
   if (m.includes('local') || m.includes('mir')) return 'audio_local_mir';
   return null;
 }
-// The analysis project's detected languages for a song: its latest lyric-analysis row that has any, else its OK audio
-// transcript. The web app only READS these (song_lyric_analysis, song_audio_transcripts); a language reaches
-// `songs.language` only when the curator chooses it (chooseLanguage). Ordered primary-first, as the analysis wrote them.
-const ANALYSIS_LANGS_SQL = `(SELECT sla.detected_languages FROM song_lyric_analysis sla
-              WHERE sla.song_id = s.id AND cardinality(sla.detected_languages) > 0
-              ORDER BY sla.analyzed_at DESC NULLS LAST LIMIT 1)`;
-const TRANSCRIPT_LANGS_SQL = `(SELECT sat.detected_languages FROM song_audio_transcripts sat
-              WHERE sat.song_id = s.id AND sat.status = 'OK' AND cardinality(sat.detected_languages) > 0 LIMIT 1)`;
-const SUGGESTED_LANGS_SQL = `COALESCE(${ANALYSIS_LANGS_SQL}, ${TRANSCRIPT_LANGS_SQL})`;
 // An AI draft transcript (spoken-word / advocate-speech tracks with no lyrics). LOCAL / ADMIN ONLY, like song_lyrics:
 // only this file may reference song_audio_transcripts (backend/test/lyrics_privacy.test.js).
 // A draft is an OK or UNINTELLIGIBLE transcript with text (an UNINTELLIGIBLE one is mostly "[inaudible]" but the curator
@@ -110,7 +101,7 @@ const TRANSCRIPT_JOIN_SQL = `LEFT JOIN LATERAL (
        WHERE sat.song_id = s.id AND sat.status IN ${DRAFT_STATUSES_SQL} AND btrim(sat.transcript) <> '' AND ${DRAFT_LIVE_SQL}
        ORDER BY sat.transcribed_at DESC NULLS LAST LIMIT 1) tr ON true`;
 const QUEUE_NAMES = ['to-process','to-transcribe','lyrics-on-hold','remind-later','needs-lyrics','check-transcripts',
-  'needs-cover','needs-album','needs-released','needs-language','language-suggested','needs-genre','genre-from-artist','genre-from-audio','genre-conflicts',
+  'needs-cover','needs-album','needs-released','needs-language','needs-genre','genre-from-artist','genre-from-audio','genre-conflicts',
   'needs-video','no-video','broken-video','junk-lyrics','needs-analysis','needs-sample-approval','check-links','polish-summaries','to-finalise','live','all','featured'];
 
 function queueWhere(queue) {
@@ -147,10 +138,6 @@ function queueWhere(queue) {
       return `s.status='included' AND al.release_date IS NULL`;
     case 'needs-language':
       return `s.status='included' AND (s.language IS NULL OR cardinality(s.language) = 0)`;
-    // The subset of Needs language where the analysis project has detected a language to confirm.
-    case 'language-suggested':
-      return `s.status='included' AND (s.language IS NULL OR cardinality(s.language) = 0)
-              AND ${SUGGESTED_LANGS_SQL} IS NOT NULL`;
     // Needs genre = no genre anywhere (the song has none and neither has its artist). Genre from artist is the
     // review list for songs that are covered only by inheritance.
     case 'needs-genre':
@@ -223,7 +210,6 @@ function mapQueueRow(r) {
     // The stored source when there is one ('manual', 'audio_*'); a legacy song genre has none and reads 'song'.
     genre_source: r.song_genre ? (r.song_genre_source || 'song') : (r.artist_genre ? 'artist' : null),
     audio_subgenre: r.audio_subgenre || null, audio_confidence: r.audio_confidence || null,
-    language_suggestion: r.language_suggestion || null,
     // Only the Check transcripts queue joins a transcript row: its confidence scalars, never its text or notes.
     ...(r.tr_tier !== undefined && {
       transcript: {
@@ -262,7 +248,6 @@ async function listCurationQueue(db, { queue, q = '', limit = null, offset = 0, 
     SELECT s.id, s.title, s.status, s.published, s.featured, s.language, s.no_video_display, s.spotify_dormant,
            ${SONG_GENRE_SQL} AS song_genre, s.genre_source AS song_genre_source, ${ARTIST_GENRE_SQL} AS artist_genre,
            ${AUDIO_SUBGENRE_SQL} AS audio_subgenre, ${AUDIO_CONFIDENCE_SQL} AS audio_confidence,
-           ${SUGGESTED_LANGS_SQL} AS language_suggestion,
            ${isTr ? 'tr.tr_tier, tr.tr_confidence, tr.tr_score, tr.tr_accuracy, tr.tr_clarity, tr.tr_inaudible,' : ''}
            s.spotify_url, s.bandcamp_url, s.soundcloud_url,
            ${ARTWORK_SQL} AS has_art,

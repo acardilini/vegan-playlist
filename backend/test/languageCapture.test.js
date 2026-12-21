@@ -102,25 +102,14 @@ test('chooseLanguage refuses a missing source, an unknown source, a source with 
   assert.equal(await dbLang(id), null, 'nothing was written');
 });
 
-test('language-suggested rail: included, no language yet, a suggestion exists; rows carry the suggestion', async () => {
+test('the language-suggested rail is retired (Review languages replaced it); Needs language still lists the song', async () => {
   const fill = await mkSong('ZZZLNC rail fill');
   await addTranscript(fill, { langs: ['Hebrew', 'English'] });
-  const hasLang = await mkSong('ZZZLNC rail has', { language: ['English'] });
-  await addAnalysis(hasLang);
-  const noSuggestion = await mkSong('ZZZLNC rail nosug');
-  const pending = await mkSong('ZZZLNC rail pending', { status: 'pending' });
-  await addAnalysis(pending);
-
-  assert.ok(curation.QUEUE_NAMES.includes('language-suggested'));
-  const rows = await queueRows('language-suggested');
-  const r = rows.find((x) => x.id === fill);
-  assert.deepEqual(r.language_suggestion, ['Hebrew', 'English']);
-  for (const id of [hasLang, noSuggestion, pending]) assert.ok(!rows.some((x) => x.id === id), `song ${id} is not listed`);
-  assert.ok((await queueIds('needs-language')).includes(fill), 'Needs language is unchanged: it still lists the song');
-
+  assert.ok(!curation.QUEUE_NAMES.includes('language-suggested'));
+  assert.ok((await queueIds('needs-language')).includes(fill), 'Needs language lists the song');
+  assert.equal((await curation.queueCounts(pool))['language-suggested'], undefined);
   await curation.chooseLanguage(pool, fill, { source: 'transcript' });
-  assert.ok(!(await queueIds('language-suggested')).includes(fill), 'leaves once a language is set');
-  assert.equal(typeof (await curation.queueCounts(pool))['language-suggested'], 'number');
+  assert.ok(!(await queueIds('needs-language')).includes(fill), 'leaves once a language is set');
 });
 
 // ---- Draft transcripts ----

@@ -15,7 +15,7 @@ const DEFAULT_QUEUE = 'to-process';
 // sub-project B). Guard against a stale/typo'd ?queue= landing on a queue that can't
 // render. 'inbox' renders InboxList, 'reports' ReportsList, and 'spotify' SpotifyLists; the rest render SongQueueList.
 const SELECTABLE_QUEUES = [
-  'inbox', 'reports', 'languages', 'to-process', 'needs-lyrics', 'needs-cover', 'needs-album', 'needs-released', 'needs-language', 'language-suggested', 'check-transcripts', 'needs-genre', 'genre-from-artist', 'genre-from-audio', 'genre-conflicts', 'needs-video', 'no-video', 'broken-video', 'junk-lyrics', 'needs-sample-approval', 'check-links', 'polish-summaries',
+  'inbox', 'reports', 'languages', 'to-process', 'needs-lyrics', 'needs-cover', 'needs-album', 'needs-released', 'needs-language', 'check-transcripts', 'needs-genre', 'genre-from-artist', 'genre-from-audio', 'genre-conflicts', 'needs-video', 'no-video', 'broken-video', 'junk-lyrics', 'needs-sample-approval', 'check-links', 'polish-summaries',
   'to-transcribe', 'lyrics-on-hold', 'remind-later', 'to-finalise', 'live', 'all', 'featured', 'spotify',
 ];
 

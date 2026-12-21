@@ -64,7 +64,7 @@ The curator chose **1 and 2 together**, and for Browse chose **both buttons** ("
   ...
   ```
   Each title links to its song page and passes `listState(ids)` so Previous / Next works from the list. Remove moves focus to the next row's Remove button (or the heading when the list is empty). Empty state: a sentence and links to Browse and Explore. Clear asks first, in the page (not `window.confirm`).
-- **Shared link:** `/my-playlist?songs=12,40,7` shows that list as a shared view: a note "A shared playlist (3 songs)", the same Open and Copy buttons, and **Add these to my playlist**. It never overwrites the visitor's own list. Unknown, unpublished or malformed ids are ignored; a link with no usable ids shows the empty state.
+- **Shared link:** `/my-playlist?songs=12,40,7` shows that list as a shared view: a note "A shared playlist (3 songs)", the same Open and Copy buttons, (curator 2026-12-21: no "Add these to my playlist" button, the view only shows and exports the shared list). It never overwrites the visitor's own list. Unknown, unpublished or malformed ids are ignored; a link with no usable ids shows the empty state.
 
 ### How it behaves
 

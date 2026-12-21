@@ -191,7 +191,6 @@ function OwnPlaylist() {
 }
 
 function SharedPlaylist({ ids }) {
-  const { addSongs } = useMyPlaylist();
   const { rows, status } = useSongRows(ids);
   const songs = ids.map((id) => rows.get(id)).filter(Boolean);
   return (
@@ -199,7 +198,7 @@ function SharedPlaylist({ ids }) {
       <div className="page-header">
         <h1 tabIndex={-1}>A shared playlist</h1>
         <p>{status === 'loading' ? 'Loading…' : songsWord(songs.length)}</p>
-        <p className="my-playlist-hint">Someone sent you this list. It is not saved unless you add it to your own.</p>
+        <p className="my-playlist-hint">Someone sent you this list. It is not saved on this site.</p>
       </div>
       {status === 'error' && <p className="error-message">Could not load this playlist. Try again in a moment.</p>}
       {status === 'ready' && songs.length === 0 && (
@@ -210,11 +209,6 @@ function SharedPlaylist({ ids }) {
       )}
       {songs.length > 0 && (
         <>
-          <div className="my-playlist-actions">
-            <button type="button" className="btn btn-primary" onClick={() => addSongs(songs.map((s) => ({ id: s.id, title: s.title })))}>
-              Add these to my playlist
-            </button>
-          </div>
           <TakeItAway songs={songs} />
           <SongRows songs={songs} />
         </>
