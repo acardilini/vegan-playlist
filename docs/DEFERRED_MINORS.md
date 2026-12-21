@@ -8,9 +8,9 @@ Every "deferred minor" recorded in `docs/PROJECT_STATE.md` since 2026-11, plus t
 | 2 | Two undefined CSS tokens (`--accent-ember`, `--text-body`) | PROJECT_STATE Watch-outs (triage 6) | fix | The facet labels now say `font: inherit` (what the browser already did); the sort-direction toggle's hover border uses `--accent-ember-60` (its evident intent; a small visible change on hover). |
 | 3 | `/api/spotify/songs/featured?limit=-1` and `/artists/search?min_songs=abc` answered 500 | Security review-fix pass, 2026-12-06 | fix | Junk or negative numbers now fall back to the defaults. Test `test/publicInputMinors.test.js`. |
 | 4 | Merged local branches `session-data-stories`, `session-data-story-2` | This plan | fix | Deleted (both were merged into `main`). |
-| 5 | `session-reddit-thread` branch (unmerged; thread skill awaiting the curator's smoke) | PROJECT_STATE | ask | Left alone. Merge after a smoke, or delete? |
-| 6 | My playlist's shared view: "Add these to my playlist" adds every shared song at once | My playlist design | ask | Keep as is, or add a confirm / per-song ticks? |
-| 7 | World map Flat view sits narrower than its stage on wide screens | World smoke, 2026-12-20 | ask | Cosmetic; stretch the map to the stage, or leave? |
+| 5 | `session-reddit-thread` branch (unmerged; thread skill awaiting the curator's smoke) | PROJECT_STATE | decided | Curator 2026-12-21: leave it for now. |
+| 6 | My playlist's shared view: "Add these to my playlist" adds every shared song at once | My playlist design | decided | Curator 2026-12-21: the button was removed; the shared view only shows and exports the list. |
+| 7 | World map Flat view sits narrower than its stage on wide screens | World smoke, 2026-12-20 | decided | Curator 2026-12-20: leave it. |
 | 8 | Filter hover text on a real phone, and the Spotify check bar when the Spotify read fails, never tested | PROJECT_STATE loose ends | ask | Needs a phone; optional smoke step in the hand-over. |
 | 9 | `useModalFocus` repeats the focus logic inside `SongDrawer` | World build review | drop | An invisible refactor with accessibility risk; post-launch backlog. |
 | 10 | "Coming soon" tag sits before the card's `h2` | Explore landing, 2026-12-09 | drop | No card is "coming soon" any more (World is live); the mechanism stays unused. |

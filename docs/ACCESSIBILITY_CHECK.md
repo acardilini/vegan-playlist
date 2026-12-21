@@ -116,5 +116,9 @@ Not an accessibility review, so the statement's "Last reviewed" date was not cha
 | `/explore/world` World Hex, Tone layer | n/a | 0 |
 | `/explore/world` Table view | 0 | n/a |
 | `/explore/world` with a country panel open | 0 | 0 |
+| `/` after Site text and footer changes | 0 | 0 | 2026-12-21 |
+| `/explore`, `/explore/data` | 0 | 0 | 2026-12-21 |
+| `/my-playlist` and the shared view `?songs=` | 0 | 0 | 2026-12-21 |
+| `/suggest`, `/accessibility` | 0 | 0 | 2026-12-21 |
 
 Found and fixed: the two year sliders were 16 px tall (target size, WCAG 2.5.8), now 24 px. No horizontal scroll at 390 px. By hand: the country panel moves focus to its title, traps Tab, closes on Escape and returns focus; the Finder opens with `/`; arrow keys step through countries with a polite announcement and Enter opens one; the Table view is the non-pointer path to every number. Not tested: a real screen reader or phone.
