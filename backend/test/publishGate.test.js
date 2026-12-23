@@ -61,6 +61,8 @@ test('the dump excludes the suggestions table completely (structure and rows), o
   const cmd = buildDumpCommand({ dbName: 'vegan_playlist', user: 'postgres', outFile: 'snapshot.dump' });
   assert.ok(cmd.includes('--exclude-table=visitor_suggestions'));
   assert.ok(!cmd.includes('--exclude-table-data=visitor_suggestions'));
+  // the table's id counter (a sequence) is a separate object: left in, a restore tried to create it again on the host (and a later restore would reset its value)
+  assert.ok(cmd.includes('--exclude-table=visitor_suggestions_id_seq'));
   assert.ok(cmd.includes('--exclude-table-data=song_lyrics'));
   assert.ok(cmd.includes('--exclude-table-data=suggestion_reports'));
 });

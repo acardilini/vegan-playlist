@@ -19,7 +19,8 @@ function buildDumpCommand({ dbName, user, outFile }) {
   if (!outFile || /["\r\n]/.test(outFile)) throw new Error('outFile must be a plain file path');
   const file = /\s/.test(outFile) ? `"${outFile}"` : outFile;
   const excludes = PRIVATE_TABLES
-    .map((t) => (INSERT_ONLY.includes(t) ? `--exclude-table=${t}` : `--exclude-table-data=${t}`)).join(' ');
+    // an insert-only table is left out whole, and so is its id counter (pg_dump treats the sequence as its own object)
+    .map((t) => (INSERT_ONLY.includes(t) ? `--exclude-table=${t} --exclude-table=${t}_id_seq` : `--exclude-table-data=${t}`)).join(' ');
   return `pg_dump -U ${user} -d ${dbName} --format=custom --no-owner --no-privileges ${excludes} -f ${file}`;
 }
 
