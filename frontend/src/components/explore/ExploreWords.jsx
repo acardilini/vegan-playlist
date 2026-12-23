@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import LoadError from '../LoadError';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import useWordsData from './useWordsData';
 import WordsDock from './WordsDock';
@@ -210,7 +211,7 @@ function ExploreWords() {
 
   let body = null;
   if (status === 'loading') body = <p className="ew-message">Loading the words…</p>;
-  else if (status === 'error') body = <p className="ew-message">The words could not be loaded. Try again in a moment.</p>;
+  else if (status === 'error') body = <div className="ew-message"><LoadError /></div>;
   else if (data.words.length === 0) body = <p className="ew-message">No words to show yet.</p>;
 
   return (

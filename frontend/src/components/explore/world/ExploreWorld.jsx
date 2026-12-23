@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import LoadError from '../../LoadError';
 import { useLocation, useNavigate } from 'react-router-dom';
 import useWorldData from './useWorldData';
 import useWorldCanvas from './useWorldCanvas';
@@ -251,7 +252,7 @@ function WorldStage({ data, idx }) {
 function ExploreWorld() {
   const { status, data, idx } = useWorldData();
   if (status === 'loading') return <p className="world-status" role="status">Loading the map...</p>;
-  if (status === 'error') return <p className="world-status" role="alert">The map could not load. Try again.</p>;
+  if (status === 'error') return <LoadError />;
   return <WorldStage data={data} idx={idx} />;
 }
 

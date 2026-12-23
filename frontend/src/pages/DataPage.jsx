@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import LoadError from '../components/LoadError';
 import { Link, NavLink, Outlet, useMatch } from 'react-router-dom';
 import useDataset from '../components/explore/data/useDataset';
 import { builtLenses } from '../utils/dataLenses';
@@ -20,7 +21,7 @@ function DataPage() {
 
   let body;
   if (status === 'loading') body = <p className="data-status" role="status">Loading the catalogue&hellip;</p>;
-  else if (!ready) body = <p className="data-status" role="alert">The data could not be loaded. Please try again in a moment.</p>;
+  else if (!ready) body = <LoadError />;
   else body = <Outlet context={context} />;
 
   return (

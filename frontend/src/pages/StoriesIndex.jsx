@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import LoadError from '../components/LoadError';
 import { Link } from 'react-router-dom';
 
 // The Stories tab: one card per story, with the cover art of its opening song.
@@ -14,7 +15,7 @@ function StoriesIndex() {
   }, []);
 
   if (state.status === 'loading') return <p className="data-status" role="status">Loading the stories&hellip;</p>;
-  if (state.status === 'error') return <p className="data-status" role="alert">The stories could not be loaded. Please try again in a moment.</p>;
+  if (state.status === 'error') return <LoadError />;
   if (!state.list.length) return <p className="data-status">No stories yet.</p>;
   return (
     <ul className="stories-index">

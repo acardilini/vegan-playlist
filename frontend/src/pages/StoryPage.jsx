@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import LoadError from '../components/LoadError';
 import useDocumentTitle from '../components/useDocumentTitle';
 import { Link, useParams } from 'react-router-dom';
 import Prose from '../components/explore/data/story/Prose';
@@ -61,9 +62,9 @@ function StoryPage() {
   if (status === 'loading') return <p className="data-status" role="status">Loading the story&hellip;</p>;
   if (status !== 'ready') {
     return (
-      <p className="data-status" role="alert">
-        {status === 'missing' ? 'There is no story here.' : 'The story could not be loaded.'} <Link to="/explore/stories">All stories</Link>
-      </p>
+      status === 'missing'
+        ? <p className="data-status" role="alert">There is no story here. <Link to="/explore/stories">All stories</Link></p>
+        : <LoadError><p><Link to="/explore/stories">All stories</Link></p></LoadError>
     );
   }
   return (

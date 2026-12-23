@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import LoadError from '../LoadError';
 import { useSearchParams } from 'react-router-dom';
 import { useExplorePoints } from './useExplorePoints';
 import { colourScale, dimColour } from './palette';
@@ -506,10 +507,7 @@ function ExploreMap() {
   if (loading) return <div className="explore-loading">Loading the map…</div>;
   if (error) {
     return (
-      <div className="explore-error">
-        <p>{error}</p>
-        <button type="button" onClick={reload}>Try again</button>
-      </div>
+      <LoadError onRetry={reload} />
     );
   }
 
