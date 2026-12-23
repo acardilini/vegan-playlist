@@ -1,0 +1,50 @@
+# Render Blueprint: the public, read-only site and its database.
+# Only non-secret settings live here. Secrets and the switches that make the site cheaper or safer to run
+# are set in the Render dashboard, so a Blueprint sync never overwrites them. See docs/PUBLISH_SNAPSHOT.md.
+services:
+  - type: web
+    name: vegan-playlist
+    runtime: node
+    plan: 0.5c-512mb
+    region: singapore
+    branch: main
+    buildCommand: npm --prefix backend ci --omit=dev && npm --prefix frontend ci --include=dev && npm --prefix frontend run build
+    startCommand: node backend/server.js
+    healthCheckPath: /api/test
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0
+      - key: SERVE_FRONTEND
+        value: "true"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DB_SSL
+        value: private
+      - key: DB_STATEMENT_TIMEOUT_MS
+        value: "15000"
+      - key: DB_USER
+        value: vegan_playlist_web
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_HOST
+        fromDatabase:
+          name: vegan-playlist-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: vegan-playlist-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: vegan-playlist-db
+          property: database
+
+databases:
+  - name: vegan-playlist-db
+    databaseName: vegan_playlist
+    plan: 0.1c-256mb
+    region: singapore
+    postgresMajorVersion: "18"
