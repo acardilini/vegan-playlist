@@ -6,6 +6,7 @@ const { makeLimiters, heavyMax, HEAVY_PATHS } = require('./middleware/limits');
 const { buildDirectives } = require('./middleware/csp');
 const { serveFrontend } = require('./middleware/serveFrontend');
 const { createBandwidthBudget } = require('./middleware/bandwidthBudget');
+const { cdnCache: cdnCacheMiddleware, CDN_PATHS } = require('./middleware/cdnCache');
 
 // Final error handler: a plain JSON message, never a stack, a path, a query or the request body.
 function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-vars
@@ -36,7 +37,8 @@ function corsMiddleware(list) {
 //   limits: per-limiter overrides, e.g. { submit: { max: 2 } } (tests)
 //   staticDir: the built website to serve (frontend/dist), or null (off). server.js sets it only for SERVE_FRONTEND=true.
 //   budget: the daily bandwidth budget, { limitBytes, mode: 'log' | 'enforce' } (see middleware/bandwidthBudget.js), or null (off).
-function createApp({ admin = true, suggestions = false, limits = {}, staticDir = null, budget = null } = {}) {
+//   cdnCache: true adds the CDN cache headers to the public read-only payloads (middleware/cdnCache.js); server.js sets it from CDN_CACHE.
+function createApp({ admin = true, suggestions = false, limits = {}, staticDir = null, budget = null, cdnCache = false } = {}) {
   const app = express();
   app.disable('x-powered-by');
   const trust = trustProxySetting(process.env.TRUST_PROXY);
@@ -72,6 +74,7 @@ function createApp({ admin = true, suggestions = false, limits = {}, staticDir =
   // Failed sign-ins and wrong X-Admin-Password headers, on the admin routes and the Spotify sign-in routes (one shared count).
   if (admin) { app.use('/api/admin', login); app.use('/api/spotify-auth', login); }
   if (heavyCap > 0) app.get(HEAVY_PATHS, heavy); // before the routers, so a request is counted even when its route 404s
+  if (cdnCache) app.get(CDN_PATHS, cdnCacheMiddleware()); // cache headers on the public read-only payloads (200 responses only)
   app.use('/api/spotify', general, require('./routes/spotify'));
   if (admin) app.use('/api/admin', require('./routes/admin'));
   app.use('/api/playlists', general, require('./routes/playlists'));

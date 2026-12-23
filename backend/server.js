@@ -3,6 +3,7 @@ const { createApp } = require('./app');
 const { suggestionsConfigProblem } = require('./routes/suggestions');
 const { resolveStaticDir } = require('./middleware/serveFrontend');
 const { budgetFromEnv } = require('./middleware/bandwidthBudget');
+const { cdnCacheFromEnv } = require('./middleware/cdnCache');
 
 const PORT = process.env.PORT || 5000;
 // Loopback by default: the PC's admin API is not reachable from the LAN. A hosted environment sets HOST=0.0.0.0.
@@ -37,7 +38,11 @@ try {
 // BANDWIDTH_BUDGET_MODE is exactly 'enforce'. Set in the host's dashboard so a rollback needs no deploy.
 const BUDGET = budgetFromEnv(process.env);
 
-createApp({ admin: ADMIN, suggestions: SUGGESTIONS ? {} : false, staticDir: STATIC_DIR, budget: BUDGET }).listen(PORT, HOST, () => {
+// CDN cache headers on the public read-only payloads: only for CDN_CACHE=true (set when Cloudflare is in front).
+const CDN_CACHE = cdnCacheFromEnv(process.env);
+
+createApp({ admin: ADMIN, suggestions: SUGGESTIONS ? {} : false, staticDir: STATIC_DIR, budget: BUDGET, cdnCache: CDN_CACHE }).listen(PORT, HOST, () => {
   console.log(`Server running on ${HOST}:${PORT}${ADMIN ? ' (admin on)' : ' (admin off)'}${STATIC_DIR ? ' (site on)' : ''}`);
   if (BUDGET) console.log(`Bandwidth budget: ${BUDGET.limitBytes / (1024 * 1024)} MB a day (${BUDGET.mode})`);
+  if (CDN_CACHE) console.log('CDN cache headers: on');
 });
