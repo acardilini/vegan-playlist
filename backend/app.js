@@ -5,6 +5,7 @@ const compression = require('compression');
 const { makeLimiters, heavyMax, HEAVY_PATHS } = require('./middleware/limits');
 const { buildDirectives } = require('./middleware/csp');
 const { serveFrontend } = require('./middleware/serveFrontend');
+const { createBandwidthBudget } = require('./middleware/bandwidthBudget');
 
 // Final error handler: a plain JSON message, never a stack, a path, a query or the request body.
 function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-vars
@@ -34,7 +35,8 @@ function corsMiddleware(list) {
 //     Off by default: only server.js turns it on, and only for SUGGESTIONS_ENABLED=true. The status route always answers.
 //   limits: per-limiter overrides, e.g. { submit: { max: 2 } } (tests)
 //   staticDir: the built website to serve (frontend/dist), or null (off). server.js sets it only for SERVE_FRONTEND=true.
-function createApp({ admin = true, suggestions = false, limits = {}, staticDir = null } = {}) {
+//   budget: the daily bandwidth budget, { limitBytes, mode: 'log' | 'enforce' } (see middleware/bandwidthBudget.js), or null (off).
+function createApp({ admin = true, suggestions = false, limits = {}, staticDir = null, budget = null } = {}) {
   const app = express();
   app.disable('x-powered-by');
   const trust = trustProxySetting(process.env.TRUST_PROXY);
@@ -45,6 +47,8 @@ function createApp({ admin = true, suggestions = false, limits = {}, staticDir =
     // helmet's default `no-referrer` makes YouTube's embedded player refuse to play (error 153): it needs the site's origin.
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   }));
+  // The daily bandwidth budget sits BEFORE compression so it counts the compressed bytes actually sent. Off (null) unless server.js sets it.
+  if (budget) app.use(createBandwidthBudget(budget).middleware);
   app.use(compression()); // the Explore > Data payload is several hundred KB of repetitive JSON
   const corsMw = corsMiddleware(process.env.CORS_ALLOWED_ORIGINS);
   if (corsMw) app.use(corsMw);
