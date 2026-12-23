@@ -61,8 +61,10 @@ function createApp({ admin = true, suggestions = false, limits = {}, staticDir =
   if (admin) app.use('/api/admin', express.json({ limit: '5mb' }));
   app.use(express.json({ limit: '100kb' }));
 
-  // The heavy-payload limit: a test's override wins, else HEAVY_LIMIT_PER_MIN (default 20, 0 = off, the rollback).
-  const heavyCap = limits.heavy && limits.heavy.max !== undefined ? limits.heavy.max : heavyMax(process.env);
+  // The heavy-payload limit: a test's override wins; the curator's own server (admin on, never hosted) has none, because
+  // every local request comes from one address and a dev or test sweep would trip it; else HEAVY_LIMIT_PER_MIN (default 20,
+  // 0 = off, the rollback).
+  const heavyCap = limits.heavy && limits.heavy.max !== undefined ? limits.heavy.max : (admin ? 0 : heavyMax(process.env));
   const { general, submit, login, heavy } = makeLimiters({ ...limits, heavy: { ...limits.heavy, max: heavyCap } });
 
   app.get('/api/test', (req, res) => {

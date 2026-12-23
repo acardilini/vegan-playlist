@@ -76,3 +76,16 @@ test('HEAVY_LIMIT_PER_MIN sets the limit when no test override is given', async 
     if (before === undefined) delete process.env.HEAVY_LIMIT_PER_MIN; else process.env.HEAVY_LIMIT_PER_MIN = before;
   }
 });
+
+test('the curator\'s own server (admin on) has no heavy limit, whatever HEAVY_LIMIT_PER_MIN says', async () => {
+  const saved = process.env.HEAVY_LIMIT_PER_MIN;
+  process.env.HEAVY_LIMIT_PER_MIN = '1';
+  const s = await serve(make({ admin: true }));
+  try {
+    const got = await statuses(s.base, '/api/stories/zzz-no-such-story', 4);
+    assert.ok(got.every((c) => c !== 429), `no request should be limited: ${got}`);
+  } finally {
+    if (saved === undefined) delete process.env.HEAVY_LIMIT_PER_MIN; else process.env.HEAVY_LIMIT_PER_MIN = saved;
+    await s.close();
+  }
+});
