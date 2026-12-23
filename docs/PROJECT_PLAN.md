@@ -517,6 +517,8 @@ Spec `docs/superpowers/specs/2026-12-10-explore-data-sketchbook-design.md`; hand
 
 ## Backlog / Deferred (YAGNI)
 
+- **Before the next website update (curator, 2026-12-23):** replace the Explore > Data card image (out of date), redesign the artist pages (clean, tight, minimalist), tighten the home page song cards (cover image to the top and side edges), and possibly design a logo. Details in `PROJECT_STATE.md` Next Tasks.
+
 Items intentionally deferred until needed (from the PRD and the Session 0.1
 [Feature Inventory](./FEATURE_INVENTORY.md)). Nothing here is built until it earns its place.
 

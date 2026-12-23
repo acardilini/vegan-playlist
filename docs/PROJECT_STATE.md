@@ -657,6 +657,12 @@ After launch (or sooner if the curator reprioritises; see the geography paragrap
 - Two source spreadsheets in `docs/playlist/` are fully imported and can retire after a site spot-check (gitignored; lyrics).
 - The 2026-10 deferred minors from the Spotify push and the D/C reviews are in the archive; none block anything.
 
+**BEFORE THE NEXT WEBSITE UPDATE (curator, 2026-12-23, after the first Render deploy; each is its own small design + plan, none started):**
+- **Explore > Data card image is out of date.** `frontend/src/assets/explore/data.jpg` (wired in `components/explore/exploreImages.js`) predates the Data lenses (Over Time, Sound Shape, Punchcard, Animals, Holding the Mic, Theme Arcs). Retake it from the current Data landing so it represents the data now available (static image; retake whenever its page changes noticeably).
+- **Artist pages redesign** (`pages/ArtistDetailPage.jsx`): bring them in line with the site's clean, tight, minimalist look. Phone-first. Needs a brainstorm before any code.
+- **Home page song cards** (`SongCard.jsx`, featured songs and the browse results): tighter text detail, and the cover image running to the top and side edges of the card. Check against the card pattern (`.card-link::after`, My playlist "+" button, mood badge) and the accessibility rules.
+- **Logo for the site** (possible): none exists today; the header is the text "The Vegan Playlist". Brand kit is in the Claude Design project (see memory). Decide scope (mark, wordmark, favicon) in a brainstorm.
+
 ### Known Context / Watch-outs
 - ~~Two undefined CSS custom properties in `components.css` (`--accent-ember`, `--text-body`)~~ fixed 2026-12-20 in the deferred-minors sweep (`docs/DEFERRED_MINORS.md`); `var(--radius-full, 999px)` is still undefined but degrades through its own fallback.
 - ~~**`/explore` has a ~1080px content-driven minimum width**~~ **Fixed 2026-08-04 during the
