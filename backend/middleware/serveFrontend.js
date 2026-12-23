@@ -1,0 +1,52 @@
+// Serves the built website (frontend/dist) from the same server as the API, so the hosted site is one service with
+// no CORS and no second deploy. Off unless SERVE_FRONTEND is exactly 'true'; locally Vite serves the pages and proxies /api.
+const fs = require('node:fs');
+const path = require('node:path');
+const express = require('express');
+
+// Hashed asset files never change under the same name, so they may be cached for a year. Everything else (index.html,
+// vite.svg) is revalidated: a deploy must not leave a visitor with a stale page pointing at deleted hashed files.
+const IMMUTABLE = 'public, max-age=31536000, immutable';
+const REVALIDATE = 'no-cache';
+
+// The absolute frontend/dist path when SERVE_FRONTEND is exactly 'true', else null. A missing build is a startup
+// error with a fixed message (a clear stop at boot, not blank pages later).
+function resolveStaticDir(env, backendDir) {
+  if (env.SERVE_FRONTEND !== 'true') return null;
+  const dir = path.resolve(backendDir, '..', 'frontend', 'dist');
+  if (!fs.existsSync(path.join(dir, 'index.html'))) {
+    throw new Error('SERVE_FRONTEND is true but frontend/dist/index.html is missing. Run the frontend build first. Not starting.');
+  }
+  return dir;
+}
+
+function serveFrontend(staticDir) {
+  const router = express.Router();
+  const indexFile = path.join(staticDir, 'index.html');
+  const assetsDir = path.join(staticDir, 'assets');
+
+  // Mounted after every real API router, so anything still under /api is unknown: a JSON 404, never the page.
+  router.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
+
+  // index: false so '/' goes to the page fallback below; express.static refuses paths outside staticDir and ignores
+  // dotfiles. A file it does not have falls through (a missing /assets/x.js stays a 404).
+  router.use(express.static(staticDir, {
+    index: false,
+    setHeaders(res, filePath) {
+      const inAssets = !path.relative(assetsDir, filePath).startsWith('..');
+      res.setHeader('Cache-Control', inAssets ? IMMUTABLE : REVALIDATE);
+    },
+  }));
+
+  // Any other GET/HEAD for something with no file extension is a page route of the single-page app (/song/12, /explore/map).
+  // A path with an extension that was not found above is a missing file and stays a 404.
+  router.use((req, res, next) => {
+    if ((req.method !== 'GET' && req.method !== 'HEAD') || path.extname(req.path) !== '') return next();
+    res.setHeader('Cache-Control', REVALIDATE);
+    return res.sendFile(indexFile, (err) => { if (err) next(err); });
+  });
+
+  return router;
+}
+
+module.exports = { serveFrontend, resolveStaticDir };

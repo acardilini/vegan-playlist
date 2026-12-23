@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const compression = require('compression');
 const { makeLimiters } = require('./middleware/limits');
 const { buildDirectives } = require('./middleware/csp');
+const { serveFrontend } = require('./middleware/serveFrontend');
 
 // Final error handler: a plain JSON message, never a stack, a path, a query or the request body.
 function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-vars
@@ -32,13 +33,18 @@ function corsMiddleware(list) {
 //   suggestions: false (off), or the options object for routes/suggestions.js ({} = read everything from the environment).
 //     Off by default: only server.js turns it on, and only for SUGGESTIONS_ENABLED=true. The status route always answers.
 //   limits: per-limiter overrides, e.g. { submit: { max: 2 } } (tests)
-function createApp({ admin = true, suggestions = false, limits = {} } = {}) {
+//   staticDir: the built website to serve (frontend/dist), or null (off). server.js sets it only for SERVE_FRONTEND=true.
+function createApp({ admin = true, suggestions = false, limits = {}, staticDir = null } = {}) {
   const app = express();
   app.disable('x-powered-by');
   const trust = trustProxySetting(process.env.TRUST_PROXY);
   if (trust !== null) app.set('trust proxy', trust);
 
-  app.use(helmet({ contentSecurityPolicy: { useDefaults: false, directives: buildDirectives({ suggestions: Boolean(suggestions) }) } }));
+  app.use(helmet({
+    contentSecurityPolicy: { useDefaults: false, directives: buildDirectives({ suggestions: Boolean(suggestions) }) },
+    // helmet's default `no-referrer` makes YouTube's embedded player refuse to play (error 153): it needs the site's origin.
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+  }));
   app.use(compression()); // the Explore > Data payload is several hundred KB of repetitive JSON
   const corsMw = corsMiddleware(process.env.CORS_ALLOWED_ORIGINS);
   if (corsMw) app.use(corsMw);
@@ -75,6 +81,9 @@ function createApp({ admin = true, suggestions = false, limits = {} } = {}) {
   app.use('/api/content', general, require('./routes/content'));
   app.use('/api/stories', general, require('./routes/stories'));
   if (admin) app.use('/api/spotify-auth', require('./routes/spotifyAuth'));
+
+  // The built website and its page fallback, last of all so every real API route wins and an unknown /api path is a JSON 404.
+  if (staticDir) app.use(serveFrontend(staticDir));
 
   app.use(errorHandler);
   return app;

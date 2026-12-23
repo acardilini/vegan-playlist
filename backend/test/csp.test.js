@@ -63,6 +63,17 @@ test('the live header on API JSON carries the policy and never upgrades insecure
   } finally { await s.close(); }
 });
 
+// helmet's default is `no-referrer`, which makes YouTube's embedded player refuse to play ("Video player configuration
+// error", error 153): it needs the embedding site's origin. Found by loading the served page in a real browser (2026-12-23);
+// the Vite dev server never sent the header, so development never showed it.
+test('Referrer-Policy sends the site origin to other sites, so the YouTube embed plays (not no-referrer)', async () => {
+  const s = await serve(make());
+  try {
+    const r = await fetch(s.base + '/api/test');
+    assert.strictEqual(r.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+  } finally { await s.close(); }
+});
+
 test('with suggestions enabled the live header allows Turnstile', async () => {
   const s = await serve(make({ suggestions: {} }));
   try {
