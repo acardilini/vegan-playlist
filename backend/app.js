@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
-const { makeLimiters } = require('./middleware/limits');
+const { makeLimiters, heavyMax, HEAVY_PATHS } = require('./middleware/limits');
 const { buildDirectives } = require('./middleware/csp');
 const { serveFrontend } = require('./middleware/serveFrontend');
 
@@ -55,7 +55,9 @@ function createApp({ admin = true, suggestions = false, limits = {}, staticDir =
   if (admin) app.use('/api/admin', express.json({ limit: '5mb' }));
   app.use(express.json({ limit: '100kb' }));
 
-  const { general, submit, login } = makeLimiters(limits);
+  // The heavy-payload limit: a test's override wins, else HEAVY_LIMIT_PER_MIN (default 20, 0 = off, the rollback).
+  const heavyCap = limits.heavy && limits.heavy.max !== undefined ? limits.heavy.max : heavyMax(process.env);
+  const { general, submit, login, heavy } = makeLimiters({ ...limits, heavy: { ...limits.heavy, max: heavyCap } });
 
   app.get('/api/test', (req, res) => {
     res.json({ message: 'Backend server is running!' });
@@ -65,6 +67,7 @@ function createApp({ admin = true, suggestions = false, limits = {}, staticDir =
   if (suggestions) app.post('/api/suggestions', submit);
   // Failed sign-ins and wrong X-Admin-Password headers, on the admin routes and the Spotify sign-in routes (one shared count).
   if (admin) { app.use('/api/admin', login); app.use('/api/spotify-auth', login); }
+  if (heavyCap > 0) app.get(HEAVY_PATHS, heavy); // before the routers, so a request is counted even when its route 404s
   app.use('/api/spotify', general, require('./routes/spotify'));
   if (admin) app.use('/api/admin', require('./routes/admin'));
   app.use('/api/playlists', general, require('./routes/playlists'));
