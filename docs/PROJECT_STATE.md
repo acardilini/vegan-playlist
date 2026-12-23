@@ -657,6 +657,8 @@ After launch (or sooner if the curator reprioritises; see the geography paragrap
 - Two source spreadsheets in `docs/playlist/` are fully imported and can retire after a site spot-check (gitignored; lyrics).
 - The 2026-10 deferred minors from the Spotify push and the D/C reviews are in the archive; none block anything.
 
+**RENDER FIRST DEPLOY (2026-12-23): DONE up to the smoke test.** Blueprint created from `main`; web service `https://vegan-playlist.onrender.com`; the snapshot (2,020 songs: 1,371 live) was restored, the restricted role created, `verifySnapshot.js` ended `clean`. The suggestions box and pull role exist on the hosted database (migration 034, `pullRoleSql.js`), suggestions stay OFF (no `SUGGESTIONS_ENABLED`). Found on the first restore: the dump included the box's id sequence (fixed in `snapshotCommand.js`). **NEXT: the curator works through `docs/RENDER_SMOKE_TEST.md` (tomorrow), then Task 8b (domain, Cloudflare, guards), then opening suggestions.**
+
 **BEFORE THE NEXT WEBSITE UPDATE (curator, 2026-12-23, after the first Render deploy; each is its own small design + plan, none started):**
 - **Explore > Data card image is out of date.** `frontend/src/assets/explore/data.jpg` (wired in `components/explore/exploreImages.js`) predates the Data lenses (Over Time, Sound Shape, Punchcard, Animals, Holding the Mic, Theme Arcs). Retake it from the current Data landing so it represents the data now available (static image; retake whenever its page changes noticeably).
 - **Artist pages redesign** (`pages/ArtistDetailPage.jsx`): bring them in line with the site's clean, tight, minimalist look. Phone-first. Needs a brainstorm before any code.
