@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import { loadPoints } from './pointsCache';
 
-// One request serves the whole page. Relative URL so it goes through the Vite proxy —
-// never hardcode localhost:5000 in new code.
+// One request serves the whole page, and the answer is kept for five minutes (see pointsCache.js).
 export function useExplorePoints() {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -11,9 +11,7 @@ export function useExplorePoints() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/analysis/explore/points');
-      if (!res.ok) throw new Error('Failed to load the map');
-      setData(await res.json());
+      setData(await loadPoints());
     } catch (e) {
       setError(e.message || 'Failed to load the map');
     } finally {

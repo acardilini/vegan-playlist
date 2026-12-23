@@ -465,6 +465,9 @@ async function listStories(db, dir = DEFAULT_DIR) {
       const cover = first ? (await songCards(db, [{ id: Number(first), caption: '' }]))[0].art : null;
       list.push({ slug, title: meta.title, subtitle: meta.subtitle, order: meta.order, cover });
     } catch (err) {
+      // Only a story the curator broke is left out. Anything else (the database) fails the whole list, so the route
+      // answers 500 and no cache keeps a list with stories silently missing.
+      if (!(err instanceof StoryError)) throw err;
       console.error('story skipped:', slug, err.code || '', err.message);
     }
   }

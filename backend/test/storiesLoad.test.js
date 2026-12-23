@@ -176,6 +176,18 @@ test('listStories returns title, subtitle, order and a cover, sorted by order, a
   }
 });
 
+test('listStories fails on a database error instead of returning a list with the story left out', async () => {
+  // A degraded empty list would answer 200 and, with CDN caching on, be served to visitors for five minutes.
+  const d2 = fs.mkdtempSync(path.join(os.tmpdir(), 'stories-dberr-'));
+  fs.writeFileSync(path.join(d2, 'a.md'), '---\ntitle: First\norder: 1\n---\n@opening songs=1\nx');
+  const brokenDb = { query: async () => { throw Object.assign(new Error('connection lost'), { code: 'ECONNRESET' }); } };
+  try {
+    await assert.rejects(() => stories.listStories(brokenDb, d2), e => e.code === 'ECONNRESET');
+  } finally {
+    fs.rmSync(d2, { recursive: true, force: true });
+  }
+});
+
 test('every shipped story loads cleanly against the live database', async () => {
   const shipped = path.join(__dirname, '..', 'data', 'stories');
   const files = fs.existsSync(shipped) ? fs.readdirSync(shipped).filter(f => f.endsWith('.md')) : [];
