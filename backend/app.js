@@ -3,6 +3,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const compression = require('compression');
 const { makeLimiters } = require('./middleware/limits');
+const { buildDirectives } = require('./middleware/csp');
 
 // Final error handler: a plain JSON message, never a stack, a path, a query or the request body.
 function errorHandler(err, req, res, next) { // eslint-disable-line no-unused-vars
@@ -37,7 +38,7 @@ function createApp({ admin = true, suggestions = false, limits = {} } = {}) {
   const trust = trustProxySetting(process.env.TRUST_PROXY);
   if (trust !== null) app.set('trust proxy', trust);
 
-  app.use(helmet());
+  app.use(helmet({ contentSecurityPolicy: { useDefaults: false, directives: buildDirectives({ suggestions: Boolean(suggestions) }) } }));
   app.use(compression()); // the Explore > Data payload is several hundred KB of repetitive JSON
   const corsMw = corsMiddleware(process.env.CORS_ALLOWED_ORIGINS);
   if (corsMw) app.use(corsMw);
