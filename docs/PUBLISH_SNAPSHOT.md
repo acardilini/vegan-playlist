@@ -1,6 +1,6 @@
 # Publishing the live site: the snapshot routine
 
-_Written 2026-12-06 (security hardening, Part C). Plain language, for the curator. Hosting itself (which service, the deploy pipeline) is Phase 5.2 and is not decided yet; this document is the part that does not depend on that choice._
+_Written 2026-12-06 (security hardening, Part C). Plain language, for the curator. Hosting is Render (chosen 2026-12-09): one web service plus Render Postgres, described by `render.yaml` at the repo root. The Render-specific parts are marked below._
 
 ## The idea in one minute
 
@@ -31,9 +31,9 @@ You do this on your PC, when you want visitors to see new data.
 1. **Finish and check locally.** Use the site on `localhost` as normal. If you changed codebooks or ran the analysis pipeline, check Explore and a few song pages. Then run `node scripts/checkWorldAtlas.js` from the `backend` folder: if it lists countries out of step, ask the analysis project for a fresh World atlas export (`docs/ANALYSIS_PIPELINE_WORLD_ATLAS_REQUEST.md`) and copy it into `backend/data/` first, so the World Hex map matches the data you are publishing.
 2. **Pull the visitor suggestions first (the gate).** From the `backend` folder run `node scripts/publishGate.js`. It brings every suggestion waiting on the live site down to your computer, checks the live site's suggestions box is empty and then lets the next step work for 60 minutes. If it says FAILED, do not go on: the snapshot command will refuse anyway, and nothing is lost (a suggestion is only deleted from the live site after it is safely saved here).
 3. **Make the snapshot file.** From the `backend` folder run `node scripts/snapshotCommand.js vegan_playlist postgres snapshot.dump`. It prints one `pg_dump` command (it does not run it, and it contains no password). Copy it into your terminal and run it; `pg_dump` will ask for your database password. The command skips the rows of every private table, and leaves the live site's suggestions box out altogether so a restore cannot wipe suggestions that arrived since the gate.
-4. **Load it into the hosted database.** Using the hosting service's restore instructions, restore `snapshot.dump` into the hosted database (the exact method is chosen in Phase 5.2). **Every time, straight after the restore**, run the role SQL against the hosted database (`node scripts/webRoleSql.js`, run with `psql` and the password you chose for the live site's role; it is safe to run again). The dump carries no permissions (`--no-privileges`), so a restore leaves the role without its grants until you do.
+4. **Load it into the hosted database (Render).** In the Render dashboard open the database and copy its **External Database URL** (keep it in your own terminal, never in chat or git). From the `backend` folder run `pg_restore --no-owner --no-privileges --dbname "<External Database URL>?sslmode=require" snapshot.dump`. The dump has no `--clean`, so it must go into an **empty** database: that is true the first time. For a later publish the old public tables must be removed first (do this only after step 2 said the suggestions box is empty, because the box is recreated afterwards: re-run `database/migrations/034_visitor_suggestions.sql` and the pull role SQL from the hosting-day steps below). That later-publish wipe has not been rehearsed yet; do the first one together with the assistant. **Every time, straight after the restore**, run the role SQL against the hosted database (`node scripts/webRoleSql.js`, run with `psql` and the password you chose for the live site's role; it is safe to run again). The dump carries no permissions (`--no-privileges`), so a restore leaves the role without its grants until you do.
 5. **Check it.** Run `SNAPSHOT_DB_URL=<the hosted database's connection string> node scripts/verifySnapshot.js` from the `backend` folder. It prints how many songs of each status the copy holds (check that against what you expect) and must end with `clean`. It fails if a private table holds rows, if the live site's role does not exist, or if the role can touch a private table or read one of your note columns (a restore that was not followed by the role SQL, or an over-granted role). It also checks the suggestions box is still there, that the live role can add to it but not read, change or delete from it, and that the pull role can reach only that box.
-6. **Deploy the code** if the website's code or written content changed (push to git; the host builds and deploys).
+6. **Deploy the code** if the website's code or written content changed (push to `main`; Render builds and deploys by itself, `autoDeployTrigger: commit`). Code deploys never touch the data.
 7. **Look at the live site.** Open a song page, an artist page, Explore, the Words tab, and check that the numbers match what you saw locally.
 
 Rolling back means restoring the previous snapshot file, so keep the last few.
@@ -61,12 +61,38 @@ Visitors can send a new song, a broken link, a correction about a song or an art
 6. **Set the host's settings** (see below): `SUGGESTIONS_ENABLED=true`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET`, `SUGGESTIONS_SIGNING_SECRET` (a long random string, 32+ characters), and add `https://challenges.cloudflare.com` to the Content-Security-Policy for both scripts and frames.
 7. **Check it.** Run `SNAPSHOT_DB_URL=<hosted connection string> node scripts/verifySnapshot.js`; it must end with `clean` and not mention the suggestions box or the pull role. Then send yourself one suggestion from the live site and pull it.
 
-## Settings for the hosted server (Phase 5.2)
+## Settings for the hosted server (Render)
 
-These are set on the host, not in git. Nothing here needs doing yet.
+The Blueprint `render.yaml` holds the non-secret settings; everything else is set in the Render dashboard (the web service's **Environment** tab) so a Blueprint sync never overwrites it.
 
-- `ENABLE_ADMIN` is **not** set (the admin must stay off). `SUGGESTIONS_ENABLED=true` with `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` and `SUGGESTIONS_SIGNING_SECRET` once suggestions are opened (the server refuses to start with it on and any of them missing). `HOST=0.0.0.0` so the host can reach it.
-- `DB_USER` / `DB_PASSWORD`: the restricted role (`vegan_playlist_web`) and the password you chose for it. `DB_SSL=true` and `DB_STATEMENT_TIMEOUT_MS=15000`.
-- `CORS_ALLOWED_ORIGINS`: only if the website and the API are on different addresses. `TRUST_PROXY`: set to the number of proxies in front of the server so the rate limits see each visitor's real address.
-- A Content-Security-Policy on the static host, allowing `i.scdn.co` (cover art), `img.youtube.com` and `www.youtube.com` (video), and the Google Fonts hosts (confirm against `frontend/index.html` when building the pipeline).
-- The hosting platform, the database service and how a snapshot is loaded are Phase 5.2 decisions. With your no-paid-services rule, check each free tier's database size and sleep limits first.
+**In `render.yaml`:** `NODE_VERSION=22`, `HOST=0.0.0.0`, `SERVE_FRONTEND=true` (the server serves the built website itself), `TRUST_PROXY=1`, `DB_SSL=private` (encrypted, but without certificate checking, for Render's private database address), `DB_STATEMENT_TIMEOUT_MS=15000`, `DB_USER=vegan_playlist_web`, and `DB_HOST` / `DB_PORT` / `DB_NAME` read from the database. Health check `/api/test`; auto-deploy on every commit to `main`; both services in Singapore.
+
+**Dashboard only (never in git):**
+- `DB_PASSWORD`: the password you chose for `vegan_playlist_web`.
+- `ENABLE_ADMIN` is **not** set (the admin must stay off).
+- `SUGGESTIONS_ENABLED=true` with `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET` and `SUGGESTIONS_SIGNING_SECRET` once suggestions are opened (the server refuses to start with it on and any of them missing). The Content-Security-Policy already allows Cloudflare's Turnstile hosts when suggestions are on.
+- `CORS_ALLOWED_ORIGINS`: not needed (the site and the API share one address).
+- The cost guards (next section).
+
+**Content-Security-Policy and the Referrer-Policy** are built into the server (`backend/middleware/csp.js`, helmet in `app.js`), so no host setting is needed. Cover art is allowed from `i.scdn.co` (Spotify) plus `*.bcbits.com` (Bandcamp), `yt3.googleusercontent.com` and `encrypted-tbn0.gstatic.com`, the hosts the live catalogue's art actually uses on 2026-12-23. **When new songs bring art from a new host, the images will not show:** find the hosts with a read-only query of the distinct hosts in `albums.images` for live songs, and add them to `csp.js`. The Referrer-Policy is `strict-origin-when-cross-origin` because the default `no-referrer` makes YouTube's embedded player refuse to play (error 153).
+
+**Cost and size notes.** Render's web service is about US$7 and its database about US$6 a month (US$0 Hobby workspace), plus a domain of about US$10 a year. Outbound traffic over 5 GB a month is charged at US$0.15 per GB and Render has no spending cap, which is what the guards below are for.
+
+## Cost guards: switches and rollback
+
+Each guard is a dashboard switch (web service > Environment; changing one restarts the service). None is in `render.yaml`. A guard that is off changes nothing for a visitor.
+
+| Guard | Switch (default) | What a visitor sees when it acts | How to see it working | Rollback |
+|---|---|---|---|---|
+| Heavy-payload limit: 20 requests a minute per address across the six heavy payloads (Explore map, Data, Words, World, playlist export, stories) | `HEAVY_LIMIT_PER_MIN` (20; `0` = off) | That page shows its usual "could not be loaded, try again" text for the rest of the minute. Normal browsing never reaches it (each heavy payload is loaded about once per visit). | A tester repeating one heavy address gets HTTP 429 on the 21st request. There is no log line; raise the number if a real visitor reports it. | Set `0`, or a higher number |
+| Daily bandwidth budget: adds up the bytes the server sends each UTC day | `BANDWIDTH_BUDGET_MB` (unset = off) and `BANDWIDTH_BUDGET_MODE` (`log`; `enforce` only when spelled exactly) | Nothing until the day's total passes the limit. Then, in `enforce` mode only, a page load shows "The Vegan Playlist is resting. It is very busy today. Please try again in a few hours." (HTTP 503) and an already-open page's data requests fail to that page's normal error text, until the next UTC midnight. `/api/test` (the health check) keeps answering. | Render logs: `bandwidth budget: 50% / 80% / 100% of today's allowance used` (percentages only; in `log` mode the 100% line says it would refuse). Also Render's bandwidth chart. | Unset `BANDWIDTH_BUDGET_MB`, or set the mode to `log`. A restart also resets the day's count. |
+| Cloudflare caching in front (needs the domain) | `CDN_CACHE=true` plus a Cloudflare Cache Rule and the proxy (orange cloud) toggle | Usually faster. The heavy payloads and site text can be up to 5 minutes old, so an edit to site text or an About page can take that long to appear. | Cloudflare dashboard > Analytics: the cached-bandwidth percentage (aim for over about 70%) | Remove or unset `CDN_CACHE`, switch the Cloudflare proxy to DNS-only (grey cloud) and/or delete the Cache Rule |
+| Cloudflare rate rule: the free plan's one rule on `/api/` paths, generous, for abusers only | Cloudflare dashboard > Security | An abuser sees Cloudflare's own plain block page, not the site's. | Cloudflare > Security events | Delete the rule |
+
+Notes: the budget counts the compressed bytes the server sends and keeps its count in memory (one instance only; a restart resets it). Behind Cloudflare the server may see Cloudflare's address instead of the visitor's: the two-network test in the plan (Task 8b) decides whether `TRUST_PROXY` must be `2` instead of `1`, and should be repeated if the proxy setup changes.
+
+**Monthly routine (first of the month).** Read Render's outbound-bandwidth figure and Cloudflare's cached-bandwidth percentage, write both (and the invoice total) in `docs/PROJECT_STATE.md`, and if cached bandwidth is under about 70% look at which paths the Cache Rule misses. If the budget tripped on an ordinary day, raise it rather than turning it off.
+
+## Moving to a custom domain
+
+No code change. In Render, open the web service > Settings > Custom Domains, add the domain, and create the DNS record Render shows at the registrar (or at Cloudflare once the domain is moved there). Render issues the certificate. The Content-Security-Policy uses `'self'`, so it follows the new address. Turn the Cloudflare proxy and the `CDN_CACHE` guard on only after the domain works, and check `TRUST_PROXY` as described above.

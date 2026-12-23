@@ -481,7 +481,7 @@ pages** (item 6), which is now where it belongs. Backend 121/121. Spec:
   plan [`plans/2026-11-29-security-hardening.md`](./superpowers/plans/2026-11-29-security-hardening.md).
   Session 5.2 inherits the deferred list in the design (CSP, CORS origins, proxy, bring-back of
   live submissions).
-- ☐ **Session 5.2 — Deploy pipeline & DB hosting.** Choose final platform; add deploy config
+- ◐ **Session 5.2 — Deploy pipeline & DB hosting.** Choose final platform; add deploy config
   (e.g. `render.yaml`); provision hosted Postgres; migrate data. _Smoke test: deploy a branch
   and load the live site._ **Watch out:** `frontend/src/pages/about/*.jsx` imports
   `../../../../backend/data/*.md?raw`, reaching outside the `frontend/` package. It builds
@@ -490,7 +490,7 @@ pages** (item 6), which is now where it belongs. Backend 121/121. Spec:
   directory into a container) will fail with a hard "module not found" — loud, not silent,
   but plan for it rather than being surprised mid-deploy.
   **Decided 2026-12-06 (curator): launch read-only, with live submissions off; the hosted site is a snapshot (see the PROJECT_STATE Decision Log).**
-  **Designed and planned 2026-12-09: Render (one Web Service serving the API and the built site, plus Render Postgres, about US$13/month), launching on the free `onrender.com` address with a custom domain added later. Spec [`specs/2026-12-09-render-hosting-design.md`](./superpowers/specs/2026-12-09-render-hosting-design.md), plan [`plans/2026-12-09-render-hosting.md`](./superpowers/plans/2026-12-09-render-hosting.md); no code written yet (next: choose the execution method, then Task 1, the check of what Render's database allows).**
+  **Designed and planned 2026-12-09: Render (one Web Service serving the API and the built site, plus Render Postgres, about US$13/month), launching on the free `onrender.com` address with a custom domain added later. Spec [`specs/2026-12-09-render-hosting-design.md`](./superpowers/specs/2026-12-09-render-hosting-design.md), plan [`plans/2026-12-09-render-hosting.md`](./superpowers/plans/2026-12-09-render-hosting.md); code built 2026-12-23 on `session-render-hosting` (the server can serve the built site itself, an explicit Content-Security-Policy, `DB_SSL=private`, three cost guards, `render.yaml`, the publish routine); **not merged or deployed yet: next are the final review, the first deploy on the free `onrender.com` address (Task 8), then the domain and Cloudflare (Task 8b).** Cost: about US$13/month plus a domain of about US$10/year, with three switchable guards against a surprise bandwidth bill.**
 - ☐ **Session 5.3 — Launch checklist.** Domain, HTTPS, performance/load-time check, backups.
   _Smoke test: full production walkthrough against the PRD's launch success criteria._
 
