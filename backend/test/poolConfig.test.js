@@ -13,6 +13,13 @@ test('DB_SSL=true turns on certificate-verified TLS, and only the exact word tru
   for (const v of ['false', '1', 'TRUE', '', undefined]) assert.strictEqual(poolConfig({ ...base, DB_SSL: v }).ssl, undefined);
 });
 
+test('DB_SSL=private is encrypted but does not check the certificate (a hosted private network), and only the exact word private does', () => {
+  assert.deepStrictEqual(poolConfig({ ...base, DB_SSL: 'private' }).ssl, { rejectUnauthorized: false });
+  for (const v of ['PRIVATE', 'Private', 'private ', ' private', 'privat']) {
+    assert.strictEqual(poolConfig({ ...base, DB_SSL: v }).ssl, undefined, JSON.stringify(v));
+  }
+});
+
 test('DB_STATEMENT_TIMEOUT_MS sets the timeout; anything that is not a positive whole number is ignored', () => {
   assert.strictEqual(poolConfig({ ...base, DB_STATEMENT_TIMEOUT_MS: '15000' }).statement_timeout, 15000);
   for (const v of ['abc', '-1', '0', '1.5', '', undefined, '15s']) {
