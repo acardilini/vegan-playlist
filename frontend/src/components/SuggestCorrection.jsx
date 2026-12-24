@@ -1,26 +1,16 @@
 import { Link } from 'react-router-dom';
 import useSuggestionsStatus from './useSuggestionsStatus';
 
-// A quiet "something wrong here?" line on a song or artist page. Shown only while suggestions are open; each link opens
-// the Suggest page already pointed at this song or artist.
-const OPTIONS = {
-  song: [['broken_link', 'a link that does not work'], ['song_details', 'something wrong about this song']],
-  artist: [['artist_details', 'something wrong about this artist'], ['vegan_stance', "whether the band is vegan"]],
-};
-
+// The "something to tell us?" box on a song or artist page. Shown only while suggestions are open; the button opens the
+// Suggest page pointed at this song or artist, where the visitor picks what to say.
 function SuggestCorrection({ type, id }) {
   const status = useSuggestionsStatus();
-  if (!status || !status.enabled || !OPTIONS[type] || !Number.isSafeInteger(Number(id)) || Number(id) <= 0) return null;
+  if (!status || !status.enabled || (type !== 'song' && type !== 'artist') || !Number.isSafeInteger(Number(id)) || Number(id) <= 0) return null;
   return (
-    <p className="suggest-correction">
-      Spotted a mistake? Tell us about{' '}
-      {OPTIONS[type].map(([kind, label], i) => (
-        <span key={kind}>
-          {i > 0 && ' or '}
-          <Link to={`/suggest?kind=${kind}&${type}=${Number(id)}`}>{label}</Link>
-        </span>
-      ))}.
-    </p>
+    <div className="suggest-correction">
+      <p>Spotted a mistake or have something to share about this {type}?</p>
+      <Link className="btn btn-primary" to={`/suggest?${type}=${Number(id)}`} aria-label={`Tell us about this ${type}`}>Tell us</Link>
+    </div>
   );
 }
 export default SuggestCorrection;

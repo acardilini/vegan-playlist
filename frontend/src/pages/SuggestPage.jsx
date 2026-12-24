@@ -3,16 +3,25 @@ import { Link, useLocation } from 'react-router-dom';
 import useSuggestionsStatus from '../components/useSuggestionsStatus';
 import useSiteText from '../components/useSiteText';
 import { loadTurnstile } from '../utils/turnstile';
-import { KINDS, CHOICES, fieldsFor, isRequired, kindsForTarget, prefillFromSearch, canSend, buildPayload } from '../utils/suggestForm';
+import { KINDS, CHOICES, fieldsFor, isRequired, kindsForTarget, prefillFromSearch, canSend, sendHint, fieldWarning, buildPayload } from '../utils/suggestForm';
 
 const LABELS = {
   title: 'Song title', artist_name: 'Artist', album: 'Album', release_year: 'Year', link: 'A link to the song (optional)',
-  note: 'Anything else we should know', evidence_url: 'A link that shows it', field: 'What is it about?',
+  note: 'Anything else we should know', evidence_url: 'A link that shows it (optional)', field: 'Which detail',
 };
-const NOTE_LABEL = { song_details: 'What should it say?', artist_details: 'What should it say?', broken_link: 'Anything else we should know (optional)', vegan_stance: 'Anything else we should know (optional)' };
+const FIELD_LABEL = { broken_link: 'Which link', vegan_stance: 'Which is it' };
+const NOTE_LABEL = {
+  song_details: 'What it should say', artist_details: 'What it should say', broken_link: 'What is wrong with it', song_fit: "Why it doesn't fit",
+  song_info: "What you'd like to share", artist_info: "What you'd like to share", vegan_stance: 'Anything else we should know (optional)',
+};
 const LINK_LABEL = { broken_link: 'A working link, if you have one (optional)', new_song: 'A link to the song (optional)' };
-const EVIDENCE_LABEL = { vegan_stance: 'A link that shows it (needed)', song_details: 'A link that shows it (optional)', artist_details: 'A link that shows it (optional)' };
+const EVIDENCE_LABEL = { vegan_stance: 'A link that shows it' };
 const MAXLEN = { title: 200, artist_name: 200, album: 200, note: 500, link: 300, evidence_url: 300 };
+
+const labelOf = (kind, key) => (key === 'note' ? (NOTE_LABEL[kind] || LABELS.note)
+  : key === 'field' ? (FIELD_LABEL[kind] || LABELS.field)
+    : key === 'link' ? (LINK_LABEL[kind] || LABELS.link)
+      : key === 'evidence_url' ? (EVIDENCE_LABEL[kind] || LABELS.evidence_url) : LABELS[key]);
 
 const EMPTY = { field: '', title: '', artist_name: '', album: '', release_year: '', link: '', note: '', evidence_url: '' };
 
@@ -27,7 +36,7 @@ function SuggestPage() {
   const [kind, setKind] = useState(initial.kind);
   const [form, setForm] = useState(EMPTY);
   const [honeypot, setHoneypot] = useState('');
-  const [targetName, setTargetName] = useState('');
+  const [about, setAbout] = useState({ name: '', by: '' });
   const [formToken, setFormToken] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
   const [phase, setPhase] = useState('form'); // form | sending | thanks
@@ -36,13 +45,17 @@ function SuggestPage() {
   const widgetId = useRef(null);
   const tsApi = useRef(null);
 
-  // The name of the song or artist being corrected (for the heading only; a failure just leaves the generic wording).
+  // The name of the song or artist this is about (for the line under the heading; a failure just leaves the generic wording).
   useEffect(() => {
     if (!target) return undefined;
     let live = true;
     fetch(`/api/spotify/${target.type === 'song' ? 'songs' : 'artists'}/${target.id}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (live && d) setTargetName(String(target.type === 'song' ? d.title || '' : d.name || '')); })
+      .then((d) => {
+        if (!live || !d) return;
+        if (target.type === 'song') setAbout({ name: String(d.title || ''), by: (d.artists || []).map((a) => a.name).filter(Boolean).join(', ') });
+        else setAbout({ name: String(d.artist?.name || ''), by: '' });
+      })
       .catch(() => {});
     return () => { live = false; };
   }, [target]);
@@ -87,7 +100,9 @@ function SuggestPage() {
   const star = (k, key) => (isRequired(k, key) ? <span className="sg-req" aria-hidden="true"> *</span> : null);
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
   const current = { ...form, kind, target };
-  const ready = canSend(current) && formToken !== '' && turnstileToken !== '' && phase === 'form';
+  const checked = formToken !== '' && turnstileToken !== '';
+  const ready = canSend(current) && checked && phase === 'form';
+  const hint = phase === 'form' ? sendHint(current, { checked, labelFor: (key) => labelOf(kind, key) }) : '';
 
   const resetChecks = () => {
     setTurnstileToken('');
@@ -129,8 +144,14 @@ function SuggestPage() {
   return (
     <div className="page-container">
       <div className="page-header">
-        <h1>{kind === 'new_song' ? 'Suggest a song' : 'Suggest a correction'}</h1>
-        {target && <p>About: <strong>{targetName || (target.type === 'song' ? 'this song' : 'this artist')}</strong></p>}
+        <h1>{kind === 'new_song' ? 'Suggest a song' : 'Make a suggestion'}</h1>
+        {target && (
+          <p>
+            {!about.name ? `About this ${target.type}`
+              : target.type === 'song' ? <>About the song “<strong>{about.name}</strong>”{about.by && ` by ${about.by}`}</>
+                : <>About the artist <strong>{about.name}</strong></>}
+          </p>
+        )}
         <p>{text('suggest.intro', 'Suggestions are read by a person before anything changes. No account is needed.')}</p>
       </div>
 
@@ -138,8 +159,9 @@ function SuggestPage() {
         <div className="form-card">
           {kinds.length > 1 && (
             <div className="field">
-              <label htmlFor="sg-kind" className="field-label">What would you like to tell us?</label>
-              <select id="sg-kind" className="input" value={kind} onChange={(e) => { setKind(e.target.value); setForm(EMPTY); }}>
+              <label htmlFor="sg-kind" className="field-label">What would you like to tell us?<span className="sg-req" aria-hidden="true"> *</span></label>
+              <select id="sg-kind" className="input" aria-required="true" value={kind} onChange={(e) => { setKind(e.target.value); setForm(EMPTY); }}>
+                {kind === '' && <option value="">Choose…</option>}
                 {KINDS.filter(([k]) => kinds.includes(k)).map(([k, label]) => <option key={k} value={k}>{label}</option>)}
               </select>
             </div>
@@ -152,7 +174,7 @@ function SuggestPage() {
             if (key === 'field') {
               return (
                 <div className="field" key={key}>
-                  <label htmlFor={id} className="field-label">{LABELS.field}{star(kind, key)}</label>
+                  <label htmlFor={id} className="field-label">{labelOf(kind, key)}{star(kind, key)}</label>
                   <select id={id} className="input" required aria-required="true" value={form.field} onChange={set('field')}>
                     <option value="">Choose…</option>
                     {choices.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
@@ -160,9 +182,8 @@ function SuggestPage() {
                 </div>
               );
             }
-            const label = key === 'note' ? (NOTE_LABEL[kind] || LABELS.note)
-              : key === 'link' ? (LINK_LABEL[kind] || LABELS.link)
-                : key === 'evidence_url' ? (EVIDENCE_LABEL[kind] || LABELS.evidence_url) : LABELS[key];
+            const label = labelOf(kind, key);
+            const warning = fieldWarning(key, form[key]);
             return (
               <div className="field" key={key}>
                 <label htmlFor={id} className="field-label">{label}{star(kind, key)}</label>
@@ -170,7 +191,9 @@ function SuggestPage() {
                   ? <textarea id={id} className="textarea" rows={4} aria-required={isRequired(kind, key) || undefined} maxLength={MAXLEN.note} value={form.note} onChange={set('note')} />
                   : <input id={id} className="input" aria-required={isRequired(kind, key) || undefined} type={key === 'link' || key === 'evidence_url' ? 'url' : 'text'}
                     inputMode={key === 'release_year' ? 'numeric' : undefined} maxLength={MAXLEN[key] || 4}
+                    aria-invalid={warning ? true : undefined} aria-describedby={warning ? `${id}-warn` : undefined}
                     value={form[key]} onChange={set(key)} />}
+                {warning && <p className="field-error" id={`${id}-warn`}>{warning}</p>}
               </div>
             );
           })}
@@ -185,8 +208,10 @@ function SuggestPage() {
 
           {error && <div className="error-message" role="alert"><p>{error}</p></div>}
 
+          {hint && <p className="form-note" id="sg-hint">{hint}</p>}
+
           <div className="form-actions">
-            <button type="submit" className="btn btn-primary" disabled={!ready}>
+            <button type="submit" className="btn btn-primary" disabled={!ready} aria-describedby={hint ? 'sg-hint' : undefined}>
               {phase === 'sending' ? 'Sending…' : 'Send'}
             </button>
           </div>

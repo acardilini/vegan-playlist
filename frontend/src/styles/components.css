@@ -1920,8 +1920,9 @@
 .sg-legend { margin: 0 0 var(--space-3); font-size: 0.85rem; color: var(--text-muted); }
 .sg-hp { position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden; }
 .sg-turnstile { min-height: 65px; }
-.suggest-correction { margin: var(--space-5) 0 0; font: var(--text-body-sm); color: var(--text-muted); }
-.suggest-correction a { color: var(--text-secondary); }
+.suggest-correction { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin: var(--space-6) 0 0; padding: var(--space-4); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); }
+.suggest-correction p { margin: 0; font: var(--text-body); color: var(--text-primary); }
+.suggest-correction .btn:hover { color: var(--text-on-accent); }
 
 .submit-sidebar {
   display: flex;

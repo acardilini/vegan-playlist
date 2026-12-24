@@ -149,8 +149,8 @@ test('a target that is not live or does not exist is refused', async () => {
   const base = await serve();
   const before = (await rows()).length;
   const bad = [
-    { kind: 'broken_link', song_id: pendingSong, field: 'spotify' },
-    { kind: 'broken_link', song_id: 2147483000, field: 'spotify' },
+    { kind: 'broken_link', song_id: pendingSong, field: 'spotify', note: `${P} x` },
+    { kind: 'broken_link', song_id: 2147483000, field: 'spotify', note: `${P} x` },
     { kind: 'artist_details', artist_id: 2147483000, field: 'country', note: `${P} x` },
   ];
   for (const b of bad) {

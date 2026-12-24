@@ -63,3 +63,11 @@ test('suggestionLine introduces the visitor note as plain text, and says nothing
   assert.equal(suggestionLine({ note: null }), null);
   assert.equal(suggestionLine(null), null);
 });
+
+test('the newer reasons have their own names and compare with nothing on the site', () => {
+  assert.equal(fieldLabel('song_details', 'fit'), 'Does not fit the playlist');
+  assert.equal(fieldLabel('song_details', 'info'), 'Something interesting');
+  assert.equal(fieldLabel('artist_details', 'info'), 'Something interesting');
+  assert.equal(siteSays({ kind: 'song_details', field: 'fit', current: null }), null);
+  assert.equal(siteSays({ kind: 'artist_details', field: 'info', current: null }), null);
+});

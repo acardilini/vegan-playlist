@@ -16,6 +16,7 @@ const FIELD_LABELS = new Map([
   ['broken_link:deezer', 'Deezer link'], ['broken_link:tidal', 'Tidal link'], ['broken_link:other', 'Another link'],
   ['song_details:title', 'Title'], ['song_details:artist', 'Artist'], ['song_details:album', 'Album'], ['song_details:year', 'Year'],
   ['song_details:genre', 'Genre'], ['song_details:language', 'Language'], ['song_details:other', 'Something else'],
+  ['song_details:fit', 'Does not fit the playlist'], ['song_details:info', 'Something interesting'], ['artist_details:info', 'Something interesting'],
   ['artist_details:country', 'Country'], ['artist_details:formed_year', 'Year formed'], ['artist_details:members', 'Members'],
   ['artist_details:website', 'Website'], ['artist_details:other', 'Something else'],
   ['vegan_stance:band_vegan', 'The band is vegan'], ['vegan_stance:members_vegan', 'Members are vegan'],
@@ -52,7 +53,7 @@ export function suggestionLine(report) {
 
 // What the site holds now for the field a visitor is reporting on. Nothing is said for a field with no stored value
 // to compare (Something else, the link fields).
-const NO_STORED_VALUE = new Set(['other', 'spotify', 'video', 'apple_music', 'deezer', 'tidal']);
+const NO_STORED_VALUE = new Set(['other', 'spotify', 'video', 'apple_music', 'deezer', 'tidal', 'fit', 'info']);
 export function siteSays(report) {
   if (!report) return null;
   if (typeof report.current === 'string' && report.current !== '') return `The site says: ${report.current}`;

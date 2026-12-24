@@ -166,3 +166,10 @@ test('hostedPoolFromEnv needs every credential and verifies TLS unless told othe
   assert.ok(!q.options.ssl);
   q.end();
 });
+
+test('a broken link sent before a description was required is imported, not dropped', async () => {
+  await put({ kind: 'broken_link', song_id: 5, field: 'video' });
+  const r = await pullSuggestions({ hosted, local: pool });
+  assert.deepStrictEqual(r.imported, { broken_link: 1 });
+  assert.strictEqual(r.dropped, 0);
+});

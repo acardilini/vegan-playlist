@@ -4,7 +4,7 @@ const { KINDS, FIELD_CHOICES, validateSuggestion } = require('../utils/suggestio
 
 const good = {
   new_song: { kind: 'new_song', title: 'Song', artist_name: 'Band' },
-  broken_link: { kind: 'broken_link', song_id: 12, field: 'spotify' },
+  broken_link: { kind: 'broken_link', song_id: 12, field: 'spotify', note: 'It plays the wrong song' },
   song_details: { kind: 'song_details', song_id: '12', field: 'year', note: 'It is 1999' },
   artist_details: { kind: 'artist_details', artist_id: 7, field: 'country', note: 'They are from Spain' },
   vegan_stance: { kind: 'vegan_stance', artist_id: 7, field: 'band_vegan', evidence_url: 'https://example.com/interview' },
@@ -32,7 +32,7 @@ test('each kind is valid with its minimum, and unused fields come back null', ()
 
 test('each missing required item is refused', () => {
   const missing = [
-    ['new_song', 'title'], ['new_song', 'artist_name'], ['broken_link', 'song_id'], ['broken_link', 'field'],
+    ['new_song', 'title'], ['new_song', 'artist_name'], ['broken_link', 'song_id'], ['broken_link', 'field'], ['broken_link', 'note'],
     ['song_details', 'song_id'], ['song_details', 'field'], ['song_details', 'note'],
     ['artist_details', 'artist_id'], ['artist_details', 'field'], ['artist_details', 'note'],
     ['vegan_stance', 'artist_id'], ['vegan_stance', 'field'], ['vegan_stance', 'evidence_url'],
@@ -106,4 +106,19 @@ test('every error text is fixed and never echoes the input', () => {
   const r = validateSuggestion({ ...good.song_details, note: 'SECRET-TEXT'.repeat(100) });
   assert.strictEqual(r.ok, false);
   assert.ok(!r.error.includes('SECRET'));
+});
+
+test('the newer reasons are fields of the two detail kinds', () => {
+  for (const field of ['fit', 'info']) assert.strictEqual(validateSuggestion({ ...good.song_details, field }).ok, true, field);
+  assert.strictEqual(validateSuggestion({ ...good.artist_details, field: 'info' }).ok, true);
+  assert.strictEqual(validateSuggestion({ ...good.artist_details, field: 'fit' }).ok, false);
+  assert.strictEqual(validateSuggestion({ ...good.broken_link, field: 'info' }).ok, false);
+});
+
+test('a broken link needs a description when sent, but one already waiting without it is still read', () => {
+  const bare = { kind: 'broken_link', song_id: 12, field: 'spotify' };
+  assert.strictEqual(validateSuggestion(bare).ok, false);
+  assert.strictEqual(validateSuggestion({ ...bare, note: '   ' }).ok, false);
+  assert.strictEqual(validateSuggestion(bare, { stored: true }).ok, true);
+  assert.strictEqual(validateSuggestion({ kind: 'broken_link', song_id: 12 }, { stored: true }).ok, false);
 });

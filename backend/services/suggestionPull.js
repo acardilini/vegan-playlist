@@ -62,7 +62,7 @@ async function pullSuggestions({ hosted, local, dryRun = false, maxRows = 1000 }
   const result = { imported: {}, alreadyImported: 0, dropped: 0, deleted: 0, dryRun: !!dryRun };
   const items = [];
   for (const row of rows) {
-    const checked = validateSuggestion(row);
+    const checked = validateSuggestion(row, { stored: true });
     if (!checked.ok) result.dropped += 1; else items.push({ row, value: checked.value });
   }
 

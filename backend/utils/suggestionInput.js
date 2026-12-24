@@ -10,8 +10,9 @@ const KINDS = ['new_song', 'broken_link', 'song_details', 'artist_details', 'veg
 // Allowed `field` values per kind (a Map on purpose: a lookup of 'constructor' must not find anything).
 const FIELD_CHOICES = new Map([
   ['broken_link', ['spotify', 'video', 'apple_music', 'deezer', 'tidal', 'other']],
-  ['song_details', ['title', 'artist', 'album', 'year', 'genre', 'language', 'other']],
-  ['artist_details', ['country', 'formed_year', 'members', 'website', 'other']],
+  // 'fit' (does not fit the playlist) and 'info' (something interesting) are menu entries of their own on the form.
+  ['song_details', ['title', 'artist', 'album', 'year', 'genre', 'language', 'other', 'fit', 'info']],
+  ['artist_details', ['country', 'formed_year', 'members', 'website', 'other', 'info']],
   ['vegan_stance', ['band_vegan', 'members_vegan', 'not_vegan', 'other']],
 ]);
 
@@ -26,6 +27,9 @@ const RULES = new Map([
   ['vegan_stance', { need: ['artist_id', 'field', 'evidence_url'], may: ['note'] }],
 ]);
 
+// Asked for when a visitor sends, not when the pull re-reads what is already waiting (older rows have none).
+const SEND_NEEDS = new Map([['broken_link', ['note']]]);
+
 const COLUMNS = ['kind', 'song_id', 'artist_id', 'title', 'artist_name', 'album', 'release_year', 'field', 'link', 'evidence_url', 'note'];
 
 const BAD = (error) => ({ ok: false, error });
@@ -35,16 +39,17 @@ function cleanText(v) {
   return v.replace(/[\t\r\n]+/g, ' ').replace(/[\u0000-\u001f\u007f]/g, '').trim();
 }
 
-function validateSuggestion(body) {
+function validateSuggestion(body, { stored = false } = {}) {
   if (body === null || typeof body !== 'object' || Array.isArray(body)) return BAD('That suggestion could not be read.');
   if (typeof body.kind !== 'string' || !KINDS.includes(body.kind)) return BAD('Please choose what you are suggesting.');
   const kind = body.kind;
   const rule = RULES.get(kind);
   const value = Object.fromEntries(COLUMNS.map((c) => [c, null]));
   value.kind = kind;
+  const sendNeeds = stored ? [] : SEND_NEEDS.get(kind) || [];
 
   for (const key of [...rule.need, ...rule.may]) {
-    const required = rule.need.includes(key);
+    const required = rule.need.includes(key) || sendNeeds.includes(key);
     const raw = body[key];
     const absent = raw === undefined || raw === null || (typeof raw === 'string' && raw.trim() === '');
 
