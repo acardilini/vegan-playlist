@@ -16,44 +16,66 @@ export function dotRadius(value, max, maxR) {
   return Math.min(maxR, Math.max(MIN_R, Math.sqrt(value / max) * maxR));
 }
 
-// The narrowest container the grid is drawn at; below it the lens shows the pairs list.
+// The narrowest container the full-size grid is drawn at; below it the narrow (phone) sizes are used.
 export function punchMinWidth(built) {
   return ROW_LABEL_W + built.cols.length * MIN_CELL_W;
 }
 
+// Phone sizes. keyH is the room under the grid for the dot-size key.
+export const NARROW = { labelW: 104, headH: 96, rowH: 34, keyH: 74 };
+
+// Where everything sits. `rowLabels` run down the side and `colLabels` across the top. On a phone the grid is turned
+// when that puts the shorter list across: the model's rows go across the top and its columns down the side. Cells keep
+// their model row and column, and a dot's size still means the same share of its model row.
 export function punchLayout(built, width, size) {
-  const k = built.cols.length;
-  const cellW = k > 0 ? (width - ROW_LABEL_W) / k : 0;
-  const maxR = Math.max(0, Math.min(cellW, ROW_H) / 2 - 2);
+  const narrow = built.cols.length > 0 && width < punchMinWidth(built);
+  const turned = narrow && built.rows.length <= built.cols.length;
+  const labelW = narrow ? NARROW.labelW : ROW_LABEL_W;
+  const headH = narrow ? NARROW.headH : COL_HEAD_H;
+  const rowH = narrow ? NARROW.rowH : ROW_H;
+  const across = turned ? built.rows : built.cols;
+  const down = turned ? built.cols : built.rows;
+  const k = across.length;
+  const cellW = k > 0 ? (width - labelW) / k : 0;
+  const maxR = Math.max(0, Math.min(cellW, rowH) / 2 - 2);
   const byCount = size === 'count';
   const max = byCount ? built.maxCount : built.maxPct;
+  const gridBottom = headH + down.length * rowH;
   return {
     width,
-    height: COL_HEAD_H + built.rows.length * ROW_H,
+    height: gridBottom + (narrow ? NARROW.keyH : 0),
+    keyTop: narrow ? gridBottom : 0,
+    // Centre line of the key's circles.
+    keyCy: narrow ? gridBottom + 40 : 44,
+    narrow,
+    turned,
+    labelW,
+    headH,
     cellW,
-    rowH: ROW_H,
+    rowH,
     maxR,
     cells: built.cells.map(c => ({
       key: `${c.rowKey}:${c.colKey}`,
       r: c.r,
       c: c.c,
-      cx: ROW_LABEL_W + (c.c + 0.5) * cellW,
-      cy: COL_HEAD_H + (c.r + 0.5) * ROW_H,
+      cx: labelW + ((turned ? c.r : c.c) + 0.5) * cellW,
+      cy: headH + ((turned ? c.c : c.r) + 0.5) * rowH,
       radius: dotRadius(byCount ? c.n : c.pct, max, maxR),
       n: c.n,
       standout: c.standout,
     })),
-    rowLabels: built.rows.map((row, r) => ({ key: row.key, y: COL_HEAD_H + (r + 0.5) * ROW_H })),
-    colLabels: built.cols.map((col, c) => ({ key: col.key, x: ROW_LABEL_W + (c + 0.5) * cellW })),
+    rowLabels: down.map((item, i) => ({ key: item.key, n: item.n, y: headH + (i + 0.5) * rowH })),
+    colLabels: across.map((item, i) => ({ key: item.key, n: item.n, x: labelW + (i + 0.5) * cellW })),
   };
 }
 
-// The grid cell under a point in SVG coordinates, or null outside the grid.
+// The grid cell (model row and column) under a point in SVG coordinates, or null outside the grid.
 export function cellAt(layout, x, y) {
-  const rows = layout.rowLabels.length;
-  const cols = layout.colLabels.length;
-  if (rows === 0 || cols === 0) return null;
-  const c = Math.floor((x - ROW_LABEL_W) / layout.cellW);
-  const r = Math.floor((y - COL_HEAD_H) / layout.rowH);
-  return x >= ROW_LABEL_W && y >= COL_HEAD_H && c >= 0 && c < cols && r >= 0 && r < rows ? { r, c } : null;
+  const down = layout.rowLabels.length;
+  const across = layout.colLabels.length;
+  if (down === 0 || across === 0) return null;
+  const i = Math.floor((x - layout.labelW) / layout.cellW);
+  const j = Math.floor((y - layout.headH) / layout.rowH);
+  if (!(x >= layout.labelW && y >= layout.headH && i >= 0 && i < across && j >= 0 && j < down)) return null;
+  return layout.turned ? { r: i, c: j } : { r: j, c: i };
 }

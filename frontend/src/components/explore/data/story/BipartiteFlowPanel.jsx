@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import ChartFrame from '../ChartFrame';
 import useSeen from './useSeen';
-import { flowLayout, flowHeight, isolate, flowTable, FLOW_MIN_WIDTH } from './targetChartModels';
+import { flowLayout, flowHeight, isolate, flowTable } from './targetChartModels';
 
 const NOTHING = null;
+const NAME_LINE = 12; // line height of a wrapped name on a phone
 
 // Which animals are named alongside which industries. A ribbon joins an animal and an industry named together; pick a
-// preset or click a dot to follow one thread. Below 560 px the Table (every pair, strongest first) replaces the picture.
+// preset or click a dot to follow one thread. On a phone the side columns are narrow and each name wraps onto two lines.
 function BipartiteFlowPanel({ chart }) {
   const { ref } = useSeen(0.2);
   const presets = Array.isArray(chart.presets) ? chart.presets : [];
@@ -16,7 +17,6 @@ function BipartiteFlowPanel({ chart }) {
   const labelOf = new Map([...animals, ...industries].map((n) => [n.code, n.label]));
   const [focus, setFocus] = useState(presets[0] ? { kind: presets[0].kind, code: presets[0].code } : NOTHING);
   const { activeEdges, activeNodes } = isolate(chart, focus);
-  const height = flowHeight(chart);
 
   const same = (a, b) => (!a && !b) || (a && b && a.kind === b.kind && a.code === b.code);
   const toggle = (kind, code) => setFocus((f) => (same(f, { kind, code }) ? NOTHING : { kind, code }));
@@ -29,8 +29,9 @@ function BipartiteFlowPanel({ chart }) {
 
   return (
     <section className="story-panel story2-panel" ref={ref}>
-      <ChartFrame title="Which animals go with which industries" caption={chart.caption} table={flowTable(chart)} minChartWidth={FLOW_MIN_WIDTH}>
+      <ChartFrame title="Which animals go with which industries" caption={chart.caption} table={flowTable(chart)}>
         {(width) => {
+          const height = flowHeight(chart, width);
           const L = flowLayout(chart, { width, height });
           const dim = (code) => !activeNodes.has(code);
           const node = (n, kind, x, anchor) => {
@@ -46,11 +47,19 @@ function BipartiteFlowPanel({ chart }) {
                 onClick={() => toggle(kind, n.code)}
                 onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(kind, n.code); } }}
               >
-                <rect className="story2-node-hit" x={anchor === 'end' ? 0 : x - 6} y={n.y - 16} width={anchor === 'end' ? x + 6 : width - x + 6} height={32} />
+                <rect className="story2-node-hit" x={anchor === 'end' ? 0 : x - 6} y={n.y - (L.narrow ? 20 : 16)} width={anchor === 'end' ? x + 6 : width - x + 6} height={L.narrow ? 40 : 32} />
                 <circle className="story2-node-dot" cx={x} cy={n.y} r={isFocus ? 7 : 5.5} />
-                <text className="story2-node-label" x={anchor === 'end' ? x - 12 : x + 12} y={n.y + 4} textAnchor={anchor === 'end' ? 'end' : 'start'}>
-                  {n.label} <tspan className="story2-node-n">{n.count}</tspan>
-                </text>
+                {n.lines ? (
+                  // Name lines then the count, centred on the dot.
+                  <text className="story2-node-label is-wrapped" x={anchor === 'end' ? x - 11 : x + 11} y={n.y + 4 - (n.lines.length * NAME_LINE) / 2} textAnchor={anchor === 'end' ? 'end' : 'start'}>
+                    {n.lines.map((line, i) => <tspan key={i} x={anchor === 'end' ? x - 11 : x + 11} dy={i ? NAME_LINE : 0}>{line}</tspan>)}
+                    <tspan className="story2-node-n" x={anchor === 'end' ? x - 11 : x + 11} dy={NAME_LINE}>{n.count}</tspan>
+                  </text>
+                ) : (
+                  <text className="story2-node-label" x={anchor === 'end' ? x - 12 : x + 12} y={n.y + 4} textAnchor={anchor === 'end' ? 'end' : 'start'}>
+                    {n.label} <tspan className="story2-node-n">{n.count}</tspan>
+                  </text>
+                )}
               </g>
             );
           };

@@ -7,7 +7,7 @@ import ChartFrame from './ChartFrame';
 import LensTooltip from './LensTooltip';
 import SongDrawer from './SongDrawer';
 import Toggle from './Toggle';
-import { MIN_CHART_WIDTH, MIN_N } from './lensCommon';
+import { MIN_N } from './lensCommon';
 import { GROUPS, buildLanes } from './beeswarmModel';
 import { labelFor } from './overTimeText';
 import { measureNote, resolveLane, soundCaption, soundDrawer, soundTable } from './soundText';
@@ -75,7 +75,6 @@ function SoundLens() {
         title="Sound shape"
         caption={soundCaption(built)}
         empty={built.lanes.length === 0 ? EMPTY : null}
-        minChartWidth={MIN_CHART_WIDTH}
         table={{ head: table.head, rows: table.rows, onRow: i => open(table.laneOf[i]) }}
       >
         {width => (

@@ -1,6 +1,7 @@
 // Pure view models for the four Story 2 charts ("Who gets named?"). The server has already decided every figure and
 // withheld any value built on fewer than 10 songs (null); nothing here recomputes a claim, it turns the payload into
 // rows, positions and words. No React, no DOM.
+import { wrapWords } from '../lensCommon.js';
 import { valueText } from './storyChartModels.js';
 
 const isNum = (x) => typeof x === 'number' && Number.isFinite(x);
@@ -122,6 +123,10 @@ export function signatureTable(chart, genreCode) {
 // ---- bipartite flow -------------------------------------------------------------------------------------------
 export const FLOW_MIN_WIDTH = 560;
 const ROW_GAP = 34;
+// On a phone each name wraps onto two lines with its count below, so rows are taller and the side columns narrower.
+const NARROW_ROW_GAP = 44;
+const NARROW_CHAR_PX = 6;
+const isPhoneFlow = (width) => isNum(width) && width > 0 && width < FLOW_MIN_WIDTH;
 const FLOW_PAD = 20;
 const MIN_RIBBON = 1.6;
 const MAX_RIBBON = 10.1;
@@ -130,22 +135,25 @@ const list = (x) => (Array.isArray(x) ? x : []);
 
 // Two columns of dots (animals left, industries right) joined by a Bezier ribbon per pair named together. The height
 // the layout needs is flowHeight(chart); `height` here is only the box nodes must stay inside.
-export function flowHeight(chart) {
+export function flowHeight(chart, width) {
   const rows = Math.max(list(chart && chart.animals).length, list(chart && chart.industries).length, 1);
-  return FLOW_PAD * 2 + (rows - 1) * ROW_GAP;
+  return FLOW_PAD * 2 + (rows - 1) * (isPhoneFlow(width) ? NARROW_ROW_GAP : ROW_GAP);
 }
 
 export function flowLayout(chart, { width, height }) {
   const animals = list(chart && chart.animals);
   const industries = list(chart && chart.industries);
   const edges = list(chart && chart.edges);
-  const labelW = clamp(width * 0.28, 110, 200);
+  const narrow = isPhoneFlow(width);
+  const rowGap = narrow ? NARROW_ROW_GAP : ROW_GAP;
+  const labelW = narrow ? Math.round(clamp(width * 0.36, 84, 112)) : clamp(width * 0.28, 110, 200);
+  const chars = Math.floor((labelW - 14) / NARROW_CHAR_PX);
   const x1 = labelW;
   const x2 = width - labelW;
   const place = (items) => {
     const span = Math.max(0, height - FLOW_PAD * 2);
-    const gap = items.length > 1 ? Math.min(ROW_GAP, span / (items.length - 1)) : 0;
-    return items.map((n, i) => ({ code: n.code, label: n.label, count: n.count, y: FLOW_PAD + i * gap }));
+    const gap = items.length > 1 ? Math.min(rowGap, span / (items.length - 1)) : 0;
+    return items.map((n, i) => ({ code: n.code, label: n.label, count: n.count, y: FLOW_PAD + i * gap, ...(narrow ? { lines: wrapWords(n.label, chars) } : {}) }));
   };
   const A = place(animals);
   const I = place(industries);
@@ -160,7 +168,7 @@ export function flowLayout(chart, { width, height }) {
       d: `M ${x1} ${ay.get(e.a)} C ${x1 + k} ${ay.get(e.a)}, ${x2 - k} ${iy.get(e.i)}, ${x2} ${iy.get(e.i)}`,
       w: Math.round((MIN_RIBBON + (e.count / max) * (MAX_RIBBON - MIN_RIBBON)) * 100) / 100,
     }));
-  return { animals: A, industries: I, ribbons, x1, x2 };
+  return { animals: A, industries: I, ribbons, x1, x2, narrow };
 }
 
 // Which ribbons and dots stay lit when one animal or industry is picked (null = everything).
@@ -184,6 +192,21 @@ export function flowTable(chart) {
 }
 
 // ---- world treemap --------------------------------------------------------------------------------------------
+// The phone form of the treemap: every group as a bar, under its world, all on one scale.
+const MIN_WORLD_BAR = 2; // percent of the track
+
+export function worldBars(kindData) {
+  const worlds = list(kindData && kindData.worlds)
+    .map((w) => ({ w, rows: list(w.children).filter((c) => isNum(c.count) && c.count > 0).slice().sort((a, b) => b.count - a.count) }))
+    .filter((x) => x.rows.length > 0);
+  const max = Math.max(1, ...worlds.flatMap((x) => x.rows.map((c) => c.count)));
+  return worlds.map(({ w, rows }) => ({
+    key: w.key,
+    title: w.title,
+    songs: w.songs,
+    rows: rows.map((c) => ({ code: c.code, label: c.label, count: c.count, widthPct: Math.round(Math.max(MIN_WORLD_BAR, (c.count / max) * 100) * 10) / 10 })),
+  }));
+}
 export const TREEMAP_MIN_WIDTH = 560;
 const WORLD_PAD = 2;
 const WORLD_HEADER = 18;

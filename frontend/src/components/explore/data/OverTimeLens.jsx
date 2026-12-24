@@ -12,7 +12,7 @@ import StreamChart from './StreamChart';
 import Toggle from './Toggle';
 import useEraDraft from './useEraDraft';
 import useTweenedArray from './useTweenedArray';
-import { MIN_CHART_WIDTH, MIN_N } from './lensCommon';
+import { MIN_N } from './lensCommon';
 import { TRACKS, buildOverTime, eraReadout, streamLayout } from './overTimeModel';
 import { activeFocus, bumpTarget, colourFor, decadeIndexForEra, pickEra, seriesKeys, streamTarget } from './overTimeGeometry';
 import { bumpCaption, bumpTable, eraValueText, labelFor, readoutText, streamCaption, streamTable } from './overTimeText';
@@ -104,7 +104,6 @@ function OverTimeLens() {
             title="Decade rankings"
             caption={bumpCaption(model)}
             empty={model.decades.length < 2 ? FEW_DECADES : null}
-            minChartWidth={MIN_CHART_WIDTH}
             table={{ ...bumpT, onRow: i => open({ kind: 'decade', index: i }) }}
           >
             {width => (
@@ -125,7 +124,6 @@ function OverTimeLens() {
             title="Five-year eras"
             caption={streamCaption(model, layout, state.style)}
             empty={streamEmpty}
-            minChartWidth={MIN_CHART_WIDTH}
             table={{ head: streamT.head, rows: streamT.rows, onRow: i => open({ kind: 'era', index: streamT.eraOf[i] }) }}
           >
             {width => (

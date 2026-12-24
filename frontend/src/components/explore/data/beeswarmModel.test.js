@@ -249,6 +249,19 @@ test('layoutSound lays lanes out top to bottom and keeps dots inside the plot', 
   for (const t of out.ticks) assert.ok(t.x >= L.gutter - 1e-9 && t.x <= 600 - L.rightPad + 1e-9);
 });
 
+test('layoutSound can leave a heading line above each lane', () => {
+  const built = layoutFixture();
+  const out = layoutSound(built, 320, { ...L, gutter: 6, head: 20 });
+  assert.equal(out.height, L.padT + 2 * (20 + L.laneH) + L.padB);
+  assert.deepEqual(out.lanes.map(l => l.top), [10, 90]);
+  assert.deepEqual(out.lanes.map(l => l.cy), [10 + 20 + 30, 90 + 20 + 30]);
+  assert.deepEqual(out.lanes.map(l => l.bottom), [90, 170]);
+  for (const d of out.dots) {
+    const lane = out.lanes.find(l => l.key === d.laneKey);
+    assert.ok(d.y - d.r >= lane.top + 20, 'a dot never reaches the heading line');
+  }
+});
+
 test('layoutSound uses one axis for all lanes and puts the median at xOf(median)', () => {
   const built = layoutFixture();
   const out = layoutSound(built, 600, L);

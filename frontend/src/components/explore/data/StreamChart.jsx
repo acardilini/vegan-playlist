@@ -1,8 +1,8 @@
 import { useRef } from 'react';
-import { labelStep } from './chartScale';
-import { MIN_N } from './lensCommon';
+import { labelStep, tickIndices } from './chartScale';
+import { MIN_N, isNarrow } from './lensCommon';
 import { STREAM_SLOTS, areaPath, colourFor, indexAtX, layerAt, readStream, spreadX } from './overTimeGeometry';
-import { pct } from './overTimeText';
+import { eraTick, pct } from './overTimeText';
 
 const M = { top: 12, right: 16, bottom: 28, left: 16 };
 
@@ -22,6 +22,9 @@ function StreamChart({ width, model, layout, values, eraIndex, labelOf, onScrub,
   const y = f => M.top + innerH * (1 - f);
   const { lo, hi, op } = readStream(values, E);
   const every = labelStep(E, innerW, 64);
+  const narrow = isNarrow(width);
+  const narrowTicks = new Set(narrow ? tickIndices(E, innerW, 30, [eraIndex]) : []);
+  const showTick = i => (narrow ? narrowTicks.has(i) : i % every === 0 || i === eraIndex);
 
   const locate = (e) => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -59,9 +62,9 @@ function StreamChart({ width, model, layout, values, eraIndex, labelOf, onScrub,
         {model.eras.map((era, i) => (
           <g key={era.key}>
             <line className="data-grid data-lens-grid" x1={xs[i]} x2={xs[i]} y1={M.top} y2={M.top + innerH} />
-            {i % every === 0 || i === eraIndex ? (
+            {showTick(i) ? (
               <text className={`data-axis${i === eraIndex ? ' data-lens-axis-on' : ''}`} x={xs[i]} y={height - 8}
-                textAnchor={i === 0 ? 'start' : i === E - 1 ? 'end' : 'middle'}>{era.label}</text>
+                textAnchor={i === 0 ? 'start' : i === E - 1 ? 'end' : 'middle'}>{narrow ? eraTick(era.label) : era.label}</text>
             ) : null}
           </g>
         ))}

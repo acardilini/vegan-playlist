@@ -1,11 +1,16 @@
-import { labelStep } from './chartScale';
+import { labelStep, tickIndices } from './chartScale';
+import { isNarrow } from './lensCommon';
 import { colourFor, linePath, readBump, spreadX } from './overTimeGeometry';
-import { fitText, pct } from './overTimeText';
+import { eraTick, fitText, pct } from './overTimeText';
 
 const TOP = 16;
 const BOTTOM = 30;
 const ROW = 34;
 const CHAR_PX = 7;
+// On a phone the side labels drop the rank (the line's height shows it) and keep the first name of "A / B".
+const NARROW_CHAR_PX = 6.6;
+const NARROW_TICK_GAP = 30;
+const shortName = label => String(label).split(' / ')[0];
 
 // Decade rankings: one line per top code, rank 1 at the top, labelled at both ends. `values` is the tweened
 // bumpTarget array (rank fractions, then opacities); the chart only scales those fractions to pixels.
@@ -13,7 +18,8 @@ const CHAR_PX = 7;
 function BumpChart({ width, model, values, labelOf, cursorIndex, onDot, onTip }) {
   const { codes, decades } = model;
   const D = decades.length;
-  const pad = Math.round(Math.min(150, Math.max(90, width * 0.17)));
+  const narrow = isNarrow(width);
+  const pad = Math.round(narrow ? Math.min(92, Math.max(64, width * 0.3)) : Math.min(150, Math.max(90, width * 0.17)));
   const innerW = width - 2 * pad;
   const innerH = ROW * Math.max(1, codes.length - 1);
   const height = TOP + innerH + BOTTOM;
@@ -21,7 +27,12 @@ function BumpChart({ width, model, values, labelOf, cursorIndex, onDot, onTip })
   const xs = decades.map((_, i) => spreadX(i, D, pad, innerW));
   const y = f => TOP + f * innerH;
   const every = labelStep(D, innerW, 80);
-  const maxChars = Math.floor((pad - 16) / CHAR_PX);
+  const narrowTicks = new Set(narrow ? tickIndices(D, innerW, NARROW_TICK_GAP, [0, D - 1]) : []);
+  const showTick = i => (narrow ? narrowTicks.has(i) : i % every === 0 || i === D - 1);
+  const tickText = d => (narrow ? eraTick(d.label) : `${d.label} (n=${d.n})`);
+  const maxChars = narrow ? Math.floor((pad - 8) / NARROW_CHAR_PX) : Math.floor((pad - 16) / CHAR_PX);
+  const gap = narrow ? 8 : 12;
+  const sideText = (rank, code) => fitText(narrow ? shortName(labelOf(code)) : `#${rank} ${labelOf(code)}`, maxChars);
 
   const tipFor = (e, code, di) => {
     if (e.pointerType === 'touch') return;
@@ -37,8 +48,8 @@ function BumpChart({ width, model, values, labelOf, cursorIndex, onDot, onTip })
         {decades.map((d, i) => (
           <g key={d.decade}>
             <line className="data-grid data-lens-grid" x1={xs[i]} x2={xs[i]} y1={TOP - 6} y2={TOP + innerH + 4} />
-            {i % every === 0 || i === D - 1 ? (
-              <text className="data-axis" x={xs[i]} y={height - 8} textAnchor="middle">{`${d.label} (n=${d.n})`}</text>
+            {showTick(i) ? (
+              <text className="data-axis" x={xs[i]} y={height - 8} textAnchor="middle">{tickText(d)}</text>
             ) : null}
           </g>
         ))}
@@ -68,11 +79,11 @@ function BumpChart({ width, model, values, labelOf, cursorIndex, onDot, onTip })
                   onClick={() => onDot(code, di)}
                 />
               ))}
-              <text className="data-lens-label" x={pad - 12} y={py[0] + 4} textAnchor="end" opacity={Math.max(0.28, o)}>
-                {fitText(`#${first} ${labelOf(code)}`, maxChars)}
+              <text className="data-lens-label" x={pad - gap} y={py[0] + 4} textAnchor="end" opacity={Math.max(0.28, o)}>
+                {sideText(first, code)}
               </text>
-              <text className="data-lens-label" x={width - pad + 12} y={py[D - 1] + 4} textAnchor="start" opacity={Math.max(0.28, o)}>
-                {fitText(`#${last} ${labelOf(code)}`, maxChars)}
+              <text className="data-lens-label" x={width - pad + gap} y={py[D - 1] + 4} textAnchor="start" opacity={Math.max(0.28, o)}>
+                {sideText(last, code)}
               </text>
             </g>
           );

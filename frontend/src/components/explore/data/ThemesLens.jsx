@@ -6,6 +6,7 @@ import ChartFrame from './ChartFrame';
 import LensTooltip from './LensTooltip';
 import SongDrawer from './SongDrawer';
 import ThemesChart from './ThemesChart';
+import ThemesColumn from './ThemesColumn';
 import Toggle from './Toggle';
 import { arcsMinWidth } from './themesGeometry';
 import { IDEAS, buildArcs } from './themesModel';
@@ -104,13 +105,14 @@ function ThemesLens() {
         legend={<ArcsKey />}
         caption={empty ? null : themesCaption(model)}
         empty={empty ? EMPTY_MESSAGE : null}
-        minChartWidth={arcsMinWidth()}
         table={{ head: table.head, rows: table.rows, onRow: i => open(table.arcKeys[i]) }}
       >
-        {width => (
+        {width => (width < arcsMinWidth() ? (
+          <ThemesColumn width={width} model={model} selected={node ? node.code : null} onSelect={select} onOpenArc={open} />
+        ) : (
           <ThemesChart width={width} model={model} selected={node ? node.code : null}
             onTip={setTip} onSelect={select} onOpenArc={open} />
-        )}
+        ))}
       </ChartFrame>
       {card && (
         <section className="data-card data-arcs-card" aria-label={`${card.title}: pairings`}>

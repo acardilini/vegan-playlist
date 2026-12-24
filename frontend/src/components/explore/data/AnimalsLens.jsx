@@ -7,7 +7,6 @@ import ChartFrame from './ChartFrame';
 import LensTooltip from './LensTooltip';
 import SongDrawer from './SongDrawer';
 import Toggle from './Toggle';
-import { animalsMinWidth } from './animalsGeometry';
 import { MODES, buildAnimals } from './animalsModel';
 import {
   EMPTY_MESSAGE, animalsCaption, animalsTable, bubbleDrawer, defaultSelected, fingerprint, resolveBubble,
@@ -100,6 +99,11 @@ function AnimalsLens() {
     update({ drawer: code });
   }, [update]);
   const closeDrawer = useCallback(() => update({ drawer: null }), [update]);
+  // One write for both: two in the same tick would each start from this render's params.
+  const openBubble = useCallback((code) => {
+    setTip(null);
+    update({ selected: code, drawer: code });
+  }, [update]);
   const openSong = useCallback((id) => {
     setTip(null);
     navigate(`/song/${id}`, { state: { fromLabel: 'Back to Data' } });
@@ -146,9 +150,12 @@ function AnimalsLens() {
         <div className="data-lens-controls">
           <div className="data-lens-ctrl">
             <span className="data-lens-ctrl-label" aria-hidden="true">Highlight songs</span>
-            <div className="data-animals-pills">
+            <div className="data-animals-pills data-wide-only">
               <Toggle label="Highlight songs" value={built.highlight} options={built.options.map(o => [o.id, o.label])} onChange={changeHighlight} />
             </div>
+            <select className="data-punch-select data-narrow-only" aria-label="Highlight songs" value={built.highlight} onChange={e => changeHighlight(e.target.value)}>
+              {built.options.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </select>
           </div>
         </div>
       </div>
@@ -157,12 +164,11 @@ function AnimalsLens() {
         legend={<AnimalsKey built={built} />}
         caption={empty ? null : caption}
         empty={empty ? EMPTY_MESSAGE : null}
-        minChartWidth={animalsMinWidth()}
         table={{ head: table.head, rows: table.rows, onRow: i => openDrawer(table.bubbleKeys[i]) }}
       >
         {width => (
           <AnimalsChart width={width} built={built} selected={selectedCode} labels={labels}
-            onTip={setTip} onSelect={code => update({ selected: code })} onOpenSong={openSong} />
+            onTip={setTip} onSelect={code => update({ selected: code })} onOpenSong={openSong} onOpenBubble={openBubble} />
         )}
       </ChartFrame>
       {selectedBubble && <FingerprintCard fp={fingerprint(built, selectedBubble, labels)} onOpen={() => openDrawer(selectedBubble.code)} />}

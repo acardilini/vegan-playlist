@@ -3124,6 +3124,18 @@ a.explore-card:hover { border-color: var(--border-strong); }
 .data-strip-pill { padding: var(--space-1) var(--space-3); border: 1px solid var(--border-hairline); border-radius: 999px; color: var(--text-secondary); text-decoration: none; font: var(--text-label); white-space: nowrap; }
 .data-strip-pill:hover { color: var(--text-primary); border-color: var(--border-strong); }
 .data-strip-pill.active { color: var(--text-primary); background: var(--bg-surface-raised); border-color: var(--accent-moss-60); }
+/* On a phone a row of buttons becomes a drop-down (the Data views, Animals' Highlight songs). */
+.data-narrow-only { display: none; }
+.data-strip-view { align-items: center; gap: var(--space-2); font: var(--text-label); color: var(--text-secondary); }
+.data-strip-view select { min-height: 32px; color: var(--text-primary); }
+@media (max-width: 640px) {
+  .data-wide-only { display: none; }
+  .data-narrow-only { display: block; }
+  .data-strip-view.data-narrow-only { display: flex; }
+  select.data-narrow-only { min-height: 32px; max-width: 100%; }
+}
+/* A key's sample drawing keeps its size when the words beside it wrap. */
+.data-punch-key-item > svg, .data-arcs-key-item > svg, .data-mic-key-item > svg, .data-mic-key-size > svg, .data-animals-key-item > svg { flex: none; }
 
 /* Data landing: six question cards (3 x 2, two columns under 1000 px, one under 640 px). A built card is one link with a
    small picture drawn from the data; an unbuilt one is plain dashed "Coming soon" text, like the Explore World map card. */
@@ -3176,7 +3188,6 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-table th, .data-table td { padding: var(--space-1) var(--space-3); text-align: right; border-bottom: 1px solid var(--border-hairline); color: var(--text-primary); }
 .data-table thead th, .data-table tbody th { text-align: left; font-weight: 600; }
 .data-table thead th { color: var(--text-secondary); }
-.data-narrow-note { margin: var(--space-3) 0 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .data-table-rowbtn { background: none; border: 0; padding: 0; margin: 0; font: inherit; font-weight: inherit; text-align: left; color: var(--text-primary); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .data-table-rowbtn:hover { color: var(--text-secondary); }
 .data-table-rowbtn:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; border-radius: var(--radius-sm); }
@@ -3382,6 +3393,8 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-animals-group { fill: currentColor; font-family: var(--font-body); font-size: 13px; font-weight: 700; pointer-events: none; }
 .data-animals-label { fill: var(--text-secondary); font-family: var(--font-body); font-size: 12px; font-weight: 600; opacity: 0.8; pointer-events: none; paint-order: stroke; stroke: var(--bg-surface); stroke-width: 3px; stroke-linejoin: round; }
 .data-animals-labelg.is-active .data-animals-label { fill: var(--text-primary); opacity: 1; }
+.data-animals-count { font-weight: 400; font-size: 11px; }
+.data-animals-labelg.is-stacked .data-animals-label { font-size: 11px; }
 .data-animals-leader { stroke: var(--text-secondary); stroke-opacity: 0.5; stroke-width: 1; pointer-events: none; }
 .data-animals-labelg.is-active .data-animals-leader { stroke-opacity: 0.95; }
 .data-animals-dotring { fill: none; stroke: var(--text-primary); stroke-width: 1.6; pointer-events: none; }
@@ -3400,6 +3413,8 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 /* Explore > Data > Holding the Mic: a row per voice, up to seven trait dots, typical sound. Plain HTML grid; below 760px (class is-stacked) each voice is a card. */
 .data-mic-key { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .data-mic-key-item { display: inline-flex; align-items: center; gap: var(--space-2); }
+.data-mic-key-sizes { display: inline-flex; align-items: flex-end; gap: var(--space-4); }
+.data-mic-key-size { display: inline-flex; flex-direction: column; align-items: center; }
 .data-mic-grid { display: flex; flex-direction: column; min-width: 0; }
 .data-mic-head, .data-mic-row {
   display: grid;
@@ -3456,6 +3471,9 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-arcs-label { fill: var(--text-secondary); font: var(--text-label); font-size: 11px; pointer-events: none; }
 .data-arcs-label.is-active { fill: var(--text-primary); font-weight: 700; }
 .data-arcs-label.is-dim { opacity: 0.45; }
+.data-arcs-hint { margin: 0 0 var(--space-2); font: var(--text-body-sm); color: var(--text-secondary); }
+.data-arcs-column-family { fill: currentColor; font: var(--text-label); font-size: 11px; font-weight: 700; paint-order: stroke; stroke: var(--bg-surface); stroke-width: 4px; stroke-linejoin: round; }
+.data-arcs-rowmark { fill: var(--bg-surface-raised); }
 .data-arcs-family text { fill: currentColor; font: var(--text-label); font-size: 11px; font-weight: 700; }
 .data-arcs-family line { stroke: currentColor; stroke-width: 2; opacity: 0.6; }
 .data-arcs-card { display: flex; flex-direction: column; gap: var(--space-3); align-items: flex-start; }
@@ -3491,9 +3509,6 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .story1-dot { cursor: pointer; }
 .story1-readout { min-height: 1.5em; margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .story1-readout a { color: var(--accent-ember-60); font-weight: 600; }
-.story1-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
-.story1-list li { display: flex; justify-content: space-between; gap: var(--space-3); font: var(--text-body-sm); color: var(--text-primary); border-bottom: 1px solid var(--border-hairline); padding-bottom: var(--space-2); }
-.story1-list-count { color: var(--text-secondary); text-align: right; }
 .story1-tray { border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); background: var(--bg-surface); }
 .story1-tray-label { font: var(--text-label); color: var(--text-secondary); }
 .story1-tray-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
@@ -3623,6 +3638,7 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .story2-node:focus-visible .story2-node-dot { stroke: var(--text-primary); stroke-width: 2.5; }
 .story2-node-label { fill: var(--text-primary); font: 600 12px var(--font-body); }
 .story2-node-n { fill: var(--text-muted); font: 11px var(--font-mono); }
+.story2-node-label.is-wrapped { font-size: 11px; }
 @media (prefers-reduced-motion: no-preference) {
   .story2-ribbon, .story2-node { transition: opacity 280ms ease; }
 }
@@ -3638,6 +3654,29 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .story2-cell-n { fill: var(--text-on-accent); font: 11px var(--font-mono); pointer-events: none; }
 .story2-cell.is-selected rect { stroke: var(--text-primary); stroke-width: 2.5; }
 .story2-cell:focus-visible rect { stroke: var(--text-primary); stroke-width: 2.5; }
+
+/* Phone forms of the treemap (bars under each world) and the slopegraph (a row of three dots per measure). */
+.story2-bars h3 { margin: 0 0 var(--space-1); font: 700 12px var(--font-display); text-transform: uppercase; letter-spacing: 0.04em; }
+.story2-bars h3 span { font: var(--text-body-sm); color: var(--text-secondary); text-transform: none; letter-spacing: 0; margin-left: 6px; }
+.story2-bars ul, .story2-dots, .story2-dots-key { list-style: none; margin: 0; padding: 0; }
+.story2-bar { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) auto; gap: var(--space-2); align-items: center; width: 100%; min-height: 28px; padding: 2px var(--space-1); background: none; border: 1px solid transparent; border-radius: var(--radius-sm); font: var(--text-body-sm); color: var(--text-primary); text-align: left; cursor: pointer; }
+.story2-bar[aria-pressed="true"] { background: var(--bg-surface-raised); border-color: var(--border-strong); }
+.story2-bar-name { overflow-wrap: anywhere; line-height: 1.2; }
+.story2-bar-track i { display: block; height: 10px; border-radius: 0 4px 4px 0; }
+.story2-bar-n { min-width: 2.5em; text-align: right; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.story2-bars .story2-spot { margin: var(--space-2) 0 var(--space-3); padding-left: var(--space-3); border-left: 2px solid var(--border-strong); }
+.story2-dots-key { display: flex; flex-direction: column; gap: 2px; font: var(--text-body-sm); color: var(--text-secondary); }
+.story2-dots-key i, .story2-dots-values i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.story2-dots { display: flex; flex-direction: column; gap: var(--space-1); }
+.story2-dots-row { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: var(--space-2); background: none; border: 1px solid transparent; border-radius: var(--radius-sm); font: var(--text-body-sm); color: var(--text-primary); text-align: left; cursor: pointer; }
+.story2-dots-row[aria-pressed="true"] { background: var(--bg-surface-raised); border-color: var(--border-strong); }
+.story2-dots-row.is-dim { opacity: 0.4; }
+.story2-dots-name { font-weight: 700; }
+.story2-dots-line { position: relative; display: block; height: 12px; margin: 0 6px; }
+.story2-dots-line::before { content: ""; position: absolute; left: 0; right: 0; top: 5px; height: 2px; background: var(--border-hairline); }
+.story2-dots-line i { position: absolute; top: 0; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; box-shadow: 0 0 0 2px var(--bg-surface); }
+.story2-dots-values { display: flex; flex-wrap: wrap; gap: var(--space-4); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.story2-dots-note { margin: 2px 0 var(--space-2); padding: 0 var(--space-2); font: var(--text-body-sm); color: var(--text-secondary); }
 
 /* Links inside running text are underlined, so they are not told apart by colour alone (WCAG 1.4.1). */
 .reference-intro a { text-decoration: underline; }

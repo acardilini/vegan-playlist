@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  labelFor, pct, fitText, isFiveYear, eraValueText, readoutText, bumpCaption, streamCaption, bumpTable, streamTable,
+  eraTick, labelFor, pct, fitText, isFiveYear, eraValueText, readoutText, bumpCaption, streamCaption, bumpTable, streamTable,
 } from './overTimeText.js';
 import { buildOverTime, streamLayout, eraReadout } from './overTimeModel.js';
 
@@ -23,6 +23,15 @@ test('labelFor: the payload label, the code as a fallback, Other, and no inherit
   assert.equal(labelFor(labels, 'genres', 'constructor'), 'constructor');
   assert.equal(labelFor(null, 'genres', 'p'), 'p');
   assert.equal(labelFor({ genres: { p: 5 } }, 'genres', 'p'), 'p');
+});
+
+test('eraTick shortens an era label for a narrow axis', () => {
+  assert.equal(eraTick('1980s'), '’80s');
+  assert.equal(eraTick('2020s'), '’20s');
+  assert.equal(eraTick('1980–84'), '’80');
+  assert.equal(eraTick('2025'), '’25');
+  assert.equal(eraTick('≤1979'), '≤’79');
+  assert.equal(eraTick('undated'), 'undated');
 });
 
 test('fitText cuts long labels with an ellipsis', () => {

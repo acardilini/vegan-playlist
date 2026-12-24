@@ -38,3 +38,20 @@ export function topCodes(counts, k) {
 export function isNarrow(width) {
   return typeof width === 'number' && width > 0 && width < MIN_CHART_WIDTH;
 }
+
+// A label broken at spaces into at most `maxLines` lines of `max` characters; what still does not fit is cut with "…".
+export function wrapWords(text, max, maxLines = 2) {
+  const cut = s => (s.length <= max ? s : `${s.slice(0, Math.max(1, max - 1)).trimEnd()}…`);
+  const lines = [''];
+  for (const word of String(text).split(' ')) {
+    const line = lines[lines.length - 1];
+    const joined = line ? `${line} ${word}` : word;
+    if (!line || joined.length <= max) lines[lines.length - 1] = joined;
+    else if (lines.length < maxLines) lines.push(word);
+    else {
+      lines[lines.length - 1] = `${line}…`.length <= max ? `${line}…` : cut(joined);
+      break;
+    }
+  }
+  return lines.map(l => (l.endsWith('…') ? l : cut(l)));
+}

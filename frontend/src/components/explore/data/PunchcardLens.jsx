@@ -7,13 +7,13 @@ import LensTooltip from './LensTooltip';
 import PunchcardChart from './PunchcardChart';
 import SongDrawer from './SongDrawer';
 import Toggle from './Toggle';
-import { punchMinWidth } from './punchcardGeometry';
 import { COUNT_MIN, DIMENSIONS, DIM_KEYS, LIFT_MIN, PRESETS, buildPunchcard, comparisonFor } from './punchcardModel';
 import { EMPTY_MESSAGE, cellDrawer, punchCaption, punchTable } from './punchcardText';
 
 const NO_SONGS = [];
 const PRESET_OPTIONS = PRESETS.map(p => [p.id, p.label]);
-const SIZE_OPTIONS = [['pct', '% of row'], ['count', 'Song count']];
+// On a phone the grid is turned, so the same share reads "of column".
+const sizeOptions = turned => [['pct', turned ? '% of column' : '% of row'], ['count', 'Song count']];
 
 // Fixed-position layers (tooltip, drawer) go to <body>, so no transformed ancestor can offset them.
 const toBody = node => (typeof document === 'undefined' ? node : createPortal(node, document.body));
@@ -45,6 +45,7 @@ function PunchcardLens() {
   const state = derivePunchcard(params);
   const rootRef = useRef(null);
   const [tip, setTip] = useState(null);
+  const [turned, setTurned] = useState(false);
 
   const { rowDim, colDim } = comparisonFor(state);
   const built = useMemo(() => buildPunchcard(songs, { rowDim, colDim }), [songs, rowDim, colDim]);
@@ -103,7 +104,7 @@ function PunchcardLens() {
         <div className="data-lens-controls">
           <div className="data-lens-ctrl">
             <span className="data-lens-ctrl-label" aria-hidden="true">Dot size</span>
-            <Toggle label="Dot size" value={state.size} options={SIZE_OPTIONS} onChange={v => change({ size: v })} />
+            <Toggle label="Dot size" value={state.size} options={sizeOptions(turned)} onChange={v => change({ size: v })} />
           </div>
         </div>
       </div>
@@ -112,11 +113,10 @@ function PunchcardLens() {
         legend={<PunchKey />}
         caption={punchCaption(built)}
         empty={empty ? EMPTY_MESSAGE : null}
-        minChartWidth={punchMinWidth(built)}
         table={{ head: table.head, rows: table.rows, onRow: i => open(table.cellKeys[i]) }}
       >
         {width => (
-          <PunchcardChart width={width} built={built} size={state.size} labels={labels} onTip={setTip} onOpenCell={open} />
+          <PunchcardChart width={width} built={built} size={state.size} labels={labels} onTip={setTip} onOpenCell={open} onTurn={setTurned} />
         )}
       </ChartFrame>
       {toBody(

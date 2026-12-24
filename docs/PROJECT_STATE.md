@@ -660,7 +660,7 @@ After launch (or sooner if the curator reprioritises; see the geography paragrap
 **RENDER FIRST DEPLOY (2026-12-23): DONE up to the smoke test.** Blueprint created from `main`; web service `https://vegan-playlist.onrender.com`; the snapshot (2,020 songs: 1,371 live) was restored, the restricted role created, `verifySnapshot.js` ended `clean`. The suggestions box and pull role exist on the hosted database (migration 034, `pullRoleSql.js`), suggestions stay OFF (no `SUGGESTIONS_ENABLED`). Found on the first restore: the dump included the box's id sequence (fixed in `snapshotCommand.js`). **NEXT: the curator works through `docs/RENDER_SMOKE_TEST.md` (tomorrow), then Task 8b (domain, Cloudflare, guards), then opening suggestions.**
 
 **BEFORE THE NEXT WEBSITE UPDATE (curator, 2026-12-23, after the first Render deploy; each is its own small design + plan, none started):**
-- **Explore > Data card image is out of date.** `frontend/src/assets/explore/data.jpg` (wired in `components/explore/exploreImages.js`) predates the Data lenses (Over Time, Sound Shape, Punchcard, Animals, Holding the Mic, Theme Arcs). Retake it from the current Data landing so it represents the data now available (static image; retake whenever its page changes noticeably).
+- ~~**Explore > Data card image**~~ replaced 2026-12-24 with the six pictures from the current Data page (retake it when a view is added or changes noticeably).
 - ~~**Artist pages redesign**~~ built, merged to `main` and pushed 2026-12-24 (see Artist pages below).
 - ~~**Home page song cards**~~ built 2026-12-24 (see Home page review below).
 - ~~**Logo for the site**~~ adopted 2026-12-24: the F2 mark beside the title and as the tab icon (see the Changelog).
@@ -2142,6 +2142,7 @@ Newest first. Each entry: date · decision · why.
 
 Newest first. What actually happened each session.
 
+- **2026-12-24 (phone figures)** - The Data views and story figures are now pictures on phones instead of falling back to tables (turned Punchcard and Theme Arcs, stacked Animals bubbles, bars and dot rows in the stories, a **View** drop-down in place of the seven buttons); computer screens are unchanged. Holding the Mic's size key stacks each circle over its label. New picture on the Explore > Data card. Frontend tests 903/903, lint 0 errors, build ok, phone widths 390 and 320 checked in a simulated screen (not a real phone); reviewed by me only. Curator looked on the PC and asked for the two follow-ups; merged and pushed.
 - **2026-12-24 (quieter line, fresh form)** - The "Tell us" line on song and artist pages is smaller and muted; the Suggest menu link opens a fresh form; the waiting message says to tick the spam check's box if it shows one.
 - **2026-12-24 (form centred, footer link)** - The suggestion form is centred in the page, and **Feedback on this page** on a song or artist page opens the form about that song or artist.
 - **2026-12-24 (suggestion form improved)** - One **Tell us** button on song and artist pages; clearer reasons (including "doesn't fit the playlist" and "something interesting"); a broken link now needs a short description; the About line names the song and artist (the artist name was missing before). No database change.

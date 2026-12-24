@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MIN_N, MIN_CHART_WIDTH, share, countSongsBy, rankKeys, topCodes, isNarrow } from './lensCommon.js';
+import { MIN_N, MIN_CHART_WIDTH, share, countSongsBy, rankKeys, topCodes, isNarrow, wrapWords } from './lensCommon.js';
 
 test('the floors are the spec values', () => {
   assert.equal(MIN_N, 10);
@@ -56,4 +56,12 @@ test('isNarrow is true only for a measured width below the floor', () => {
   assert.equal(isNarrow(undefined), false);
   assert.equal(isNarrow('300'), false);
   assert.equal(isNarrow(NaN), false);
+});
+
+test('wrapWords fills up to two lines and cuts what still does not fit', () => {
+  assert.deepEqual(wrapWords('Cows', 12), ['Cows']);
+  assert.deepEqual(wrapWords('Whales & Dolphins', 12), ['Whales &', 'Dolphins']);
+  assert.deepEqual(wrapWords('Fish and Marine Life Everywhere', 10), ['Fish and', 'Marine…']);
+  assert.deepEqual(wrapWords('Pharmaceutical', 8), ['Pharmac…']);
+  assert.deepEqual(wrapWords('', 8), ['']);
 });

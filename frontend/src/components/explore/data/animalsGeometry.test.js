@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildAnimals } from './animalsModel.js';
 import {
-  layoutAnimals, hitTest, animalsMinWidth, ANIMALS_MIN_WIDTH, BASE_R, MIN_R, GAP_SAME, GAP_OTHER, LABEL_CHAR_PX, LABEL_H,
+  layoutAnimals, layoutAnimalsStacked, hitTest, animalsMinWidth, ANIMALS_MIN_WIDTH, BASE_R, MIN_R, GAP_SAME, GAP_OTHER, LABEL_CHAR_PX, LABEL_H,
 } from './animalsGeometry.js';
 
 const SUBJECTS = [
@@ -283,4 +283,55 @@ test('a label is part of its bubble: hovering or clicking its text hits that bub
   }
   const l = placed[0];
   assert.equal(hitTest({ ...L, labels: [] }, l.box.x + l.box.w / 2, l.box.y + l.box.h / 2), null);
+});
+
+const PHONE = [256, 326, 600];
+
+test('stacked: groups run down the screen in order, three bubbles across, with no overlap and nothing off canvas', () => {
+  const built = build();
+  for (const w of PHONE) {
+    const L = layoutAnimalsStacked(built, w);
+    assert.deepEqual(L.groups.map(g => g.id), built.groups.map(g => g.id));
+    for (let i = 1; i < L.groups.length; i += 1) assert.ok(L.groups[i].y > L.groups[i - 1].y);
+    assert.equal(L.bubbles.length, built.bubbles.length);
+    for (const b of L.bubbles) {
+      assert.ok(b.x - b.r >= 0 && b.x + b.r <= w && b.y + b.r <= L.height, `${b.code} off canvas at ${w}`);
+      assert.ok(b.r >= 12, 'big enough to tap');
+    }
+    for (let i = 0; i < L.bubbles.length; i += 1) {
+      for (let j = i + 1; j < L.bubbles.length; j += 1) {
+        const a = L.bubbles[i];
+        const c = L.bubbles[j];
+        assert.ok(Math.hypot(a.x - c.x, a.y - c.y) >= a.r + c.r, `${a.code} overlaps ${c.code} at ${w}`);
+      }
+    }
+    const perRow = new Map();
+    for (const b of L.bubbles) perRow.set(Math.round(b.y), (perRow.get(Math.round(b.y)) || 0) + 1);
+    assert.ok([...perRow.values()].every(n => n <= 3));
+  }
+});
+
+test('stacked: one dot per song entry, inside its ring, and every bubble is named with its count below it', () => {
+  const built = build();
+  const L = layoutAnimalsStacked(built, 326);
+  assert.equal(L.dots.length, built.bubbles.reduce((s, b) => s + b.entries.length, 0));
+  const ring = new Map(L.bubbles.map(b => [b.code, b]));
+  for (const d of L.dots) {
+    const b = ring.get(d.laneKey);
+    assert.ok(Math.hypot(d.x - b.x, d.y - b.y) + d.r <= b.r + 1e-6);
+  }
+  assert.equal(L.labels.length, built.bubbles.length);
+  for (const l of L.labels) {
+    const b = ring.get(l.code);
+    assert.ok(l.placed && l.lines.length >= 1 && l.lines.length <= 2);
+    assert.equal(l.count, b.n);
+    assert.ok(l.y > b.y + b.r, 'label under its ring');
+    assert.deepEqual(hitTest(L, l.x, l.y - 4), { kind: 'bubble', bubble: b });
+  }
+});
+
+test('stacked: an empty model is empty', () => {
+  const L = layoutAnimalsStacked({ bubbles: [], groups: [], mode: 'animals' }, 326);
+  assert.deepEqual(L.bubbles, []);
+  assert.deepEqual(L.dots, []);
 });

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  COL_HEAD_H, EMPTY_R, MIN_CELL_W, MIN_R, ROW_H, ROW_LABEL_W,
+  COL_HEAD_H, EMPTY_R, MIN_CELL_W, MIN_R, NARROW, ROW_H, ROW_LABEL_W,
   cellAt, dotRadius, punchLayout, punchMinWidth,
 } from './punchcardGeometry.js';
 
@@ -71,4 +71,57 @@ test('an empty grid lays out nothing and does not throw', () => {
   const lay = punchLayout(empty, 600, 'pct');
   assert.deepEqual(lay.cells, []);
   assert.equal(cellAt(lay, 300, 50), null);
+});
+
+test('below the grid minimum the grid is turned: rows across the top, columns down the side', () => {
+  const b = fixture();
+  const lay = punchLayout(b, 300, 'pct');
+  assert.equal(lay.turned, true);
+  assert.deepEqual(lay.colLabels.map(l => l.key), ['a', 'b']);
+  assert.deepEqual(lay.rowLabels.map(l => l.key), ['x', 'y', 'z']);
+  assert.equal(lay.cellW, (300 - NARROW.labelW) / 2);
+  const cell = lay.cells.find(c => c.key === 'b:z');
+  assert.equal(cell.cx, NARROW.labelW + 1.5 * lay.cellW);
+  assert.equal(cell.cy, NARROW.headH + 2.5 * NARROW.rowH);
+  assert.deepEqual(cellAt(lay, cell.cx, cell.cy), { r: 1, c: 2 });
+  assert.ok(lay.keyTop >= NARROW.headH + 3 * NARROW.rowH, 'the size key sits under the grid');
+  assert.ok(lay.height > lay.keyTop);
+  assert.equal(cellAt(lay, cell.cx, lay.keyTop + 10), null);
+});
+
+test('a turned grid keeps the share of the row (the model dimension) as the dot size', () => {
+  const b = fixture();
+  const lay = punchLayout(b, 300, 'pct');
+  for (const c of lay.cells) {
+    const n = b.cells.find(x => `${x.rowKey}:${x.colKey}` === c.key);
+    assert.equal(c.radius, dotRadius(n.pct, b.maxPct, lay.maxR));
+  }
+});
+
+test('a narrow grid with more rows than columns keeps its direction and uses the narrow sizes', () => {
+  const b = fixture();
+  const tall = {
+    ...b,
+    rows: b.cols.map(c => ({ ...c })),
+    cols: b.rows.map(r => ({ ...r })),
+    cells: b.cells.map(c => ({ ...c, r: c.c, c: c.r, rowKey: c.colKey, colKey: c.rowKey })),
+  };
+  const lay = punchLayout(tall, 240, 'pct');
+  assert.equal(lay.turned, false);
+  assert.equal(lay.labelW, NARROW.labelW);
+  assert.deepEqual(lay.colLabels.map(l => l.key), ['a', 'b']);
+});
+
+test('at the grid minimum and above nothing changes', () => {
+  const b = fixture();
+  const lay = punchLayout(b, punchMinWidth(b), 'pct');
+  assert.equal(lay.turned, false);
+  assert.equal(lay.narrow, false);
+  assert.equal(lay.labelW, ROW_LABEL_W);
+  assert.equal(lay.headH, COL_HEAD_H);
+  assert.equal(lay.keyTop, 0);
+  assert.equal(lay.keyCy, 44, 'the size key sits where it always has');
+  assert.deepEqual(lay.rowLabels.map(l => l.key), ['a', 'b']);
+  const phone = punchLayout(b, 300, 'pct');
+  assert.equal(phone.keyCy, phone.keyTop + 40);
 });

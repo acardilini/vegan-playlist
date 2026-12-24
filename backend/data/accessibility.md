@@ -16,7 +16,7 @@ Last reviewed: 20 December 2026.
 - A "Skip to main content" link is the first thing a keyboard user reaches, and every page has a clear title and one main heading.
 - Every button, link and form control can be reached and used with the keyboard, and the focus outline is visible. The one visual exception is the dots on the Explore map, see below.
 - Song, artist and playlist cards are real links, not clickable boxes.
-- Every chart on the Data and Stories pages has a **Table** view with the same numbers. On a narrow screen the table is shown instead of the picture.
+- Every chart on the Data and Stories pages has a **Table** view with the same numbers. On a narrow screen the picture is redrawn to fit, and the Table view is still there.
 - The Explore map can be moved and zoomed without dragging: arrow keys move it, plus and minus zoom, 0 resets, and there are on-screen buttons.
 - Charts do not rely on colour alone: the important marks also have a label, a ring or a different shape.
 - If your device asks for reduced motion, the site's animations and transitions are switched off or made instant.

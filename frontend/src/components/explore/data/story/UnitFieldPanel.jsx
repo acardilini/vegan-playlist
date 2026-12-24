@@ -4,9 +4,11 @@ import ChartFrame from '../ChartFrame';
 import useSeen from './useSeen';
 import { dotLayout, unitFieldRows, unitFieldTable } from './storyChartModels';
 
-const NARROW = 560;   // below this the picture gives way to a grouped list
+const NARROW = 560;   // below this (a phone) the dots are drawn smaller and closer together
 const PITCH = 8;      // distance between dot centres
 const RADIUS = 3;
+const NARROW_PITCH = 6.4;
+const NARROW_RADIUS = 2.4;
 const PAD = 8;
 const LABEL_H = 22;
 const BAND_GAP = 14;
@@ -50,12 +52,14 @@ function UnitFieldPanel({ chart }) {
       <ChartFrame title="Who is speaking?" caption={chart.caption} table={unitFieldTable(chart)}>
         {(width) => {
           const narrow = width < NARROW;
-          const cols = Math.max(1, Math.floor((width - 2 * PAD) / PITCH));
+          const pitch = narrow ? NARROW_PITCH : PITCH;
+          const radius = narrow ? NARROW_RADIUS : RADIUS;
+          const cols = Math.max(1, Math.floor((width - 2 * PAD) / pitch));
           let y = PAD;
           const bands = rows.map((r) => {
             const grid = dotLayout(r.count, cols);
             const dotRows = grid.length ? grid[grid.length - 1].y + 1 : 0;
-            const band = { row: r, grid, top: y, height: LABEL_H + Math.max(dotRows, 1) * PITCH };
+            const band = { row: r, grid, top: y, height: LABEL_H + Math.max(dotRows, 1) * pitch };
             y += band.height + BAND_GAP;
             return band;
           });
@@ -65,16 +69,6 @@ function UnitFieldPanel({ chart }) {
                 <li><i style={{ background: 'var(--story1-stone)' }} /> One song</li>
                 {rows.some((r) => r.isHighlight) && <li><i style={{ background: 'var(--story1-ember)' }} /> The animal's own voice</li>}
               </ul>
-              {narrow ? (
-                <ul className="story1-list">
-                  {rows.map((r) => (
-                    <li key={r.code}>
-                      <span className="story1-list-name">{r.label}</span>
-                      <span className="story1-list-count">{r.count === 0 ? 'no songs' : `${r.count} songs${r.sharePct === null ? '' : ` · ${r.sharePct}%`}`}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
                 <svg className="story1-svg" width={width} height={Math.max(y, 1)} viewBox={`0 0 ${width} ${Math.max(y, 1)}`} role="img"
                   aria-label={`One dot for each of ${chart.total} songs, grouped by point of view. The table view lists the same counts.`}>
                   {bands.map(({ row, grid, top }) => {
@@ -89,9 +83,9 @@ function UnitFieldPanel({ chart }) {
                             <circle
                               key={d ? d.id : i}
                               className="story1-dot"
-                              cx={PAD + RADIUS + p.x * PITCH}
-                              cy={top + LABEL_H + RADIUS + p.y * PITCH}
-                              r={RADIUS}
+                              cx={PAD + radius + p.x * pitch}
+                              cy={top + LABEL_H + radius + p.y * pitch}
+                              r={radius}
                               fill={colourOf(row, hi)}
                               opacity={seen ? (dim ? 0.15 : 1) : 0}
                               onMouseEnter={() => d && setPinned(d)}
@@ -103,14 +97,13 @@ function UnitFieldPanel({ chart }) {
                     );
                   })}
                 </svg>
-              )}
               <p className="story1-readout" aria-live="polite">
                 {pinned ? (
                   <>
                     <Link to={`/song/${pinned.id}`} state={{ fromLabel: 'Back to story' }}>{pinned.title}</Link>
                     <span> — {songLine(pinned)}</span>
                   </>
-                ) : (narrow ? '' : 'Point at or tap a dot to see the song.')}
+                ) : 'Point at or tap a dot to see the song.'}
               </p>
               <div className="story1-tray" role="group" aria-label="Choose a perspective to inspect">
                 <span className="story1-tray-label">Choose a perspective to inspect</span>

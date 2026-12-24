@@ -1,6 +1,7 @@
 // Layout for the Animals & Industries lens: where each bubble sits, where each song dot sits inside
 // its bubble, where each label goes. Pure: no React, no DOM, no random source (same input, same picture).
 import { MODES } from './animalsModel.js';
+import { wrapWords } from './lensCommon.js';
 
 export const DESIGN_W = 1080;
 export const DESIGN_H = 510;
@@ -307,4 +308,47 @@ export function hitTest(layout, x, y) {
     }
   }
   return null;
+}
+
+// The phone layout: the groups stacked down the screen, three bubbles across, each named (with its count) below it.
+// Same shape as layoutAnimals, except that a label carries `lines` and `count` and never needs a leader.
+export const STACK = { cols: 3, headH: 30, minR: 12, maxR: 48, lineH: 14, gap: 14, charPx: 6 };
+
+export function layoutAnimalsStacked(built, width) {
+  const w = Number.isFinite(width) && width > 0 ? width : 320;
+  const all = built && Array.isArray(built.bubbles) ? built.bubbles : [];
+  if (all.length === 0) return { width: w, height: MIN_HEIGHT, scale: 1, groups: [], bubbles: [], dots: [], labels: [] };
+  const colW = w / STACK.cols;
+  const maxR = Math.min(STACK.maxR, colW / 2 - 6);
+  const maxN = Math.max(...all.map((b) => b.n));
+  const chars = Math.floor((colW - 4) / STACK.charPx);
+  const groups = [];
+  const bubbles = [];
+  const dots = [];
+  const labels = [];
+  let y = 0;
+  for (const g of built.groups) {
+    groups.push({ id: g.id, name: g.name, colourIndex: g.colourIndex, x: w / 2, y: y + 18 });
+    y += STACK.headH;
+    const mine = all.filter((b) => b.group === g.id);
+    for (let i = 0; i < mine.length; i += STACK.cols) {
+      const row = mine.slice(i, i + STACK.cols).map((b) => ({ b, r: Math.max(STACK.minR, Math.sqrt(b.n / maxN) * maxR) }));
+      const cy = y + Math.max(...row.map((it) => it.r));
+      let bottom = cy;
+      row.forEach(({ b, r }, c) => {
+        const x = w / 2 + (c - (row.length - 1) / 2) * colW;
+        const lines = wrapWords(b.short || b.label, chars);
+        bubbles.push({ code: b.code, group: b.group, colourIndex: b.colourIndex, x, y: cy, r, n: b.n, matched: b.matched });
+        const { c: step, dr, unit } = packDots(b.entries.length, r);
+        b.entries.forEach((e, k) => {
+          dots.push({ key: e.key, id: e.song.id, laneKey: b.code, colourIndex: b.colourIndex, x: x + unit[k][0] * step, y: cy + unit[k][1] * step, r: dr, highlighted: e.highlighted });
+        });
+        const box = { x: x - colW / 2 + 2, y: cy + r + 2, w: colW - 4, h: (lines.length + 1) * STACK.lineH + 2 };
+        labels.push({ code: b.code, lines, count: b.n, anchor: 'middle', leader: null, placed: true, box, x, y: cy + r + STACK.lineH });
+        bottom = Math.max(bottom, box.y + box.h);
+      });
+      y = bottom + STACK.gap;
+    }
+  }
+  return { width: w, height: Math.round(y), scale: 1, groups, bubbles, dots, labels };
 }

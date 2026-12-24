@@ -1,12 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { fitText, pct as pctText } from './overTimeText';
 import useTweenedArray from './useTweenedArray';
-import { COL_HEAD_H, ROW_LABEL_W, cellAt, dotRadius, punchLayout } from './punchcardGeometry';
+import { wrapWords } from './lensCommon';
+import { cellAt, dotRadius, punchLayout } from './punchcardGeometry';
 import { DIMENSIONS } from './punchcardModel';
 import { cellKey, cellTip, codeLabel } from './punchcardText';
 
 const CHAR_PX = 7;
 const COL_CHARS = 17;
+const NARROW_COL_CHARS = 20;
+const NARROW_CHAR_PX = 6.6;
+// A phone label keeps the first name of "A / B".
+const shortName = label => String(label).split(' / ')[0];
 const TEXT_MIN_R = 12;
 const GROW_MS = 450; // a gentle grow / shrink when the dot size, comparison or width changes
 
@@ -14,16 +19,21 @@ const GROW_MS = 450; // a gentle grow / shrink when the dot size, comparison or 
 // ring, so colour is never the only signal) stand out from the average; blue ones are typical; an empty cell is a tiny
 // grey dot. One transparent overlay takes every pointer event: hover finds the cell (tooltip), a click or tap opens
 // that cell's drawer. Dots are not keyboard targets; the Table view is the keyboard path.
-function PunchcardChart({ width, built, size, labels, onTip, onOpenCell }) {
+function PunchcardChart({ width, built, size, labels, onTip, onOpenCell, onTurn }) {
   const layout = useMemo(() => punchLayout(built, width, size), [built, width, size]);
+  // The lens words its "Dot size" button to match the grid it is showing.
+  useEffect(() => { if (onTurn) onTurn(layout.turned); }, [layout.turned, onTurn]);
   const [hover, setHover] = useState(null);
   // Dot radii glide to their new sizes (instantly under reduced motion). The targets are memoised on the layout.
   const targetRadii = useMemo(() => layout.cells.map(c => c.radius), [layout]);
   const radii = useTweenedArray(targetRadii, GROW_MS);
   const byCount = size === 'count';
-  const rowLabelChars = Math.floor((ROW_LABEL_W - 14) / CHAR_PX);
-  const gridRight = ROW_LABEL_W + layout.cellW * built.cols.length;
-  const gridBottom = layout.height;
+  const { narrow, turned, labelW, headH } = layout;
+  const acrossDim = turned ? built.rowDim : built.colDim;
+  const downDim = turned ? built.colDim : built.rowDim;
+  const rowLabelChars = Math.floor((labelW - (narrow ? 8 : 14)) / (narrow ? NARROW_CHAR_PX : CHAR_PX));
+  const gridRight = labelW + layout.cellW * layout.colLabels.length;
+  const gridBottom = headH + layout.rowH * layout.rowLabels.length;
 
   const locate = e => {
     const rect = e.currentTarget.getBoundingClientRect();
@@ -55,43 +65,61 @@ function PunchcardChart({ width, built, size, labels, onTip, onOpenCell }) {
     onOpenCell(cellKey(cell.rowKey, cell.colKey));
   };
 
-  const rowDim = DIMENSIONS[built.rowDim];
-  const colDim = DIMENSIONS[built.colDim];
   const max = byCount ? built.maxCount : built.maxPct;
   const refTargets = useMemo(() => [max / 4, max / 2, max].map(v => dotRadius(v, max, layout.maxR)), [max, layout.maxR]);
   const refRadii = useTweenedArray(refTargets, GROW_MS);
   const refs = [max / 4, max / 2, max].map(v => ({ text: byCount ? String(Math.round(v)) : pctText(v) }));
   const refX = [22, 64, 106];
+  // The dot-size key: top left beside the column names on a wide screen, under the grid on a phone.
+  const keyTop = layout.keyTop;
+  const share = turned ? 'column' : 'row';
   const hovered = hover ? layout.cells.find(c => c.key === hover) : null;
 
   return (
     <div className="data-svg-wrap">
       <svg className="data-lens-overlay" width={width} height={layout.height} role="img"
-        aria-label={`Punchcard: ${rowDim.label.toLowerCase()} down the side, ${colDim.label.toLowerCase()} across the top; each dot's size is the ${byCount ? 'number of songs' : 'share of the row'}. A table view is available.`}>
-        <text className="data-axis" x={6} y={14}>{byCount ? 'Dot size: songs' : 'Dot size: % of row'}</text>
+        aria-label={`Punchcard: ${DIMENSIONS[downDim].label.toLowerCase()} down the side, ${DIMENSIONS[acrossDim].label.toLowerCase()} across the top; each dot's size is the ${byCount ? 'number of songs' : `share of the ${share}`}. A table view is available.`}>
+        <text className="data-axis" x={6} y={keyTop + 14}>{byCount ? 'Dot size: songs' : `Dot size: % of ${share}`}</text>
         {refs.map((ref, i) => (
           <g key={i} aria-hidden="true">
-            <circle className="data-punch-ref" cx={refX[i]} cy={44} r={refRadii[i]} />
-            <text className="data-axis" x={refX[i]} y={COL_HEAD_H - 14} textAnchor="middle">{ref.text}</text>
+            <circle className="data-punch-ref" cx={refX[i]} cy={layout.keyCy} r={refRadii[i]} />
+            <text className="data-axis" x={refX[i]} y={keyTop + (narrow ? 68 : headH - 14)} textAnchor="middle">{ref.text}</text>
           </g>
         ))}
-        {built.rows.map((row, r) => (
-          <line key={row.key} className="data-punch-guide" x1={ROW_LABEL_W} x2={gridRight} y1={layout.rowLabels[r].y} y2={layout.rowLabels[r].y} />
+        {layout.rowLabels.map(row => (
+          <line key={row.key} className="data-punch-guide" x1={labelW} x2={gridRight} y1={row.y} y2={row.y} />
         ))}
-        {layout.colLabels.map((col, c) => (
-          <g key={built.cols[c].key}>
-            <line className="data-punch-guide" x1={col.x} x2={col.x} y1={COL_HEAD_H} y2={gridBottom} />
-            <text className="data-punch-collabel" x={col.x} y={COL_HEAD_H - 8} textAnchor="end"
-              transform={`rotate(45 ${col.x} ${COL_HEAD_H - 8})`}>
-              {fitText(codeLabel(labels, built.colDim, built.cols[c].key), COL_CHARS)}
-            </text>
-          </g>
-        ))}
-        {layout.rowLabels.map((row, r) => {
-          const count = ` (${built.rows[r].n.toLocaleString('en-US')})`;
+        {layout.colLabels.map(col => {
+          // Counts go with the list the dot sizes are shares of (the model's rows).
+          const count = turned ? ` (${col.n.toLocaleString('en-US')})` : '';
+          const name = codeLabel(labels, acrossDim, col.key);
+          return (
+            <g key={col.key}>
+              <line className="data-punch-guide" x1={col.x} x2={col.x} y1={headH} y2={gridBottom} />
+              <text className="data-punch-collabel" x={col.x} y={headH - 8} textAnchor="end"
+                transform={`rotate(45 ${col.x} ${headH - 8})`}>
+                {narrow ? fitText(shortName(name), NARROW_COL_CHARS - count.length) : fitText(name, COL_CHARS)}{count}
+              </text>
+            </g>
+          );
+        })}
+        {layout.rowLabels.map(row => {
+          const count = turned ? '' : row.n.toLocaleString('en-US');
+          const name = codeLabel(labels, downDim, row.key);
+          if (narrow) {
+            // With a count underneath the name gets one line; on its own it may take two.
+            const lines = wrapWords(shortName(name), rowLabelChars, count ? 1 : 2);
+            return (
+              <text key={row.key} className="data-punch-rowlabel" x={4} y={row.y + (count ? -2 : 4 - (lines.length - 1) * 6.5)}>
+                {lines.map((line, i) => <tspan key={i} x={4} dy={i ? 13 : 0}>{line}</tspan>)}
+                {count && <tspan className="data-axis" x={4} dy={13}>{`${count} songs`}</tspan>}
+              </text>
+            );
+          }
+          const suffix = ` (${count})`;
           return (
             <text key={row.key} className="data-punch-rowlabel" x={6} y={row.y + 4}>
-              {fitText(codeLabel(labels, built.rowDim, row.key), rowLabelChars - count.length)}{count}
+              {fitText(name, rowLabelChars - suffix.length)}{suffix}
             </text>
           );
         })}

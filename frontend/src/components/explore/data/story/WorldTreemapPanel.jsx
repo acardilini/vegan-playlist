@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import ChartFrame from '../ChartFrame';
-import { treemapLayout, treemapTable, TREEMAP_MIN_WIDTH } from './targetChartModels';
+import { treemapLayout, treemapTable, worldBars, TREEMAP_MIN_WIDTH } from './targetChartModels';
 
 const WORLD_COLOURS = new Map([
   ['farmed', 'var(--story2-farmed)'],
@@ -21,7 +21,8 @@ const KINDS = [
 
 // The whole map of who and what gets named: four worlds of animals and four of industries, drawn as nested blocks.
 // Area is how many songs name the group (a song naming two groups counts in both). Select a block for its numbers,
-// the scenes it lives in and example songs. Below 560 px the Table replaces the picture.
+// the scenes it lives in and example songs. On a phone the blocks become bars under each world (every group named),
+// and the numbers and songs open under the bar that was tapped.
 function WorldTreemapPanel({ chart }) {
   const [kind, setKind] = useState('animal');
   const [picked, setPicked] = useState(null);
@@ -36,12 +37,37 @@ function WorldTreemapPanel({ chart }) {
     setPicked(null);
   }
 
+  const spot = chosen && (
+    <div className="story2-spot" aria-live="polite">
+      <h3>
+        {chosen.label}
+        <span className="story2-tag" style={{ borderColor: colourOf(chosen.world.key) }}>{chosen.world.title}</span>
+      </h3>
+      <p>
+        Named in {chosen.count} of {total} songs{total >= 10 ? ` (${Math.round((chosen.count / total) * 100)}%)` : ''}.
+        {chosen.world.pct != null ? ` ${chosen.world.title}: ${Math.round(chosen.world.pct)}% of songs (${chosen.world.songs}).` : ''}
+        {chosen.topGenres && chosen.topGenres.length > 0 ? ` Most often in ${chosen.topGenres.join(' and ')}.` : ''}
+      </p>
+      {chosen.examples && chosen.examples.length > 0 && (
+        <ul className="story1-songs">
+          {chosen.examples.map((d) => (
+            <li key={d.id}>
+              <Link to={`/song/${d.id}`} state={{ fromLabel: 'Back to story' }}>{d.title}</Link>
+              <span>{[d.artists, d.year, d.genre].filter(Boolean).join(' · ')}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+
   return (
     <section className="story-panel story2-panel">
-      <ChartFrame title="Who and what gets named" caption={chart.caption} table={treemapTable(chart, kind)} minChartWidth={TREEMAP_MIN_WIDTH}>
+      <ChartFrame title="Who and what gets named" caption={chart.caption} table={treemapTable(chart, kind)}>
         {(width) => {
+          const narrow = width < TREEMAP_MIN_WIDTH;
           const height = Math.round(Math.min(460, Math.max(320, width * 0.55)));
-          const L = treemapLayout(data, { width, height });
+          const L = narrow ? null : treemapLayout(data, { width, height });
           return (
             <div className="story2-tree">
               <div className="story2-modes" role="group" aria-label="Show">
@@ -51,12 +77,34 @@ function WorldTreemapPanel({ chart }) {
                   </button>
                 ))}
               </div>
-              <ul className="story2-tree-key" aria-label="Key">
-                {worlds.map((w) => (
-                  <li key={w.key}><i style={{ background: colourOf(w.key) }} /> {w.title}</li>
-                ))}
-              </ul>
-              <p className="story2-sig-note">Block size shows how many songs name each group.</p>
+              {!narrow && (
+                <ul className="story2-tree-key" aria-label="Key">
+                  {worlds.map((w) => (
+                    <li key={w.key}><i style={{ background: colourOf(w.key) }} /> {w.title}</li>
+                  ))}
+                </ul>
+              )}
+              <p className="story2-sig-note">{narrow ? 'Bar length shows how many songs name each group. Tap one for its songs.' : 'Block size shows how many songs name each group.'}</p>
+              {narrow ? worldBars(data).map((w) => (
+                <div key={w.key} className="story2-bars">
+                  <h3 style={{ color: colourOf(w.key) }}>{w.title} <span>{w.songs} songs</span></h3>
+                  <ul>
+                    {w.rows.map((r) => {
+                      const isSel = chosen && r.code === chosen.code;
+                      return (
+                        <li key={r.code}>
+                          <button type="button" className="story2-bar" aria-pressed={!!isSel} onClick={() => setPicked(r.code)}>
+                            <span className="story2-bar-name">{r.label}</span>
+                            <span className="story2-bar-track"><i style={{ width: `${r.widthPct}%`, background: colourOf(w.key) }} /></span>
+                            <span className="story2-bar-n">{r.count}</span>
+                          </button>
+                          {isSel && spot}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              )) : (
               <svg className="story2-tree-svg" width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="group" aria-label="Blocks sized by how many songs name each group">
                 {L.worlds.map((w) => (
                   <g key={w.key}>
@@ -91,29 +139,8 @@ function WorldTreemapPanel({ chart }) {
                   </g>
                 ))}
               </svg>
-              {chosen && (
-                <div className="story2-spot" aria-live="polite">
-                  <h3>
-                    {chosen.label}
-                    <span className="story2-tag" style={{ borderColor: colourOf(chosen.world.key) }}>{chosen.world.title}</span>
-                  </h3>
-                  <p>
-                    Named in {chosen.count} of {total} songs{total >= 10 ? ` (${Math.round((chosen.count / total) * 100)}%)` : ''}.
-                    {chosen.world.pct != null ? ` ${chosen.world.title}: ${Math.round(chosen.world.pct)}% of songs (${chosen.world.songs}).` : ''}
-                    {chosen.topGenres && chosen.topGenres.length > 0 ? ` Most often in ${chosen.topGenres.join(' and ')}.` : ''}
-                  </p>
-                  {chosen.examples && chosen.examples.length > 0 && (
-                    <ul className="story1-songs">
-                      {chosen.examples.map((d) => (
-                        <li key={d.id}>
-                          <Link to={`/song/${d.id}`} state={{ fromLabel: 'Back to story' }}>{d.title}</Link>
-                          <span>{[d.artists, d.year, d.genre].filter(Boolean).join(' · ')}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
               )}
+              {!narrow && spot}
             </div>
           );
         }}

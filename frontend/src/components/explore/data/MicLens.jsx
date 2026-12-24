@@ -19,6 +19,7 @@ const CMP_OPTIONS = COMPARISONS.map(c => [c.id, c.label]);
 const toBody = node => (typeof document === 'undefined' ? node : createPortal(node, document.body));
 
 // What the dots mean, as text plus sample dots: orange and ringed stands out, blue is typical, and the size references.
+// The blue dot and the three sizes are short, so each sits over its label and the four share one line.
 function MicKey() {
   const sample = (cls, r, ring) => (
     <svg width="34" height="34" viewBox="0 0 38 38" aria-hidden="true" focusable="false">
@@ -30,10 +31,12 @@ function MicKey() {
     <p className="data-mic-key">
       <span className="data-mic-key-item">Dot size = share of the voice's songs</span>
       <span className="data-mic-key-item">{sample('data-punch-dot is-standout', 8, true)}{KEY_STANDOUT}</span>
-      <span className="data-mic-key-item">{sample('data-punch-dot', 8, false)}{KEY_TYPICAL}</span>
-      {SIZE_REFS.map((ref, i) => (
-        <span key={ref} className="data-mic-key-item">{sample('data-punch-ref', micDotRadius(ref), false)}{sizeRefLabels[i]}</span>
-      ))}
+      <span className="data-mic-key-sizes">
+        <span className="data-mic-key-size">{sample('data-punch-dot', 8, false)}{KEY_TYPICAL}</span>
+        {SIZE_REFS.map((ref, i) => (
+          <span key={ref} className="data-mic-key-size">{sample('data-punch-ref', micDotRadius(ref), false)}{sizeRefLabels[i]}</span>
+        ))}
+      </span>
     </p>
   );
 }

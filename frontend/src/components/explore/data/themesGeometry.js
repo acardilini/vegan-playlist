@@ -113,3 +113,69 @@ export function hitTest(layout, x, y, visibleKeys) {
 export function keepHover(hoverCode, arc) {
   return hoverCode && arc && (arc.a === hoverCode || arc.b === hoverCode) ? hoverCode : null;
 }
+
+// The phone layout: ideas in a list down the side (under their family headings), arcs bulging to the right.
+export const COLUMN = { rowH: 28, headH: 24, padT: 4, minR: 4, maxR: 10, labelGap: 14, reach: 12 };
+
+export function layoutColumn(model, width) {
+  const w = Number.isFinite(width) && width > 0 ? width : 320;
+  const nodesIn = (model && model.nodes) || [];
+  const arcsIn = (model && model.arcs) || [];
+  const familiesIn = (model && model.families) || [];
+  const maxN = nodesIn.reduce((m, n) => Math.max(m, n.n), 1);
+  const nodeX = Math.round(Math.min(200, Math.max(150, w * 0.6)));
+  const startsAt = new Map(familiesIn.map(f => [f.from, f]));
+
+  const nodes = [];
+  const families = [];
+  let y = COLUMN.padT;
+  nodesIn.forEach((n, i) => {
+    const family = startsAt.get(i);
+    if (family) {
+      families.push({ id: family.id, name: family.name, y: y + COLUMN.headH - 8, colourIndex: n.groupIndex });
+      y += COLUMN.headH;
+    }
+    nodes.push({ code: n.code, x: nodeX, y: y + COLUMN.rowH / 2, r: Math.max(COLUMN.minR, Math.sqrt(n.n / maxN) * COLUMN.maxR) });
+    y += COLUMN.rowH;
+  });
+
+  const at = new Map(nodes.map(n => [n.code, n]));
+  const room = Math.max(24, w - nodeX - 6);
+  const maxLift = arcsIn.reduce((m, a) => (a.stands ? Math.max(m, a.lift) : m), 0) || 1;
+  const arcs = [];
+  for (const a of arcsIn) {
+    const na = at.get(a.a);
+    const nb = at.get(a.b);
+    if (!na || !nb) continue;
+    const y1 = Math.min(na.y, nb.y);
+    const y2 = Math.max(na.y, nb.y);
+    const rx = Math.min(room, 16 + (y2 - y1) * 0.42);
+    const ry = (y2 - y1) / 2;
+    const sw = a.stands ? Math.min(STANDOUT_MAX_SW, STANDOUT_MIN_SW + (a.lift / maxLift) * 4.5) : PARTNER_SW;
+    arcs.push({ key: a.key, a: a.a, b: a.b, y1, y2, rx, ry, sw, stands: !!a.stands, d: `M ${nodeX},${y1} A ${rx},${ry} 0 0,1 ${nodeX},${y2}` });
+  }
+  return { w, h: y + 6, nodeX, nodes, arcs, families };
+}
+
+// A tap on a row (its name or dot) is that idea; to the right of the dots, a tap on a drawn arc is that pair.
+export function hitColumn(layout, x, y, visibleKeys) {
+  if (!layout || !Number.isFinite(x) || !Number.isFinite(y)) return null;
+  if (x <= layout.nodeX + COLUMN.reach) {
+    const node = layout.nodes.find(n => Math.abs(n.y - y) <= COLUMN.rowH / 2);
+    return node ? { kind: 'node', code: node.code } : null;
+  }
+  if (!visibleKeys || typeof visibleKeys.has !== 'function') return null;
+  let hit = null;
+  let hitD = Infinity;
+  for (const a of layout.arcs) {
+    if (!visibleKeys.has(a.key)) continue;
+    const cy = (a.y1 + a.y2) / 2;
+    const samples = Math.max(SAMPLES, Math.ceil((Math.PI * Math.max(a.rx, a.ry)) / 2));
+    for (let i = 0; i <= samples; i += 1) {
+      const t = (Math.PI * i) / samples;
+      const d = Math.hypot(layout.nodeX + a.rx * Math.sin(t) - x, cy - a.ry * Math.cos(t) - y);
+      if (d <= Math.max(6, a.sw / 2 + 4) && d < hitD) { hit = a; hitD = d; }
+    }
+  }
+  return hit ? { kind: 'arc', key: hit.key } : null;
+}

@@ -1,5 +1,5 @@
 import { memo, useMemo, useState } from 'react';
-import { hitTest, layoutAnimals } from './animalsGeometry';
+import { STACK, animalsMinWidth, hitTest, layoutAnimals, layoutAnimalsStacked } from './animalsGeometry';
 import { bubbleTip, clickAction, dotAction, dotTip } from './animalsText';
 import useDotFlight from './useDotFlight';
 
@@ -46,9 +46,11 @@ const Dots = memo(function Dots({ items, highlight }) {
 // Animals & Industries: a ring per subject, one dot per song packed inside it, a label outside with a leader line
 // when it cannot sit beside its ring. One transparent overlay takes every pointer event: hover finds the dot (song
 // tooltip) or the ring (subject tooltip); a click on a dot opens the song, a click on a ring selects it. Neither is a
-// keyboard target; the Table view is the keyboard path.
-function AnimalsChart({ width, built, selected, labels, onTip, onSelect, onOpenSong }) {
-  const layout = useMemo(() => layoutAnimals(built, width), [built, width]);
+// keyboard target; the Table view is the keyboard path. On a phone the groups are stacked and a single dot is too small
+// to aim at, so any tap on a bubble or its name opens that subject's songs.
+function AnimalsChart({ width, built, selected, labels, onTip, onSelect, onOpenSong, onOpenBubble }) {
+  const narrow = width < animalsMinWidth();
+  const layout = useMemo(() => (narrow ? layoutAnimalsStacked(built, width) : layoutAnimals(built, width)), [built, width, narrow]);
   const { items } = useDotFlight(layout.dots, { ms: FLIGHT_MS });
   const [hover, setHover] = useState(null);
   const highlight = built.highlight !== 'none';
@@ -64,14 +66,18 @@ function AnimalsChart({ width, built, selected, labels, onTip, onSelect, onOpenS
     const rect = e.currentTarget.getBoundingClientRect();
     return { x: e.clientX - rect.left, y: e.clientY - rect.top };
   };
+  const hitAt = (p) => {
+    const hit = hitTest(layout, p.x, p.y);
+    if (!narrow || !hit || hit.kind !== 'dot') return hit;
+    return { kind: 'bubble', bubble: layout.bubbles.find(b => b.code === hit.dot.laneKey) };
+  };
   const clear = () => {
     setHover(null);
     onTip(null);
   };
   const onMove = (e) => {
     if (e.pointerType === 'touch') return;
-    const p = locate(e);
-    const hit = hitTest(layout, p.x, p.y);
+    const hit = hitAt(locate(e));
     if (!hit) {
       clear();
       return;
@@ -82,14 +88,19 @@ function AnimalsChart({ width, built, selected, labels, onTip, onSelect, onOpenS
       onTip({ x: e.clientX, y: e.clientY, title: tip.title, lines: [...tip.lines, dotAction(built, hit.dot.laneKey, selected)] });
     } else {
       setHover({ layout, code: hit.bubble.code, ring: null });
-      onTip({ x: e.clientX, y: e.clientY, ...bubbleTip(built, bubbleByCode.get(hit.bubble.code)) });
+      const tip = bubbleTip(built, bubbleByCode.get(hit.bubble.code));
+      if (narrow) tip.lines[tip.lines.length - 1] = 'Click to list its songs.';
+      onTip({ x: e.clientX, y: e.clientY, ...tip });
     }
   };
   const onClick = (e) => {
-    const p = locate(e);
-    const hit = hitTest(layout, p.x, p.y);
+    const hit = hitAt(locate(e));
     if (!hit) return;
     clear();
+    if (narrow) {
+      onOpenBubble(hit.bubble.code);
+      return;
+    }
     const action = clickAction(hit, selected);
     if (action.type === 'song') onOpenSong(action.id);
     else onSelect(action.code);
@@ -112,9 +123,12 @@ function AnimalsChart({ width, built, selected, labels, onTip, onSelect, onOpenS
         {layout.labels.filter(l => l.placed).map(l => {
           const active = l.code === selected || (live && live.code === l.code);
           return (
-            <g key={l.code} className={`data-animals-labelg${active ? ' is-active' : ''}`}>
+            <g key={l.code} className={`data-animals-labelg${active ? ' is-active' : ''}${l.lines ? ' is-stacked' : ''}`}>
               {l.leader && <line className="data-animals-leader" x1={l.leader.x1} y1={l.leader.y1} x2={l.leader.x2} y2={l.leader.y2} />}
-              <text className="data-animals-label" x={l.x} y={l.y} textAnchor={l.anchor}>{l.text}</text>
+              <text className="data-animals-label" x={l.x} y={l.y} textAnchor={l.anchor}>
+                {l.lines ? l.lines.map((line, i) => <tspan key={i} x={l.x} dy={i ? STACK.lineH : 0}>{line}</tspan>) : l.text}
+                {l.lines && <tspan className="data-animals-count" x={l.x} dy={STACK.lineH}>{l.count}</tspan>}
+              </text>
             </g>
           );
         })}

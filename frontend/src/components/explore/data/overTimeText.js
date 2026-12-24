@@ -21,6 +21,11 @@ export function labelFor(labels, labelKey, code) {
 export const pct = share => `${Math.round(share * 100)}%`;
 
 // Text cut to at most `max` characters with an ellipsis, for a direct label in a fixed gutter.
+// An era label for a narrow axis: "1980s" -> "’80s", "1980–84" -> "’80", "≤1979" -> "≤’79".
+export function eraTick(label) {
+  return String(label).replace(/(?:19|20)(\d\d)(s?)(–\d\d)?/, '’$1$2');
+}
+
 export function fitText(text, max) {
   const s = String(text);
   if (max < 2) return '';

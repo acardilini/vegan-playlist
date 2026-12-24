@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   slopeRows, slopeLayout, filterRows, slopeTable, trendWords, gapWords, signatureRows, signatureTable,
-  flowLayout, isolate, flowTable, FLOW_MIN_WIDTH,
+  flowLayout, flowHeight, isolate, flowTable, FLOW_MIN_WIDTH, worldBars,
   squarify, treemapLayout, treemapTable, TREEMAP_MIN_WIDTH,
 } from './targetChartModels.js';
 
@@ -289,4 +289,35 @@ test('treemapTable lists every group of the chosen kind with its world, songs an
   assert.deepEqual(treemapTable(chart, 'industry').rows, []);
   assert.equal(treemapTable({ total: 5, kinds: { animal: kindData } }, 'animal').rows[0][3], '–'); // under 10 songs: no share
   assert.equal(TREEMAP_MIN_WIDTH, 560);
+});
+
+test('flowLayout on a phone: narrow side columns, wrapped names, taller rows', () => {
+  const height = flowHeight(flow, 326);
+  const L = flowLayout(flow, { width: 326, height });
+  assert.equal(L.narrow, true);
+  assert.ok(L.x1 >= 84 && L.x1 <= 112 && L.x2 === 326 - L.x1);
+  assert.ok(L.x2 - L.x1 >= 90, 'room for the links between the columns');
+  assert.ok(L.animals[1].y - L.animals[0].y >= 40, 'room for a two-line name and its count');
+  assert.deepEqual(L.industries[1].lines, ['Dairy farming']);
+  assert.ok(height > flowHeight(flow, 700));
+  for (const n of [...L.animals, ...L.industries]) assert.ok(n.y >= 0 && n.y <= height);
+});
+
+test('flowLayout on a wide screen is unchanged: no wrapped names', () => {
+  const L = flowLayout(flow, { width: 700, height: flowHeight(flow, 700) });
+  assert.equal(L.narrow, false);
+  assert.equal(L.animals[0].lines, undefined);
+  assert.equal(flowHeight(flow, 700), flowHeight(flow));
+});
+
+test('worldBars lists every named group under its world, biggest first, on one scale', () => {
+  const bars = worldBars(kindData);
+  assert.deepEqual(bars.map(w => w.key), ['farmed', 'ocean']);
+  assert.deepEqual(bars[0].rows.map(r => r.code), ['cows', 'pigs', 'sheep']);
+  assert.equal(bars[0].rows[0].widthPct, 100);
+  assert.equal(bars[0].rows[1].widthPct, 50);
+  assert.equal(bars[1].rows[0].widthPct, 33.3);
+  assert.equal(bars[0].rows[2].count, 2);
+  assert.ok(bars[0].rows[2].widthPct >= 2, 'a small group is still visible');
+  assert.deepEqual(worldBars(null), []);
 });

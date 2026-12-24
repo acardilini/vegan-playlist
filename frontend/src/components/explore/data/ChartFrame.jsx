@@ -3,19 +3,18 @@ import useWidth from './useWidth';
 
 // The card around every Data chart: title, optional legend, the chart (drawn at the container's real width), a caption
 // that states what the chart is based on, and a Table view of the same numbers.
-// Optional: minChartWidth (below that measured width the table replaces the chart and the Chart/Table button is hidden;
-// an unmeasured frame, width 0, is never narrow) and table.onRow(rowIndex) (the first cell of each row becomes a button).
-function ChartFrame({ title, controls, legend, caption, table, empty, minChartWidth, children }) {
+// Each chart draws its own phone layout from the width it is given; the table is only shown when asked for.
+// Optional: table.onRow(rowIndex) (the first cell of each row becomes a button).
+function ChartFrame({ title, controls, legend, caption, table, empty, children }) {
   const [ref, width] = useWidth();
   const [showTable, setShowTable] = useState(false);
-  const narrow = !empty && Number.isFinite(minChartWidth) && width > 0 && width < minChartWidth;
-  const tableShown = !empty && (narrow || showTable);
+  const tableShown = !empty && showTable;
   const onRow = table && table.onRow;
   return (
     <section className="data-card">
       <header className="data-card-head">
         <h2>{title}</h2>
-        {!empty && !narrow && (
+        {!empty && (
           <button type="button" className="data-table-toggle" aria-pressed={showTable} onClick={() => setShowTable(v => !v)}>
             {showTable ? 'Chart' : 'Table'}
           </button>
@@ -23,7 +22,6 @@ function ChartFrame({ title, controls, legend, caption, table, empty, minChartWi
       </header>
       {controls}
       {!empty && !tableShown && legend}
-      {narrow && <p className="data-narrow-note">Shown as a table on narrow screens.</p>}
       <div ref={ref} className="data-chart">
         {empty && <p className="data-empty">{empty}</p>}
         {tableShown && (

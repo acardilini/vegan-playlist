@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildArcs } from './themesModel.js';
 import {
-  ARCS_MIN_WIDTH, arcsMinWidth, BASE_Y, HEIGHT, PAD, layoutArcs, hitTest, keepHover,
+  ARCS_MIN_WIDTH, arcsMinWidth, BASE_Y, HEIGHT, PAD, COLUMN, layoutArcs, layoutColumn, hitColumn, hitTest, keepHover,
 } from './themesGeometry.js';
 
 let nextId = 1;
@@ -138,4 +138,51 @@ test('the box grows to hold the longest full label, and its left end stays insid
   assert.ok(lf.nodes[0].x - (`${longName} (60)`).length * 6.3 * Math.cos((70 * Math.PI) / 180) >= 0);
   assert.ok(lf.nodes[0].x > PAD);
   assert.ok(layoutArcs(model(), 900).h >= HEIGHT);
+});
+
+const families = () => {
+  const m = model();
+  return { ...m, families: [{ id: 'one', name: 'First family', from: 0, to: 0 }, { id: 'two', name: 'Second family', from: 1, to: m.nodes.length - 1 }] };
+};
+
+test('the column layout lists ideas down the side in model order, under their family headings', () => {
+  const m = families();
+  const L = layoutColumn(m, 320);
+  assert.deepEqual(L.nodes.map(n => n.code), m.nodes.map(n => n.code));
+  assert.deepEqual(L.families.map(f => f.name), ['First family', 'Second family']);
+  assert.ok(L.families[0].y < L.nodes[0].y && L.nodes[0].y < L.families[1].y && L.families[1].y < L.nodes[1].y);
+  for (let i = 1; i < L.nodes.length; i += 1) assert.ok(L.nodes[i].y - L.nodes[i - 1].y >= COLUMN.rowH);
+  assert.ok(COLUMN.rowH >= 24, 'a row is a big enough tap target');
+  assert.ok(L.h > L.nodes[L.nodes.length - 1].y);
+  assert.ok(L.nodes.every(n => n.x === L.nodeX && n.r >= COLUMN.minR && n.r <= COLUMN.maxR));
+});
+
+test('the column layout keeps every arc inside the width and works without families', () => {
+  for (const width of [256, 326, 600]) {
+    const L = layoutColumn({ ...model(), families: [] }, width);
+    assert.deepEqual(L.families, []);
+    for (const a of L.arcs) assert.ok(L.nodeX + a.rx <= width, `arc ${a.key} at ${width}`);
+  }
+});
+
+test('hitColumn: a tap on a row is that idea, a tap on a drawn arc is the pair, elsewhere is nothing', () => {
+  const m = families();
+  const L = layoutColumn(m, 326);
+  const visible = new Set(L.arcs.map(a => a.key));
+  for (const n of L.nodes) {
+    assert.deepEqual(hitColumn(L, 4, n.y, visible), { kind: 'node', code: n.code });
+    assert.deepEqual(hitColumn(L, n.x, n.y + 9, visible), { kind: 'node', code: n.code });
+  }
+  const arc = L.arcs[0];
+  assert.deepEqual(hitColumn(L, L.nodeX + arc.rx, (arc.y1 + arc.y2) / 2, new Set([arc.key])), { kind: 'arc', key: arc.key });
+  assert.equal(hitColumn(L, L.nodeX + arc.rx, (arc.y1 + arc.y2) / 2, new Set()), null);
+  assert.equal(hitColumn(L, 325, 1, visible), null);
+  assert.equal(hitColumn(L, NaN, 10, visible), null);
+});
+
+test('layoutColumn of an empty model is empty and does not throw', () => {
+  const L = layoutColumn({ nodes: [], arcs: [], families: [] }, 326);
+  assert.deepEqual(L.nodes, []);
+  assert.deepEqual(L.arcs, []);
+  assert.equal(hitColumn(L, 10, 10, new Set()), null);
 });

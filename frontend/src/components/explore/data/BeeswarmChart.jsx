@@ -1,11 +1,14 @@
 import { memo, useMemo, useState } from 'react';
 import { GROUPS, METRICS, layoutSound } from './beeswarmModel';
+import { isNarrow } from './lensCommon';
 import { fitText } from './overTimeText';
 import { dotTip, formatValue, laneTip } from './soundText';
 import useDotFlight from './useDotFlight';
 
 const WIDE = { gutter: 138, laneH: 88, r: 3.1 };
 const MID = { gutter: 104, laneH: 76, r: 2.6 };
+// On a phone the group name sits on its own line above the lane, so the dots get the full width.
+const NARROW = { gutter: 6, rightPad: 8, head: 18, laneH: 64, r: 2.2 };
 const CHAR_PX = 7;
 const HIT_PX = 8;
 
@@ -51,7 +54,8 @@ const Dots = memo(function Dots({ items }) {
 // click (or a touch tap, which shows no tooltip) opens the lane's drawer. Dots are not keyboard targets; the Table
 // view is the keyboard path.
 function BeeswarmChart({ width, built, labelOf, labels, onTip, onOpenLane }) {
-  const sizes = width >= 800 ? WIDE : MID;
+  const narrow = isNarrow(width);
+  const sizes = narrow ? NARROW : width >= 800 ? WIDE : MID;
   const layout = useMemo(() => layoutSound(built, width, sizes), [built, width, sizes]);
   const { items } = useDotFlight(layout.dots);
   const [ring, setRing] = useState(null);
@@ -135,10 +139,19 @@ function BeeswarmChart({ width, built, labelOf, labels, onTip, onOpenLane }) {
         {layout.lanes.map((row, i) => (
           <g key={row.key}>
             <line className="data-sound-guide" x1={sizes.gutter} x2={width - 4} y1={row.cy} y2={row.cy} />
-            <text className="data-sound-lane" x={6} y={row.cy - 3} style={{ color: colour(i) }}>
-              {fitText(labelOf(row.key), maxChars)}
-            </text>
-            <text className="data-axis" x={6} y={row.cy + 13}>{`${built.lanes[i].n.toLocaleString('en-US')} songs`}</text>
+            {narrow ? (
+              <text className="data-sound-lane" x={NARROW.gutter} y={row.top + 13} style={{ color: colour(i) }}>
+                {labelOf(row.key)}
+                <tspan className="data-axis" dx={6}>{`${built.lanes[i].n.toLocaleString('en-US')} songs`}</tspan>
+              </text>
+            ) : (
+              <>
+                <text className="data-sound-lane" x={6} y={row.cy - 3} style={{ color: colour(i) }}>
+                  {fitText(labelOf(row.key), maxChars)}
+                </text>
+                <text className="data-axis" x={6} y={row.cy + 13}>{`${built.lanes[i].n.toLocaleString('en-US')} songs`}</text>
+              </>
+            )}
           </g>
         ))}
         <Dots items={items} />

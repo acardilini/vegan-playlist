@@ -131,7 +131,7 @@ export function placeLane(xs, { cy, r, laneH }) {
 const EDGE_NEAR = 64;
 
 export function layoutSound(built, width, {
-  gutter = 120, rightPad = 24, laneH = 64, r = 3, padT = 8, padB = 34,
+  gutter = 120, rightPad = 24, laneH = 64, r = 3, padT = 8, padB = 34, head = 0,
 } = {}) {
   const field = metricOf(built.metric).field;
   const lanes = built.lanes;
@@ -144,9 +144,9 @@ export function layoutSound(built, width, {
   const laneRows = [];
   const medians = [];
   lanes.forEach((lane, i) => {
-    const top = padT + i * laneH;
-    const cy = top + laneH / 2;
-    laneRows.push({ key: lane.key, cy, top, bottom: top + laneH });
+    const top = padT + i * (head + laneH);
+    const cy = top + head + laneH / 2;
+    laneRows.push({ key: lane.key, cy, top, bottom: top + head + laneH });
     const pts = lane.songs.map(s => ({ id: s.id, x: xOf(s[field]) }));
     const ys = placeLane(pts, { cy, r, laneH });
     lane.songs.forEach((s, j) => {
@@ -162,7 +162,7 @@ export function layoutSound(built, width, {
 
   return {
     width,
-    height: padT + lanes.length * laneH + padB,
+    height: padT + lanes.length * (head + laneH) + padB,
     axis,
     ticks: axis.ticks.map(value => ({ value, x: xOf(value) })),
     lanes: laneRows,
