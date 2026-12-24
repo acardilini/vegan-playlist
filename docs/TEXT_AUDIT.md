@@ -340,7 +340,7 @@ Source: frontend/src/utils/exploreOptions.js, frontend/src/pages/ExploreLanding.
 | EXPLORE-5 | h2 | Song map | |
 | EXPLORE-6 | p | Every song as a dot, placed by how alike they sound or what they say. Zoom in, take a guided walk, or view it in 3D. **[live number]** | |
 | EXPLORE-7 | h2 | Data | |
-| EXPLORE-8 | p | Charts of the whole catalogue by decade and genre: who sings what, and how it changed. | |
+| EXPLORE-8 | p | Understanding the playlist through data visualisation. | |
 | EXPLORE-9 | h2 | Words | |
 | EXPLORE-10 | p | The words songs actually use, in islands. Click words to narrow to the songs that use them. | |
 | EXPLORE-11 | h2 | Stories | |

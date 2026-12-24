@@ -20,7 +20,7 @@ export const EXPLORE_OPTIONS = [
     key: 'data',
     to: '/explore/data',
     title: 'Data',
-    hint: 'Charts of the whole catalogue by decade and genre: who sings what, and how it changed.',
+    hint: 'Understanding the playlist through data visualisation.',
     soon: false,
   },
   {
