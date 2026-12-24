@@ -67,15 +67,20 @@ Source: frontend/src/pages/HomePage.jsx (+ the Browse filters in frontend/src/co
 
 ## Artists list
 
-Source: frontend/src/components/ArtistSearchResults.jsx
+Source: frontend/src/components/ArtistSearchResults.jsx (redesigned 2026-12-24)
 
 | ID | Element | Text | Your edit |
 | --- | --- | --- | --- |
 | ARTISTS-1 | h1 | Artists | |
-| ARTISTS-2 | p | Discover vegan advocacy artists and their songs | |
-| ARTISTS-3 | button | Filters | |
-| ARTISTS-4 | label | Sort by: | |
-| ARTISTS-5 | h2 | Found 643 artists **[live number]** | |
+| ARTISTS-2 | span | 643 artists **[live number]** | |
+| ARTISTS-3 | input | Search artists… | |
+| ARTISTS-4 | button | Filters | |
+| ARTISTS-5 | label | Sort by: | |
+| ARTISTS-6 | option | Most songs | |
+| ARTISTS-7 | option | A–Z | |
+| ARTISTS-8 | button | Genre | |
+| ARTISTS-9 | span | Active years | |
+| ARTISTS-10 | button | Country | |
 
 ## A song page (sample song; the song's own data is not copy)
 
@@ -132,21 +137,23 @@ Source: frontend/src/pages/SongDetailPage.jsx and its components
 
 ## An artist page (sample artist; the artist's own data is not copy)
 
-Source: frontend/src/components/ArtistDetailPage.jsx
+Source: frontend/src/components/ArtistDetailPage.jsx (redesigned 2026-12-24)
 
 | ID | Element | Text | Your edit |
 | --- | --- | --- | --- |
 | ARTIST-1 | button | ← Back | |
-| ARTIST-2 | button | Share artist | |
-| ARTIST-3 | div | Open in Spotify | |
-| ARTIST-4 | h1 | Abattoirblues | |
-| ARTIST-5 | div | melodic hardcore | |
-| ARTIST-6 | div | Songs 7 **[live number]** | |
-| ARTIST-7 | div | Albums 1 **[live number]** | |
-| ARTIST-8 | div | Spotify followers 86 **[live number]** | |
-| ARTIST-9 | h2 | Songs (7) **[live number]** | |
-| ARTIST-10 | button | Add all 7 songs to my playlist **[live number]** | |
-| ARTIST-11 | p | Spotted a mistake? Tell us about something wrong about this artist or whether the band is vegan. | |
+| ARTIST-2 | button | Share | |
+| ARTIST-3 | h1 | To The Grave | |
+| ARTIST-4 | p | Australia · 31 songs · Released 2013–2026 **[live number]** | |
+| ARTIST-5 | span | Listen on | |
+| ARTIST-6 | a | Spotify | |
+| ARTIST-7 | a | Bandcamp | |
+| ARTIST-8 | h2 | Vegan advocacy | |
+| ARTIST-9 | h2 | Songs | |
+| ARTIST-10 | button | Add all 31 **[live number]** | |
+| ARTIST-11 | h2 | About | |
+| ARTIST-12 | p | Members: | |
+| ARTIST-13 | p | Spotted a mistake? Tell us about something wrong about this artist or whether the band is vegan. | |
 
 ## My playlist
 

@@ -508,20 +508,6 @@ main {
 
 /* Messages / range inputs / search loading: restyled in styles/components.css (3.2) */
 
-/* Search Results */
-.search-results {
-  margin-top: var(--spacing-xl);
-}
-
-.results-header {
-  margin-bottom: var(--spacing-lg);
-}
-
-.results-header h2 {
-  font-size: var(--font-size-xl);
-  margin-bottom: var(--spacing-sm);
-}
-
 .pagination {
   text-align: center;
   padding: var(--spacing-lg);
@@ -537,11 +523,6 @@ main {
   
   .filters-grid {
     grid-template-columns: 1fr;
-  }
-
-  .applied-filters {
-    flex-direction: column;
-    align-items: flex-start;
   }
 }
 
@@ -4060,26 +4041,8 @@ main {
   letter-spacing: 0.5px;
 }
 
-.artist-info {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-md);
-}
-
-.artist-name {
-  font-weight: 600;
-  color: var(--color-text-primary);
-  margin-bottom: var(--spacing-xs);
-}
-
 .genres {
   color: var(--color-accent-primary);
-}
-
-.song-count {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-xs);
 }
 
 .checkbox-label {
@@ -4098,14 +4061,6 @@ main {
   color: var(--color-text-tertiary);
   font-size: var(--font-size-xs);
   margin-left: calc(var(--spacing-sm) + 16px);
-}
-
-@media (max-width: 768px) {
-  .artist-info {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--spacing-sm);
-  }
 }
 
 /* Song page: album cover standing in for a missing music video (curator-chosen, songs.no_video_display='cover') */

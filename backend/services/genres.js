@@ -59,20 +59,31 @@ function buildGenreTree(rows) {
   return { parents: out, uncovered_count: uncovered };
 }
 
-// Artist filter sidebar: parent-genre counts. rows = [{artist_id, genre}] (one per artist/genre pair);
-// an artist counts once under each parent any of their genres files under. Same getParentGenre as the
-// song tree, so there is no second copy of the hierarchy to drift.
-function artistParentCounts(rows) {
-  const byParent = new Map(); // parent -> Set(artist_id)
+// The Artists list's genre tree, shaped like buildGenreTree's so one sidebar component draws both. rows =
+// [{artist_id, genre}] (one per artist/genre pair, genre blank when the artist has none); an artist counts once per
+// family and once per sub-genre however many genres they have. Same getParentGenre as the song tree.
+function artistGenreTree(rows) {
+  const parents = new Map(); // parent -> Map(subgenre -> Set(artist_id))
+  const all = new Set();
+  const tagged = new Set();
   for (const { artist_id, genre } of rows) {
-    const parent = getParentGenre(genre);
-    if (!parent) continue;
-    if (!byParent.has(parent)) byParent.set(parent, new Set());
-    byParent.get(parent).add(artist_id);
+    all.add(artist_id);
+    const gk = genre ? String(genre).toLowerCase().trim() : '';
+    if (!gk) continue;
+    tagged.add(artist_id);
+    const parent = getParentGenre(gk);
+    if (!parents.has(parent)) parents.set(parent, new Map());
+    const subs = parents.get(parent);
+    if (!subs.has(gk)) subs.set(gk, new Set());
+    subs.get(gk).add(artist_id);
   }
-  return [...byParent.entries()]
-    .map(([value, ids]) => ({ value, count: ids.size }))
-    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
+  const byCount = (a, b) => b.count - a.count || a.value.localeCompare(b.value);
+  const out = [...parents].map(([value, subs]) => ({
+    value,
+    count: new Set([...subs.values()].flatMap((ids) => [...ids])).size,
+    subgenres: [...subs].map(([g, ids]) => ({ value: g, count: ids.size })).sort(byCount),
+  }));
+  return { parents: out.sort(byCount), uncovered_count: all.size - tagged.size };
 }
 
 // The stored genre strings (as the artists table holds them) that file under any of the parents. Filtering
@@ -82,11 +93,33 @@ function genresForParents(allGenres, parents) {
   return allGenres.filter(g => want.has(getParentGenre(g)));
 }
 
-function genreFilterClause(genres, startIndex) {
-  const list = (Array.isArray(genres) ? genres : [genres])
-    .filter(Boolean).map(x => String(x).toLowerCase());
-  if (list.length === 0) return null;
-  return { clause: `${EFFECTIVE_GENRE_EXPR} = ANY($${startIndex}::text[])`, params: [list] };
+const textValues = (v) => [].concat(v ?? []).filter(x => typeof x === 'string' && x.trim()).map(x => x.toLowerCase().trim());
+
+// A link can name a family without its genres (?parent_genres=punk): such a family means everything inside it. Once
+// any of its genres is listed, the listed ones decide, so a family returned here is one with none of them listed.
+function bareFamilies(families, genres) {
+  const listed = new Set(textValues(genres).map(getParentGenre));
+  return [...new Set(textValues(families))].filter(f => !listed.has(f));
+}
+
+// Songs whose effective genre is one of `genres`, or files under one of the `families` named without any of them.
+function genreFilterClause(genres, startIndex, families) {
+  const list = textValues(genres);
+  const bare = bareFamilies(families, list);
+  const clauses = [];
+  const params = [];
+  if (list.length) {
+    params.push(list);
+    clauses.push(`${EFFECTIVE_GENRE_EXPR} = ANY($${startIndex}::text[])`);
+  }
+  if (bare.length) {
+    params.push(bare);
+    // parentSql answers 'other' for no genre at all, which is not a genre of that family.
+    clauses.push(`(NULLIF(${EFFECTIVE_GENRE_EXPR}, '') IS NOT NULL
+      AND ${parentSql(EFFECTIVE_GENRE_EXPR)} = ANY($${startIndex + params.length - 1}::text[]))`);
+  }
+  if (!clauses.length) return null;
+  return { clause: clauses.length > 1 ? `(${clauses.join(' OR ')})` : clauses[0], params };
 }
 
 // Fixed preset -> duration_ms range (ms). Values are constants, safe to inline into SQL.
@@ -111,5 +144,5 @@ function lengthFilterClause(lengths) {
 
 module.exports = {
   EFFECTIVE_GENRE_JOIN, EFFECTIVE_GENRE_EXPR, EFFECTIVE_GENRE_SUBQUERY, parentSql,
-  buildGenreTree, artistParentCounts, genresForParents, genreFilterClause, LENGTH_BUCKETS, lengthFilterClause,
+  buildGenreTree, artistGenreTree, genresForParents, bareFamilies, genreFilterClause, LENGTH_BUCKETS, lengthFilterClause,
 };

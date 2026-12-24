@@ -9,6 +9,9 @@ import FilterChips from './FilterChips';
 import FilterSection from './FilterSection';
 import CountryFilter from './CountryFilter';
 import InfoTip from './InfoTip';
+import FilterDrawer from './FilterDrawer';
+import useFilterDrawer from './useFilterDrawer';
+import { familiesAfterToggle } from '../utils/familyState';
 
 const DIM_KEYS = ['themes', 'targets', 'actions', 'moral_frames'];
 
@@ -28,29 +31,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
   const [facets, setFacets] = useState({});
   const [scalarFacets, setScalarFacets] = useState({});
   const [audioFacets, setAudioFacets] = useState({});
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  // Below 900px the sidebar is an off-screen drawer: while closed it must not be reachable by Tab, while open it behaves as a dialog.
-  const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches);
-  const drawerToggleRef = useRef(null);
-  const drawerCloseRef = useRef(null);
-  const drawerWasOpen = useRef(false);
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 900px)');
-    const onChange = () => setNarrow(mq.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
-  }, []);
-  useEffect(() => {
-    if (drawerOpen && narrow) {
-      drawerWasOpen.current = true;
-      drawerCloseRef.current?.focus();
-      const onKey = (e) => { if (e.key === 'Escape') setDrawerOpen(false); };
-      document.addEventListener('keydown', onKey);
-      return () => document.removeEventListener('keydown', onKey);
-    }
-    if (drawerWasOpen.current) { drawerWasOpen.current = false; drawerToggleRef.current?.focus(); }
-    return undefined;
-  }, [drawerOpen, narrow]);
+  const drawer = useFilterDrawer();
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
@@ -77,6 +58,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
     const p = { q: searchQuery, page: currentPage, limit: 20, sort_by: filters.sort_by };
     if (filters.dir) p.dir = filters.dir;
     if (filters.genres.length) p.genres = filters.genres;
+    if (filters.parent_genres.length) p.parent_genres = filters.parent_genres;
     if (filters.year_from) p.year_from = filters.year_from;
     if (filters.year_to) p.year_to = filters.year_to;
     if (filters.lengths.length) p.lengths = filters.lengths;
@@ -159,11 +141,16 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
     [key]: checked ? [...prev[key], value] : prev[key].filter(v => v !== value),
   }));
 
-  const onToggleGenre = (value, checked) => toggleInArray('genres', value, checked);
+  const onToggleGenre = (value, checked) => setFilters(prev => ({
+    ...prev,
+    genres: checked ? [...prev.genres, value] : prev.genres.filter(v => v !== value),
+    parent_genres: familiesAfterToggle(prev.parent_genres, prev.genres, value, checked, filterOptions.genre_tree),
+  }));
 
   const onToggleParent = (parentValue, checked, subValues) => setFilters(prev => {
+    // A dashed (partly ticked) box can belong to a family that is already listed.
     const parents = checked
-      ? [...prev.parent_genres, parentValue]
+      ? Array.from(new Set([...prev.parent_genres, parentValue]))
       : prev.parent_genres.filter(v => v !== parentValue);
     const genres = checked
       ? Array.from(new Set([...prev.genres, ...subValues]))
@@ -320,7 +307,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
       const parent = (filterOptions.genre_tree?.parents || []).find(p => p.value === value);
       return onToggleParent(value, false, parent ? parent.subgenres.map(s => s.value) : []);
     }
-    if (type === 'genre') return toggleInArray('genres', value, false);
+    if (type === 'genre') return onToggleGenre(value, false);
     if (type === 'length') return toggleInArray('lengths', value, false);
     if (type === 'language') return toggleInArray('languages', value, false);
     if (type === 'country') return toggleInArray('countries', value, false);
@@ -502,7 +489,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
           <div className="search-container">
             <input type="text" className="search-input" placeholder="Search songs, artists, albums..."
               value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
-            <button ref={drawerToggleRef} className="filter-toggle drawer-toggle" onClick={() => setDrawerOpen(true)}>
+            <button ref={drawer.toggleRef} className="filter-toggle drawer-toggle" onClick={drawer.show}>
               Filters {activeCount > 0 && <span className="filter-badge">{activeCount}</span>}
             </button>
             {activeCount > 0 && (
@@ -535,21 +522,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
       </div>
 
       <div className="browse-body">
-        <aside
-          className={`browse-sidebar ${drawerOpen ? 'open' : ''}`}
-          aria-label="Filters"
-          role={narrow && drawerOpen ? 'dialog' : undefined}
-          aria-modal={narrow && drawerOpen ? 'true' : undefined}
-          inert={narrow && !drawerOpen}
-        >
-          <div className="sidebar-drawer-head">
-            <h2 className="sidebar-title">Filters</h2>
-            <button ref={drawerCloseRef} className="drawer-close" onClick={() => setDrawerOpen(false)} aria-label="Close filters">✕</button>
-          </div>
-          {filterGroups}
-        </aside>
-        {/* A pointer shortcut only: the keyboard way to close the drawer is the Close filters button. */}
-        {drawerOpen && <div className="drawer-scrim" role="presentation" onClick={() => setDrawerOpen(false)} />}
+        <FilterDrawer drawer={drawer}>{filterGroups}</FilterDrawer>
         <div className="browse-results">
           <FilterChips chips={chips} onRemove={removeChip} />
           {loading && <div className="search-loading">Searching...</div>}

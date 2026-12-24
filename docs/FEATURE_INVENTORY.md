@@ -24,8 +24,8 @@ _Update 2026-07-07: the curator confirmed all flagged items — public playlist 
 | `/` | HomePage (inline, App.jsx:1115) | Hero + live stats (`db-stats`), 4 featured songs (`songs/featured`), full browse/search with filters + pagination (`search`, `filter-options`) | **keep** — the core experience |
 | `/search` | SearchResults.jsx (21 lines) | Just redirects to `/` preserving the query | **drop** the stub; keep redirect behaviour via router config (Phase 2.1) |
 | `/song/:id` | SongDetailPage (inline, App.jsx:226) | Artwork, meta, lyric highlights, vegan categorisation badges, audio features, review, YouTube embed (`songs/:id`, `songs/:id/similar`, `youtube …/video/primary`) | **keep** — core |
-| `/artists` | ArtistSearchResults.jsx | Artist grid with search/filter/sort (`artists/search`, `artist-filter-options`) | **keep** |
-| `/artist/:id` | ArtistDetailPage.jsx | Artist bio/images/genres + their songs (`artists/:id`) | **keep** |
+| `/artists` | ArtistSearchResults.jsx | Compact artist rows with search, Genre / Active years / Country filters and sort (`artists/search`, `artist-filter-options`) | **keep** |
+| `/artist/:id` | ArtistDetailPage.jsx | Artist header, vegan advocacy, songs by release, About (`artists/:id`) | **keep** |
 | `/playlists` | PlaylistsPage (inline, App.jsx:1404) | Lists playlists; **anyone can create playlists anonymously** (`/api/playlists` CRUD) | **keep** browsing curated playlists; **defer** public playlist creation until there's an auth/spam story (Phase 4+) **⚑ confirm** |
 | `/playlist/:id` | PlaylistDetailPage (inline) | Playlist songs; **anyone can remove songs** from any playlist | same as above — public mutation deferred **⚑ confirm** |
 | `/submit` | SongSubmissionForm.jsx | Community song suggestions with validation (`submissions/submit`) | **keep** |

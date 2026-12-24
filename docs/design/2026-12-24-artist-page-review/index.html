@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artist pages review</title>
+<meta name="claude:search" content="A design review of the artist page and artists list of a song database. It reports cut-off artist names on phones, compares screenshots of the current pages with mock-ups on phone and desktop, offers two list layouts and ends with a short list of decisions.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column; desktop shots run full width, phone pairs stay narrow. */
+:root {
+  --bg: oklch(0.985 0.004 60);
+  --panel: oklch(0.955 0.008 60);
+  --line: oklch(0.87 0.012 60);
+  --text: oklch(0.22 0.014 60);
+  --soft: oklch(0.45 0.016 60);
+  --ember: oklch(0.55 0.16 40);
+  --moss: oklch(0.48 0.13 145);
+  --display: "Manrope", "Segoe UI", sans-serif;
+  --body: "Public Sans", "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: oklch(0.16 0.012 60); --panel: oklch(0.205 0.013 60); --line: oklch(0.34 0.014 60);
+    --text: oklch(0.96 0.006 60); --soft: oklch(0.76 0.012 60);
+    --ember: oklch(0.72 0.15 40); --moss: oklch(0.72 0.15 145);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: oklch(0.16 0.012 60); --panel: oklch(0.205 0.013 60); --line: oklch(0.34 0.014 60);
+  --text: oklch(0.96 0.006 60); --soft: oklch(0.76 0.012 60);
+  --ember: oklch(0.72 0.15 40); --moss: oklch(0.72 0.15 145);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.6 var(--body); }
+.page { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; display: flex; flex-direction: column; gap: 48px; }
+h1, h2 { font-family: var(--display); line-height: 1.2; margin: 0; text-wrap: balance; }
+h1 { font-size: 2rem; font-weight: 800; }
+h2 { font-size: 1.4rem; font-weight: 700; }
+p, ul, ol { margin: 0; max-width: 68ch; }
+ul, ol { padding-left: 1.2em; }
+li + li { margin-top: 4px; }
+section { display: flex; flex-direction: column; gap: 14px; }
+.soft { color: var(--soft); }
+.tag { font: 600 0.75rem/1 var(--body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--moss); }
+.alert { border: 1px solid var(--ember); border-left-width: 6px; border-radius: 10px; padding: 16px 18px; background: var(--panel); }
+figure { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+figure.phones { max-width: 620px; }
+figcaption { font-size: 0.875rem; color: var(--soft); }
+figcaption strong { color: var(--text); }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 18px 7px 0; border-bottom: 1px solid var(--line); }
+th { font: 600 0.8rem/1.3 var(--body); color: var(--soft); }
+td.n, th.n { text-align: right; }
+</style>
+</head>
+<body>
+<main class="page">
+<header style="display:flex;flex-direction:column;gap:12px">
+  <h1>Artist pages review</h1>
+  <p>On phones the top of an artist page is broken: the artist's name gets cut off. Beyond that, both the artist page and the artists list spend much of the screen on stat boxes, round thumbnails and centred headings.</p>
+  <p class="soft">The "proposed" screenshots are mock-ups drawn over your local site in the browser, using your real data. No site code has changed. Phone width is 390px and desktop is 1280px.</p>
+</header>
+
+<section class="alert" aria-labelledby="h-bug">
+  <h2 id="h-bug">Fix first: names are cut off on phones</h2>
+  <p>The photo header has a fixed height, and three stacked figure boxes push the name out of the top of it. On Antillectual's page the name is hidden on screens 320 to 390px wide, sits under the buttons at 430px and is fine at 600px.</p>
+  <p>On artists with a Bandcamp link, the <strong>Share artist</strong> button also runs off the right side. The live site runs the same code. A small styling change fixes both without waiting for the redesign.</p>
+</section>
+
+<section aria-labelledby="h-head">
+  <span class="tag">Medium change</span>
+  <h2 id="h-head">1. The top of an artist page</h2>
+  <ul>
+    <li>The photo sits beside the name and runs to the card edges, like the new song cards.</li>
+    <li>One line gives country, song count and release years, showing only the parts you have recorded.</li>
+    <li>Genres become plain text, and the links sit under "Listen on", as on the song page.</li>
+    <li>The three boxes and Spotify followers go. 441 of the 643 artists have one song, so the boxes mostly say "1". Follower counts say nothing about the songs.</li>
+    <li>An artist with no photo (60 of them) gets no photo box.</li>
+  </ul>
+  <figure><img src="img/desk-artist-now.png" alt="Desktop now: a tall photo header with overlaid buttons, genre pills and three figure boxes, then members and a full-width add button."><figcaption><strong>Now.</strong> To The Grave, 31 songs.</figcaption></figure>
+  <figure><img src="img/desk-artist-new.png" alt="Desktop proposed: a compact header card with a square photo, one line of facts and listen buttons, followed directly by the song list."><figcaption><strong>Proposed.</strong> The songs start on the first screen.</figcaption></figure>
+</section>
+
+<section aria-labelledby="h-songs">
+  <span class="tag">Medium change</span>
+  <h2 id="h-songs">2. The song list</h2>
+  <ul>
+    <li>A release with one song becomes one row: cover, title, release and year. 504 artists have one release or none, so this is the common case.</li>
+    <li>A release with more songs keeps a slim heading above its songs.</li>
+    <li>The numbers beside songs go. They only count rows on this page and are not track numbers.</li>
+    <li>"Add all" becomes a small button and appears only when there are two or more songs. Today it can read "Add all 1 song to my playlist".</li>
+  </ul>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>To The Grave on a 390px phone</th><th class="n">Now</th><th class="n">Proposed</th></tr></thead>
+      <tbody>
+        <tr><td>First song, from the top</td><td class="n">829px</td><td class="n">461px</td></tr>
+        <tr><td>Songs on the first screen</td><td class="n">0</td><td class="n">7</td></tr>
+        <tr><td>Whole page</td><td class="n">4,597px</td><td class="n">2,303px</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure class="phones"><img src="img/phone-artist-many.png" alt="Two phone screens for To The Grave. Today the name is cut off and no song is visible. Proposed shows the name, links and seven songs."><figcaption><strong>Left: now. Right: proposed.</strong> A large artist.</figcaption></figure>
+  <figure class="phones"><img src="img/phone-artist-one.png" alt="Two phone screens for Antillectual. Today the name is hidden behind buttons and figure boxes. Proposed shows the name, photo, links and the one song."><figcaption><strong>Left: now. Right: proposed.</strong> An artist with one song, the most common kind.</figcaption></figure>
+</section>
+
+<section aria-labelledby="h-order">
+  <span class="tag">Small change</span>
+  <h2 id="h-order">3. Order of the page</h2>
+  <p>Vegan advocacy moves above the songs, marked with a green rule instead of a box. Biography and members move to the bottom under "About".</p>
+  <p>Only 2 artists have biography or advocacy text today, and 11 have members, so this matters more as you add them.</p>
+  <figure><img src="img/desk-artist-story.png" alt="Proposed artist page for Stinkbrute: header, then a Vegan advocacy paragraph with a green line beside it, then songs."><figcaption><strong>Proposed.</strong> Stinkbrute, with advocacy text. The grey squares are releases with no cover art.</figcaption></figure>
+</section>
+
+<section aria-labelledby="h-list">
+  <span class="tag">Medium change</span>
+  <h2 id="h-list">4. The artists list</h2>
+  <p>The heading moves left with the artist count beside it, search and sort share one row, and filters sit in a side panel like the home page (a drawer on phones). Page numbers stay at the bottom.</p>
+  <p>There are two ways to draw each artist. <strong>A</strong> uses large photo cards. <strong>B</strong> uses compact rows. On phones they are the same sideways card, so the choice only affects wider screens.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Artists fully visible at 1280 × 820</th><th class="n">Number</th></tr></thead>
+      <tbody>
+        <tr><td>Now</td><td class="n">4</td></tr>
+        <tr><td>A. Photo cards</td><td class="n">3</td></tr>
+        <tr><td>B. Compact rows</td><td class="n">12</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure><img src="img/desk-list-now.png" alt="Artists list now: centred heading, search and sort stacked, then four large cards with small round photos."><figcaption><strong>Now.</strong></figcaption></figure>
+  <figure><img src="img/desk-list-cards.png" alt="Option A: a filter panel on the left and three columns of large square artist photos with name, song count, country and genres."><figcaption><strong>A. Photo cards.</strong></figcaption></figure>
+  <figure><img src="img/desk-list-rows.png" alt="Option B: a filter panel on the left and two columns of short rows, each with a small square photo, name, song count, country and genres."><figcaption><strong>B. Compact rows.</strong> My pick. Many artist pictures are logos or record covers, which look busy when large.</figcaption></figure>
+  <p>On a phone, 20 artists take 2,122px instead of 4,536px, and the first one starts 255px down instead of 461px. The mock-ups fit a 320px phone with no sideways scrolling.</p>
+  <figure class="phones"><img src="img/phone-list.png" alt="Two phone screens of the artists list. Today one and a half large cards are visible. Proposed shows six sideways cards."><figcaption><strong>Left: now. Right: proposed.</strong></figcaption></figure>
+</section>
+
+<section aria-labelledby="h-filters">
+  <span class="tag">Medium change</span>
+  <h2 id="h-filters">5. Filters and sorting</h2>
+  <ul>
+    <li>Keep Genre and add Country.</li>
+    <li>Drop Minimum songs, Followers, Popularity and Active years.</li>
+    <li>Sort by Most songs or A to Z.</li>
+  </ul>
+  <p>265 of the 643 artists have a country today. That grows as you confirm more in Admin. The artist search can't filter by country yet, so this needs a small server change.</p>
+</section>
+
+<section aria-labelledby="h-faults">
+  <h2 id="h-faults">Faults the redesign would fix</h2>
+  <ul>
+    <li>Typing in the genre search inside Filters loses the cursor after one letter.</li>
+    <li>Going Back from an artist returns to page 1 of the list and drops your filters. The new list would keep both in the page address, so Back and shared links work.</li>
+    <li>The filter code writes leftover test messages into the browser's console.</li>
+  </ul>
+</section>
+
+<section aria-labelledby="h-decide">
+  <h2 id="h-decide">Decisions for you</h2>
+  <ol>
+    <li>Fix the cut-off names on the live site now, ahead of the redesign? I recommend yes.</li>
+    <li>Build the artist page header and song list as shown?</li>
+    <li>Vegan advocacy above the songs, with About at the bottom?</li>
+    <li>Artists list: compact rows (my pick) or photo cards?</li>
+    <li>Filters: Genre and Country only, sorted by Most songs or A to Z? Say if you want to keep anything on the drop list.</li>
+  </ol>
+</section>
+</main>
+</body>
+</html>

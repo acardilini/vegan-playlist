@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import InfoTip from './InfoTip';
+import { familyState } from '../utils/familyState';
 
 // Hover text on a parent genre (replaces the always-on note that used to sit under the Genre heading).
 const PARENT_HINT = 'Selects everything inside it';
@@ -9,7 +10,8 @@ const PARENT_HINT = 'Selects everything inside it';
 // rollup so the numbers match what filtering returns.
 const COLLAPSED_COUNT = 6;
 
-function GenreFilterTree({ tree, selectedGenres, selectedParents, onToggleParent, onToggleGenre }) {
+// `noun` names what is being counted in the note about missing genres (songs on the home page, artists on Artists).
+function GenreFilterTree({ tree, selectedGenres, selectedParents, onToggleParent, onToggleGenre, noun = 'songs' }) {
   const [expanded, setExpanded] = useState(new Set());
   const [term, setTerm] = useState('');
   const [showAll, setShowAll] = useState(false);
@@ -29,8 +31,7 @@ function GenreFilterTree({ tree, selectedGenres, selectedParents, onToggleParent
   const visibleParents = parents.filter(matchParent);
   // Searching shows every match; otherwise the list is cut to a handful (parents with a pick stay visible).
   const shown = (q || showAll) ? visibleParents
-    : visibleParents.filter((p, i) => i < COLLAPSED_COUNT || selectedParents.includes(p.value)
-        || p.subgenres.some(s => selectedGenres.includes(s.value)));
+    : visibleParents.filter((p, i) => i < COLLAPSED_COUNT || familyState(p, selectedGenres, selectedParents) !== 'none');
   const hiddenCount = visibleParents.length - shown.length;
 
   return (
@@ -50,6 +51,8 @@ function GenreFilterTree({ tree, selectedGenres, selectedParents, onToggleParent
           const isExpanded = expanded.has(parent.value) || !!q;
           const subs = q ? parent.subgenres.filter(s => s.value.toLowerCase().includes(q)) : parent.subgenres;
           const subValues = parent.subgenres.map(s => s.value);
+          const ticked = familyState(parent, selectedGenres, selectedParents);
+          const zero = parent.count === 0 && ticked === 'none';
           return (
             <div key={parent.value} className="genre-hierarchy-item">
               <div className="parent-genre-row">
@@ -63,11 +66,13 @@ function GenreFilterTree({ tree, selectedGenres, selectedParents, onToggleParent
                   {isExpanded ? '▼' : '▶'}
                 </button>
                 <InfoTip text={PARENT_HINT} focusable={false} block>
-                  <label className={`filter-option parent-genre ${parent.count === 0 && !selectedParents.includes(parent.value) ? 'is-zero' : ''}`}>
+                  <label className={`filter-option parent-genre ${zero ? 'is-zero' : ''}`}>
+                    {/* The dash ("partly ticked") can only be set on the element itself. */}
                     <input
                       type="checkbox"
-                      disabled={parent.count === 0 && !selectedParents.includes(parent.value)}
-                      checked={selectedParents.includes(parent.value)}
+                      ref={(el) => { if (el) el.indeterminate = ticked === 'some'; }}
+                      disabled={zero}
+                      checked={ticked === 'all'}
                       onChange={(e) => onToggleParent(parent.value, e.target.checked, subValues)}
                     />
                     <span className="filter-label">
@@ -104,7 +109,7 @@ function GenreFilterTree({ tree, selectedGenres, selectedParents, onToggleParent
       </div>
 
       {tree?.uncovered_count > 0 && (
-        <p className="filter-note">{tree.uncovered_count} songs have no genre tag.</p>
+        <p className="filter-note">{tree.uncovered_count} {noun} have no genre tag.</p>
       )}
     </div>
   );

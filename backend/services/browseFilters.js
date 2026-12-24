@@ -33,8 +33,8 @@ function buildWhere(filters, { exclude = null, startIndex = 1 } = {}) {
   if (filters.year_from) { where.push(`EXTRACT(YEAR FROM al.release_date) >= $${idx}`); params.push(parseInt(filters.year_from)); idx++; joins.albums = true; }
   if (filters.year_to)   { where.push(`EXTRACT(YEAR FROM al.release_date) <= $${idx}`); params.push(parseInt(filters.year_to)); idx++; joins.albums = true; }
 
-  if (inc('genre') && asList(filters.genres).length) {
-    const gf = genres_svc.genreFilterClause(filters.genres, idx);
+  if (inc('genre')) {
+    const gf = genres_svc.genreFilterClause(filters.genres, idx, filters.parent_genres);
     if (gf) { where.push(gf.clause); params.push(...gf.params); idx += gf.params.length; joins.effectiveGenre = true; }
   }
   if (inc('length') && asList(filters.lengths).length) {

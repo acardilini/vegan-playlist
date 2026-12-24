@@ -1,280 +1,208 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import ArtistSearchAndFilter from './ArtistSearchAndFilter';
 import { spotifyService } from '../api/spotifyService';
+import {
+  SORTS, readArtistState, writeArtistState, apiParams, changeArtistState, toggleFamily, toggleGenre, artistChips,
+} from '../utils/artistListState';
+import { thumbnail } from '../utils/artistPageModel';
+import FilterSection from './FilterSection';
+import FilterDrawer from './FilterDrawer';
+import useFilterDrawer from './useFilterDrawer';
+import FilterChips from './FilterChips';
+import GenreFilterTree from './GenreFilterTree';
+import CountryFilter from './CountryFilter';
+import InfoTip from './InfoTip';
+import PaginationControls from './PaginationControls';
+
+const NO_FILTERS = { q: '', genres: [], parent_genres: [], countries: [], year_from: '', year_to: '' };
+const textOf = (state) => ({ q: state.q, year_from: state.year_from, year_to: state.year_to });
+const keyOf = (text) => JSON.stringify([text.q, text.year_from, text.year_to]);
+const songCount = (n) => `${n} song${n === 1 ? '' : 's'}`;
+
+function ArtistRow({ artist }) {
+  const photo = thumbnail(artist.images, 192);
+  const genres = artist.genres?.slice(0, 3).join(' · ');
+  return (
+    <li className="artist-row">
+      <span className="artist-row-photo" aria-hidden="true">
+        {photo ? <img src={photo} alt="" loading="lazy" /> : artist.name.trim().charAt(0).toUpperCase()}
+      </span>
+      <div className="artist-row-text">
+        <h2><Link to={`/artist/${artist.id}`} className="card-link">{artist.name}</Link></h2>
+        <p>{[songCount(Number(artist.song_count)), artist.country].filter(Boolean).join(' · ')}</p>
+        {genres && <p className="artist-row-genres">{genres}</p>}
+      </div>
+    </li>
+  );
+}
 
 function ArtistSearchResults() {
-  const [searchParams] = useSearchParams();
-  const [results, setResults] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [currentPage, setCurrentPage] = useState(1);
-  const [currentSearchParams, setCurrentSearchParams] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const state = readArtistState(params);
+  const drawer = useFilterDrawer();
+  const [options, setOptions] = useState({});
 
-  const initialQuery = searchParams.get('q') || '';
+  const update = (patch) => setParams(
+    (prev) => writeArtistState(changeArtistState(readArtistState(prev), patch)),
+    { replace: true },
+  );
 
-  const handleResults = (searchResults, searchParams) => {
-    setResults(searchResults);
-    setError(null);
-    if (searchParams) {
-      setCurrentSearchParams(searchParams);
-      setCurrentPage(searchParams.page || 1);
-    }
+  // The text boxes keep their own value while being typed in, and the address catches up after a pause. An address
+  // changed by something else (a chip, Back, the nav link) replaces what is in the boxes.
+  const urlText = textOf(state);
+  const urlKey = keyOf(urlText);
+  const [draft, setDraft] = useState(urlText);
+  const [seen, setSeen] = useState(urlKey);
+  const [typed, setTyped] = useState(urlKey);
+  if (urlKey !== seen) {
+    setSeen(urlKey);
+    if (urlKey !== typed) { setDraft(urlText); setTyped(urlKey); }
+  }
+  const draftKey = keyOf(draft);
+
+  useEffect(() => {
+    if (draftKey === urlKey) return undefined;
+    const timer = setTimeout(() => {
+      setTyped(draftKey);
+      setParams((prev) => writeArtistState(changeArtistState(readArtistState(prev), draft)), { replace: true });
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [draft, draftKey, urlKey, setParams]);
+
+  useEffect(() => {
+    spotifyService.getArtistFilterOptions()
+      .then(setOptions)
+      .catch(() => {}); // without the options the list still works; the sidebar is just shorter
+  }, []);
+
+  // The last answer stays on screen until the next one arrives.
+  const query = JSON.stringify(apiParams(state));
+  const [answer, setAnswer] = useState({ query: null });
+  useEffect(() => {
+    let stale = false;
+    spotifyService.searchArtists(JSON.parse(query))
+      .then((data) => { if (!stale) setAnswer({ query, data }); })
+      .catch(() => { if (!stale) setAnswer({ query, failed: true }); });
+    return () => { stale = true; };
+  }, [query]);
+
+  const loading = answer.query !== query;
+  const { data, failed } = answer;
+  const total = data?.pagination.total;
+  const countText = total === undefined ? '' : `${total} artist${total === 1 ? '' : 's'}`;
+
+  const chips = artistChips(state, options.genre_tree);
+  const removeChip = (key) => {
+    const chip = chips.find((c) => c.key === key);
+    if (chip) update(chip.patch);
+  };
+  const clearAll = () => {
+    setDraft(textOf(NO_FILTERS));
+    update(NO_FILTERS);
   };
 
-  const handleLoading = (isLoading) => {
-    setLoading(isLoading);
-  };
+  const setYear = (key) => (e) => setDraft({ ...draft, [key]: e.target.value.replace(/\D/g, '').slice(0, 4) });
+  const years = options.year_range || {};
 
-  const handleError = (errorMessage) => {
-    setError(errorMessage);
-    setResults(null);
-  };
+  const filterGroups = (
+    <div className="sidebar-groups">
+      <FilterSection title="Genre" hint="Pick a whole genre family, or open it to choose one sub-genre."
+        count={state.parent_genres.length + state.genres.length} defaultOpen>
+        <GenreFilterTree
+          tree={options.genre_tree}
+          selectedGenres={state.genres}
+          selectedParents={state.parent_genres}
+          onToggleGenre={(value, checked) => update(toggleGenre(state, value, checked, options.genre_tree))}
+          onToggleParent={(value, checked, subValues) => update(toggleFamily(state, value, checked, subValues))}
+          noun="artists"
+        />
+      </FilterSection>
 
-  const handlePageChange = async (newPage) => {
-    if (!currentSearchParams || newPage === currentPage) return;
-    
-    try {
-      setLoading(true);
-      const searchParams = { ...currentSearchParams, page: newPage };
-      const results = await spotifyService.searchArtists(searchParams);
-      setResults(results);
-      setCurrentPage(newPage);
-      setError(null);
-    } catch (error) {
-      console.error('Page change error:', error);
-      setError('Failed to load page: ' + error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // null → striped placeholder (never a blank box, never an external fallback)
-  const getArtistImage = (artist) => {
-    if (artist.images && artist.images.length > 0) {
-      const mediumImage = artist.images.find(img => img.width >= 200 && img.width <= 400);
-      return mediumImage ? mediumImage.url : artist.images[0].url;
-    }
-    return null;
-  };
-
-  return (
-    <div className="page-container">
-      <div className="page-header">
-        <h1>Artists</h1>
-        <p>Discover vegan advocacy artists and their songs</p>
+      <div className="filter-inline">
+        <div>
+          <InfoTip text="From a band's first release on the playlist to its last. A band counts if that overlaps these years.">
+            <span className="filter-inline-label">Active years</span>
+          </InfoTip>
+          <div className="range-inputs">
+            <input type="number" aria-label="Active from year" placeholder={years.min_year ? String(years.min_year) : 'From'}
+              value={draft.year_from} onChange={setYear('year_from')} min={years.min_year} max={years.max_year} />
+            <span>to</span>
+            <input type="number" aria-label="Active to year" placeholder={years.max_year ? String(years.max_year) : 'To'}
+              value={draft.year_to} onChange={setYear('year_to')} min={years.min_year} max={years.max_year} />
+          </div>
+        </div>
       </div>
 
-      <ArtistSearchAndFilter
-        onResults={handleResults}
-        onLoading={handleLoading}
-        onError={handleError}
-        initialQuery={initialQuery}
-      />
-
-      {error && (
-        <div className="error-message">
-          <p>{error}</p>
-        </div>
+      {(options.countries?.length > 0 || state.countries.length > 0) && (
+        <FilterSection title="Country" hint="Where the artists are from." count={state.countries.length}>
+          <CountryFilter
+            options={options.countries}
+            noCountry={options.no_country}
+            selected={state.countries}
+            onToggle={(value, checked) => update({
+              countries: checked ? [...state.countries, value] : state.countries.filter((c) => c !== value),
+            })}
+            noun="artist"
+          />
+        </FilterSection>
       )}
+    </div>
+  );
 
-      {results && (
-        <div className="search-results">
-          <div className="results-header">
-            <h2>
-              {results.artists.length > 0 
-                ? `Found ${results.pagination.total} artists` 
-                : 'No artists found'
-              }
-            </h2>
-            
-            {results.filters_applied && (
-              results.filters_applied.query ||
-              (results.filters_applied.genres && results.filters_applied.genres.length > 0) ||
-              results.filters_applied.min_songs > 1 ||
-              results.filters_applied.min_followers || results.filters_applied.max_followers ||
-              results.filters_applied.min_popularity || results.filters_applied.max_popularity ||
-              results.filters_applied.year_range?.from || results.filters_applied.year_range?.to
-            ) && (
-              <div className="applied-filters">
-                <span>Filters applied:</span>
-                {results.filters_applied.query && (
-                  <span className="applied-filter">Search: "{results.filters_applied.query}"</span>
+  return (
+    <div className="page-container artists-page">
+      <div className="artists-head">
+        <h1>Artists</h1>
+        <span>{countText}</span>
+      </div>
+
+      <div className="browse">
+        <div className="browse-top">
+          <div className="browse-search-row">
+            <div className="search-container">
+              <input type="text" className="search-input" placeholder="Search artists…" aria-label="Search artists"
+                value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
+              <button ref={drawer.toggleRef} className="filter-toggle drawer-toggle" onClick={drawer.show}>
+                Filters {chips.length > 0 && <span className="filter-badge">{chips.length}</span>}
+              </button>
+              {chips.length > 0 && <button className="clear-filters" onClick={clearAll}>Clear all</button>}
+            </div>
+            <div className="sort-container">
+              <label htmlFor="artist-sort">Sort by:</label>
+              <select id="artist-sort" value={state.sort_by} onChange={(e) => update({ sort_by: e.target.value })}>
+                {SORTS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div className="browse-body">
+          <FilterDrawer drawer={drawer}>{filterGroups}</FilterDrawer>
+          <div className="browse-results" aria-busy={loading}>
+            <FilterChips chips={chips} onRemove={removeChip} />
+            <p className="visually-hidden" role="status">
+              {loading ? 'Loading artists' : failed ? 'Could not load artists' : `${countText} found, page ${data.pagination.page}`}
+            </p>
+            {loading && !data && <div className="loading">Loading artists…</div>}
+            {!loading && failed && <div className="error-message">Could not load artists.</div>}
+            {data && total === 0 && <div className="no-results">No artists found. Try different filters or search terms.</div>}
+            {data && total > 0 && (
+              <>
+                <ul className="artist-rows">
+                  {data.artists.map((artist) => <ArtistRow key={artist.id} artist={artist} />)}
+                </ul>
+                {data.pagination.pages > 1 && (
+                  <PaginationControls
+                    currentPage={data.pagination.page}
+                    totalPages={data.pagination.pages}
+                    onPageChange={(page) => update({ page })}
+                  />
                 )}
-                {results.filters_applied.genres && (
-                  <span className="applied-filter">
-                    Genres: {Array.isArray(results.filters_applied.genres)
-                      ? results.filters_applied.genres.join(', ')
-                      : results.filters_applied.genres
-                    }
-                  </span>
-                )}
-                {results.filters_applied.min_songs > 1 && (
-                  <span className="applied-filter">Min songs: {results.filters_applied.min_songs}</span>
-                )}
-                {(results.filters_applied.min_followers || results.filters_applied.max_followers) && (
-                  <span className="applied-filter">
-                    Followers: {results.filters_applied.min_followers || '0'} - {results.filters_applied.max_followers || '∞'}
-                  </span>
-                )}
-                {(results.filters_applied.min_popularity || results.filters_applied.max_popularity) && (
-                  <span className="applied-filter">
-                    Popularity: {results.filters_applied.min_popularity || '0'} - {results.filters_applied.max_popularity || '100'}
-                  </span>
-                )}
-                {(results.filters_applied.year_range?.from || results.filters_applied.year_range?.to) && (
-                  <span className="applied-filter">
-                    Years: {results.filters_applied.year_range.from || 'Any'} - {results.filters_applied.year_range.to || 'Present'}
-                  </span>
-                )}
-              </div>
+              </>
             )}
           </div>
-
-          {results.artists.length > 0 && (
-            <div className="artists-grid">
-              {results.artists.map((artist) => (
-                <div key={artist.id} className="artist-card">
-                  <div className="artist-image">
-                    {getArtistImage(artist) ? (
-                      <img
-                        src={getArtistImage(artist)}
-                        alt=""
-                      />
-                    ) : (
-                      <span className="artist-image-placeholder" aria-hidden="true">photo</span>
-                    )}
-                  </div>
-                  
-                  <div className="artist-info">
-                    <h3 className="artist-name"><Link to={`/artist/${artist.id}`} className="card-link">{artist.name}</Link></h3>
-                    
-                    <div className="artist-stats">
-                      <span className="song-count">{artist.song_count} songs</span>
-                    </div>
-
-                    {artist.genres && artist.genres.length > 0 && (
-                      <div className="artist-genres">
-                        {artist.genres.slice(0, 3).map((genre, index) => (
-                          <span key={index} className="genre-tag">{genre}</span>
-                        ))}
-                        {artist.genres.length > 3 && (
-                          <span className="genre-tag more">+{artist.genres.length - 3} more</span>
-                        )}
-                      </div>
-                    )}
-
-                    {artist.bio && (
-                      <p className="artist-bio">
-                        {artist.bio.length > 150 
-                          ? `${artist.bio.substring(0, 150)}...` 
-                          : artist.bio
-                        }
-                      </p>
-                    )}
-
-                    {artist.vegan_advocacy_notes && (
-                      <div className="advocacy-preview">
-                        <strong>Vegan Advocacy:</strong>
-                        <p>
-                          {artist.vegan_advocacy_notes.length > 100
-                            ? `${artist.vegan_advocacy_notes.substring(0, 100)}...`
-                            : artist.vegan_advocacy_notes
-                          }
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {results.pagination.pages > 1 && (
-            <div className="pagination">
-              <div className="pagination-info">
-                <p>
-                  Page {results.pagination.page} of {results.pagination.pages} 
-                  ({results.pagination.total} total artists)
-                </p>
-              </div>
-              
-              <div className="pagination-controls">
-                <button 
-                  className="pagination-btn" 
-                  onClick={() => handlePageChange(1)} 
-                  disabled={results.pagination.page === 1}
-                >
-                  &laquo; First
-                </button>
-                
-                <button 
-                  className="pagination-btn" 
-                  onClick={() => handlePageChange(results.pagination.page - 1)} 
-                  disabled={results.pagination.page === 1}
-                >
-                  &lsaquo; Previous
-                </button>
-                
-                <span className="page-numbers">
-                  {(() => {
-                    const current = results.pagination.page;
-                    const total = results.pagination.pages;
-                    const pages = [];
-                    
-                    let start = Math.max(1, current - 2);
-                    let end = Math.min(total, current + 2);
-                    
-                    if (end - start < 4) {
-                      if (start === 1) {
-                        end = Math.min(total, start + 4);
-                      } else {
-                        start = Math.max(1, end - 4);
-                      }
-                    }
-                    
-                    for (let i = start; i <= end; i++) {
-                      pages.push(
-                        <button
-                          key={i}
-                          className={`pagination-btn ${i === current ? 'active' : ''}`}
-                          onClick={() => handlePageChange(i)}
-                        >
-                          {i}
-                        </button>
-                      );
-                    }
-                    
-                    return pages;
-                  })()}
-                </span>
-                
-                <button 
-                  className="pagination-btn" 
-                  onClick={() => handlePageChange(results.pagination.page + 1)} 
-                  disabled={results.pagination.page === results.pagination.pages}
-                >
-                  Next &rsaquo;
-                </button>
-                
-                <button 
-                  className="pagination-btn" 
-                  onClick={() => handlePageChange(results.pagination.pages)} 
-                  disabled={results.pagination.page === results.pagination.pages}
-                >
-                  Last &raquo;
-                </button>
-              </div>
-            </div>
-          )}
         </div>
-      )}
-
-      {loading && !results && (
-        <div className="loading-message">
-          <p>Searching for artists…</p>
-        </div>
-      )}
+      </div>
     </div>
   );
 }

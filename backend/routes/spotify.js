@@ -10,6 +10,7 @@ const acousticCodebook = require('../services/acousticCodebook');
 const audioAnalysis = require('../services/audioAnalysis');
 const platformLinks = require('../services/platformLinks');
 const { countryFacets } = require('../services/countryFacets');
+const { isCountryName } = require('../utils/countryNames');
 const { parseId, clampPaging } = require('../utils/params');
 const router = express.Router();
 
@@ -310,6 +311,7 @@ router.get('/search', async (req, res) => {
       filters_applied: {
         query: q || null,
         genres: req.query.genres ? (Array.isArray(req.query.genres) ? req.query.genres : [req.query.genres]) : null,
+        parent_genres: req.query.parent_genres ? [].concat(req.query.parent_genres) : null,
         year_range: { from: req.query.year_from || null, to: req.query.year_to || null },
         sort_by
       }
@@ -522,51 +524,39 @@ router.get('/browse-facets', async (req, res) => {
   }
 });
 
-// Get artist filter options and counts
+// Filter options for the Artists list. Counts are of listed artists (those with a live song).
 router.get('/artist-filter-options', async (req, res) => {
   try {
-    // Get artist genres with counts (from the artists.genres array field)
-    const artistGenresQuery = `
-      SELECT 
-        UNNEST(a.genres) as value, 
-        COUNT(*) as count
-      FROM artists a
-      WHERE a.genres IS NOT NULL AND array_length(a.genres, 1) > 0
-        AND EXISTS (SELECT 1 FROM song_artists sa JOIN songs s ON s.id = sa.song_id
-                    WHERE sa.artist_id = a.id AND s.status = 'included' AND s.published = true)
-      GROUP BY UNNEST(a.genres)
-      ORDER BY count DESC, value ASC
-    `;
-
-    // One row per live artist/genre pair; the parent buckets are computed from the shared hierarchy
-    // (services/genres.artistParentCounts), not from a second copy of it in SQL.
-    const artistGenrePairsQuery = `
-      SELECT a.id AS artist_id, genre
-      FROM artists a, UNNEST(a.genres) AS genre
-      WHERE a.genres IS NOT NULL AND array_length(a.genres, 1) > 0
-        AND EXISTS (SELECT 1 FROM song_artists sa JOIN songs s ON s.id = sa.song_id
-                    WHERE sa.artist_id = a.id AND s.status = 'included' AND s.published = true)
-    `;
-
-    const [
-      artistGenres,
-      artistGenrePairs
-    ] = await Promise.all([
-      pool.query(artistGenresQuery),
-      pool.query(artistGenrePairsQuery)
+    const liveArtist = `EXISTS (SELECT 1 FROM song_artists sa JOIN songs s ON s.id = sa.song_id
+      WHERE sa.artist_id = a.id AND s.status = 'included' AND s.published = true)`;
+    const [genreRows, countryRows, yearRows] = await Promise.all([
+      pool.query(`SELECT a.id AS artist_id, g.genre FROM artists a
+        LEFT JOIN LATERAL UNNEST(a.genres) AS g(genre) ON true WHERE ${liveArtist}`),
+      pool.query(`SELECT a.country AS value, COUNT(*)::int AS count FROM artists a
+        WHERE a.country IS NOT NULL AND ${liveArtist} GROUP BY a.country ORDER BY count DESC, value ASC`),
+      pool.query(`SELECT MIN(EXTRACT(YEAR FROM al.release_date))::int AS min_year,
+          MAX(EXTRACT(YEAR FROM al.release_date))::int AS max_year
+        FROM songs s JOIN albums al ON al.id = s.album_id
+        WHERE s.status = 'included' AND s.published = true
+          AND EXISTS (SELECT 1 FROM song_artists sa WHERE sa.song_id = s.id)`),
     ]);
-
+    const countries = countryRows.rows.filter((r) => isCountryName(r.value)); // 'International' is not a place
+    const artists = new Set(genreRows.rows.map((r) => r.artist_id)).size;
     res.json({
-      genres: artistGenres.rows,
-      parent_genres: genres_svc.artistParentCounts(artistGenrePairs.rows),
-      subgenres: artistGenres.rows // For compatibility with the hierarchical component
+      genre_tree: genres_svc.artistGenreTree(genreRows.rows),
+      countries,
+      no_country: artists - countries.reduce((n, c) => n + c.count, 0),
+      year_range: yearRows.rows[0],
     });
   } catch (error) {
-    console.error('Error fetching artist filter options:', error);
-    console.error('Error stack:', error.stack);
+    console.error('Error fetching artist filter options:', error.code || error.name);
     res.status(500).json({ error: 'Failed to fetch artist filter options' });
   }
 });
+
+// A repeated query value as a list of non-empty strings; anything else in there is dropped.
+const textList = (v) => [].concat(v ?? []).filter((x) => typeof x === 'string' && x.trim());
+const asYear = (v) => (typeof v === 'string' && /^[0-9]{4}$/.test(v) ? Number(v) : null);
 
 // Search and filter artists (must come before /:id route)
 router.get('/artists/search', async (req, res) => {
@@ -583,7 +573,8 @@ router.get('/artists/search', async (req, res) => {
       year_from,
       year_to,
       sort_by = 'song_count',
-      name_only
+      name_only,
+      countries
     } = req.query;
     const { page, limit, offset } = clampPaging(req.query);
 
@@ -606,30 +597,29 @@ router.get('/artists/search', async (req, res) => {
       paramIndex++;
     }
 
-    // Genre filter (handles both specific subgenres and parent genre hierarchies)
-    if (genres) {
-      const genreList = Array.isArray(genres) ? genres : [genres];
-      whereConditions.push(`a.genres && $${paramIndex}::text[]`);
-      queryParams.push(genreList);
+    // Genre filter: any of the artist's genres is one of the ticked ones, or files under a family named without any of
+    // them (a link naming the family alone). Whatever its case.
+    const genreList = textList(genres).map((g) => g.toLowerCase().trim());
+    const families = genres_svc.bareFamilies(textList(parent_genres), genreList);
+    if (genreList.length || families.length) {
+      let wanted = genreList;
+      if (families.length) {
+        // Every stored genre that files under the family (not just the hierarchy's listed ones), so the count shown
+        // beside a family equals what naming it returns - 'other' included.
+        const stored = (await pool.query(
+          `SELECT DISTINCT LOWER(TRIM(g)) AS genre FROM artists a, UNNEST(a.genres) AS g WHERE TRIM(g) <> ''`)).rows;
+        wanted = [...genreList, ...genres_svc.genresForParents(stored.map((r) => r.genre), families)];
+      }
+      whereConditions.push(`EXISTS (SELECT 1 FROM UNNEST(a.genres) AS g(genre) WHERE LOWER(TRIM(g.genre)) = ANY($${paramIndex}::text[]))`);
+      queryParams.push(wanted);
       paramIndex++;
     }
 
-    // Parent genres filter - expand to include all subgenres
-    if (parent_genres) {
-      const parentGenreList = Array.isArray(parent_genres) ? parent_genres : [parent_genres];
-      // Every stored genre string that files under a chosen parent (not just the hierarchy's listed
-      // ones), so the count shown beside a parent equals what ticking it returns - 'other' included.
-      const stored = (await pool.query(
-        `SELECT DISTINCT g AS genre FROM artists a, UNNEST(a.genres) AS g WHERE a.genres IS NOT NULL`)).rows;
-      const allSubgenres = genres_svc.genresForParents(stored.map(r => r.genre), parentGenreList);
-
-      if (allSubgenres.length > 0) {
-        whereConditions.push(`a.genres && $${paramIndex}::text[]`);
-        queryParams.push(allSubgenres);
-        paramIndex++;
-      } else {
-        whereConditions.push('FALSE'); // a parent nobody's genres file under matches no artist (it used to match all)
-      }
+    const countryList = textList(countries);
+    if (countryList.length) {
+      whereConditions.push(`a.country = ANY($${paramIndex}::text[])`);
+      queryParams.push(countryList);
+      paramIndex++;
     }
 
     // Followers filter
@@ -656,8 +646,11 @@ router.get('/artists/search', async (req, res) => {
       paramIndex++;
     }
 
-    // Year range filter (based on earliest and latest release dates of artist's songs)
-    if (year_from) {
+    // Active years: from the artist's first live release to their last. That span overlaps the chosen years when
+    // some release is at or after the start and some release is at or before the end.
+    const yearFrom = asYear(year_from);
+    const yearTo = asYear(year_to);
+    if (yearFrom) {
       whereConditions.push(`EXISTS (
         SELECT 1 FROM songs s2 
         JOIN albums al2 ON s2.album_id = al2.id 
@@ -666,10 +659,10 @@ router.get('/artists/search', async (req, res) => {
         AND s2.status = 'included' AND s2.published = true
         AND EXTRACT(YEAR FROM al2.release_date) >= $${paramIndex}
       )`);
-      queryParams.push(parseInt(year_from));
+      queryParams.push(yearFrom);
       paramIndex++;
     }
-    if (year_to) {
+    if (yearTo) {
       whereConditions.push(`EXISTS (
         SELECT 1 FROM songs s2 
         JOIN albums al2 ON s2.album_id = al2.id 
@@ -678,7 +671,7 @@ router.get('/artists/search', async (req, res) => {
         AND s2.status = 'included' AND s2.published = true
         AND EXTRACT(YEAR FROM al2.release_date) <= $${paramIndex}
       )`);
-      queryParams.push(parseInt(year_to));
+      queryParams.push(yearTo);
       paramIndex++;
     }
 
@@ -725,6 +718,7 @@ router.get('/artists/search', async (req, res) => {
         a.popularity,
         a.bio,
         a.vegan_advocacy_notes,
+        a.country,
         COUNT(DISTINCT s.id) as song_count,
         AVG(s.popularity) as avg_song_popularity
       FROM artists a
@@ -763,13 +757,14 @@ router.get('/artists/search', async (req, res) => {
       },
       filters_applied: {
         query: query || null,
-        genres: genres ? (Array.isArray(genres) ? genres : [genres]) : null,
+        genres: genreList.length ? genreList : null,
+        countries: countryList.length ? countryList : null,
         min_songs: minSongs,
         min_followers: min_followers ? parseInt(min_followers) : null,
         max_followers: max_followers ? parseInt(max_followers) : null,
         min_popularity: min_popularity ? parseInt(min_popularity) : null,
         max_popularity: max_popularity ? parseInt(max_popularity) : null,
-        year_range: { from: year_from || null, to: year_to || null },
+        year_range: { from: yearFrom, to: yearTo },
         sort_by
       }
     });

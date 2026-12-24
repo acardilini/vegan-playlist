@@ -32,17 +32,20 @@ test('buildGenreTree lowercases and buckets unmapped genres under "other"', () =
   assert.equal(other.subgenres[0].value, 'zz totally unknown genre');
 });
 
-test('artistParentCounts counts each artist once per parent, using the shared hierarchy', () => {
+test('artistGenreTree counts each artist once per family and sub-genre, using the shared hierarchy', () => {
   const rows = [
     { artist_id: 1, genre: 'death metal' }, { artist_id: 1, genre: 'grindcore' }, // two metal genres, one artist
     { artist_id: 1, genre: 'Punk' },
-    { artist_id: 2, genre: 'country' }, { artist_id: 3, genre: 'alt-country' },
-    { artist_id: 4, genre: 'rock' }, { artist_id: 5, genre: 'zz unknown' },
+    { artist_id: 2, genre: 'country' }, { artist_id: 3, genre: 'alt-country' }, { artist_id: 4, genre: 'Country ' },
+    { artist_id: 5, genre: 'zz unknown' },
+    { artist_id: 6, genre: null }, // no genre at all
   ];
-  const out = g.artistParentCounts(rows);
-  const by = Object.fromEntries(out.map(r => [r.value, r.count]));
-  assert.deepEqual(by, { metal: 1, punk: 1, country: 2, rock: 1, other: 1 });
-  assert.equal(out[0].value, 'country', 'sorted by count desc');
+  const tree = g.artistGenreTree(rows);
+  const by = Object.fromEntries(tree.parents.map(p => [p.value, p.count]));
+  assert.deepEqual(by, { metal: 1, punk: 1, country: 3, other: 1 });
+  assert.equal(tree.parents[0].value, 'country', 'sorted by count desc');
+  assert.deepEqual(tree.parents[0].subgenres, [{ value: 'country', count: 2 }, { value: 'alt-country', count: 1 }]);
+  assert.equal(tree.uncovered_count, 1);
 });
 
 test('genresForParents returns every stored genre string that files under a requested parent', () => {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { countryRows, COUNTRIES_SHOWN } from '../utils/countryFilter';
 
 // The sidebar's Country list: the biggest countries first, the rest behind "Show more".
-function CountryFilter({ options, noCountry, selected, onToggle }) {
+function CountryFilter({ options, noCountry, selected, onToggle, noun = 'song' }) {
   const [showAll, setShowAll] = useState(false);
   const { rows, hiddenCount } = countryRows(options, selected, showAll);
   return (
@@ -22,7 +22,7 @@ function CountryFilter({ options, noCountry, selected, onToggle }) {
         </button>
       )}
       {noCountry > 0 && (
-        <p className="filter-note">{noCountry === 1 ? '1 song has' : `${noCountry} songs have`} no country yet.</p>
+        <p className="filter-note">{noCountry === 1 ? `1 ${noun} has` : `${noCountry} ${noun}s have`} no country yet.</p>
       )}
     </>
   );
