@@ -6,7 +6,7 @@ import process from 'node:process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ALLOWED = ['favicon.svg'];
+const ALLOWED = ['favicon.svg', 'apple-touch-icon.png', 'share.png'];
 
 const publicDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const extra = readdirSync(publicDir).filter((name) => !ALLOWED.includes(name));

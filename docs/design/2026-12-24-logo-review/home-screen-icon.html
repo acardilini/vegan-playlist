@@ -1,0 +1,23 @@
+<!doctype html>
+<!-- Source of frontend/public/apple-touch-icon.png (180 x 180): the f2 dark tile as a full square, because phones
+     round the corners themselves. To remake it, from the repo root (Git Bash):
+     "/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --hide-scrollbars --user-data-dir="$(cygpath -w /tmp/vp-render)" --window-size=180,180 --screenshot="$(cygpath -w frontend/public/apple-touch-icon.png)" "file:///$(cygpath -m "$PWD/docs/design/2026-12-24-logo-review/home-screen-icon.html")"
+-->
+<html><head><meta charset="utf-8">
+<style>html, body { margin: 0; background: #161310; } svg { display: block; width: 180px; height: 180px; }</style></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+    <rect width="64" height="64" fill="#fff"/>
+    <path d="M37.4 33.2 L48.4 39.3 L37.4 45.4 Z" fill="#000" stroke="#000" stroke-width="4.2" stroke-linejoin="round"/>
+  </mask>
+  <g transform="translate(32 32) scale(0.94) translate(-32 -32)">
+    <circle cx="32" cy="32" r="25.5" fill="none" stroke="#f5f0e8" stroke-width="1.5" stroke-opacity="0.30"/>
+    <g mask="url(#cut)">
+      <path fill="#f5f0e8" d="M16.1 18.5 H22.8 L28.6 37.8 L32 26.5 H38.4 L31.9 45.5 H25.3 Z"/>
+      <path fill="#77b887" d="M32.7 24.3 H39.1 C40.5 20.8 41.6 18 42.4 15.6 C37.7 16 34.5 18.8 32.7 24.3 Z"/>
+    </g>
+    <path d="M37.4 33.2 L48.4 39.3 L37.4 45.4 Z" fill="#e88c5a" stroke="#e88c5a" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+</svg>
+</body></html>

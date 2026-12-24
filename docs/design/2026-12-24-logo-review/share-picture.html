@@ -1,0 +1,31 @@
+<!doctype html>
+<!-- Source of frontend/public/share.png (1200 x 630), the picture shown when a link to the site is shared. It
+     carries the home page's heading as it read on 2026-12-24: remake it if the heading changes. From the repo root
+     (Git Bash):
+     "/c/Program Files/Google/Chrome/Application/chrome.exe" --headless=new --hide-scrollbars --user-data-dir="$(cygpath -w /tmp/vp-render)" --window-size=1200,630 --virtual-time-budget=8000 --screenshot="$(cygpath -w frontend/public/share.png)" "file:///$(cygpath -m "$PWD/docs/design/2026-12-24-logo-review/share-picture.html")"
+-->
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@800&family=Public+Sans:wght@400&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: oklch(0.16 0.012 60); }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  svg { width: 230px; height: 230px; }
+  h1 { margin: 36px 0 0; font: 800 92px/1.1 Manrope, "Segoe UI", sans-serif; color: oklch(0.96 0.006 60); }
+  p { margin: 20px 0 0; font: 400 36px/1.3 "Public Sans", "Segoe UI", sans-serif; color: oklch(0.76 0.012 60); }
+</style></head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="4.5 4.5 55 55">
+  <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+    <rect width="64" height="64" fill="#fff"/>
+    <path d="M37.4 33.2 L48.4 39.3 L37.4 45.4 Z" fill="#000" stroke="#000" stroke-width="4.2" stroke-linejoin="round"/>
+  </mask>
+  <circle cx="32" cy="32" r="25.5" fill="none" stroke="#f5f0e8" stroke-width="1.5" stroke-opacity="0.30"/>
+  <g mask="url(#cut)">
+    <path fill="#f5f0e8" d="M16.1 18.5 H22.8 L28.6 37.8 L32 26.5 H38.4 L31.9 45.5 H25.3 Z"/>
+    <path fill="#77b887" d="M32.7 24.3 H39.1 C40.5 20.8 41.6 18 42.4 15.6 C37.7 16 34.5 18.8 32.7 24.3 Z"/>
+  </g>
+  <path d="M37.4 33.2 L48.4 39.3 L37.4 45.4 Z" fill="#e88c5a" stroke="#e88c5a" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>
+<h1>The Vegan Playlist</h1>
+<p>A searchable database of vegan &amp; animal-liberation songs</p>
+</body></html>
