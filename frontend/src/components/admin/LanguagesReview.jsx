@@ -5,6 +5,7 @@ import { anywhereUrl } from '../../utils/lyricsSearchUrls';
 import {
   TIERS, tierFrom, initialState, toggle, tickAll, tickedCount, savePayload, skippedMessage, confidenceLabel, languagesText, listenHref,
 } from '../../utils/languageReviewModel';
+import { saveInBatches, stoppedMessage } from '../../utils/batchSave';
 
 // Songs > Review languages: confirm the analysis project's detected language for many live songs at once. English and
 // Other rows start ticked, Low rows do not. Nothing is saved until the curator clicks Save; an unticked row stays listed.
@@ -48,17 +49,19 @@ function LanguagesReview({ onChanged }) {
   async function save() {
     setSaving(true);
     setResult('');
-    try {
-      const res = await adminFetch('/api/admin/language-review/save', { method: 'POST', body: savePayload(state) });
+    setError('');
+    const total = await saveInBatches(savePayload(state).items, async (items) => {
+      const res = await adminFetch('/api/admin/language-review/save', { method: 'POST', body: { items } });
       if (!res.ok) throw new Error('save');
-      setResult(skippedMessage(await res.json()));
+      return res.json();
+    });
+    if (total.answered) { // something reached the server: show what it said and the list as it now is
+      setResult(skippedMessage(total));
       await load();
       if (onChanged) onChanged();
-    } catch {
-      setError('Could not save. Nothing may have been saved; reload to check.');
-    } finally {
-      setSaving(false);
     }
+    if (total.failed) setError(stoppedMessage(total)); // after load(), which clears the error
+    setSaving(false);
   }
 
   const list = rows || [];

@@ -4,6 +4,7 @@ import { adminFetch } from '../../api/adminApi';
 import {
   TIERS, tierFrom, initialState, chooseCountry, toggle, tickedCount, savePayload, countrySearchUrl, sourceLabel, skippedMessage,
 } from '../../utils/countryReviewModel';
+import { saveInBatches, stoppedMessage } from '../../utils/batchSave';
 
 // Artists > Review countries: confirm many artists' countries at once, in trust tiers. Only the Exact tab starts ticked.
 // Nothing is saved until the curator clicks Save; an unticked row simply stays in the list.
@@ -42,17 +43,19 @@ function CountriesReview({ onChanged }) {
   async function save() {
     setSaving(true);
     setResult('');
-    try {
-      const res = await adminFetch('/api/admin/countries/save', { method: 'POST', body: savePayload(state) });
+    setError('');
+    const total = await saveInBatches(savePayload(state).items, async (items) => {
+      const res = await adminFetch('/api/admin/countries/save', { method: 'POST', body: { items } });
       if (!res.ok) throw new Error('save');
-      setResult(skippedMessage(await res.json()));
+      return res.json();
+    });
+    if (total.answered) { // something reached the server: show what it said and the list as it now is
+      setResult(skippedMessage(total));
       await load();
       if (onChanged) onChanged();
-    } catch {
-      setError('Could not save. Nothing may have been saved; reload to check.');
-    } finally {
-      setSaving(false);
     }
+    if (total.failed) setError(stoppedMessage(total)); // after load(), which clears the error
+    setSaving(false);
   }
 
   const rows = data ? data.rows : [];
