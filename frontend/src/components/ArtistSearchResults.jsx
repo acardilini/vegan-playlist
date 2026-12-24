@@ -107,7 +107,7 @@ function ArtistSearchResults() {
   const filterGroups = (
     <div className="sidebar-groups">
       <FilterSection title="Genre" hint="Pick a whole genre family, or open it to choose one sub-genre."
-        count={state.parent_genres.length + state.genres.length} defaultOpen>
+        count={state.parent_genres.length + state.genres.length}>
         <GenreFilterTree
           tree={options.genre_tree}
           selectedGenres={state.genres}

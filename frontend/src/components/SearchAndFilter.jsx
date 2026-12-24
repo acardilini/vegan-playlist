@@ -334,7 +334,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
 
   const filterGroups = (
     <div className="sidebar-groups">
-      <FilterSection title="Genre" hint="Pick a whole genre family, or open it to choose one sub-genre." count={filters.parent_genres.length + filters.genres.length} defaultOpen>
+      <FilterSection title="Genre" hint="Pick a whole genre family, or open it to choose one sub-genre." count={filters.parent_genres.length + filters.genres.length}>
         <GenreFilterTree
           tree={filterOptions.genre_tree}
           selectedGenres={filters.genres}

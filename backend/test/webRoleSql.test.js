@@ -65,3 +65,19 @@ test('it is safe to run again: the role is created only when missing and the pas
   assert.match(sql, /ALTER ROLE vegan_playlist_web WITH LOGIN PASSWORD :'web_password'/);
   assert.ok(sql.includes(') \\gexec'), 'the psql meta-command that runs the generated CREATE ROLE must keep its backslash');
 });
+
+test('grants only: every grant of the full script, with no password and no role creation (for re-publishing)', () => {
+  const grants = buildWebRoleSql({ grantsOnly: true });
+  assert.doesNotMatch(grants, /web_password|PASSWORD|CREATE ROLE|\\gexec/);
+  const statements = (sql) => sql.split('\n').filter((l) => /^(GRANT|REVOKE|DO \$\$|ALTER ROLE \S+ SET)|GRANT SELECT \(/.test(l.trim()));
+  assert.ok(statements(grants).length > 3);
+  assert.deepStrictEqual(statements(grants), statements(buildWebRoleSql()));
+});
+
+// A pg_restore script empties the search_path, and the role SQL may run in the same session (one transaction).
+test('both forms set the search_path before their first grant or revoke', () => {
+  for (const script of [buildWebRoleSql(), buildWebRoleSql({ grantsOnly: true })]) {
+    const at = script.indexOf('SET search_path TO public;');
+    assert.ok(at >= 0 && at < script.search(/^(REVOKE|GRANT)\b/m));
+  }
+});

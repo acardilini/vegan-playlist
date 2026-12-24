@@ -142,3 +142,23 @@ test('resolveStaticDir with true returns the absolute frontend/dist path when it
     assert.strictEqual(resolveStaticDir({ SERVE_FRONTEND: 'true' }, backendDir), path.join(r, 'frontend', 'dist'));
   } finally { fs.rmSync(r, { recursive: true, force: true }); }
 });
+
+test('a page names its own address in og:url, so a shared link previews as that page', async () => {
+  const dir = path.join(root, 'tagged');
+  fs.mkdirSync(dir);
+  const home = '<meta property="og:url" content="https://veganplaylist.org/" />';
+  fs.writeFileSync(path.join(dir, 'index.html'), home);
+  const s = await serve(make({ admin: false, staticDir: dir }));
+  try {
+    const named = async (p) => (await raw(s.port, p)).body.match(/content="([^"]*)"/)[1];
+    assert.strictEqual(await named('/'), 'https://veganplaylist.org/');
+    assert.strictEqual(await named('/song/12'), 'https://veganplaylist.org/song/12');
+    assert.strictEqual(await named('/my-playlist?songs=1,2,3'), 'https://veganplaylist.org/my-playlist?songs=1,2,3');
+    assert.strictEqual(await named('/?countries=Australia&sort=year'), 'https://veganplaylist.org/?countries=Australia&amp;sort=year');
+    // An address that could break out of the tag is not copied into the page.
+    assert.strictEqual((await raw(s.port, '/song/"><script>alert(1)</script>')).body, home);
+    const head = await raw(s.port, '/song/12', 'HEAD');
+    assert.strictEqual(head.status, 200);
+    assert.strictEqual(head.body, '');
+  } finally { await s.close(); }
+});

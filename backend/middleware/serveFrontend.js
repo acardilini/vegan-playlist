@@ -9,6 +9,17 @@ const express = require('express');
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 const REVALIDATE = 'no-cache';
 
+// A shared link's preview needs og:url to name the page itself (WhatsApp lists the tag as required; Facebook follows
+// it). index.html carries the home address; its origin is kept and the requested path goes after it. Only plain URL
+// characters are copied into the page, so an address cannot break out of the tag.
+const OG_URL = /(<meta property="og:url" content="https:\/\/[^"/]+)\/(" \/>)/;
+const SAFE_URL = /^\/[A-Za-z0-9\-._~/?=&%,+]*$/;
+
+function pageFor(html, url) {
+  const target = SAFE_URL.test(url) ? url.replace(/&/g, '&amp;') : '/';
+  return html.replace(OG_URL, (all, start, end) => start + target + end);
+}
+
 // The absolute frontend/dist path when SERVE_FRONTEND is exactly 'true', else null. A missing build is a startup
 // error with a fixed message (a clear stop at boot, not blank pages later).
 function resolveStaticDir(env, backendDir) {
@@ -22,7 +33,7 @@ function resolveStaticDir(env, backendDir) {
 
 function serveFrontend(staticDir) {
   const router = express.Router();
-  const indexFile = path.join(staticDir, 'index.html');
+  const indexHtml = fs.readFileSync(path.join(staticDir, 'index.html'), 'utf8'); // fixed until the next deploy
   const assetsDir = path.join(staticDir, 'assets');
 
   // Mounted after every real API router, so anything still under /api is unknown: a JSON 404, never the page.
@@ -43,7 +54,7 @@ function serveFrontend(staticDir) {
   router.use((req, res, next) => {
     if ((req.method !== 'GET' && req.method !== 'HEAD') || path.extname(req.path) !== '') return next();
     res.setHeader('Cache-Control', REVALIDATE);
-    return res.sendFile(indexFile, (err) => { if (err) next(err); });
+    return res.type('html').send(pageFor(indexHtml, req.originalUrl));
   });
 
   return router;
