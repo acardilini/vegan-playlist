@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { categoriesOf, groupsFor, songThemeRows, termTip } from './themeFacets.js';
+import { categoriesOf, groupsFor, songThemeRows, soleTerm, soleTermChange, termTip } from './themeFacets.js';
 
 const group = (id, ...codes) => ({ id, label: id.toUpperCase(), codes: codes.map((code) => ({ code, label: code })) });
 const FACETS = {
@@ -35,6 +35,19 @@ test('the song page lists targets as two rows and leaves out empty rows', () => 
     ['industries', 'Industries & ideologies', ['fur_trade']],
   ]);
   assert.deepEqual(songThemeRows({ targets: [{ code: 'cows', category: 'species' }] }).map((r) => r[0]), ['species']);
+});
+
+test('a group with one term in the word list is drawn as that term', () => {
+  assert.equal(soleTerm({ ...group('care', 'care_ethics'), single: true }).code, 'care_ethics');
+  // one term with songs, but more in the word list: the group keeps its heading
+  assert.equal(soleTerm({ ...group('violence', 'slaughter'), single: false }), null);
+});
+
+test('its box ticks the term, and unticking also clears a group an old link had ticked', () => {
+  assert.deepEqual(soleTermChange(true, { codeOn: false, groupOn: false }), { clearGroup: false, code: true });
+  assert.deepEqual(soleTermChange(false, { codeOn: true, groupOn: false }), { clearGroup: false, code: false });
+  assert.deepEqual(soleTermChange(false, { codeOn: false, groupOn: true }), { clearGroup: true, code: null });
+  assert.deepEqual(soleTermChange(false, { codeOn: true, groupOn: true }), { clearGroup: true, code: false });
 });
 
 test('a term is explained by its group heading and its definition', () => {

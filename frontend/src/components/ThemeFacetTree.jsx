@@ -1,12 +1,13 @@
 import FilterSection from './FilterSection';
 import InfoTip from './InfoTip';
-import { categoriesOf } from '../utils/themeFacets';
+import { categoriesOf, soleTerm, soleTermChange } from '../utils/themeFacets';
 
 const keyOf = (dimKey, id) => `${dimKey}:${id}`;
 
 // Hierarchical analysis facet tree: Category -> Group -> Code. Groups and codes are checkbox rows, the codes
 // in a left rail under their group so the two read distinctly. A code = exact term; a group = OR-term over
 // its codes; all AND together (logic lives in the backend). A ticked group covers (checked+disabled) its codes.
+// A group with only one term is that term's tick box, with no heading of its own.
 function ThemeFacetTree({ facets, selected, onToggle, selectedGroups = [], onToggleGroup }) {
   const categories = categoriesOf(facets);
   if (categories.length === 0) return null;
@@ -14,8 +15,33 @@ function ThemeFacetTree({ facets, selected, onToggle, selectedGroups = [], onTog
   const grpSel = (dimKey, id) => selectedGroups.includes(keyOf(dimKey, id));
   const codeSel = (dimKey, code) => (selected[dimKey] || []).includes(code);
 
+  const renderSole = (dimKey, group, c) => {
+    const on = { codeOn: codeSel(dimKey, c.code), groupOn: grpSel(dimKey, group.id) };
+    const checked = on.codeOn || on.groupOn;
+    return (
+      <div key={group.id} className="facet-group">
+        <InfoTip text={c.definition} focusable={false} block>
+          <label className={`filter-option facet-code ${c.count === 0 && !checked ? 'is-zero' : ''}`}>
+            <input type="checkbox" checked={checked} disabled={c.count === 0 && !checked}
+              onChange={(e) => {
+                const change = soleTermChange(e.target.checked, on);
+                if (change.clearGroup) onToggleGroup(dimKey, group.id, false);
+                if (change.code !== null) onToggle(dimKey, c.code, change.code);
+              }} />
+            <span className="filter-label">
+              <span>{c.label}</span>
+              <span className="filter-count">({c.count})</span>
+            </span>
+          </label>
+        </InfoTip>
+      </div>
+    );
+  };
+
   // `dimKey` is the filter key the ticks are stored under.
   const renderGroup = (dimKey, group) => {
+    const sole = soleTerm(group);
+    if (sole) return renderSole(dimKey, group, sole);
     const grpOn = grpSel(dimKey, group.id);
     const grpZero = group.count === 0 && !grpOn;
     return (

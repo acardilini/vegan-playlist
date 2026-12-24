@@ -250,12 +250,13 @@ async function facetTree(db, constraint = null) {
     const codesOf = taxonomy[DIM_TO_TAXONOMY[col]] || [];
     const groups = [];
     for (const { code: groupId, label: groupLabel } of mine) {
-      const codes = codesOf
-        .filter(i => i.group === groupId)
+      const terms = codesOf.filter(i => i.group === groupId);
+      const codes = terms
         .map(i => ({ code: i.id, label: i.label, definition: i.definition || '', count: (codeSongs.get(i.id) || new Set()).size }))
         .filter(c => c.count > 0);
       if (codes.length === 0) continue;
-      groups.push({ id: groupId, label: groupLabel, count: (groupSongs.get(groupId) || new Set()).size, codes });
+      // `single`: the word list holds one term here (not just one with songs), so the filter shows one tick box.
+      groups.push({ id: groupId, label: groupLabel, count: (groupSongs.get(groupId) || new Set()).size, codes, single: terms.length === 1 });
     }
     out[cat.key] = { ...categoryText(cat), filter_key: cat.filterKey, count: dimSongs.size, groups };
   }

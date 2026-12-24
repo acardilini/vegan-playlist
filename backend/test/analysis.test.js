@@ -247,6 +247,20 @@ test('facetTree shows targets as two flat categories, Species and Industries & I
   assert.ok(!codes('industries').includes('cows'));
 });
 
+test('facetTree marks a group whose word list holds one term, not one that only has songs on one term', async () => {
+  const id = await mkSong('ZZZANL Single');
+  await addAnalysis(id, {
+    themes: JSON.stringify([{ code: 'slaughter' }]),
+    moral_frames: JSON.stringify([{ code: 'care_ethics' }]),
+  });
+  const t = await analysis.facetTree(pool, { joinSql: '', where: ['s.id = $1'], params: [id] });
+  const care = t.moral_frames.groups.find(g => g.codes.some(c => c.code === 'care_ethics'));
+  assert.equal(care.single, true);
+  const violence = t.themes.groups.find(g => g.id === 'violence');
+  assert.equal(violence.codes.length, 1, 'only one violence term has songs here');
+  assert.equal(violence.single, false, 'the word list holds more, so the group keeps its heading');
+});
+
 test('facetFilterConditions builds AND clauses with mapped columns', () => {
   const { clauses, params, needsJoin } = analysis.facetFilterConditions(
     { themes: ['slaughter', 'animal_suffering'], targets: ['cows'] }, 5);
