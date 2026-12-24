@@ -60,23 +60,26 @@ function SongCard({ song, songId, songList }) {
           <AddToPlaylistButton song={{ id: songId, title: song.title }} />
         </div>
 
-        {/* Show genre information if available */}
-        {(getPrimaryGenre() || getParentGenre()) && (
-          <div className="song-genre-info">
-            {getParentGenre() && (
-              <span className="song-parent-genre">{getParentGenre()}</span>
-            )}
-            {getPrimaryGenre() && getPrimaryGenre() !== getParentGenre() && (
-              <span className="song-genre">{getPrimaryGenre()}</span>
-            )}
-          </div>
-        )}
+        <div className="song-facts">
+          {/* Show genre information if available */}
+          {(getPrimaryGenre() || getParentGenre()) && (
+            <div className="song-genre-info">
+              {getParentGenre() && (
+                <span className="song-parent-genre">{getParentGenre()}</span>
+              )}
+              {getPrimaryGenre() && getPrimaryGenre() !== getParentGenre() && (
+                <span className="song-genre">{getPrimaryGenre()}</span>
+              )}
+            </div>
+          )}
 
-        <div className="song-meta">
-          <span className="song-year">
-            {song.release_date ? new Date(song.release_date).getFullYear() : 'Unknown'}
-          </span>
-          <span className="song-duration">{formatDuration(song.duration_ms)}</span>
+          <div className="song-meta">
+            <span className="song-year">
+              {song.release_date ? new Date(song.release_date).getFullYear() : 'Unknown'}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="song-duration">{formatDuration(song.duration_ms)}</span>
+          </div>
         </div>
       </div>
     </div>

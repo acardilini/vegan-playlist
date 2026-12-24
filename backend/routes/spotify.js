@@ -9,6 +9,7 @@ const codebook = require('../services/metadataCodebook');
 const acousticCodebook = require('../services/acousticCodebook');
 const audioAnalysis = require('../services/audioAnalysis');
 const platformLinks = require('../services/platformLinks');
+const { countryFacets } = require('../services/countryFacets');
 const { parseId, clampPaging } = require('../utils/params');
 const router = express.Router();
 
@@ -453,6 +454,9 @@ router.get('/browse-facets', async (req, res) => {
       ${whereSql(bwLang)}
       GROUP BY lang ORDER BY count DESC, value ASC`;
 
+    const bwC = browse.buildWhere(f, { exclude: 'country' });
+    const countryConstraint = { joinSql: browse.joinSql(bwC.joins), where: bwC.where, params: bwC.params };
+
     const bwAn = browse.buildWhere(f, { exclude: 'analysis', startIndex: 1 });
     const constraint = { joinSql: browse.joinSql(bwAn.joins), where: bwAn.where, params: bwAn.params };
 
@@ -478,7 +482,7 @@ router.get('/browse-facets', async (req, res) => {
       FROM albums WHERE release_date IS NOT NULL
         AND id IN (SELECT album_id FROM songs WHERE status = 'included' AND published = true AND album_id IS NOT NULL)`;
 
-    const [gR, lR, aR, tR, langR, facets, yR, scalar_facets, audio_facets, tempo_range] =
+    const [gR, lR, aR, tR, langR, facets, yR, scalar_facets, audio_facets, tempo_range, byCountry] =
       await Promise.all([
         pool.query(genreSql, bwG.params),
         pool.query(lengthSql, bwL.params),
@@ -490,6 +494,7 @@ router.get('/browse-facets', async (req, res) => {
         analysis.scalarFacets(pool, scalarConstraints),
         audioAnalysis.audioFacets(pool, audioConstraints),
         audioAnalysis.tempoRange(pool),
+        countryFacets(pool, countryConstraint),
       ]);
 
     const lc = lR.rows[0] || {};
@@ -507,6 +512,8 @@ router.get('/browse-facets', async (req, res) => {
         coded_count: tR.rows[0]?.coded_count || 0,
       },
       languages: langR.rows,
+      countries: byCountry.countries,
+      no_country: byCountry.no_country,
       year_range: yR.rows[0] || { min_year: null, max_year: null },
     });
   } catch (error) {

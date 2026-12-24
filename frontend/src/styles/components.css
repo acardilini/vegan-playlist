@@ -66,6 +66,16 @@
   content: none;
 }
 
+/* Phones: the wordmark, then the links on one tight row. The 24px gap above made them wrap into two spaced-out rows and a
+   150px header. They still wrap (centred) when they really do not fit. */
+@media (max-width: 600px) {
+  .app-header { padding: var(--space-2) 0; }
+  .header-content { gap: var(--space-1); padding: 0 var(--space-4); }
+  .navigation-menu { align-self: stretch; }
+  .navigation-menu ul { justify-content: center; column-gap: var(--space-3); row-gap: 0; }
+  .nav-item a { padding: var(--space-1) 0; }
+}
+
 .app-footer {
   background: var(--bg-canvas);
   border-top: 1px solid var(--border-hairline);
@@ -90,8 +100,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0; /* let ellipsised titles shrink instead of widening grid columns */
-  gap: 10px;
-  padding: 14px;
+  gap: 0; /* the cover runs to the card's edges; the text block brings its own padding */
+  padding: 0;
   border-radius: var(--radius-md);
   background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
@@ -147,10 +157,12 @@
 
 /* Scoped to .song-card: playlist rows / admin lists have their own
    small .song-artwork thumbnails that must keep their fixed sizes */
+/* The cover meets the card's top and sides: its top corners follow the card's (one pixel inside the border). The card
+   itself has no overflow: hidden, so the "+" button's tooltip is not clipped. */
 .song-card .song-artwork {
   position: relative;
   margin: 0;
-  border-radius: var(--radius-sm);
+  border-radius: calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px) 0 0;
   overflow: hidden;
 }
 
@@ -160,7 +172,11 @@
   height: auto;
   aspect-ratio: 1 / 1;
   object-fit: cover;
-  border-radius: var(--radius-sm);
+  border-radius: inherit;
+}
+
+.song-card .artwork-placeholder {
+  border-radius: inherit;
 }
 
 /* Striped placeholder for songs without cover art (never a blank box) */
@@ -188,15 +204,17 @@
 
 .song-card .song-info {
   display: flex;
+  flex: 1;
   flex-direction: column;
-  gap: 2px;
   min-width: 0;
   margin: 0;
+  padding: var(--space-2) var(--space-3) var(--space-3);
   color: var(--text-primary);
 }
 
 .song-card .song-title {
   font: var(--text-display-sm);
+  font-size: 1rem;
   color: var(--text-primary);
   margin: 0;
   white-space: nowrap;
@@ -216,7 +234,18 @@
   align-items: center;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin: var(--space-1) 0 0;
+  margin: 0;
+}
+
+/* Genre on the left, year and length on the right, on one line. It sits at the bottom of the card so neighbours line up,
+   and drops to a second line only when a long genre leaves no room. */
+.song-card .song-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--space-2);
+  margin-top: auto;
 }
 
 .song-card .song-parent-genre {
@@ -234,11 +263,17 @@
 
 .song-card .song-meta {
   display: flex;
-  justify-content: space-between;
-  gap: var(--space-2);
+  align-items: baseline;
+  gap: var(--space-1);
   font: var(--text-meta);
   color: var(--text-muted);
-  margin: 0;
+  margin: 0 0 0 auto;
+  white-space: nowrap;
+}
+
+/* A song with no genre: the year stays on the left, under the artist. */
+.song-card .song-meta:only-child {
+  margin-left: 0;
 }
 
 /* Mood badge — pill over artwork, scrim background (no emoji, no ad hoc hues) */
@@ -573,29 +608,36 @@
 /* Home page                                                          */
 /* ---------------------------------------------------------------- */
 
+/* The home page's sections carry their own padding. The shared <main> padding on top of it left a large gap under the
+   header and put the page 32px out of line with the wordmark. */
+#main-content:has(> .hero) {
+  padding: 0;
+}
+
 .hero {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: var(--space-6);
+  align-items: flex-end; /* the figures sit level with the sub-heading */
+  gap: var(--space-4) var(--space-6);
   flex-wrap: wrap;
   width: 100%; /* flex items with auto margins don't stretch — be explicit */
   max-width: var(--content-max-width);
   margin: 0 auto;
-  padding: var(--space-7) var(--space-5);
+  padding: var(--space-5);
 }
 
 .hero-copy {
-  max-width: 560px;
+  max-width: 640px;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .hero-copy h1 {
-  font: var(--text-display-xl);
+  font: var(--text-display-lg);
   color: var(--text-primary);
   margin: 0;
+  text-wrap: balance;
 }
 
 .hero-copy p {
@@ -606,13 +648,43 @@
 
 .hero-stats {
   display: flex;
-  gap: var(--space-3);
+  gap: var(--space-2);
   flex-wrap: wrap;
 }
 
+/* Compact figures on the home page (the About page keeps the taller badge). */
+.hero .stat-badge {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+
+.hero .stat-badge .stat-value {
+  font-size: 1.125rem;
+}
+
 @media (max-width: 600px) {
+  .hero {
+    padding: var(--space-4);
+  }
+
   .hero-copy h1 {
-    font-size: 2rem;
+    font-size: 1.5rem;
+  }
+
+  /* All three figures on one row at common phone widths (they wrap, never overflow, when narrower). */
+  .hero .stat-badge {
+    gap: var(--space-1);
+    padding: var(--space-2);
+  }
+
+  .hero .stat-badge .stat-value {
+    font-size: 1rem;
+  }
+
+  .hero .stat-badge .stat-label {
+    letter-spacing: 0.04em;
   }
 }
 
@@ -633,16 +705,60 @@
   }
 }
 
-@media (max-width: 600px) {
-  .featured-songs .songs-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 .search-section {
   width: 100%;
   border-top: 1px solid var(--border-hairline);
   padding: var(--space-6) var(--space-5);
+}
+
+/* Phones: a song card reads left to right (small cover, then the words), so several fit on a screen. */
+@media (max-width: 600px) {
+  .featured-songs {
+    padding: 0 var(--space-4) var(--space-5);
+  }
+
+  .search-section {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .songs-grid,
+  .featured-songs .songs-grid {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  .song-card {
+    flex-direction: row;
+    min-height: 96px;
+  }
+
+  .song-card .song-artwork {
+    flex: 0 0 96px;
+    border-radius: calc(var(--radius-md) - 1px) 0 0 calc(var(--radius-md) - 1px);
+  }
+
+  .song-card .song-artwork img,
+  .song-card .artwork-placeholder {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  /* The mood tag would cover most of a 96px cover (curator, 2026-12-24). It is still on the song page. */
+  .song-card .mood-badge-overlay {
+    display: none;
+  }
+
+  .song-card .song-info {
+    justify-content: center;
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .song-card .song-facts {
+    margin-top: 0;
+  }
 }
 
 .search-section-content {
@@ -760,6 +876,11 @@
 }
 .browse-search-row .search-container { flex: 1 1 320px; }
 .browse-search-row .sort-container { margin-left: auto; }
+/* Narrow screens: keep the search box and the Filters button on one row (they wrap only when they cannot fit). */
+@media (max-width: 768px) {
+  .browse-search-row .search-container { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .browse-search-row .search-input { flex: 1 1 10rem; }
+}
 
 .search-input {
   flex: 1;
@@ -2476,6 +2597,10 @@
 /* B3 rework — zero-count (unavailable under current filters) */
 .filter-option.is-zero { opacity: 0.4; cursor: not-allowed; }
 .filter-option.is-zero input { cursor: not-allowed; }
+
+/* A filter heading is wrapped in its tooltip, whose trigger is inline-flex (for the 24px hit area). That shrank the heading
+   button to the width of the word and left the +/- against it. */
+.filter-section > .infotip-row > .infotip-trigger { display: flex; width: 100%; }
 
 /* ---- InfoTip: hover/focus tooltip replacing the native `title` ---- */
 .infotip { position: relative; display: inline-flex; align-items: center; gap: 4px; }

@@ -21,6 +21,7 @@ export const EMPTY_FILTERS = {
   lengths: [],
   has_youtube: false, has_analysis: false, on_spotify: false,
   languages: [],
+  countries: [],
   themes: [], targets: [], actions: [], moral_frames: [],
   facet_groups: [], facet_subdims: [],
   perspective: [], lyrical_tone: [], clarity: [],
@@ -32,7 +33,7 @@ export const EMPTY_FILTERS = {
 };
 
 const ARRAY_KEYS = [
-  'genres', 'parent_genres', 'lengths', 'languages',
+  'genres', 'parent_genres', 'lengths', 'languages', 'countries',
   'themes', 'targets', 'actions', 'moral_frames',
   'facet_groups', 'facet_subdims',
   ...SCALAR_KEYS,

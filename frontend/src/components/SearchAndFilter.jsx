@@ -7,6 +7,7 @@ import ThemeFacetTree from './ThemeFacetTree';
 import ScalarFacetGroups from './ScalarFacetGroups';
 import FilterChips from './FilterChips';
 import FilterSection from './FilterSection';
+import CountryFilter from './CountryFilter';
 import InfoTip from './InfoTip';
 
 const DIM_KEYS = ['themes', 'targets', 'actions', 'moral_frames'];
@@ -83,6 +84,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
     if (filters.has_analysis) p.has_analysis = 'true';
     if (filters.on_spotify) p.on_spotify = 'true';
     if (filters.languages.length) p.languages = filters.languages;
+    if (filters.countries.length) p.countries = filters.countries;
     DIM_KEYS.forEach(k => { if (filters[k].length) p[k] = filters[k]; });
     if (filters.facet_groups.length) p.facet_groups = filters.facet_groups;
     if (filters.facet_subdims.length) p.facet_subdims = filters.facet_subdims;
@@ -128,6 +130,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
         genre_tree: data.genre_tree, year_range: data.year_range,
         languages: data.languages, length_buckets: data.length_buckets,
         availability: data.availability, tempo_range: data.tempo_range,
+        countries: data.countries, no_country: data.no_country,
       });
       setFacets(data.facets || {});
       setScalarFacets(data.scalar_facets || {});
@@ -280,6 +283,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
     if (filters.has_analysis) list.push({ key: 'has_analysis:', label: 'Has analysis' });
     if (filters.on_spotify) list.push({ key: 'on_spotify:', label: 'On Spotify' });
     filters.languages.forEach(l => list.push({ key: `language:${l}`, label: l }));
+    filters.countries.forEach(c => list.push({ key: `country:${c}`, label: c }));
     filters.facet_subdims.forEach(v => {
       const [dk, id] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
       list.push({ key: `subdim:${v}`, label: facetLabelMaps.subdims[dk]?.[id] || id });
@@ -319,6 +323,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
     if (type === 'genre') return toggleInArray('genres', value, false);
     if (type === 'length') return toggleInArray('lengths', value, false);
     if (type === 'language') return toggleInArray('languages', value, false);
+    if (type === 'country') return toggleInArray('countries', value, false);
     if (['has_youtube', 'has_analysis', 'on_spotify'].includes(type)) return setScalar(type, false);
     if (type === 'subdim') {
       const [dk, id] = [value.slice(0, value.indexOf(':')), value.slice(value.indexOf(':') + 1)];
@@ -474,6 +479,17 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
               );
             })}
           </div>
+        </FilterSection>
+      )}
+
+      {(filterOptions.countries?.length > 0 || filters.countries.length > 0) && (
+        <FilterSection title="Country" hint="Where the artists are from. A song counts if any of its artists is from a ticked country." count={filters.countries.length}>
+          <CountryFilter
+            options={filterOptions.countries}
+            noCountry={filterOptions.no_country}
+            selected={filters.countries}
+            onToggle={(value, checked) => toggleInArray('countries', value, checked)}
+          />
         </FilterSection>
       )}
     </div>

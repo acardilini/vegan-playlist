@@ -51,6 +51,14 @@ function buildWhere(filters, { exclude = null, startIndex = 1 } = {}) {
   if (inc('language') && asList(filters.languages).length) {
     where.push(`s.language && $${idx}::text[]`); params.push(asList(filters.languages)); idx++;
   }
+  // The country of any credited artist (artists only hold countries the curator has confirmed). EXISTS, not a join, so a
+  // song with several artists is counted once and the search's own artist join is left alone.
+  const countries = asList(filters.countries).filter((c) => typeof c === 'string');
+  if (inc('country') && countries.length) {
+    where.push(`EXISTS (SELECT 1 FROM song_artists csa JOIN artists ca ON ca.id = csa.artist_id
+      WHERE csa.song_id = s.id AND ca.country = ANY($${idx}::text[]))`);
+    params.push(countries); idx++;
+  }
   if (inc('analysis')) {
     const sel = {
       codes: {

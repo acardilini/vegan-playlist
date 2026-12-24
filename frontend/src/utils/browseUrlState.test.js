@@ -80,3 +80,11 @@ test('browseHref encodes values with & or spaces and they decode unchanged', () 
   const { filters } = readFilterState(new URLSearchParams(href.slice(2)));
   assert.deepEqual(filters.targets, ['a&b c=d']);
 });
+
+test('countries survive a state -> URL -> state round trip and count as browse params', () => {
+  const filters = { ...structuredClone(EMPTY_FILTERS), countries: ['United States', 'Bosnia & Herzegovina'] };
+  const params = applyFilterState(new URLSearchParams(), { searchQuery: '', filters });
+  assert.deepEqual(readFilterState(new URLSearchParams(params.toString())).filters.countries, ['United States', 'Bosnia & Herzegovina']);
+  assert.equal(hasBrowseParams(params), true);
+  assert.deepEqual(EMPTY_FILTERS.countries, []);
+});

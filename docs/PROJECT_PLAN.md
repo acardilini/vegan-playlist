@@ -518,6 +518,7 @@ Spec `docs/superpowers/specs/2026-12-10-explore-data-sketchbook-design.md`; hand
 ## Backlog / Deferred (YAGNI)
 
 - **Before the next website update (curator, 2026-12-23):** replace the Explore > Data card image (out of date), redesign the artist pages (clean, tight, minimalist), tighten the home page song cards (cover image to the top and side edges), and possibly design a logo. Details in `PROJECT_STATE.md` Next Tasks.
+- **From the home page review (curator, 2026-12-24):** ☑ header gap, edge-to-edge and sideways song cards, country filter, filter heading +/−, test songs removed locally (merged and pushed 2026-12-24; the live database still needs a publish). The logo is the curator's to do. See `docs/design/2026-12-24-home-page-review/index.html`.
 
 Items intentionally deferred until needed (from the PRD and the Session 0.1
 [Feature Inventory](./FEATURE_INVENTORY.md)). Nothing here is built until it earns its place.

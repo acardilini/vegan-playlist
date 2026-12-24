@@ -197,3 +197,22 @@ test('joinSql emits the audio join under its own alias from the latest-OK-row su
   assert.ok(s.includes("audio_status = 'OK'"), 'only usable rows');
   assert.equal(b.joinSql({ audio: false }), '');
 });
+
+test('countries match any credited artist from any of the chosen countries', () => {
+  const r = b.buildWhere({ countries: ['Iceland', 'Fiji'] });
+  const clause = r.where.find(c => c.includes('.country'));
+  assert.ok(clause, 'a country clause is emitted');
+  assert.ok(clause.startsWith('EXISTS'), 'a song with several artists is matched once');
+  assert.ok(clause.includes('ANY($1::text[])'));
+  assert.deepEqual(r.params, [['Iceland', 'Fiji']]);
+  assert.equal(r.nextIndex, 2);
+});
+
+test('a single country and a non-text value are handled', () => {
+  assert.deepEqual(b.buildWhere({ countries: 'Iceland' }).params, [['Iceland']]);
+  assert.deepEqual(b.buildWhere({ countries: [{ a: 'b' }] }).where, []);
+});
+
+test('the country group can be excluded for its own counts', () => {
+  assert.deepEqual(b.buildWhere({ countries: ['Iceland'] }, { exclude: 'country' }).where, []);
+});

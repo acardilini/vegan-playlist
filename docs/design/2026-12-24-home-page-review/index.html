@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home page review</title>
+<meta name="claude:search" content="A design review of the home page of a song database. It compares screenshots of the current page with a trial of proposed changes on phone and desktop, mocks up a country filter and three logo ideas, and ends with a short list of decisions.">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Public+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column; screenshot pairs sit in grids that stack on a phone. */
+:root {
+  --bg: oklch(0.985 0.004 60);
+  --panel: oklch(0.955 0.008 60);
+  --line: oklch(0.87 0.012 60);
+  --text: oklch(0.22 0.014 60);
+  --soft: oklch(0.45 0.016 60);
+  --ember: oklch(0.55 0.16 40);
+  --moss: oklch(0.48 0.13 145);
+  --display: "Manrope", "Segoe UI", sans-serif;
+  --body: "Public Sans", "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: oklch(0.16 0.012 60); --panel: oklch(0.205 0.013 60); --line: oklch(0.34 0.014 60);
+    --text: oklch(0.96 0.006 60); --soft: oklch(0.76 0.012 60);
+    --ember: oklch(0.72 0.15 40); --moss: oklch(0.72 0.15 145);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: oklch(0.16 0.012 60); --panel: oklch(0.205 0.013 60); --line: oklch(0.34 0.014 60);
+  --text: oklch(0.96 0.006 60); --soft: oklch(0.76 0.012 60);
+  --ember: oklch(0.72 0.15 40); --moss: oklch(0.72 0.15 145);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 400 1rem/1.6 var(--body); }
+.page { max-width: 1040px; margin: 0 auto; padding: 32px 20px 64px; display: flex; flex-direction: column; gap: 48px; }
+h1, h2, h3 { font-family: var(--display); line-height: 1.2; margin: 0; text-wrap: balance; }
+h1 { font-size: 2rem; font-weight: 800; }
+h2 { font-size: 1.4rem; font-weight: 700; }
+h3 { font-size: 1.05rem; font-weight: 700; }
+p, ul, ol { margin: 0; max-width: 68ch; }
+ul, ol { padding-left: 1.2em; }
+li + li { margin-top: 4px; }
+a { color: var(--ember); }
+section { display: flex; flex-direction: column; gap: 14px; }
+.soft { color: var(--soft); }
+.tag { font: 600 0.75rem/1 var(--body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--moss); }
+.alert { border: 1px solid var(--ember); border-left-width: 6px; border-radius: 10px; padding: 16px 18px; background: var(--panel); display: flex; flex-direction: column; gap: 8px; }
+figure { margin: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; }
+figcaption { font-size: 0.875rem; color: var(--soft); }
+figcaption strong { color: var(--text); }
+.phones { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 14px; }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; align-items: start; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; min-width: 420px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 7px 18px 7px 0; border-bottom: 1px solid var(--line); }
+th { font: 600 0.8rem/1.3 var(--body); color: var(--soft); }
+td.n, th.n { text-align: right; }
+
+/* Mock-ups of the site itself: always the site's dark colours. */
+.site { --s-bg: oklch(0.16 0.012 60); --s-panel: oklch(0.205 0.013 60); --s-line: oklch(0.34 0.014 60); --s-text: oklch(0.96 0.006 60); --s-soft: oklch(0.76 0.012 60); --s-muted: oklch(0.64 0.014 60); --s-ember: oklch(0.72 0.15 40); --s-moss: oklch(0.72 0.15 145);
+  background: var(--s-bg); color: var(--s-text); border: 1px solid var(--s-line); border-radius: 12px; }
+.filter { padding: 16px 18px; width: 100%; max-width: 280px; font-size: 0.875rem; }
+.filter .head { display: flex; justify-content: space-between; font-weight: 600; padding: 10px 0; border-top: 1px solid var(--s-line); }
+.filter .head:first-child { border-top: 0; padding-top: 0; }
+.filter label { display: flex; gap: 8px; align-items: center; padding: 2px 0; }
+.filter label span { color: var(--s-muted); font-size: 0.8rem; }
+.filter input { accent-color: var(--s-ember); }
+.filter .more { color: var(--s-ember); padding: 4px 0; }
+.filter .note { color: var(--s-muted); font-size: 0.8rem; padding-bottom: 6px; }
+
+.logos { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 16px; }
+.logo { display: flex; flex-direction: column; gap: 10px; }
+.mock { padding: 14px 16px; display: flex; flex-direction: column; gap: 14px; }
+.bar { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--s-line); padding-bottom: 12px; }
+.word { font: 800 1.1rem/1 var(--display); white-space: nowrap; }
+.phonebar { justify-content: space-between; gap: 6px; font-size: 0.8rem; color: var(--s-soft); white-space: nowrap; }
+.small { display: flex; align-items: center; gap: 12px; color: var(--s-muted); font-size: 0.75rem; }
+svg { flex: none; }
+.moss { fill: var(--s-moss); }
+.ember { fill: var(--s-ember); }
+.ring { fill: none; stroke: var(--s-ember); stroke-width: 3; }
+.cut { stroke: var(--s-bg); stroke-width: 1.8; stroke-linecap: round; fill: none; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark-a" viewBox="0 0 32 32">
+    <path class="moss" d="M6 4C18 5 27 10 29.5 16C27 22 18 27 6 28C9.800 20 9.800 12 6 4Z"/>
+    <path class="cut" d="M11 16H22"/>
+  </symbol>
+  <symbol id="mark-b" viewBox="0 0 32 32">
+    <rect class="ember" x="3" y="18" width="6" height="11" rx="3"/>
+    <rect class="ember" x="13" y="13" width="6" height="16" rx="3"/>
+    <rect class="ember" x="23" y="21" width="6" height="8" rx="3"/>
+    <path class="moss" d="M15.200 11C8.500 11 6 7 6 3C11.500 3 15.200 6 15.200 11Z"/>
+    <path class="moss" d="M16.800 11C16.800 6 20.500 3 26 3C26 7 23.500 11 16.800 11Z"/>
+  </symbol>
+  <symbol id="mark-c" viewBox="0 0 32 32">
+    <circle class="ring" cx="16" cy="16" r="13.500"/>
+    <path class="moss" d="M16 7.500C22.800 11 22.800 20 16 24.500C9.200 20 9.200 11 16 7.500Z"/>
+    <path class="cut" d="M16 12V23"/>
+  </symbol>
+</svg>
+
+<main class="page">
+<header style="display:flex;flex-direction:column;gap:12px">
+  <h1>Home page review</h1>
+  <p>Your points about the gap, the cards, phones and the filter headings all check out. Phones are where the most space is lost: today the search box sits about three screens down.</p>
+  <p class="soft">The "proposed" screenshots are a trial of new styles applied to your local site in the browser. No site code has changed. Phone width is 390px and desktop is 1280px.</p>
+</header>
+
+<section class="alert" aria-labelledby="h-rows">
+  <h2 id="h-rows">Fix first: 24 test rows are on the live site</h2>
+  <p>The top of the home page says <strong>1,371 songs</strong> and the list below says <strong>1,347</strong>. The difference is 24 songs titled <code>(((</code> with no artist. The live site shows the same two totals.</p>
+  <p>They come from one automated test (<code>platformLinksConfirmExact.test.js</code>). Its clean-up only removes titles starting <code>ZZZPLX</code>, so each test run since 20 December left one behind. Six date from 23 December, when I was running the tests.</p>
+  <p>Visitors can't find them in the list, but the home page and Explore &gt; Data count them. The fix is to correct the test, delete the 24 rows here, and publish again. Deleting is permanent, so I'm waiting for your go-ahead.</p>
+</section>
+
+<section aria-labelledby="h-top">
+  <span class="tag">Small change</span>
+  <h2 id="h-top">1. The gap under the header</h2>
+  <p>The page adds 32px of space, then the heading block adds another 48px, so the heading starts 80px below the header. The extra side space also pushes the page 32px out of line with "The Vegan Playlist".</p>
+  <p>Proposed: 24px above the heading, the heading on two lines, and the three figures as a compact row underneath. The heading then lines up with the site name.</p>
+  <figure><img src="img/desk-now.png" alt="Desktop now: a large gap above a three-line heading, three tall figure boxes on the right, and inset cover art in each card."><figcaption><strong>Now.</strong> Cards start 428px down.</figcaption></figure>
+  <figure><img src="img/desk-new.png" alt="Desktop proposed: a two-line heading close to the header, figures in a compact row, and cover art running to the card edges."><figcaption><strong>Proposed.</strong> Cards start 333px down.</figcaption></figure>
+</section>
+
+<section aria-labelledby="h-cards">
+  <span class="tag">Medium change</span>
+  <h2 id="h-cards">2. Song cards</h2>
+  <ul>
+    <li>Cover art runs to the top and both sides, as in the desktop trial above.</li>
+    <li>Genre, year and length share one line, which removes a row.</li>
+    <li>On desktop the card height barely changes (392px to 385px at this width). The cover grows from 230px to about 274px in the space the padding used.</li>
+    <li>On screens under 600px the card turns sideways: a 96px cover on the left, details on the right.</li>
+  </ul>
+  <div class="phones">
+    <figure><img src="img/phone-now-top.png" alt="Phone now, top of page: a tall two-row menu, large gap, heading, figures, and the top of one very large card."><figcaption><strong>Now.</strong> Top of the page.</figcaption></figure>
+    <figure><img src="img/phone-new-top.png" alt="Phone proposed, top of page: compact menu, heading, figures and all four featured songs as short sideways cards."><figcaption><strong>Proposed.</strong> All four featured songs fit.</figcaption></figure>
+    <figure><img src="img/phone-now-list.png" alt="Phone now, results list: fewer than two large cards per screen."><figcaption><strong>Now.</strong> The song list.</figcaption></figure>
+    <figure><img src="img/phone-new-list.png" alt="Phone proposed, results list: about seven sideways cards per screen."><figcaption><strong>Proposed.</strong> About seven songs a screen.</figcaption></figure>
+  </div>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>On a 390px phone</th><th class="n">Now</th><th class="n">Proposed</th></tr></thead>
+      <tbody>
+        <tr><td>Header height</td><td class="n">151px</td><td class="n">75px</td></tr>
+        <tr><td>Heading starts</td><td class="n">215px</td><td class="n">91px</td></tr>
+        <tr><td>Height of one song card</td><td class="n">about 400px</td><td class="n">96px</td></tr>
+        <tr><td>Search box, from the top</td><td class="n">2,519px</td><td class="n">904px</td></tr>
+        <tr><td>Whole page, 20 songs listed</td><td class="n">11,646px</td><td class="n">3,476px</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>The trial hides the mood tag on phones, because it would cover most of a 96px cover. Before building I would also tidy the third line for songs with no genre, and put the search box and Filters button on one row.</p>
+</section>
+
+<section aria-labelledby="h-filter">
+  <span class="tag">Small change</span>
+  <h2 id="h-filter">3. The plus and minus beside filter headings</h2>
+  <p>This is a styling fault. During the 20 December accessibility work, the wrapper that holds each heading's hover help was set to shrink to the width of the word, so the heading can't stretch across the panel. One style rule fixes every heading, on desktop and in the phone filter drawer.</p>
+  <div class="pair">
+    <figure><img src="img/side-now.png" alt="Filter panel now: the minus sits against the word Genre and the plus against Themes."><figcaption><strong>Now.</strong></figcaption></figure>
+    <figure><img src="img/side-new.png" alt="Filter panel fixed: plus and minus aligned to the right edge."><figcaption><strong>Fixed.</strong></figcaption></figure>
+  </div>
+</section>
+
+<section aria-labelledby="h-country">
+  <span class="tag">Medium change</span>
+  <h2 id="h-country">4. Filter by country</h2>
+  <div class="pair">
+    <div class="site filter" role="img" aria-label="Mock-up of a Country filter section listing countries with song counts.">
+      <div class="head"><span>Language</span><span>+</span></div>
+      <div class="head"><span>Country</span><span>−</span></div>
+      <label><input type="checkbox" tabindex="-1">United States <span>(276)</span></label>
+      <label><input type="checkbox" tabindex="-1">United Kingdom <span>(181)</span></label>
+      <label><input type="checkbox" tabindex="-1">Australia <span>(58)</span></label>
+      <label><input type="checkbox" tabindex="-1">Canada <span>(42)</span></label>
+      <label><input type="checkbox" tabindex="-1">Spain <span>(36)</span></label>
+      <label><input type="checkbox" tabindex="-1">Germany <span>(35)</span></label>
+      <div class="more">Show 24 more</div>
+      <div class="note">588 songs have no country yet.</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <p>It works like the other filters: tick one or more, see counts, remove it from the chips, and share the link.</p>
+      <p>A song matches if any of its artists is from that country. It uses only countries you have confirmed.</p>
+      <p>Today that covers 759 of the 1,347 listed songs (56%) and 30 countries. Confirming more in Admin &gt; Artists &gt; Review countries raises it, and the filter grows with no further work.</p>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="h-logo">
+  <span class="tag">Your choice</span>
+  <h2 id="h-logo">5. A logo</h2>
+  <p>A mark would sit beside the name on desktop and could replace the name on phones, so the whole header fits on one row. These are rough starting points in the site's two accent colours.</p>
+  <div class="logos">
+    <div class="logo">
+      <h3>A. Leaf play</h3>
+      <div class="site mock">
+        <div class="bar"><svg width="28" height="28"><use href="#mark-a"/></svg><span class="word">The Vegan Playlist</span></div>
+        <div class="bar phonebar"><svg width="28" height="28" role="img" aria-label="Home"><use href="#mark-a"/></svg><span>Artists</span><span>My playlist</span><span>Explore</span><span>About</span></div>
+        <div class="small"><svg width="16" height="16"><use href="#mark-a"/></svg>browser tab size</div>
+      </div>
+      <p>A leaf that reads as a play button. Clearest when tiny. A play shape can suggest the site plays music itself, which it doesn't.</p>
+    </div>
+    <div class="logo">
+      <h3>B. Sprouting bars</h3>
+      <div class="site mock">
+        <div class="bar"><svg width="28" height="28"><use href="#mark-b"/></svg><span class="word">The Vegan Playlist</span></div>
+        <div class="bar phonebar"><svg width="28" height="28" role="img" aria-label="Home"><use href="#mark-b"/></svg><span>Artists</span><span>My playlist</span><span>Explore</span><span>About</span></div>
+        <div class="small"><svg width="16" height="16"><use href="#mark-b"/></svg>browser tab size</div>
+      </div>
+      <p>Sound levels with a seedling. Says music and plants without promising playback. Busier when tiny.</p>
+    </div>
+    <div class="logo">
+      <h3>C. Leaf record</h3>
+      <div class="site mock">
+        <div class="bar"><svg width="28" height="28"><use href="#mark-c"/></svg><span class="word">The Vegan Playlist</span></div>
+        <div class="bar phonebar"><svg width="28" height="28" role="img" aria-label="Home"><use href="#mark-c"/></svg><span>Artists</span><span>My playlist</span><span>Explore</span><span>About</span></div>
+        <div class="small"><svg width="16" height="16"><use href="#mark-c"/></svg>browser tab size</div>
+      </div>
+      <p>A record with a leaf label. Calm and balanced, and the least distinctive of the three.</p>
+    </div>
+  </div>
+  <p>My pick is A for how well it holds up small. Choose B if the play shape bothers you, or keep the name alone for now.</p>
+</section>
+
+<section aria-labelledby="h-decide">
+  <h2 id="h-decide">Decisions for you</h2>
+  <ol>
+    <li>Delete the 24 test rows and fix the test?</li>
+    <li>Build the header, heading and card changes as shown?</li>
+    <li>Mood tag on phone cards: leave it off (my pick), or add it to the third line?</li>
+    <li>Search on phones: keep the current order, now about one screen down (my pick), or also put a search box under the heading?</li>
+    <li>Logo: A, B, C, or name only for now?</li>
+  </ol>
+  <p class="soft">Suggested order: test rows, filter headings, header and cards, country filter, then the logo. The artist page review follows.</p>
+</section>
+</main>
+</body>
+</html>
