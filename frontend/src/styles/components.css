@@ -1842,10 +1842,13 @@
   text-align: center;
 }
 
+/* At least 380px, taller when the name and figures need it (phones): a fixed height cut names off. */
 .artist-hero-cover {
   position: relative;
   width: 100%;
-  height: 380px;
+  min-height: 380px;
+  display: flex;
+  flex-direction: column;
   border-radius: var(--radius-md);
   overflow: hidden;
   background: repeating-linear-gradient(
@@ -1866,14 +1869,21 @@
 }
 
 .artist-hero-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
   padding: var(--space-4) var(--space-5);
   display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   justify-content: space-between;
+  gap: var(--space-2);
   z-index: 2;
+}
+
+.artist-hero-top .header-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-left: auto;
 }
 
 .overlay-btn {
@@ -1900,10 +1910,8 @@
 }
 
 .artist-hero-scrim {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
+  position: relative;
+  margin-top: auto;
   padding: var(--space-8) var(--space-5) var(--space-5);
   display: flex;
   flex-direction: column;
