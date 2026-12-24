@@ -5,7 +5,7 @@ const path = require('node:path');
 const express = require('express');
 
 // Hashed asset files never change under the same name, so they may be cached for a year. Everything else (index.html,
-// vite.svg) is revalidated: a deploy must not leave a visitor with a stale page pointing at deleted hashed files.
+// favicon.svg) is revalidated: a deploy must not leave a visitor with a stale page pointing at deleted hashed files.
 const IMMUTABLE = 'public, max-age=31536000, immutable';
 const REVALIDATE = 'no-cache';
 

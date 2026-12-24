@@ -31,6 +31,12 @@
   --accent-moss-60: oklch(0.72 0.15 145); /* secondary accent */
   --accent-moss-80: oklch(0.88 0.09 145);
 
+  /* Logo — the mark's own approved colours (docs/brand_logo_assets/). Softer than the
+     interface accents on purpose: do not swap the accent tokens in. */
+  --logo-ink: #f5f0e8;
+  --logo-ember: #e88c5a;
+  --logo-moss: #77b887;
+
   /* Semantic */
   --color-danger: oklch(0.68 0.16 25);
   --color-warning: oklch(0.80 0.14 85);

@@ -4,6 +4,7 @@ import './styles/explore-words.css'
 import './styles/explore-world.css'
 import { BrowserRouter as Router, Routes, Route, Link, Navigate, useParams, useLocation } from 'react-router-dom';
 import NavigationMenu from './components/NavigationMenu';
+import BrandMark from './components/BrandMark';
 import SkipLink from './components/SkipLink';
 import PlaylistStatus from './components/PlaylistStatus';
 import SuggestNudge from './components/SuggestNudge';
@@ -126,7 +127,7 @@ function AppShell() {
       <PlaylistStatus />
       <header className="app-header">
         <div className="header-content">
-          <Link to="/" className="site-title">The Vegan Playlist</Link>
+          <Link to="/" className="site-title"><BrandMark />The Vegan Playlist</Link>
           <NavigationMenu />
         </div>
       </header>
