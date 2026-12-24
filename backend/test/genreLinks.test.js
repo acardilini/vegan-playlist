@@ -43,6 +43,7 @@ before(async () => {
   await mkSong(punks, 'from the artist', null);
   await mkSong(metal, 'death metal', 'death metal');
   await mkSong(plain, 'no genre', null);
+  await mkSong(plain, 'unlisted genre', 'zzzglk unlisted');
   const app = createApp({ limits: { general: { max: 100000 } } });
   server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   base = `http://127.0.0.1:${server.address().port}`;
@@ -69,8 +70,8 @@ test('once a genre inside the family is listed, the listed genres decide', async
   assert.deepStrictEqual(await songs('parent_genres=punk&genres=pop%20punk'), ['own pop punk']);
 });
 
-test('the "other" family does not take in songs with no genre at all, and an unknown family matches nothing', async () => {
-  assert.deepStrictEqual(await songs('parent_genres=other'), []);
+test('the "other" family is every unlisted genre but not "no genre", and an unknown family matches nothing', async () => {
+  assert.deepStrictEqual(await songs('parent_genres=other'), ['unlisted genre']);
   assert.deepStrictEqual(await songs('parent_genres=zzz%20nothing'), []);
 });
 

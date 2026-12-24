@@ -62,6 +62,14 @@ test('genreFilterClause builds an ANY clause with a lowercased list', () => {
   assert.deepEqual(r.params, [['metalcore', 'pop punk']]);
 });
 
+// Asking the database which family each song's genre files under took over 20 s on the live server.
+test('a family named alone is asked for as a plain list of its genres, not worked out song by song', () => {
+  const r = g.genreFilterClause([], 1, ['punk']);
+  assert.equal(r.clause, `${g.EFFECTIVE_GENRE_EXPR} = ANY($1::text[])`);
+  assert.ok(r.params[0].includes('punk') && r.params[0].includes('hardcore punk'));
+  assert.ok(!r.params[0].includes('death metal'));
+});
+
 test('genreFilterClause returns null for empty input', () => {
   assert.equal(g.genreFilterClause([], 1), null);
   assert.equal(g.genreFilterClause(undefined, 1), null);

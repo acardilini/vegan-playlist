@@ -102,23 +102,29 @@ function bareFamilies(families, genres) {
   return [...new Set(textValues(families))].filter(f => !listed.has(f));
 }
 
+const KNOWN_GENRES = [...new Set([...Object.keys(GENRE_HIERARCHY), ...Object.values(GENRE_HIERARCHY).flat()])];
+
 // Songs whose effective genre is one of `genres`, or files under one of the `families` named without any of them.
+// Such a family becomes the list of every genre filed under it, so it costs the same as ticking its box: working out
+// each song's family in the query took over 20 s on the live server.
 function genreFilterClause(genres, startIndex, families) {
   const list = textValues(genres);
-  const bare = bareFamilies(families, list);
+  const bare = new Set(bareFamilies(families, list));
+  const wanted = [...list, ...KNOWN_GENRES.filter(g => bare.has(getParentGenre(g)))];
   const clauses = [];
   const params = [];
-  if (list.length) {
-    params.push(list);
+  if (wanted.length) {
+    params.push(wanted);
     clauses.push(`${EFFECTIVE_GENRE_EXPR} = ANY($${startIndex}::text[])`);
   }
-  if (bare.length) {
-    params.push(bare);
-    // parentSql answers 'other' for no genre at all, which is not a genre of that family.
+  if (bare.has('other')) {
+    // 'other' is also every genre the hierarchy does not list. A song with no genre at all is not one of them.
+    params.push(KNOWN_GENRES);
     clauses.push(`(NULLIF(${EFFECTIVE_GENRE_EXPR}, '') IS NOT NULL
-      AND ${parentSql(EFFECTIVE_GENRE_EXPR)} = ANY($${startIndex + params.length - 1}::text[]))`);
+      AND ${EFFECTIVE_GENRE_EXPR} <> ALL($${startIndex + params.length - 1}::text[]))`);
   }
-  if (!clauses.length) return null;
+  // A family nothing files under matches nothing, rather than not filtering at all.
+  if (!clauses.length) return bare.size ? { clause: 'FALSE', params } : null;
   return { clause: clauses.length > 1 ? `(${clauses.join(' OR ')})` : clauses[0], params };
 }
 
