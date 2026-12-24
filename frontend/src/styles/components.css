@@ -1912,7 +1912,8 @@
   justify-content: flex-end;
 }
 
-.suggest-form { max-width: 40rem; }
+.suggest-form { max-width: 40rem; margin-inline: auto; }
+.suggest-done { text-align: center; }
 .suggest-form .input, .suggest-form .textarea { width: 100%; box-sizing: border-box; min-height: 44px; }
 .suggest-form .btn { min-height: 44px; }
 /* The honeypot: out of sight and out of the tab order, but still in the page for a bot to find. */

@@ -134,7 +134,7 @@ function SuggestPage() {
     return (
       <div className="page-container">
         <div className="page-header"><h1>Thank you</h1><p role="status">Thanks, we'll take a look.</p></div>
-        <p><Link to="/">Back to the home page</Link></p>
+        <p className="suggest-done"><Link to="/">Back to the home page</Link></p>
       </div>
     );
   }
