@@ -19,8 +19,9 @@ services:
         value: 0.0.0.0
       - key: SERVE_FRONTEND
         value: "true"
+      # How many relays stand between a visitor and the server; the rate limits count whoever is behind them.
       - key: TRUST_PROXY
-        value: "1"
+        value: "2"
       - key: DB_SSL
         value: private
       - key: DB_STATEMENT_TIMEOUT_MS
