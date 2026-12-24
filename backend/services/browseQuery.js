@@ -12,6 +12,7 @@ const audioAnalysis = require('./audioAnalysis');
 //   nextIndex    the next free $n, for a caller that adds LIMIT / OFFSET
 //   extraJoins   the joins the filters need, on top of the fixed `songs s`, `albums al`, `song_artists sart` and
 //                `artists a` that both routes always include
+//   filtered     true when the search text or any filter narrows the results
 function liveSearchParts(query) {
   const bw = browse.buildWhere(query, { startIndex: 1 });
   const where = [`s.status = 'included' AND s.published = true`, ...bw.where];
@@ -26,6 +27,7 @@ function liveSearchParts(query) {
     params: [...bw.params],
     nextIndex: bw.nextIndex,
     extraJoins: `${effectiveGenreJoin} ${facetJoin}`,
+    filtered: bw.where.length > 0,
   };
 }
 

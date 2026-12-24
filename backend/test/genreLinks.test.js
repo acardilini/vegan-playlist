@@ -58,8 +58,6 @@ const PUNK = ['from the artist', 'own hardcore punk', 'own pop punk'];
 
 test('a family named alone keeps every song filed under it, whatever its case or where the genre comes from', async () => {
   assert.deepStrictEqual(await songs('parent_genres=punk'), PUNK);
-  // The page offers Add all / Open all only when the server says a filter was applied.
-  assert.deepStrictEqual((await get(`/api/spotify/search?parent_genres=punk`)).filters_applied.parent_genres, ['punk']);
 });
 
 test('a family named alone and a genre of another family add up', async () => {

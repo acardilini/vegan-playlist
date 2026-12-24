@@ -114,21 +114,6 @@ function FeaturedSongs() {
   );
 }
 
-// True only when a filter value is genuinely active (empty arrays, empty
-// strings, default sort, and blank year_range objects don't count)
-function isActiveFilterValue(value) {
-  if (!value || value === 'year') return false;
-  if (Array.isArray(value)) return value.length > 0;
-  if (typeof value === 'object') return Object.values(value).some(Boolean);
-  return true;
-}
-
-// True when the results are a search or filter (not the whole collection): the heading then reads "N songs found"
-// and the Add all / Open all buttons are offered.
-function isFilteredResults(results) {
-  return Boolean(results?.filters_applied?.query) || Object.values(results?.filters_applied || {}).some(isActiveFilterValue);
-}
-
 function SearchSection({ initialSearchQuery = '' }) {
   const text = useSiteText();
   const [searchResults, setSearchResults] = useState(null);
@@ -202,7 +187,8 @@ function SearchSection({ initialSearchQuery = '' }) {
               {!loading && !error && searchResults && searchResults.songs?.length > 0 && (
                 <div className="search-results-container">
                   <h3>
-                    {isFilteredResults(searchResults) ? (
+                    {/* `filtered`: the server says whether the search or any filter narrowed the list. */}
+                    {searchResults.filtered ? (
                       <>
                         {searchResults.pagination.total} songs found
                         {searchResults.filters_applied?.query && (
@@ -214,7 +200,7 @@ function SearchSection({ initialSearchQuery = '' }) {
                     )}
                   </h3>
 
-                  {isFilteredResults(searchResults) && searchResults.exportQuery !== undefined && (
+                  {searchResults.filtered && searchResults.exportQuery !== undefined && (
                     <BrowseBulkActions key={searchResults.exportQuery} total={searchResults.pagination.total} exportQuery={searchResults.exportQuery} />
                   )}
 

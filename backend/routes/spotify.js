@@ -308,10 +308,10 @@ router.get('/search', async (req, res) => {
         total,
         pages: Math.ceil(total / limit)
       },
+      filtered: parts.filtered,
       filters_applied: {
         query: q || null,
         genres: req.query.genres ? (Array.isArray(req.query.genres) ? req.query.genres : [req.query.genres]) : null,
-        parent_genres: req.query.parent_genres ? [].concat(req.query.parent_genres) : null,
         year_range: { from: req.query.year_from || null, to: req.query.year_to || null },
         sort_by
       }

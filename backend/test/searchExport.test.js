@@ -125,3 +125,15 @@ test('a bad filter value is answered like /search does, with no details field', 
   assert.ok(e.status === 200 || e.status === 400 || e.status === 500);
   assert.ok(!('details' in (e.json || {})));
 });
+
+// The page offers Add all / Open all only when the search is narrowed, so the server says whether anything narrowed it.
+test('/search says whether anything is narrowing the results, whichever filter it is', async () => {
+  const filtered = async (qs) => (await get(`/api/spotify/search?limit=1&${qs}`)).json.filtered;
+  assert.strictEqual(await filtered(''), false);
+  assert.strictEqual(await filtered('sort_by=title&dir=asc&page=2'), false);
+  for (const qs of [
+    `q=${P}`, 'genres=punk', 'parent_genres=punk', 'year_from=1990', 'year_to=1990', 'lengths=short', 'languages=English',
+    'countries=Australia', 'on_spotify=true', 'has_youtube=true', 'has_analysis=true', 'themes=anything',
+    'perspective=CRITIC_PHILOSOPHER', 'musical_mood=DARK_OMINOUS', 'tempo_from=100', 'tempo_to=100',
+  ]) assert.strictEqual(await filtered(qs), true, qs);
+});
