@@ -143,7 +143,7 @@ test('the hint says why a link or a year is refused, which used to switch Send o
 
 test('the hint points at the spam check when only that is left, and is empty once Send is on', () => {
   const full = f({ title: 'a', artist_name: 'b' });
-  assert.equal(sendHint(full, { ...opts, checked: false }), 'Waiting for the spam check above. If it stays like this, reload the page.');
+  assert.equal(sendHint(full, { ...opts, checked: false }), 'Waiting for the spam check above. If it shows a box to tick, tick it. If it stays like this, reload the page.');
   assert.equal(sendHint(full, opts), '');
 });
 

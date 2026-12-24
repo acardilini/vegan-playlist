@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import useSuggestionsStatus from './useSuggestionsStatus';
 
-// The "something to tell us?" box on a song or artist page. Shown only while suggestions are open; the button opens the
+// The quiet "something to tell us?" line at the end of a song or artist page. Shown only while suggestions are open; the button opens the
 // Suggest page pointed at this song or artist, where the visitor picks what to say.
 function SuggestCorrection({ type, id }) {
   const status = useSuggestionsStatus();
@@ -9,7 +9,7 @@ function SuggestCorrection({ type, id }) {
   return (
     <div className="suggest-correction">
       <p>Spotted a mistake or have something to share about this {type}?</p>
-      <Link className="btn btn-primary" to={`/suggest?${type}=${Number(id)}`} aria-label={`Tell us about this ${type}`}>Tell us</Link>
+      <Link className="btn btn-secondary btn-sm" to={`/suggest?${type}=${Number(id)}`} aria-label={`Tell us about this ${type}`}>Tell us</Link>
     </div>
   );
 }

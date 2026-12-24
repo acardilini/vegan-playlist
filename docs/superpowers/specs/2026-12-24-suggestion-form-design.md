@@ -13,7 +13,7 @@ First use of the open form showed four faults:
 
 ## Built
 
-- **Song and artist pages:** one bordered line, "Spotted a mistake or have something to share about this song?" (or artist), with a **Tell us** button to `/suggest?song=N` (or `?artist=N`). No reason is chosen for the visitor.
+- **Song and artist pages:** one quiet line (small muted text and a small outline button, the curator's choice after seeing a louder box), "Spotted a mistake or have something to share about this song?" (or artist), with a **Tell us** button to `/suggest?song=N` (or `?artist=N`). No reason is chosen for the visitor.
 - **Reasons for a song:** A detail on this page is wrong (which detail, what it should say) · A link doesn't work (which link, what is wrong with it) · This song doesn't fit the playlist (why) · Something interesting about this song (what it is).
 - **Reasons for an artist:** A detail on this page is wrong · Whether the band is vegan (which, and a link that shows it) · Something interesting about this artist.
 - **About line:** "About the song “Title” by Artist" or "About the artist Name". (The artist name was never shown before: the page read the wrong part of the reply.)

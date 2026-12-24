@@ -132,7 +132,7 @@ export const canSend = (form) => problems(form).length === 0;
 // `checked` = the spam check has passed and the form token has arrived; `labelFor` gives a box's visible label.
 export function sendHint(form, { checked = false, labelFor = (key) => key } = {}) {
   const found = problems(form);
-  if (found.length === 0) return checked ? '' : 'Waiting for the spam check above. If it stays like this, reload the page.';
+  if (found.length === 0) return checked ? '' : 'Waiting for the spam check above. If it shows a box to tick, tick it. If it stays like this, reload the page.';
   const has = (name) => found.some((p) => p.problem === name);
   const parts = [];
   const empty = found.filter((p) => p.problem === 'empty').map((p) => labelFor(p.key)).join(', ');

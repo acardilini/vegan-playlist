@@ -2142,6 +2142,7 @@ Newest first. Each entry: date · decision · why.
 
 Newest first. What actually happened each session.
 
+- **2026-12-24 (quieter line, fresh form)** - The "Tell us" line on song and artist pages is smaller and muted; the Suggest menu link opens a fresh form; the waiting message says to tick the spam check's box if it shows one.
 - **2026-12-24 (form centred, footer link)** - The suggestion form is centred in the page, and **Feedback on this page** on a song or artist page opens the form about that song or artist.
 - **2026-12-24 (suggestion form improved)** - One **Tell us** button on song and artist pages; clearer reasons (including "doesn't fit the playlist" and "something interesting"); a broken link now needs a short description; the About line names the song and artist (the artist name was missing before). No database change.
 - **2026-12-24 (suggestions opened)** - The curator set the Turnstile keys and signing secret in Render; `/suggest` is live. Their first test found Send staying off with no reason given (a link without `https://`, or an empty starred box, did this). The page now says why.

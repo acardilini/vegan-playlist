@@ -27,7 +27,7 @@ const EMPTY = { field: '', title: '', artist_name: '', album: '', release_year: 
 
 // Everything typed here is plain text: React shows it as text, the server stores it as text, and nothing is ever
 // rendered as markup. Two bot checks sit in front of Send: an invisible field a person never fills, and Cloudflare Turnstile.
-function SuggestPage() {
+function SuggestForm() {
   const status = useSuggestionsStatus();
   const text = useSiteText();
   const { search } = useLocation();
@@ -219,5 +219,13 @@ function SuggestPage() {
       </form>
     </div>
   );
+}
+// A fresh form for every visit by a link, the menu's "Suggest" included: without this the page kept the song or artist it
+// was first opened for. A jump to an anchor on the page (the skip link) is not a visit, so typed words are not lost.
+function SuggestPage() {
+  const { key, hash } = useLocation();
+  const [formKey, setFormKey] = useState(key);
+  if (!hash && formKey !== key) setFormKey(key);
+  return <SuggestForm key={formKey} />;
 }
 export default SuggestPage;
