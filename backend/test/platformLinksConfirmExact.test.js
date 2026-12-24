@@ -27,8 +27,11 @@ const link = (id, status, matchTitle, matchArtist, platform = 'apple_music') => 
   `INSERT INTO song_platform_links (song_id, platform, url, status, source, match_title, match_artist)
    VALUES ($1,$2,$3,$4,'search',$5,$6)`, [id, platform, `https://example.test/${platform}/${id}/${n++}`, status, matchTitle, matchArtist]);
 const status = async (id) => (await pool.query(`SELECT status FROM song_platform_links WHERE song_id=$1`, [id])).rows[0].status;
+// Songs are found by their fixture artist as well as by title: one fixture is titled '(((' on purpose, and a title-only
+// clean-up left a live, artist-less song behind on every run. Songs go first, while the artist link still finds them.
 async function clean() {
-  await pool.query(`DELETE FROM songs WHERE title LIKE 'ZZZPLX%'`);
+  await pool.query(`DELETE FROM songs WHERE title LIKE 'ZZZPLX%' OR id IN (
+    SELECT sa.song_id FROM song_artists sa JOIN artists a ON a.id = sa.artist_id WHERE a.name LIKE 'ZZZPLX%')`);
   await pool.query(`DELETE FROM artists WHERE name LIKE 'ZZZPLX%'`);
 }
 
@@ -115,4 +118,14 @@ test('the route requires the admin header and answers {confirmed, left} (service
     assert.strictEqual(bad.status, 500);
     assert.ok(!JSON.stringify(await bad.json()).includes('secret detail'));
   } finally { platformLinks.confirmExact = real; }
+});
+
+test('cleanup removes every fixture song, whatever its title', async () => {
+  const id = await mkSong('(((', 'ZZZPLX Cleanup Band');
+  try {
+    await clean();
+    assert.strictEqual((await pool.query('SELECT 1 FROM songs WHERE id = $1', [id])).rowCount, 0);
+  } finally {
+    await pool.query('DELETE FROM songs WHERE id = $1', [id]);
+  }
 });

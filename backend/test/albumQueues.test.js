@@ -22,9 +22,14 @@ async function mkSong({ title, status = 'included', album_id = null, language = 
 const inQueue = async (queue, id) =>
   (await curation.listCurationQueue(pool, { queue })).rows.some((r) => r.id === id);
 
+// One fixture album is named with spaces on purpose, so albums are also found through the fixture songs that used them.
+async function clean() {
+  const { rows } = await pool.query(`DELETE FROM songs WHERE title LIKE 'ZZZALB%' RETURNING album_id`);
+  await pool.query(`DELETE FROM albums WHERE name LIKE 'ZZZALB%' OR id = ANY($1::int[])`,
+    [rows.map((r) => r.album_id).filter(Boolean)]);
+}
 after(async () => {
-  await pool.query(`DELETE FROM songs WHERE title LIKE 'ZZZALB%'`);
-  await pool.query(`DELETE FROM albums WHERE name LIKE 'ZZZALB%'`);
+  await clean();
   await pool.end();
 });
 
@@ -107,4 +112,14 @@ test('saveAlbum rejects bad dates, a blank name, and unknown songs', async () =>
   }
   await assert.rejects(curation.saveAlbum(pool, id, { name: '   ' }), (e) => e.code === 'BAD_INPUT');
   await assert.rejects(curation.saveAlbum(pool, 999999999, { name: 'x' }), (e) => e.code === 'NOT_FOUND');
+});
+
+// Last on purpose: it runs the clean-up early.
+test('cleanup removes every fixture album, whatever its name', async () => {
+  const album = await mkAlbum({ name: '  ' });
+  await mkSong({ title: 'ZZZALB CleanupCheck', album_id: album });
+  await clean();
+  const left = (await pool.query(`SELECT 1 FROM albums WHERE id = $1`, [album])).rowCount;
+  await pool.query(`DELETE FROM albums WHERE id = $1`, [album]);
+  assert.strictEqual(left, 0);
 });
