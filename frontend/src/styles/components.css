@@ -2154,8 +2154,7 @@
 }
 /* label takes the row width and stays left; count sits at the right */
 .facet-dim-header > span:first-child { flex: 1; min-width: 0; }
-.facet-sub { margin: var(--space-1) 0 var(--space-2); }
-/* Nested left rails show the level nesting (sub-dimension rail takes its colour, inline) */
+/* A left rail sets a group's terms apart from the group row above them */
 .facet-rail {
   border-left: 2px solid var(--border-hairline);
   margin-left: var(--space-2);
@@ -2163,8 +2162,6 @@
 }
 /* Rows: bigger, left-aligned, level-distinct typography */
 .theme-facet-tree .filter-option .filter-label { font: var(--text-body-sm); }
-.facet-subdim .filter-label { font: inherit; font-weight: 600; }
-.facet-subdim-label { display: inline-flex; align-items: center; }
 .facet-group-label {
   text-transform: uppercase;
   letter-spacing: 0.05em;

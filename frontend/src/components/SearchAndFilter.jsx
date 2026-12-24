@@ -12,6 +12,7 @@ import InfoTip from './InfoTip';
 import FilterDrawer from './FilterDrawer';
 import useFilterDrawer from './useFilterDrawer';
 import { familiesAfterToggle } from '../utils/familyState';
+import { groupsFor } from '../utils/themeFacets';
 
 const DIM_KEYS = ['themes', 'targets', 'actions', 'moral_frames'];
 
@@ -160,14 +161,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
 
   const onToggleFacet = (dimKey, code, checked) => toggleInArray(dimKey, code, checked);
 
-  const findSub = (dimKey, subId) => (facets[dimKey]?.sub_dimensions || []).find(s => s.id === subId);
-  const findGroup = (dimKey, groupId) => {
-    for (const s of (facets[dimKey]?.sub_dimensions || [])) {
-      const g = s.groups.find(x => x.id === groupId);
-      if (g) return g;
-    }
-    return null;
-  };
+  const findGroup = (dimKey, groupId) => groupsFor(facets, dimKey).find(g => g.id === groupId) || null;
 
   const onToggleGroup = (dimKey, groupId, checked) => setFilters(prev => {
     const k = `${dimKey}:${groupId}`;
@@ -181,20 +175,6 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
     return { ...prev, facet_groups, [dimKey]: codes };
   });
 
-  const onToggleSubdim = (dimKey, subId, checked) => setFilters(prev => {
-    const k = `${dimKey}:${subId}`;
-    const facet_subdims = checked ? [...prev.facet_subdims, k] : prev.facet_subdims.filter(v => v !== k);
-    let facet_groups = prev.facet_groups, codes = prev[dimKey];
-    if (checked) {
-      const s = findSub(dimKey, subId);
-      const gKeys = s ? s.groups.map(g => `${dimKey}:${g.id}`) : [];
-      const cIds = s ? s.groups.flatMap(g => g.codes.map(c => c.code)) : [];
-      facet_groups = prev.facet_groups.filter(v => !gKeys.includes(v));
-      codes = prev[dimKey].filter(c => !cIds.includes(c));
-    }
-    return { ...prev, facet_subdims, facet_groups, [dimKey]: codes };
-  });
-
   const setScalar = (key, value) => setFilters(prev => ({ ...prev, [key]: value }));
   const toggleBool = (key) => setFilters(prev => ({ ...prev, [key]: !prev[key] }));
 
@@ -205,8 +185,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
     const m = {};
     DIM_KEYS.forEach(dim => {
       m[dim] = {};
-      (facets[dim]?.sub_dimensions || []).forEach(sub =>
-        sub.groups.forEach(gr => gr.codes.forEach(c => { m[dim][c.code] = c.label; })));
+      groupsFor(facets, dim).forEach(gr => gr.codes.forEach(c => { m[dim][c.code] = c.label; }));
     });
     return m;
   }, [facets]);
@@ -217,16 +196,13 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
     return m;
   }, [filterOptions]);
 
-  const facetLabelMaps = useMemo(() => {
-    const groups = {}, subdims = {};
+  const groupLabelMap = useMemo(() => {
+    const m = {};
     DIM_KEYS.forEach(dim => {
-      groups[dim] = {}; subdims[dim] = {};
-      (facets[dim]?.sub_dimensions || []).forEach(sub => {
-        subdims[dim][sub.id] = sub.label;
-        sub.groups.forEach(g => { groups[dim][g.id] = g.label; });
-      });
+      m[dim] = {};
+      groupsFor(facets, dim).forEach(g => { m[dim][g.id] = g.label; });
     });
-    return { groups, subdims };
+    return m;
   }, [facets]);
 
   const scalarLabelMap = useMemo(() => {
@@ -272,12 +248,12 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
     filters.languages.forEach(l => list.push({ key: `language:${l}`, label: l }));
     filters.countries.forEach(c => list.push({ key: `country:${c}`, label: c }));
     filters.facet_subdims.forEach(v => {
-      const [dk, id] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
-      list.push({ key: `subdim:${v}`, label: facetLabelMaps.subdims[dk]?.[id] || id });
+      // Only an old link can carry one: it names a level the filter no longer shows, so say it in words.
+      list.push({ key: `subdim:${v}`, label: v.slice(v.indexOf(':') + 1).replaceAll('_', ' ') });
     });
     filters.facet_groups.forEach(v => {
       const [dk, id] = [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)];
-      list.push({ key: `group:${v}`, label: facetLabelMaps.groups[dk]?.[id] || id });
+      list.push({ key: `group:${v}`, label: groupLabelMap[dk]?.[id] || id });
     });
     DIM_KEYS.forEach(dim => filters[dim].forEach(code =>
       list.push({ key: `${dim}:${code}`, label: codeLabelMap[dim]?.[code] || code })));
@@ -296,7 +272,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
       list.push({ key: 'tempo:', label });
     }
     return list;
-  }, [searchQuery, filters, filterOptions, lengthLabelMap, codeLabelMap, facetLabelMaps, scalarLabelMap, audioLabelMap]);
+  }, [searchQuery, filters, filterOptions, lengthLabelMap, codeLabelMap, groupLabelMap, scalarLabelMap, audioLabelMap]);
 
   const removeChip = (key) => {
     const [type, value] = [key.slice(0, key.indexOf(':')), key.slice(key.indexOf(':') + 1)];
@@ -312,10 +288,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
     if (type === 'language') return toggleInArray('languages', value, false);
     if (type === 'country') return toggleInArray('countries', value, false);
     if (['has_youtube', 'has_analysis', 'on_spotify'].includes(type)) return setScalar(type, false);
-    if (type === 'subdim') {
-      const [dk, id] = [value.slice(0, value.indexOf(':')), value.slice(value.indexOf(':') + 1)];
-      return onToggleSubdim(dk, id, false);
-    }
+    if (type === 'subdim') return toggleInArray('facet_subdims', value, false);
     if (type === 'group') {
       const [dk, id] = [value.slice(0, value.indexOf(':')), value.slice(value.indexOf(':') + 1)];
       return onToggleGroup(dk, id, false);
@@ -380,7 +353,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
 
       <FilterSection
         title="Themes"
-        hint={`Counts only songs with lyrics analysis (${filterOptions.availability?.coded_count || 0}). Pick a group or sub-dimension for any code inside it; picks narrow together.`}
+        hint={`Counts only songs with lyrics analysis (${filterOptions.availability?.coded_count || 0}). Tick a heading to match anything under it; ticks narrow together.`}
         count={DIM_KEYS.reduce((n, k) => n + filters[k].length, 0) + filters.facet_groups.length + filters.facet_subdims.length}
       >
         <ThemeFacetTree
@@ -388,9 +361,7 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
           selected={filters}
           onToggle={onToggleFacet}
           selectedGroups={filters.facet_groups}
-          selectedSubdims={filters.facet_subdims}
           onToggleGroup={onToggleGroup}
-          onToggleSubdim={onToggleSubdim}
         />
       </FilterSection>
 

@@ -37,7 +37,7 @@ test('eyebrows read the meta counts and years', () => {
   assert.equal(by.sound, 'Sound · 1,294 songs');
   assert.equal(by.time, 'History · 1967–2026');
   assert.equal(by.punch, 'Sound × Message · 921 songs');
-  assert.equal(by.animals, 'Targets · 941 songs');
+  assert.equal(by.animals, 'Species & industries · 941 songs');
   assert.equal(by.mic, 'Perspectives · 941 songs');
   assert.equal(by.arcs, 'Ideas · 941 songs');
 });

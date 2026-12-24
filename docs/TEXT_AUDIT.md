@@ -112,7 +112,7 @@ Source: frontend/src/pages/SongDetailPage.jsx and its components
 | SONG-22 | button | Show quotes | |
 | SONG-23 | div | Lvl of Animal Focus Central (Explicit) | |
 | SONG-24 | div | Themes Apathy & Denial ; Societal Hypocrisy ; Systemic Violence | |
-| SONG-25 | div | Subjects Consumer Demand ; Social Conditioning ; Apathy | |
+| SONG-25 | div | Industries & ideologies Consumer Demand ; Social Conditioning ; Apathy | |
 | SONG-26 | div | Actions & advocacy Vegan Lifestyle | |
 | SONG-27 | div | Moral frames Ethical Veganism ; Moral Consistency ; Care Ethics | |
 | SONG-28 | h4 | Style & tone | |
@@ -209,7 +209,7 @@ Source: backend/data/about.md (served live; bundled fallback is the same file)
 | ABOUT-17 | h2 | Our approach | |
 | ABOUT-18 | p | Every song is described along several dimensions, so you can find music by what it says and how it says it: | |
 | ABOUT-19 | li | Advocacy style: direct, educational, subtle, or storytelling | |
-| ABOUT-20 | li | Animal focus: all animals, a domain such as factory farming, or specific species | |
+| ABOUT-20 | li | Species: the animals a song is about, such as cows, dogs or whales. Industries & ideologies: factory farming, testing, fashion, speciesism and more | |
 | ABOUT-21 | li | Themes: animal rights, health, ethics | |
 | ABOUT-22 | li | Musical genre: rock, hip-hop, punk, electronic, and more | |
 | ABOUT-23 | p | For how those descriptions are actually produced — and where AI is involved — see How the analysis works. | |
@@ -230,7 +230,7 @@ Source: backend/data/analysis.md
 | ANALYSIS-2 | nav | About How the analysis works Reference | |
 | ANALYSIS-3 | p | Every song here is described in three ways: by what its lyrics say, by how its recording sounds, and by where it sits relative to every other song. This page explains how each of those is produced, and says plainly which parts involve AI. | |
 | ANALYSIS-4 | h2 | The codebooks are human work | |
-| ANALYSIS-5 | p | Before anything could be coded, there had to be something to code it with. The taxonomy behind this site — the themes, the subjects, the kinds of advocacy, the moral framings — was designed, tested and revised over multiple rounds until it described this music rather than music in general. That is the part with a person's judgement in it, and everything below depends on it. | |
+| ANALYSIS-5 | p | Before anything could be coded, there had to be something to code it with. The taxonomy behind this site — the themes, the species, the industries and ideologies, the kinds of advocacy, the moral framings — was designed, tested and revised over multiple rounds until it described this music rather than music in general. That is the part with a person's judgement in it, and everything below depends on it. | |
 | ANALYSIS-6 | p | You can read the whole vocabulary, definition by definition, on the Reference page. | |
 | ANALYSIS-7 | h2 | Reading the lyrics | |
 | ANALYSIS-8 | p | A large language model reads each song's lyrics and applies that codebook: it picks the thematic codes that fit, and makes a set of judgements about how the song speaks — its narrative perspective, its tone, how direct it is, who it seems to be addressing. | |
@@ -272,7 +272,7 @@ Source: frontend/src/pages/about/AnalysisReference.jsx, backend/data/master_meta
 | REF-4 | nav | Themes The lyrics Sound | |
 | REF-5 | h2 | Themes | |
 | REF-6 | button | Core Sentiments & Themes | |
-| REF-7 | button | Targets & Species | |
+| REF-7 | button | Species | |
 | REF-8 | button | Actions & Advocacy | |
 | REF-9 | button | Moral Frames & Ethical Justifications | |
 | REF-10 | h2 | The lyrics | |
@@ -441,7 +441,7 @@ Source: frontend/src/utils/dataLenses.js, frontend/src/components/explore/data/D
 | DATA-12 | div | Sound × Message · 995 songs Open view → **[live number]** | |
 | DATA-13 | h2 | Which animals and industries do songs talk about? | |
 | DATA-14 | p | Song-packed clusters, with the genres that focus on each target highlighted. | |
-| DATA-15 | div | Targets · 1,013 songs Open view → **[live number]** | |
+| DATA-15 | div | Species & industries · 1,013 songs Open view → **[live number]** | |
 | DATA-16 | h2 | Who is holding the mic? | |
 | DATA-17 | p | How emotions, vocals and genres shift from outside critic to captive animal or oppressor. | |
 | DATA-18 | div | Perspectives · 1,013 songs Open view → **[live number]** | |

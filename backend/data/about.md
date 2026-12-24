@@ -29,7 +29,8 @@ Every song is described along several dimensions, so you can find music by what 
 and how it says it:
 
 - **Advocacy style:** direct, educational, subtle, or storytelling
-- **Animal focus:** all animals, a domain such as factory farming, or specific species
+- **Species:** the animals a song is about, such as cows, dogs or whales
+- **Industries & ideologies:** factory farming, testing, fashion, speciesism and more
 - **Themes:** animal rights, health, ethics
 - **Musical genre:** rock, hip-hop, punk, electronic, and more
 

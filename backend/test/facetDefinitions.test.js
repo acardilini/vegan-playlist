@@ -58,7 +58,7 @@ test('theme codes carry a definition string', async () => {
   const tree = await analysis.facetTree(pool);
   let total = 0, nonEmpty = 0;
   for (const dim of Object.values(tree)) {
-    for (const sub of dim.sub_dimensions) for (const g of sub.groups) for (const c of g.codes) {
+    for (const g of dim.groups) for (const c of g.codes) {
       total++;
       assert.equal(typeof c.definition, 'string', c.code);
       if (c.definition) nonEmpty++;
@@ -73,6 +73,6 @@ test('browse-facets serves the definitions', async () => {
   const body = await res.json();
   for (const o of body.scalar_facets.lyrical_tone.options) assert.equal(typeof o.definition, 'string');
   for (const o of body.audio_facets.musical_mood.options) assert.equal(typeof o.definition, 'string');
-  const anyTheme = Object.values(body.facets)[0].sub_dimensions[0].groups[0].codes[0];
+  const anyTheme = Object.values(body.facets)[0].groups[0].codes[0];
   assert.equal(typeof anyTheme.definition, 'string');
 });

@@ -24,23 +24,20 @@ function Term({ filterKey, code, label, definition, listener, count }) {
   );
 }
 
+// `filter_key` is the browse filter a term's count links to (species and industries share one).
 function ThematicDimension({ dimension }) {
   return (
     <FilterSection title={dimension.label}>
       <p className="reference-dimension-desc">{dimension.description}</p>
-      {dimension.sub_dimensions.map(sub => (
-        <FilterSection key={sub.id} title={sub.label}>
-          {sub.groups.map(group => (
-            <div key={group.id} className="reference-group">
-              <h4 className="reference-group-title">{group.label}</h4>
-              <ul className="reference-terms">
-                {group.terms.map(t => (
-                  <Term key={t.code} filterKey={dimension.key} {...t} />
-                ))}
-              </ul>
-            </div>
-          ))}
-        </FilterSection>
+      {dimension.groups.map(group => (
+        <div key={group.id} className="reference-group">
+          <h4 className="reference-group-title">{group.label}</h4>
+          <ul className="reference-terms">
+            {group.terms.map(t => (
+              <Term key={t.code} filterKey={dimension.filter_key} {...t} />
+            ))}
+          </ul>
+        </div>
       ))}
     </FilterSection>
   );

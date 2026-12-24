@@ -158,16 +158,22 @@ const OTHER_GENRES_LABEL = 'Other genres';
 // The curated, low-cardinality colour-by menu: the audio dimensions that pick ONE code per song
 // and fit the palette (`acoustic.COLOUR_KEYS`), one scalar component, and parent genre. Deliberately NOT all seven scalar components —
 // `lyrical_tone` has 16 codes and a legend that long stops being a key.
-// The four lyric-analysis dimensions, coloured by SUB-dimension (3-4 per dimension, so each legend
-// fits the palette). `key` is the public dimension name (also the taxonomy hierarchy key), `col`
-// the song_lyric_analysis column. `tactics` is a mirror of advocacy and is deliberately not read,
-// so the map agrees with the browse sidebar.
+// The lyric-analysis categories of the browse filter, each coloured by GROUP (the filter's headings). Species and
+// Industries & ideologies are the two halves of the `topics` column (`category`). `tactics` is a mirror of advocacy
+// and is deliberately not read, so the map agrees with the browse sidebar.
 const THEME_DIMENSIONS = [
   { key: 'themes', label: 'Themes', col: 'themes' },
-  { key: 'targets', label: 'Targets & species', col: 'topics' },
+  { key: 'species', label: 'Species', col: 'topics', category: 'species' },
+  { key: 'industries', label: 'Industries & ideologies', col: 'topics', category: 'industries' },
   { key: 'actions', label: 'Actions & advocacy', col: 'advocacy' },
   { key: 'moral_frames', label: 'Moral frames', col: 'moral_frames' },
 ];
+// Each column once: cluster labels count a song's codes per column, not per colour-by view.
+const THEME_COLUMNS = [...new Set(THEME_DIMENSIONS.map(d => d.col))];
+
+// A legend has seven colour slots; a category with more groups folds its smallest into "Other".
+const PALETTE_SLOTS = 7;
+const OTHER_GROUPS = 'OTHER_GROUPS';
 
 const COLOUR_DIMENSIONS = [
   ...acoustic.COLOUR_KEYS.map(key => ({
@@ -179,14 +185,15 @@ const COLOUR_DIMENSIONS = [
 ];
 
 // Usage help shown under a theme legend (not a definition): the legend counts colour buckets,
-// but a spotlight matches every song that touches the picked sub-dimension.
-const THEME_NOTE = 'Each song is coloured by the sub-dimension it has the most codes in (a tie '
+// but a spotlight matches every song that touches the picked group.
+const THEME_NOTE = 'Each song is coloured by the group it has the most codes in (a tie '
   + 'goes to the one fewer songs touch). Picking one lights every song that touches it, so more '
   + 'dots can light than the count shows.';
 
-// Distinct codebook-known codes the song carries per sub-dimension (the same codebook gate every
-// public read uses; unknown codes, blanks and non-arrays are ignored).
-function themeSubCounts(col, codes) {
+// Distinct codebook-known codes the song carries per group (the same codebook gate every public
+// read uses; unknown codes, blanks and non-arrays are ignored). With `category` (a half of the
+// targets list) only that half's codes count.
+function themeGroupCounts(col, codes, category) {
   const out = new Map();
   if (!Array.isArray(codes)) return out;
   const seen = new Set();
@@ -194,16 +201,17 @@ function themeSubCounts(col, codes) {
     const code = row && row.code;
     if (!code || seen.has(code)) continue;
     const sd = analysis.SUBDIM[col] && analysis.SUBDIM[col].get(code);
-    if (!sd || !sd.sub_dimension) continue;
+    if (!sd || !sd.group) continue;
+    if (category && analysis.targetCategory(sd.sub_dimension) !== category) continue;
     seen.add(code);
-    out.set(sd.sub_dimension, (out.get(sd.sub_dimension) || 0) + 1);
+    out.set(sd.group, (out.get(sd.group) || 0) + 1);
   }
   return out;
 }
 
-// Codes carry no weights, so "most codes" is the only strength signal: the sub-dimension with the
-// highest count; no finding is NOT_CODED. A tie goes to the sub-dimension FEWER songs touch
-// (`rarity`: sub id -> song count), so the biggest sub-dimension does not swallow every tie and
+// Codes carry no weights, so "most codes" is the only strength signal: the group with the
+// highest count; no finding is NOT_CODED. A tie goes to the group FEWER songs touch
+// (`rarity`: group id -> song count), so the biggest group does not swallow every tie and
 // the map shows more of the rarer ones; then taxonomy `order`, then alphabetical, so the result
 // is always deterministic. Only the tied maximum competes.
 function themeBucket(counts, rarity = new Map(), order = []) {
@@ -225,16 +233,16 @@ function themeBucket(counts, rarity = new Map(), order = []) {
 }
 
 // Gives every row its theme colour bucket per dimension, using how many of the served songs touch
-// each sub-dimension. Done once per payload, before any legend is built, so the legend and the
+// each group. Done once per payload, before any legend is built, so the legend and the
 // colour assignment read the same buckets.
 function annotateThemeBuckets(rows) {
   for (const d of THEME_DIMENSIONS) {
-    const counted = rows.map(r => themeSubCounts(d.col, r[d.col]));
+    const counted = rows.map(r => themeGroupCounts(d.col, r[d.col], d.category));
     const rarity = new Map();
     for (const c of counted) {
       for (const sub of c.keys()) rarity.set(sub, (rarity.get(sub) || 0) + 1);
     }
-    const order = Object.keys(analysis.taxonomy.hierarchy[d.key].sub_dimensions);
+    const order = analysis.groupList(d.col, d.category).map(g => g.code);
     rows.forEach((r, i) => {
       if (!r.themeBucket) r.themeBucket = {};
       r.themeBucket[d.key] = themeBucket(counted[i], rarity, order);
@@ -255,7 +263,7 @@ function codeFor(dimensionKey, row) {
   // to break ties with, so it falls back to taxonomy-free alphabetical order.
   if (dim.source === 'theme') {
     return (row.themeBucket && row.themeBucket[dim.key])
-      || themeBucket(themeSubCounts(dim.col, row[dim.col]));
+      || themeBucket(themeGroupCounts(dim.col, row[dim.col], dim.category));
   }
   const v = row[dimensionKey];
   if (!v) return NOT_CODED;
@@ -266,7 +274,9 @@ function codeFor(dimensionKey, row) {
 function labelFor(dim, code) {
   if (code === NOT_CODED) return NOT_CODED_LABEL;
   if (code === OTHER_GENRES) return OTHER_GENRES_LABEL;
-  if (dim.source === 'theme') return analysis.subDimensionLabel(dim.col, code);
+  if (dim.source === 'theme') {
+    return (analysis.groupList(dim.col, dim.category).find(g => g.code === code) || {}).label || titleCase(code);
+  }
   // getParentGenre returns the literal 'other' for a genre string it does not recognise —
   // the song HAS a genre, it just is not one we map. That is a different claim from
   // "Not coded", and naming it "Other" inside "Other genres" would blur both.
@@ -312,11 +322,8 @@ function legendFor(dim, rows, top) {
   const seen = new Set([NOT_CODED]);
   const known = dim.source === 'acoustic' ? acoustic.optionsFor(dim.key)
     : dim.source === 'scalar' ? codebook.optionsFor(dim.key)
-    // Sub-dimensions in taxonomy order; the shared tail adds Not coded last.
-    : dim.source === 'theme'
-      ? Object.entries(analysis.taxonomy.hierarchy[dim.key].sub_dimensions)
-        .map(([code, sub]) => ({ code, label: sub.label }))
-      : [];
+    // Taxonomy order; the shared tail adds Not coded last.
+    : dim.source === 'theme' ? analysis.groupList(dim.col, dim.category) : [];
   for (const o of known) {
     seen.add(o.code);
     if (counts.has(o.code)) ordered.push({ code: o.code, label: o.label, count: counts.get(o.code) });
@@ -350,6 +357,18 @@ function legendFor(dim, rows, top) {
     }
   }
 
+  // More theme groups than colours: keep the largest, still in taxonomy order, and name the rest under "Other".
+  if (dim.source === 'theme' && ordered.length > PALETTE_SLOTS) {
+    const kept = new Set([...ordered].sort((a, b) => b.count - a.count).slice(0, PALETTE_SLOTS - 1).map(e => e.code));
+    const rest = ordered.filter(e => !kept.has(e.code));
+    ordered.splice(0, ordered.length, ...ordered.filter(e => kept.has(e.code)), {
+      code: OTHER_GROUPS,
+      label: 'Other',
+      count: rest.reduce((n, e) => n + e.count, 0),
+      children: rest,
+    });
+  }
+
   if (counts.has(NOT_CODED)) {
     ordered.push({ code: NOT_CODED, label: NOT_CODED_LABEL, count: counts.get(NOT_CODED) });
   }
@@ -358,7 +377,7 @@ function legendFor(dim, rows, top) {
 
 // Region labelling input for one space and dimension. 2D uses the raw 2D column; 3D uses the
 // already-normalised cloud (aligned with `rows`), so a label centre is in the units the client
-// draws. Terms are the codebook-known theme codes (same gate as themeSubCounts), keyed
+// draws. Terms are the codebook-known theme codes (same gate as themeGroupCounts), keyed
 // `<column>:<code>`; a genre the site does not classify (the literal 'other') is not a term.
 function labelItems(rows, space, dim, cloud3d) {
   const items = [];
@@ -373,13 +392,13 @@ function labelItems(rows, space, dim, cloud3d) {
     }
     if (!point) return;
     const terms = [];
-    for (const d of THEME_DIMENSIONS) {
+    for (const col of THEME_COLUMNS) {
       const seen = new Set();
-      for (const row of Array.isArray(r[d.col]) ? r[d.col] : []) {
+      for (const row of Array.isArray(r[col]) ? r[col] : []) {
         const code = row && row.code;
-        if (!code || seen.has(code) || !analysis.SUBDIM[d.col].has(code)) continue;
+        if (!code || seen.has(code) || !analysis.SUBDIM[col].has(code)) continue;
         seen.add(code);
-        terms.push(`${d.col}:${code}`);
+        terms.push(`${col}:${code}`);
       }
     }
     const parent = getParentGenre(r.genre);
@@ -437,10 +456,10 @@ async function mapPayload(db) {
     // frontend derives a dot's COLOUR from the legend's nesting instead.
     for (const d of COLOUR_DIMENSIONS) codes[d.key] = codeFor(d.key, r);
     // A song's colour is single-valued, but a spotlight must light every song that TOUCHES a
-    // sub-dimension, so the full set rides along (omitted when empty).
+    // group, so the full set rides along (omitted when empty).
     const subs = {};
     for (const d of THEME_DIMENSIONS) {
-      const found = [...themeSubCounts(d.col, r[d.col]).keys()].sort();
+      const found = [...themeGroupCounts(d.col, r[d.col], d.category).keys()].sort();
       if (found.length) subs[d.key] = found;
     }
     return {
@@ -589,7 +608,7 @@ async function similarFor(db, songId, limit = 6) {
 
 module.exports = {
   SPACE_LABELS, spaceLabel, SPACE_DESCRIPTIONS, spaceDescription, discoverSpaces, mapRows,
-  normaliseCloud, column3dFor, labelItems, THEME_DIMENSIONS, themeSubCounts, themeBucket,
+  normaliseCloud, column3dFor, labelItems, THEME_DIMENSIONS, themeGroupCounts, themeBucket,
   NOT_CODED, COLOUR_DIMENSIONS, codeFor, mapPayload,
   GENRE_TOP_N, OTHER_GENRES, OTHER_GENRES_LABEL, genreTopSet, legendFor,
   SIMILARITY, similarByEmbedding, genreFallback, similarFor,

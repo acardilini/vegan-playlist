@@ -5,7 +5,7 @@ those is produced, and says plainly which parts involve AI.
 ## The codebooks are human work
 
 Before anything could be coded, there had to be something to code it *with*. The taxonomy
-behind this site — the themes, the subjects, the kinds of advocacy, the moral framings —
+behind this site — the themes, the species, the industries and ideologies, the kinds of advocacy, the moral framings —
 was designed, tested and revised over multiple rounds until it described this music rather
 than music in general. That is the part with a person's judgement in it, and everything
 below depends on it.

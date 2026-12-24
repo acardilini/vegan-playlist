@@ -89,12 +89,17 @@ test('getSongAnalysis returns the full coding with display labels', async () => 
   assert.equal(a.themes[0].evidence, 'ground beef');
   // enriched from the taxonomy hierarchy
   assert.equal(a.themes[0].sub_dimension, 'cruelty_suffering');
-  assert.equal(a.themes[0].sub_dimension_label, 'Bodily Harm, Confinement & Suffering');
   assert.equal(a.themes[0].group, 'violence');
+  assert.equal(a.themes[0].group_label, 'Physical Abuse & Violence', 'the group is the heading the site shows');
+  assert.ok(!('sub_dimension_label' in a.themes[0]), 'the middle level is not shown anywhere');
   // topics column surfaces as "targets"
   assert.equal(a.targets[0].code, 'cows');
   assert.equal(a.targets[0].label, 'Cows');
   assert.equal(a.targets[0].sub_dimension, 'farmed_domesticated');
+  // the page shows targets as Species or Industries & Ideologies, with the group as context
+  assert.equal(a.targets[0].category, 'species');
+  assert.equal(a.targets[0].group_label, 'Mammals');
+  assert.equal(a.themes[0].category, undefined, 'only targets are split');
   assert.deepEqual(a.actions, []);
   // the "In short" summary comes from the lyric_summary column, exposed as `summary`
   assert.equal(a.summary, 'Test summary.');
@@ -198,20 +203,48 @@ test('facetTree returns the hierarchy with distinct-song counts', async () => {
   const t = await analysis.facetTree(pool);
   assert.equal(t.themes.label, 'Core Sentiments & Themes');
   assert.ok(t.themes.count >= 1);
-  const cruelty = t.themes.sub_dimensions.find(s => s.id === 'cruelty_suffering');
-  assert.ok(cruelty && cruelty.count >= 1, 'cruelty_suffering sub-dim present');
-  assert.equal(cruelty.label, 'Bodily Harm, Confinement & Suffering');
-  const violence = cruelty.groups.find(g => g.id === 'violence');
-  assert.ok(violence, 'violence group present');
+  const violence = t.themes.groups.find(g => g.id === 'violence');
+  assert.ok(violence && violence.count >= 1, 'violence group present');
+  assert.equal(violence.label, 'Physical Abuse & Violence');
   const slaughter = violence.codes.find(c => c.code === 'slaughter');
   assert.ok(slaughter && slaughter.count >= 1);
   assert.equal(slaughter.label, 'Slaughter & Killing');
   // empty nodes omitted
-  assert.ok(t.themes.sub_dimensions.every(s => s.groups.length > 0));
-  assert.ok(t.themes.sub_dimensions.every(s => s.groups.every(g => g.codes.length > 0)));
-  // targets tree too
-  const farmed = t.targets.sub_dimensions.find(s => s.id === 'farmed_domesticated');
-  assert.ok(farmed.groups.find(g => g.id === 'mammals').codes.find(c => c.code === 'cows'));
+  assert.ok(t.themes.groups.every(g => g.codes.length > 0));
+  assert.equal(t.themes.filter_key, 'themes');
+});
+
+test('every filter category is three levels: category, group, term', async () => {
+  await mkCodedSong();
+  const t = await analysis.facetTree(pool);
+  for (const [key, cat] of Object.entries(t)) {
+    assert.ok(Array.isArray(cat.groups), `${key} lists groups`);
+    assert.ok(!('sub_dimensions' in cat), `${key} has no middle level`);
+    assert.ok(cat.groups.every(g => Array.isArray(g.codes) && g.codes.length > 0), `${key} groups hold terms`);
+  }
+});
+
+test('facetTree shows targets as two flat categories, Species and Industries & Ideologies', async () => {
+  const id = await mkSong('ZZZANL Split');
+  await addAnalysis(id, { topics: JSON.stringify([{ code: 'cows' }, { code: 'fur_trade' }, { code: 'speciesism' }]) });
+  const t = await analysis.facetTree(pool);
+  assert.ok(!('targets' in t), 'the old combined category is gone');
+  assert.deepEqual(Object.keys(t), ['themes', 'species', 'industries', 'actions', 'moral_frames']);
+  for (const [key, label] of [['species', 'Species'], ['industries', 'Industries & Ideologies']]) {
+    assert.equal(t[key].label, label);
+    assert.equal(t[key].filter_key, 'targets', 'both still filter on the targets parameter');
+    assert.ok(t[key].description.length > 20);
+    assert.ok(t[key].count >= 1);
+  }
+  const mammals = t.species.groups.find(g => g.id === 'mammals');
+  assert.equal(mammals.label, 'Mammals');
+  assert.ok(mammals.codes.find(c => c.code === 'cows'));
+  assert.ok(t.industries.groups.find(g => g.id === 'materials').codes.find(c => c.code === 'fur_trade'));
+  assert.ok(t.industries.groups.find(g => g.id === 'systems').codes.find(c => c.code === 'speciesism'));
+  // every target term belongs to exactly one of the two
+  const codes = (key) => t[key].groups.flatMap(g => g.codes.map(c => c.code));
+  assert.ok(!codes('species').includes('fur_trade') && !codes('species').includes('speciesism'));
+  assert.ok(!codes('industries').includes('cows'));
 });
 
 test('facetFilterConditions builds AND clauses with mapped columns', () => {
@@ -248,8 +281,7 @@ test('facetTree rolls up two codes in the same group with distinct-song counts',
   // than asserting on raw totals — isolates the property from live-data composition.
   const getViolence = async () => {
     const t = await analysis.facetTree(pool);
-    const cruelty = t.themes.sub_dimensions.find(s => s.id === 'cruelty_suffering');
-    const violence = cruelty.groups.find(g => g.id === 'violence');
+    const violence = t.themes.groups.find(g => g.id === 'violence');
     return {
       violence: violence.count,
       slaughter: (violence.codes.find(c => c.code === 'slaughter') || { count: 0 }).count,
@@ -302,13 +334,11 @@ test('facetTree accepts a constraint that narrows the counted set', async () => 
     joinSql: '', where: [`s.language && $1::text[]`], params: [['ZZZ-NoSuchLang']],
   });
   // themes dimension should have no 'slaughter' contribution from our English song under this constraint
-  const cruelty = (constrained.themes.sub_dimensions || []).find(sd => sd.id === 'cruelty_suffering');
-  const slaughter = cruelty && cruelty.groups.find(g => g.id === 'violence')?.codes.find(c => c.code === 'slaughter');
+  const slaughter = (constrained.themes.groups || []).find(g => g.id === 'violence')?.codes.find(c => c.code === 'slaughter');
   const constrainedCount = slaughter ? slaughter.count : 0;
 
   const unconstrained = await analysis.facetTree(pool);
-  const uSlaughter = unconstrained.themes.sub_dimensions.find(sd => sd.id === 'cruelty_suffering')
-    .groups.find(g => g.id === 'violence').codes.find(c => c.code === 'slaughter');
+  const uSlaughter = unconstrained.themes.groups.find(g => g.id === 'violence').codes.find(c => c.code === 'slaughter');
   assert.ok(uSlaughter.count > constrainedCount, 'constraint reduces the counted set');
 });
 
@@ -388,7 +418,7 @@ test('scalarFacets applies a per-component constraint', async () => {
 test('facetTree carries a description for every dimension', async () => {
   await mkCodedSong();
   const t = await analysis.facetTree(pool);
-  for (const dim of ['themes', 'targets', 'actions', 'moral_frames']) {
+  for (const dim of ['themes', 'species', 'industries', 'actions', 'moral_frames']) {
     if (!t[dim]) continue; // dimension absent from this dataset — nothing to describe
     assert.equal(typeof t[dim].description, 'string');
     assert.ok(t[dim].description.length > 20, `${dim} has a real description`);

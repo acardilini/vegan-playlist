@@ -25,40 +25,25 @@ function componentName(key) {
   return (metadataJson[key] && metadataJson[key].component_name) || '';
 }
 
-// DB column -> public dimension name, in the order the page renders them. Mirrors
-// analysis.PUBLIC_DIMS; kept local so the render order is explicit here.
-const DIMENSIONS = [
-  { column: 'themes', key: 'themes' },
-  { column: 'topics', key: 'targets' },
-  { column: 'advocacy', key: 'actions' },
-  { column: 'moral_frames', key: 'moral_frames' },
-];
-
 // The full vocabulary with every count at 0. Pure — no DB. withCounts() fills the counts in.
 function catalogue() {
   return {
-    thematic: DIMENSIONS.map(({ column, key }) => {
-      const taxKey = analysis.DIM_TO_TAXONOMY[column];
-      const h = taxonomy.hierarchy[taxKey];
-      const terms = taxonomy[taxKey] || [];
+    // The same categories, in the same order, as the browse filter (analysis.CATEGORIES).
+    thematic: analysis.CATEGORIES.map((cat) => {
+      const terms = taxonomy[analysis.DIM_TO_TAXONOMY[cat.column]] || [];
       return {
-        key,
-        label: h.label,
-        description: h.description || '',
+        key: cat.key,
+        filter_key: cat.filterKey,
+        ...analysis.categoryText(cat),
         count: 0,
-        sub_dimensions: Object.entries(h.sub_dimensions).map(([subId, sub]) => ({
-          id: subId,
-          label: sub.label,
+        groups: analysis.categoryGroups(cat).map(({ code: groupId, label }) => ({
+          id: groupId,
+          label,
           count: 0,
-          groups: Object.entries(sub.groups).map(([groupId, groupLabel]) => ({
-            id: groupId,
-            label: groupLabel,
-            count: 0,
-            // Zero-count terms are KEPT. See the module comment.
-            terms: terms
-              .filter(t => t.sub_dimension === subId && t.group === groupId)
-              .map(t => ({ code: t.id, label: t.label, definition: t.definition || '', count: 0 })),
-          })),
+          // Zero-count terms are KEPT. See the module comment.
+          terms: terms
+            .filter(t => t.group === groupId)
+            .map(t => ({ code: t.id, label: t.label, definition: t.definition || '', count: 0 })),
         })),
       };
     }),
@@ -186,23 +171,20 @@ async function coverage(db) {
 async function payload(db) {
   const out = catalogue();
 
-  for (const { column, key } of DIMENSIONS) {
-    const rows = await thematicPairs(db, column);
-    const byCode = countByCode(rows);
+  const byColumn = new Map(); // species and industries read the same column: query it once
+  for (const { key, column } of analysis.CATEGORIES) {
+    if (!byColumn.has(column)) byColumn.set(column, countByCode(await thematicPairs(db, column)));
+    const byCode = byColumn.get(column);
     const dim = out.thematic.find(d => d.key === key);
     const dimSongs = new Set();
-    for (const sd of dim.sub_dimensions) {
-      const subSongs = new Set();
-      for (const g of sd.groups) {
-        const groupSongs = new Set();
-        for (const t of g.terms) {
-          const songs = byCode.get(t.code);
-          t.count = songs ? songs.size : 0;
-          if (songs) for (const id of songs) { groupSongs.add(id); subSongs.add(id); dimSongs.add(id); }
-        }
-        g.count = groupSongs.size;
+    for (const g of dim.groups) {
+      const groupSongs = new Set();
+      for (const t of g.terms) {
+        const songs = byCode.get(t.code);
+        t.count = songs ? songs.size : 0;
+        if (songs) for (const id of songs) { groupSongs.add(id); dimSongs.add(id); }
       }
-      sd.count = subSongs.size;
+      g.count = groupSongs.size;
     }
     dim.count = dimSongs.size;
   }
@@ -226,4 +208,4 @@ async function payload(db) {
   return out;
 }
 
-module.exports = { catalogue, payload, coverage, DIMENSIONS };
+module.exports = { catalogue, payload, coverage };

@@ -68,16 +68,51 @@ function label(dimension, code) {
   return (m && m.get(code)) || titleCase(code);
 }
 
-// Per-DB-column code -> {sub_dimension, group} maps, and sub-dimension label lookup from `hierarchy`.
+// Per-DB-column code -> {sub_dimension, group} maps.
 const SUBDIM = {};
 for (const [dbCol, taxKey] of Object.entries(DIM_TO_TAXONOMY)) {
   SUBDIM[dbCol] = new Map((taxonomy[taxKey] || []).map(i => [i.id, { sub_dimension: i.sub_dimension, group: i.group }]));
 }
 
-function subDimensionLabel(dbCol, subId) {
-  const h = taxonomy.hierarchy && taxonomy.hierarchy[DIM_TO_TAXONOMY[dbCol]];
-  return (h && h.sub_dimensions[subId] && h.sub_dimensions[subId].label) || titleCase(subId || '');
+// How the site presents the dimensions, in page order. Every category is three levels: category, group, term. The
+// taxonomy's sub-dimension level between category and group is never shown (four levels was too deep), and its one
+// `targets` dimension ("Targets & Species") is shown as two categories, Species and Industries & Ideologies. Only
+// the presentation differs: the columns, the code and group ids and the `targets` filter parameter are unchanged, so
+// an analysis re-export of taxonomy.json cannot undo it and old links keep working.
+const CATEGORIES = [
+  { key: 'themes', column: 'themes', filterKey: 'themes' },
+  {
+    key: 'species', column: 'topics', filterKey: 'targets', label: 'Species',
+    description: 'Which animals the song is about.',
+  },
+  {
+    key: 'industries', column: 'topics', filterKey: 'targets', label: 'Industries & Ideologies',
+    description: 'The industries that use animals, and the ideas, people and harms around them.',
+  },
+  { key: 'actions', column: 'advocacy', filterKey: 'actions' },
+  { key: 'moral_frames', column: 'moral_frames', filterKey: 'moral_frames' },
+];
+
+// The two animal sub-dimensions are Species; every other one (including any added later) is Industries & Ideologies.
+const SPECIES_SUBDIMS = new Set(['farmed_domesticated', 'wild_marine']);
+const targetCategory = (subId) => (SPECIES_SUBDIMS.has(subId) ? 'species' : 'industries');
+
+// A category's heading and one-line description: its own, or the taxonomy's.
+function categoryText(cat) {
+  const h = taxonomy.hierarchy[DIM_TO_TAXONOMY[cat.column]] || {};
+  return { label: cat.label || h.label, description: cat.description || h.description || '' };
 }
+
+// A column's groups in taxonomy order, optionally only those one target category shows.
+function groupList(dbCol, categoryKey) {
+  const h = taxonomy.hierarchy[DIM_TO_TAXONOMY[dbCol]];
+  return Object.entries(h.sub_dimensions)
+    .filter(([subId]) => !categoryKey || targetCategory(subId) === categoryKey)
+    .flatMap(([, sub]) => Object.entries(sub.groups).map(([code, label]) => ({ code, label })));
+}
+
+// The groups one category lists: all of its column's, or for the two target categories just its own.
+const categoryGroups = (cat) => groupList(cat.column, cat.filterKey === 'targets' ? cat.key : undefined);
 
 // Per-DB-column code -> definition map (for chip tooltips).
 const DEFS = {};
@@ -96,8 +131,10 @@ function mapDim(dimension, arr) {
         code: row.code, label: label(dimension, row.code), evidence: row.evidence,
         definition: (DEFS[dimension].get(row.code)) || '',
         sub_dimension: sd.sub_dimension || null,
-        sub_dimension_label: sd.sub_dimension ? subDimensionLabel(dimension, sd.sub_dimension) : null,
         group: sd.group || null,
+        group_label: (groupList(dimension).find(g => g.code === sd.group) || {}).label || null,
+        // Targets only: which of the two categories the page lists it under.
+        ...(dimension === 'topics' ? { category: targetCategory(sd.sub_dimension) } : {}),
       };
     });
 }
@@ -164,7 +201,7 @@ async function getSongAnalysis(db, songId) {
   };
 }
 
-// DB column -> public dimension name used in API output (facetTree, etc.).
+// DB column -> the key each dimension has in the song analysis payload (targets stay one list there).
 const PUBLIC_DIMS = { themes: 'themes', topics: 'targets', advocacy: 'actions', moral_frames: 'moral_frames' };
 
 // Public dimension name -> the curator's one-line description (taxonomy.json hierarchy).
@@ -181,47 +218,46 @@ const DIM_DESCRIPTIONS = Object.fromEntries(
 async function facetTree(db, constraint = null) {
   const out = {};
   const { joinSql: extraJoin, whereSql: extraWhere, params: extraParams } = unpackConstraint(constraint);
-  for (const [col, pub] of Object.entries(PUBLIC_DIMS)) {
-    // One query: distinct (song_id, code) pairs over live+coded songs for this dimension.
-    // ${col} comes from the controlled PUBLIC_DIMS whitelist — never user input.
-    const rows = (await db.query(
-      `SELECT DISTINCT s.id AS song_id, elem->>'code' AS code
-       FROM songs s${extraJoin}
-       JOIN ${LATEST_ANALYSIS} sa ON sa.song_id = s.id
-       CROSS JOIN LATERAL jsonb_array_elements(sa.${col}) AS elem
-       WHERE s.status = 'included' AND s.published = true${extraWhere}`,
-      [...extraParams])).rows;
+  const byColumn = new Map(); // species and industries read the same column: query it once
+  for (const cat of CATEGORIES) {
+    const col = cat.column;
+    // One query: distinct (song_id, code) pairs over live+coded songs for this column.
+    // ${col} comes from the controlled CATEGORIES list — never user input.
+    if (!byColumn.has(col)) {
+      byColumn.set(col, (await db.query(
+        `SELECT DISTINCT s.id AS song_id, elem->>'code' AS code
+         FROM songs s${extraJoin}
+         JOIN ${LATEST_ANALYSIS} sa ON sa.song_id = s.id
+         CROSS JOIN LATERAL jsonb_array_elements(sa.${col}) AS elem
+         WHERE s.status = 'included' AND s.published = true${extraWhere}`,
+        [...extraParams])).rows);
+    }
+    const rows = byColumn.get(col);
 
-    // Distinct-song sets at code / group / sub-dimension / dimension level.
-    const codeSongs = new Map(), groupSongs = new Map(), subSongs = new Map(), dimSongs = new Set();
+    // Distinct-song sets at code / group / category level.
+    const mine = categoryGroups(cat);
+    const groupIds = new Set(mine.map(g => g.code));
+    const codeSongs = new Map(), groupSongs = new Map(), dimSongs = new Set();
     const bump = (m, k, songId) => { let s = m.get(k); if (!s) { s = new Set(); m.set(k, s); } s.add(songId); };
     for (const { song_id, code } of rows) {
       const sd = SUBDIM[col].get(code);
-      if (!sd) continue; // code absent from taxonomy — skip defensively
+      if (!sd || !groupIds.has(sd.group)) continue; // unknown code, or the other target category's
       bump(codeSongs, code, song_id);
-      bump(groupSongs, `${sd.sub_dimension}/${sd.group}`, song_id);
-      bump(subSongs, sd.sub_dimension, song_id);
+      bump(groupSongs, sd.group, song_id);
       dimSongs.add(song_id);
     }
 
-    const taxKey = DIM_TO_TAXONOMY[col];
-    const codesOf = taxonomy[taxKey] || [];
-    const h = taxonomy.hierarchy[taxKey];
-    const subDimensions = [];
-    for (const [subId, sub] of Object.entries(h.sub_dimensions)) {
-      const groups = [];
-      for (const [groupId, groupLabel] of Object.entries(sub.groups)) {
-        const codes = codesOf
-          .filter(i => i.sub_dimension === subId && i.group === groupId)
-          .map(i => ({ code: i.id, label: i.label, definition: i.definition || '', count: (codeSongs.get(i.id) || new Set()).size }))
-          .filter(c => c.count > 0);
-        if (codes.length === 0) continue;
-        groups.push({ id: groupId, label: groupLabel, count: (groupSongs.get(`${subId}/${groupId}`) || new Set()).size, codes });
-      }
-      if (groups.length === 0) continue;
-      subDimensions.push({ id: subId, label: sub.label, count: (subSongs.get(subId) || new Set()).size, groups });
+    const codesOf = taxonomy[DIM_TO_TAXONOMY[col]] || [];
+    const groups = [];
+    for (const { code: groupId, label: groupLabel } of mine) {
+      const codes = codesOf
+        .filter(i => i.group === groupId)
+        .map(i => ({ code: i.id, label: i.label, definition: i.definition || '', count: (codeSongs.get(i.id) || new Set()).size }))
+        .filter(c => c.count > 0);
+      if (codes.length === 0) continue;
+      groups.push({ id: groupId, label: groupLabel, count: (groupSongs.get(groupId) || new Set()).size, codes });
     }
-    out[pub] = { label: h.label, description: h.description || '', count: dimSongs.size, sub_dimensions: subDimensions };
+    out[cat.key] = { ...categoryText(cat), filter_key: cat.filterKey, count: dimSongs.size, groups };
   }
   return out;
 }
@@ -340,5 +376,6 @@ async function themeCounts(db, limit = 15) {
 
 module.exports = { LATEST_ANALYSIS, hasAnalysisExists, hasRealLyricsExists,
   hasCodesExists, EVIDENCE_DIMS, DIM_TO_TAXONOMY,
-  taxonomy, label, getSongAnalysis, subDimensionLabel, SUBDIM, PUBLIC_DIMS, facetTree,
-  scalarFacets, facetFilterConditions, facetSelectionClauses, themeCounts };
+  taxonomy, label, getSongAnalysis, SUBDIM, PUBLIC_DIMS, facetTree,
+  scalarFacets, facetFilterConditions, facetSelectionClauses, themeCounts,
+  CATEGORIES, categoryGroups, categoryText, targetCategory, groupList };

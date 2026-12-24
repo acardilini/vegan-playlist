@@ -47,7 +47,7 @@ export const DATA_LENSES = [
     stripLabel: 'Animals & Industries',
     hint: 'Song-packed clusters, with the genres that focus on each target highlighted.',
     built: true,
-    eyebrow: songsLine('Targets', 'lyric'),
+    eyebrow: songsLine('Species & industries', 'lyric'),
   },
   {
     id: 'mic',

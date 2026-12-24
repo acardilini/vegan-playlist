@@ -3,14 +3,7 @@ import InfoTip from './InfoTip';
 import TheSound from './TheSound';
 import AudioTimeline from './AudioTimeline';
 import { hasSoundContent } from '../utils/soundLayout';
-
-// Right-hand "What it's about" dimensions: [data key, display heading].
-const DIMENSIONS = [
-  ['themes', 'Themes'],
-  ['targets', 'Subjects'],
-  ['actions', 'Actions & advocacy'],
-  ['moral_frames', 'Moral frames'],
-];
+import { songThemeRows, termTip } from '../utils/themeFacets';
 
 // Helper to determine synthesized "Lvl of Animal Focus"
 function getAnimalFocusLevel(focus, clarity) {
@@ -26,12 +19,6 @@ function getAnimalFocusLevel(focus, clarity) {
   return { label: f || 'General Focus', desc: '' };
 }
 
-// A term's tooltip: the sub-dimension it sits under (context that used to be a caption above it),
-// then the code's definition.
-function termTip(c) {
-  return [c.sub_dimension_label, c.definition].filter(Boolean).join(': ');
-}
-
 // `showTimeline` is off in the admin workbench, whose Audio panel carries the curator's own (ungated) timeline.
 function LyricalAnalysis({ analysis, showTimeline = true }) {
   const [showQuotes, setShowQuotes] = useState(false);
@@ -45,9 +32,7 @@ function LyricalAnalysis({ analysis, showTimeline = true }) {
   const animalFocus = getAnimalFocusLevel(analysis.focus_amount, analysis.clarity);
   const emotions = analysis.emotions || [];
   const summary = (analysis.summary || '').trim();
-  const dims = DIMENSIONS
-    .map(([key, heading]) => [key, heading, analysis[key] || []])
-    .filter(([, , codes]) => codes.length > 0);
+  const dims = songThemeRows(analysis);
 
   const hasLyricStyle = attributes.length > 0 || emotions.length > 0;
   const hasStyle = hasLyricStyle;

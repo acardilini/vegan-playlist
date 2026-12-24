@@ -170,7 +170,7 @@ test('mapPayload assembles spaces, legends, coverage and songs', async () => {
   // The colour menu is the three palette-sized audio dimensions, focus, genre and the theme dimensions.
   assert.deepEqual(p.colourBy.map(c => c.key), [
     'sonic_intensity', 'production_texture', 'dynamic_arc', 'focus_amount', 'genre',
-    'themes', 'targets', 'actions', 'moral_frames',
+    'themes', 'species', 'industries', 'actions', 'moral_frames',
   ]);
   // Not coded is drawn neutral grey, so it takes no palette slot: the coloured codes must fit the 7.
   assert.ok(p.colourBy.every(c => c.codes.filter(x => x.code !== explore.NOT_CODED).length <= 7
@@ -234,19 +234,53 @@ test('mapPayload serves normalised coords3 and has3d', async () => {
   assert.ok(!('semantic' in song.coords3), 'no 3D coordinates for a hidden space');
 });
 
-test('themeSubCounts counts distinct codebook codes per sub-dimension', () => {
-  const m = explore.themeSubCounts('themes', [
+test('themeGroupCounts counts distinct codebook codes per group', () => {
+  const m = explore.themeGroupCounts('themes', [
     { code: 'captivity' }, { code: 'captivity' }, { code: 'slaughter' }, { code: 'speciesism' },
     { code: 'not_a_code' }, {}, null,
   ]);
-  assert.equal(m.get('cruelty_suffering'), 2);
-  assert.equal(m.get('psychology_barriers'), 1);
-  assert.equal(m.size, 2);
-  assert.equal(explore.themeSubCounts('themes', null).size, 0);
-  assert.equal(explore.themeSubCounts('themes', 'junk').size, 0);
+  assert.equal(m.get('confinement'), 1);
+  assert.equal(m.get('violence'), 1);
+  assert.equal(m.get('ideology'), 1);
+  assert.equal(m.size, 3);
+  assert.equal(explore.themeGroupCounts('themes', null).size, 0);
+  assert.equal(explore.themeGroupCounts('themes', 'junk').size, 0);
 });
 
-test('themeBucket: most codes wins; a tie goes to the rarer sub-dimension, then taxonomy order', () => {
+test('cluster labels count each column once, though targets has two colour-by views', () => {
+  const rows = [{ thematic_2d: [1, 2], topics: [{ code: 'cows' }, { code: 'fur_trade' }], genre: null }];
+  const [item] = explore.labelItems(rows, { key: 'thematic', column: 'thematic_2d' }, '2d');
+  assert.deepEqual(item.terms, ['topics:cows', 'topics:fur_trade']);
+});
+
+test('species and industries are coloured by group, each seeing only its own targets', () => {
+  const codes = [{ code: 'cows' }, { code: 'pigs' }, { code: 'chickens' }, { code: 'fur_trade' }, { code: 'speciesism' }];
+  const species = explore.themeGroupCounts('topics', codes, 'species');
+  assert.deepEqual([...species], [['mammals', 2], ['birds', 1]]);
+  const industries = explore.themeGroupCounts('topics', codes, 'industries');
+  assert.deepEqual([...industries], [['materials', 1], ['systems', 1]]);
+});
+
+test('a group legend with more groups than colours folds the smallest into Other', () => {
+  const one = (bucket) => ({ themeBucket: { industries: bucket } });
+  const groups = ['agriculture', 'testing', 'entertainment', 'materials', 'systems', 'actors', 'barriers', 'environment'];
+  // agriculture 8 songs, testing 7, ... environment 1
+  const rows = groups.flatMap((g, i) => Array(8 - i).fill(one(g)));
+  rows.push(one(explore.NOT_CODED));
+  const dim = explore.COLOUR_DIMENSIONS.find(d => d.key === 'industries');
+  const legend = explore.legendFor(dim, rows, new Set());
+  assert.equal(legend.length, 8, 'six groups, Other, Not coded');
+  assert.deepEqual(legend.slice(0, 6).map(e => e.code), groups.slice(0, 6), 'the largest six, in taxonomy order');
+  assert.equal(legend[0].label, 'Animal Agriculture & Food');
+  const other = legend[6];
+  assert.equal(other.label, 'Other');
+  assert.equal(other.count, 3);
+  assert.deepEqual(other.children.map(c => c.code), ['barriers', 'environment']);
+  assert.equal(other.children[0].label, 'Societal & Cognitive Barriers');
+  assert.equal(legend[7].code, explore.NOT_CODED);
+});
+
+test('themeBucket: most codes wins; a tie goes to the rarer group, then taxonomy order', () => {
   assert.equal(explore.themeBucket(new Map([['a', 3], ['b', 1]])), 'a');
   assert.equal(explore.themeBucket(new Map()), explore.NOT_CODED);
   assert.equal(explore.themeBucket(new Map([['a', 1]])), 'a');
@@ -257,7 +291,7 @@ test('themeBucket: most codes wins; a tie goes to the rarer sub-dimension, then 
   assert.equal(explore.themeBucket(tie, new Map([['a', 5], ['b', 5]]), ['b', 'a']), 'b');
   // nothing to go on: alphabetical, so the result is still deterministic
   assert.equal(explore.themeBucket(tie), 'a');
-  // only the tied maximum competes: a sub-dimension with fewer codes never wins on rarity alone
+  // only the tied maximum competes: a group with fewer codes never wins on rarity alone
   assert.equal(explore.themeBucket(new Map([['a', 3], ['b', 3], ['c', 1]]),
     new Map([['a', 50], ['b', 40], ['c', 1]])), 'b');
 });
@@ -265,7 +299,7 @@ test('themeBucket: most codes wins; a tie goes to the rarer sub-dimension, then 
 test('theme colour-by via mapPayload: bucket, subs, legend order and palette fit', async () => {
   const a = await mkSong('ZZZEXP Theme A');
   await addCoords(a);
-  await addAnalysis(a, { themes: codes('captivity', 'slaughter', 'speciesism') });
+  await addAnalysis(a, { themes: codes('animal_suffering', 'slaughter', 'speciesism') });
   const b = await mkSong('ZZZEXP Theme B');
   await addCoords(b);
   await addAnalysis(b, { themes: codes('captivity', 'speciesism') });
@@ -278,14 +312,14 @@ test('theme colour-by via mapPayload: bucket, subs, legend order and palette fit
   const sa = p.songs.find(s => s.id === a);
   const sb = p.songs.find(s => s.id === b);
   const sc = p.songs.find(s => s.id === c);
-  assert.equal(sa.codes.themes, 'cruelty_suffering');
-  assert.deepEqual(sa.subs.themes, ['cruelty_suffering', 'psychology_barriers']);
-  // B ties 1-1 between two sub-dimensions: the rarer one on the map wins (taxonomy order if equal)
+  assert.equal(sa.codes.themes, 'violence');
+  assert.deepEqual(sa.subs.themes, ['ideology', 'violence']);
+  // B ties 1-1 between two groups: the rarer one on the map wins (taxonomy order if equal)
   const touching = (sub) => p.songs.filter(s => (s.subs.themes || []).includes(sub)).length;
-  const [first, second] = ['cruelty_suffering', 'psychology_barriers'];   // taxonomy order
+  const [first, second] = ['confinement', 'ideology'];   // taxonomy order
   const expected = touching(second) < touching(first) ? second : first;
   assert.equal(sb.codes.themes, expected);
-  assert.deepEqual(sb.subs.themes, ['cruelty_suffering', 'psychology_barriers'],
+  assert.deepEqual(sb.subs.themes, ['confinement', 'ideology'],
     'a tied song still carries both, so spotlighting either one lights it');
   assert.ok(!p.songs.some(s => s.codes.themes === 'MIXED'), 'no song is left Mixed');
   assert.equal(sc.codes.themes, explore.NOT_CODED);
@@ -295,15 +329,14 @@ test('theme colour-by via mapPayload: bucket, subs, legend order and palette fit
   const legend = p.colourBy.find(l => l.key === 'themes');
   assert.equal(legend.label, 'Themes');
   assert.ok(legend.codes.every(e => e.count > 0), 'only present buckets are listed');
-  const cruelty = legend.codes.find(e => e.code === 'cruelty_suffering');
-  assert.equal(cruelty.label, 'Bodily Harm, Confinement & Suffering');
+  const violence = legend.codes.find(e => e.code === 'violence');
+  assert.equal(violence.label, 'Physical Abuse & Violence', 'the map colours by the headings the filter shows');
   assert.ok(!legend.codes.some(e => e.code === 'MIXED'), 'there is no Mixed entry any more');
   assert.equal(legend.codes[legend.codes.length - 1].code, explore.NOT_CODED, 'Not coded last');
-  assert.ok(cruelty, 'sub-dimensions are listed');
-  for (const key of ['themes', 'targets', 'actions', 'moral_frames']) {
+  for (const key of ['themes', 'species', 'industries', 'actions', 'moral_frames']) {
     const l = p.colourBy.find(x => x.key === key);
     assert.ok(l, `${key} is in the colour-by menu`);
-    assert.ok(l.codes.length <= 5, `${key} legend (<= 4 sub-dimensions + Not coded) fits the palette`);
+    assert.ok(l.codes.filter(c => c.code !== explore.NOT_CODED).length <= 7, `${key} legend fits the palette`);
     // the legend counts colour buckets, but a pick lights every song that touches it: say so
     assert.match(l.note, /touches/i, `${key} carries the usage note`);
   }
