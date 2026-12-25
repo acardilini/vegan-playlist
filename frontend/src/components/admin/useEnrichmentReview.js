@@ -53,7 +53,7 @@ export default function useEnrichmentReview(artist, { onIdentitySaved, onChanged
   const decide = useCallback((decision) => act(
     () => api(`${base}/match`, { method: 'PUT', body: { decision } }), { identity: decision === 'approve', scope: 'match' }), [act, base]);
   const acceptField = useCallback((f) => act(
-    () => api(`${base}/accept`, { method: 'POST', body: { field: f.field } }), { identity: f.field === 'bandcamp_url' }), [act, base]);
+    () => api(`${base}/accept`, { method: 'POST', body: { field: f.field } })), [act, base]);
   const acceptMember = useCallback((m) => act(
     () => api(`${base}/accept`, { method: 'POST', body: { member: m.name } })), [act, base]);
   // Saves one suggested link (row: 'bandcamp' | 'website'); the server writes its own copy of that address.

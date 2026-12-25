@@ -62,6 +62,10 @@
 .workbench { max-width: 1200px; }
 .wb-topbar { position: sticky; top: 0; z-index: 10; background: var(--bg-surface); border-bottom: 1px solid var(--border-hairline); padding: var(--space-3) var(--space-4); margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-5)) var(--space-4); }
 .wb-title { font-size: 1.15rem; margin: var(--space-2) 0 0; }
+.aw-links { display: flex; flex-wrap: wrap; gap: 2px var(--space-4); margin-top: var(--space-2); font-size: 0.8rem; }
+.aw-link { min-height: 24px; display: inline-flex; align-items: center; gap: 4px; }
+.aw-link.is-search { color: var(--text-secondary); }
+.aw-link-kind { font-size: 0.7rem; color: var(--text-secondary); }
 .wb-artist { color: var(--text-muted); font-size: 0.9rem; }
 .wb-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
 @media (max-width: 900px) { .wb-grid { grid-template-columns: 1fr; } }

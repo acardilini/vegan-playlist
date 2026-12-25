@@ -28,7 +28,7 @@ test('factRows: the five facts in order with stored value and source, no proposa
   const rows = factRows(facts({ country: 'Germany', country_source: 'MusicBrainz', formed_year: 1999, formed_source: 'Added by curator' }), null, none);
   assert.deepEqual(rows.map((r) => r.key), ['country', 'formed_year', 'disbanded_year', 'first_release_year', 'last_release_year']);
   assert.deepEqual([rows[0].value, rows[0].source, rows[1].value, rows[2].value, rows[2].source], ['Germany', 'MusicBrainz', '1999', '', null]);
-  assert.ok(rows.every((r) => r.proposal === null && r.warnings.length === 0 && r.readOnly === false));
+  assert.ok(rows.every((r) => r.proposal === null && r.warnings.length === 0));
 });
 
 test('factRows: a proposal is attached, a skipped one is hidden, warnings are routed by field', () => {
@@ -43,13 +43,9 @@ test('factRows: a proposal is attached, a skipped one is hidden, warnings are ro
   assert.deepEqual(rows[0].warnings, []);
 });
 
-test('factRows: a Bandcamp link proposal is an extra read-only row, only while proposed and not skipped', () => {
-  const rv = review({ fields: [fieldRow('bandcamp_url', { proposed: 'https://x.bandcamp.com', current: null, source: 'Bandcamp' })] });
-  const rows = factRows(facts(), rv, none);
-  assert.equal(rows.length, 6);
-  assert.deepEqual([rows[5].key, rows[5].label, rows[5].readOnly, rows[5].proposal.proposed], ['bandcamp_url', 'Bandcamp link', true, 'https://x.bandcamp.com']);
-  assert.equal(factRows(facts(), rv, new Set(['field:bandcamp_url'])).length, 5);
-  assert.equal(factRows(facts(), review(), none).length, 5);
+test('factRows has the five facts only: link suggestions live in section 1', () => {
+  const rv = review({ fields: [fieldRow('bandcamp_url', { source: 'Bandcamp' })] });
+  assert.equal(factRows(facts(), rv, none).length, 5);
 });
 
 test('memberRows: hints match by name key, a status change attaches to the stored member, new members are proposed', () => {
@@ -86,9 +82,6 @@ test('canAcceptAll: fill-only rule', () => {
   assert.equal(canAcceptAll(review({ fields: [fieldRow('country', { locked: true })] }), none), false);
   assert.equal(canAcceptAll(review({ fields: [fieldRow('country', { current: 'Norway' })] }), none), false); // would replace
   assert.equal(canAcceptAll(review({ fields: [fieldRow('country')], warnings: [{ field: 'country', text: 'w' }] }), none), false);
-  const bc = { fields: [fieldRow('bandcamp_url', { source: 'Bandcamp' })] };
-  assert.equal(canAcceptAll(review({ ...bc, match: { state: 'needs-approval' } }), none), false);
-  assert.equal(canAcceptAll(review({ ...bc, match: { state: 'pretrusted' } }), none), true);
   assert.equal(canAcceptAll(review({ members: [memRow('Newbie')] }), none), true);
   assert.equal(canAcceptAll(review({ members: [memRow('Newbie')], warnings: [{ field: 'members', text: 'w' }] }), none), false);
   assert.equal(canAcceptAll(review({ members: [memRow('Ann', { change: 'status', existing: { id: 1 } })] }), none), false); // never changes a stored member

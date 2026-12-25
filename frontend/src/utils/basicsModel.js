@@ -15,7 +15,6 @@ const SOURCE_KEYS = new Map([
 ]);
 export const sourceKeyFor = (key) => SOURCE_KEYS.get(key) || null;
 
-const MATCH_TRUSTED = new Set(['approved', 'pretrusted']);
 const isEmpty = (v) => v === null || v === undefined || v === '';
 
 // The same rule as the server's artistFacts.nameKey: case, diacritics and spacing folded.
@@ -26,8 +25,8 @@ export function memberKey(name) {
 const hasProposal = (review) => !!(review && review.has_proposal);
 const warningsFor = (review, field) => (hasProposal(review) ? review.warnings || [] : []).filter((w) => w.field === field).map((w) => w.text);
 
-// One row per fact (the stored value and its source) plus the review's proposal for it unless the curator skipped it. A
-// proposed Bandcamp link is an extra read-only row: the link itself is edited in section 1.
+// One row per fact (the stored value and its source) plus the review's proposal for it unless the curator skipped it. Links
+// are not facts: their suggestions live in section 1.
 export function factRows(facts, review, skipped) {
   const f = facts || {};
   const byField = new Map((hasProposal(review) ? review.fields || [] : []).map((r) => [r.field, r]));
@@ -36,19 +35,13 @@ export function factRows(facts, review, skipped) {
     if (!r || skipped.has(`field:${key}`)) return null;
     return { field: key, proposed: r.proposed, source: r.source, confidence: r.confidence || null, link: r.link || null, locked: !!r.locked, overridable: !!r.overridable };
   };
-  const rows = FACT_FIELDS.map(({ key, label, year }) => ({
-    key, label, year, readOnly: false,
+  return FACT_FIELDS.map(({ key, label, year }) => ({
+    key, label, year,
     value: isEmpty(f[key]) ? '' : String(f[key]),
     source: f[sourceKeyFor(key)] || null,
     proposal: proposalOf(key),
     warnings: warningsFor(review, key),
   }));
-  const bc = proposalOf('bandcamp_url');
-  if (bc) {
-    const cur = byField.get('bandcamp_url').current;
-    rows.push({ key: 'bandcamp_url', label: 'Bandcamp link', year: false, readOnly: true, value: isEmpty(cur) ? '' : String(cur), source: null, proposal: bc, warnings: warningsFor(review, 'bandcamp_url') });
-  }
-  return rows;
 }
 
 // Stored members, each with its evidence hint (a link only) and any proposed status change, and the members the review
@@ -82,14 +75,13 @@ export function memberChangeText(change, storedRole) {
   return `Proposed: ${change.is_current ? 'current' : 'former'}${role} (${change.source})`;
 }
 
-// Accept all shown is FILL-ONLY: it needs an unlocked row with no warning of its own and an empty stored value (the Bandcamp
-// link only once the match is approved or pre-trusted), or a new member. The server takes no row list and would also apply a
+// Accept all shown is FILL-ONLY: it needs an unlocked row with no warning of its own and an empty stored value, or a new
+// member. The server takes no row list and would also apply a
 // row hidden with Skip, so once anything is skipped it is not offered.
 export function canAcceptAll(review, skipped) {
   if (!hasProposal(review) || skipped.size > 0) return false;
   const warned = (field) => (review.warnings || []).some((w) => w.field === field);
-  const trusted = MATCH_TRUSTED.has(review.match && review.match.state);
-  return (review.fields || []).some((f) => !f.locked && !warned(f.field) && isEmpty(f.current) && (f.field !== 'bandcamp_url' || trusted))
+  return (review.fields || []).some((f) => !f.locked && !warned(f.field) && isEmpty(f.current))
     || (review.members || []).some((m) => !m.locked && m.change === 'new' && !warned('members'));
 }
 

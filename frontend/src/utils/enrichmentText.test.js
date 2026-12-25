@@ -4,8 +4,8 @@ import { methodLabel, confidenceLabel, fieldLabel, stateLabel, spotifyArtistLink
 
 test('acceptedSummary names what Accept all applied, in order', () => {
   assert.deepEqual(
-    acceptedSummary(['match', 'country', 'member:Tab', 'bandcamp_url']),
-    ['MusicBrainz match approved', fieldLabel('country'), 'Member: Tab', fieldLabel('bandcamp_url')],
+    acceptedSummary(['match', 'country', 'member:Tab']),
+    ['MusicBrainz match approved', fieldLabel('country'), 'Member: Tab'],
   );
   assert.deepEqual(acceptedSummary([]), []);
   assert.deepEqual(acceptedSummary(undefined), []);
@@ -51,7 +51,6 @@ test('fieldLabel', () => {
   assert.equal(fieldLabel('disbanded_year'), 'Disbanded (year)');
   assert.equal(fieldLabel('first_release_year'), 'First release (year)');
   assert.equal(fieldLabel('last_release_year'), 'Last release (year)');
-  assert.equal(fieldLabel('bandcamp_url'), 'Bandcamp link');
   assert.equal(fieldLabel('mystery'), 'mystery');
   assert.equal(fieldLabel(undefined), '');
   assert.equal(fieldLabel('constructor'), 'constructor');

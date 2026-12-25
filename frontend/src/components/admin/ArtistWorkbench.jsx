@@ -4,6 +4,7 @@ import { adminFetch } from '../../api/adminApi';
 import BasicsSection from './BasicsSection';
 import StorySection from './StorySection';
 import IdentitySection from './IdentitySection';
+import TopLinks from './TopLinks';
 import MergeDialog from './MergeDialog';
 import CatalogueReview from './CatalogueReview';
 import useEnrichmentReview from './useEnrichmentReview';
@@ -89,6 +90,7 @@ function WorkbenchBody({ artist, save, onIdentitySaved, goNext, go, idx, navStat
             </span>
           )}
         </div>
+        <TopLinks artist={artist} review={enr.review} skipped={skippedLinks} />
       </div>
 
       {items.length > 0 && (
@@ -117,7 +119,7 @@ function WorkbenchBody({ artist, save, onIdentitySaved, goNext, go, idx, navStat
               skipped={skippedLinks} onSkip={skipLink} />
             {/* Keyed on the artist only (the body is), so a Skip survives an identity change; the hooks re-read when the stored ids change. */}
             <BasicsSection artist={artist} enr={enr} save={save} refreshKey={factsKey} onIdentitySaved={identitySaved}
-              onChanged={factsChanged} onNeedIdentity={needIdentity} />
+              onChanged={factsChanged} onNeedIdentity={needIdentity} skippedLinks={skippedLinks} />
             <StorySection artist={artist} enr={enr} save={save} />
             {enr.review && (
               <div className="aw-footer">
