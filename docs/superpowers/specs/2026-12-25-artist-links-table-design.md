@@ -1,6 +1,6 @@
 # Artist page: one links table
 
-Date: 2026-12-25. Status: waiting for the curator's approval.
+Date: 2026-12-25. Status: approved by the curator 2026-12-25.
 
 ## Why
 
