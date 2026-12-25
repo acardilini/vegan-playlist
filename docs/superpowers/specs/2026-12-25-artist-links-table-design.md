@@ -18,6 +18,8 @@ are not shown at all.
 ## Not in this change
 
 - The bulk confirm list and the "Missing links" queue. Next, designed separately, using the same suggestions.
+  It must not pre-tick a page that only the song links suggest.
+- SoundCloud. The analysis project is holding it until the curator decides whether to add the field.
 - Remembering a rejected link suggestion. Skip hides it for now and stores nothing, as today. It matters for the
   bulk list, so it is decided there.
 - No new database fields. Metal Archives and Wikipedia addresses are never saved.
@@ -59,10 +61,14 @@ The Website row replaces the separate Website text field.
   give the same page it is one line. If they differ, or the songs point to several pages, each is its own line.
   A page that other artists' songs or records also use says "also used by n other artists (may be a label or a
   split)". Song-link suggestions are only shown while no Bandcamp page is saved.
+  A page that only the song links suggest, and that no other artist uses, says "may be a label or compilation
+  page": the analysis has checked the song links and already takes the ones that proved to be the band's own
+  page (see `docs/MAIN_PROJECT_ARTIST_LINKS_HANDOFF.md`).
 - Website and Wikipedia: the analysis.
 - A suggestion that only differs from the saved address by http/https, "www." or a closing slash is not shown.
 - If the analysis was not sure it had the right act (the match is not exact, it was flagged as another act, or
-  the curator rejected the match), its suggestions say "may be a different band".
+  the curator rejected the match), its suggestions say "may be a different band". The Bandcamp location is not
+  marked this way when its page is the saved one or the song links confirm it.
 
 **Pinned top bar.** One small line of links, in the table's order, in both the Details and Catalogue tabs. Each
 uses the saved address, else the first suggestion, else a search, and says which of the three it is.

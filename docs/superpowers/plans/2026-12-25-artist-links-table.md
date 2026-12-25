@@ -18,7 +18,7 @@
 - Only http(s) addresses become links, opened with `target="_blank" rel="noopener noreferrer"`. Staged text is plain text.
 - No new database fields, no new server fetches, no public-page change, queue predicates and counts unchanged.
 - Page order everywhere: Bandcamp, Website, Wikipedia, MusicBrainz, Spotify, Metal Archives.
-- Exact copy: `from the analysis`, `from your song links`, `from the analysis and your song links`, `also used by 1 other artist (may be a label or a split)`, `also used by N other artists (may be a label or a split)`, `may be a different band`, `Bandcamp says: <location>`, `Link suggestions (section 1)`.
+- Exact copy: `from the analysis`, `from your song links`, `from the analysis and your song links`, `also used by 1 other artist (may be a label or a split)`, `also used by N other artists (may be a label or a split)`, `may be a different band`, `may be a label or compilation page`, `Bandcamp says: <location>`, `Link suggestions (section 1)`.
 - Admin lists use the `.adm-*` and `.aw-*` classes (`docs/ADMIN_UI.md`).
 - Backend tests write to the dev database: fixtures only under this file's sentinel (`ZZZALK` new; `ZZZENR`, `ZZZENW`, `ZZZENT` existing). Temporary scripts go in the scratchpad, never in `backend/`.
 - Branch `session-artist-links`. `git add` explicit paths only; never stage `backend/data/world_hex_atlas.json`. End commit messages with the attribution trailer.
@@ -50,7 +50,7 @@
 - Nothing saved: the analysis page first (with `'songs'` added when a song link agrees), then the other song-link pages alphabetically. Song links come from the artist's songs with `status <> 'rejected'`.
 - A page saved: only the analysis page, and only when it differs. Song links are not read.
 - `also_used_by` = distinct other artists with that host saved on them or on one of their non-rejected songs.
-- A page the song links confirm is `unsure: false`; otherwise `unsure` is `staged.unsure`.
+- A page the song links confirm is `unsure: false`; otherwise `unsure` is `staged.unsure`. `location.unsure` follows the same rule for the staged page, and is also false when that page is the saved one.
 - `sameSite` ignores scheme, `www.`, host case and a closing slash.
 - A website is offered when it is http(s), at most 500 characters and not `sameSite` as the saved one; `url` is the staged string trimmed. Wikipedia: http(s) or `null`. Location: trimmed, cut to 120 characters, or `null`.
 
@@ -135,11 +135,20 @@ test('website, Wikipedia and location: only usable values; a website that matche
   r = await links.linkSuggestions(pool, who(id), staged({ website: `https://zzzalk.example.com/${'a'.repeat(500)}` }));
   assert.deepEqual(r.website, []);
 });
+
+test('the location is not doubted when its page is the saved one or the song links confirm it', async () => {
+  const id = await mkArtist('ZZZALK Loc');
+  await mkSong(id, 'ZZZALK loc1', 'https://zzzalk-loc.bandcamp.com/track/1');
+  const st = staged({ bandcamp: 'https://zzzalk-loc.bandcamp.com', location: 'Leeds', unsure: true });
+  assert.deepEqual((await links.linkSuggestions(pool, who(id), st)).location, { text: 'Leeds', unsure: false });
+  const saved = who(id, { bandcamp_url: 'https://zzzalk-loc.bandcamp.com' });
+  assert.deepEqual((await links.linkSuggestions(pool, saved, st)).location, { text: 'Leeds', unsure: false });
+});
 ```
 
 - [ ] **Step 2: Run it** — `cd backend && node --test test/artistLinks.test.js` — FAIL, `Cannot find module '../services/artistLinks'`.
 - [ ] **Step 3: Implement `backend/services/artistLinks.js`** to the rules above, exporting `{ sameSite, linkSuggestions }`. Compare hosts in SQL with `lower(substring(col from '^https?://([^/?#]+)'))`. Do not write the staged table's or its service's name anywhere in the file.
-- [ ] **Step 4: Run it again** — PASS, 6 tests.
+- [ ] **Step 4: Run it again** — PASS, 7 tests.
 - [ ] **Step 5: Commit** — `git add backend/services/artistLinks.js backend/test/artistLinks.test.js`; `feat: link suggestions for an artist`.
 
 ---
@@ -283,6 +292,8 @@ test('accept-link: row and url must be text; an address that is not suggested is
 
 **Search addresses** (`<n>` = encoded name): Bandcamp `bandcampSearchUrl`; website `https://www.google.com/search?q=` encoded `"Name" band official website`; Wikipedia `https://en.wikipedia.org/w/index.php?search=` encoded `Name band`; MusicBrainz `https://musicbrainz.org/search?query=<n>&type=artist`; Spotify `https://open.spotify.com/search/<n>/artists`; Metal Archives `https://www.metal-archives.com/search?searchString=<n>&type=band_name`.
 
+**Warnings**, in this order: the shared-page line when `also_used_by > 0`; else `may be a label or compilation page` when `from` is only `songs`; then `may be a different band` when `unsure`.
+
 **MusicBrainz row:** its one suggestion (`match.url`, `acceptable: false`) appears only while no id is saved and `match.state` is `needs-approval` or `pretrusted`.
 
 - [ ] **Step 1: Write the failing test**
@@ -310,13 +321,15 @@ test('six rows in order, all not set, before the review has loaded', () => {
 
 test('a Bandcamp suggestion says where it came from and what to watch for', () => {
   const rv = review({ bandcamp: [bc('https://a.bandcamp.com', { from: ['analysis', 'songs'] }),
-    bc('https://b.bandcamp.com', { from: ['songs'], also_used_by: 2 }), bc('https://c.bandcamp.com', { also_used_by: 1, unsure: true })] });
+    bc('https://b.bandcamp.com', { from: ['songs'], also_used_by: 2 }), bc('https://c.bandcamp.com', { also_used_by: 1, unsure: true }),
+    bc('https://d.bandcamp.com', { from: ['songs'] })] });
   const b = row(linkRows(artist(), rv, none), 'bandcamp');
   assert.equal(b.state, 'suggested');
   assert.deepEqual(b.suggestions.map((s) => [s.source, s.warnings]), [
     ['from the analysis and your song links', []],
     ['from your song links', ['also used by 2 other artists (may be a label or a split)']],
     ['from the analysis', ['also used by 1 other artist (may be a label or a split)', 'may be a different band']],
+    ['from your song links', ['may be a label or compilation page']],
   ]);
   assert.ok(b.suggestions.every((s) => s.acceptable && !s.replaces));
 });
@@ -464,4 +477,4 @@ test('factRows has the five facts only: link suggestions live in section 1', () 
 - [ ] **Step 2: Full run.** `cd backend && npm test`; `cd frontend && node --test && npm run lint && npm run build && npm run check:bundle` — all clean.
 - [ ] **Step 3: `CLAUDE.md`.** In the artist enrichment bullet: the newly read columns, `links`, `accept-link`, Accept all and Fill safe facts no longer filling Bandcamp. Add a short `services/artistLinks.js` bullet, and say section 1 is now `LinksTable`.
 - [ ] **Step 4: `PROJECT_STATE.md`** Current State and Changelog. The file is CRLF in git: keep it so, stage with `git -c core.autocrlf=false add`, and check `git diff --stat --cached` shows a small change.
-- [ ] **Step 5: Commit**, then give the curator numbered smoke steps in chat (restart the backend first: there is a new route). Do not merge until they say so.
+- [ ] **Step 5: Commit**, then give the curator numbered smoke steps in chat (restart the backend first: there is a new route). Do not merge until they say so. Artists that exercise the cases (check each against the database before naming it): Gojira 3544 (website hidden as the same site, Bandcamp Replace), Chucho Merchan 3761 (website Replace), Homeboy Sandman 354 and Sect 3964 (analysis page first, song link second), Mindset 331 (a label page from a song link).
