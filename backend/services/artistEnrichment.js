@@ -5,6 +5,7 @@
 // The queue predicates live in ONE table below and feed both counts() and list(), so a rail count cannot disagree with its list.
 const { coded } = require('./bandCheck/errors');
 const { normalizeBandcampOrigin } = require('./bandCheck/bandcamp');
+const { linkSuggestions } = require('./artistLinks');
 const { getFacts, nameKey, SOURCE_NAMES, saveFacts, addMember, updateMember } = require('./artistFacts');
 const { STANCES, update: updateArtist } = require('./artists');
 const { COUNTRY_CHOICES, isCountryName, isCountryChoice } = require('../utils/countryNames');
@@ -189,11 +190,6 @@ function buildFields(proposal, stored, state, wrongId = false) {
       link: linkFor(source, proposal), locked: isLocked(source, state),
       overridable: field === 'country' && isLocked(source, state) && state === 'needs-approval' && !wrongId });
   }
-  const origin = normalizeBandcampOrigin(proposal.proposed_bandcamp_url);
-  if (origin && origin !== normalizeBandcampOrigin(stored.bandcamp_url)) {
-    out.push({ field: 'bandcamp_url', label: 'Bandcamp', current: stored.bandcamp_url || null, proposed: origin, source: 'Bandcamp',
-      confidence: null, link: origin, locked: isLocked('Bandcamp', state), overridable: false });
-  }
   return out;
 }
 
@@ -342,22 +338,33 @@ const PROPOSAL_COLS = `proposed_musicbrainz_id, mbid_match_method, mbid_confiden
   proposed_country, country_source, country_confidence, proposed_formed_year, formed_source, formed_confidence,
   proposed_disbanded_year, disbanded_source, disbanded_confidence, proposed_first_release_year, first_release_source,
   first_release_confidence, proposed_last_release_year, last_release_source,
-  last_release_confidence, proposed_bandcamp_url, proposed_members,
+  last_release_confidence, proposed_bandcamp_url, proposed_website_url, wikipedia_url, bandcamp_location_raw, proposed_members,
   proposed_bio, proposed_vegan_notes, artist_vegan_stance, advocacy_confidence, evidence_snippets, evidence_urls,
   bio_grounded, field_conflicts->'l4c2_resolution'->>'status' AS l4c2_status,
   CASE WHEN jsonb_typeof(field_conflicts) = 'object'
        THEN ARRAY(SELECT k FROM jsonb_object_keys(field_conflicts) k WHERE k <> 'l4c2_resolution') ELSE '{}'::text[] END AS conflict_fields`;
 
-async function getReview(db, artistId) {
-  const artist = (await db.query(`SELECT id, musicbrainz_id, bandcamp_url, bio, vegan_advocacy_notes, vegan_stance FROM artists WHERE id = $1`, [artistId])).rows[0];
+// Whether the staged links may be another act's: the curator rejected the match or saved a different id, a later check
+// flagged the id, or the match was never exact. An approved match (the id now stored) settles it.
+function linksUnsure(proposal, state, storedMbid) {
+  if (state === 'approved') return false;
+  const proposed = lowerId(proposal.proposed_musicbrainz_id), stored = lowerId(storedMbid);
+  if (state === 'rejected' || (proposed && stored && proposed !== stored)) return true;
+  return proposal.l4c2_status === WRONG_ID_STATUS || proposal.mbid_confidence !== 'EXACT_ID';
+}
+
+// `links` = the pages suggested for the artist (services/artistLinks); the bulk fill skips them.
+async function getReview(db, artistId, { links = true } = {}) {
+  const artist = (await db.query(`SELECT id, musicbrainz_id, bandcamp_url, website_url, bio, vegan_advocacy_notes, vegan_stance FROM artists WHERE id = $1`, [artistId])).rows[0];
   if (!artist) throw coded('NOT_FOUND', 'Artist not found');
-  // Explicit columns only: the website / Wikidata / Wikipedia / raw Bandcamp columns of the proposals table are never read.
+  // Explicit columns only: the Wikidata, Wikipedia-extract and raw Bandcamp bio columns of the proposals table are never read.
   const proposal = (await db.query(`SELECT ${PROPOSAL_COLS} FROM artist_enrichment_proposals WHERE artist_id = $1`, [artistId])).rows[0];
   const review = (await db.query(`SELECT match_decision, matched_mbid, finished_at FROM artist_enrichment_review WHERE artist_id = $1`, [artistId])).rows[0] || null;
   // An artist with no staged proposal can still be marked done, so its finished_at is returned too.
-  if (!proposal) return { has_proposal: false, finished_at: review ? review.finished_at : null };
+  if (!proposal) {
+    return { has_proposal: false, finished_at: review ? review.finished_at : null, ...(links && { links: await linkSuggestions(db, artist, null) }) };
+  }
   const facts = await getFacts(db, artistId);
-  const stored = { ...facts, bandcamp_url: artist.bandcamp_url };
   const proposedMbid = lowerId(proposal.proposed_musicbrainz_id);
   const [catalogue, shared] = [await catalogueOf(db, artistId), await sharedWith(db, artistId, proposedMbid)];
   // An EXACT_ID match is only pre-trusted while no other artist proposes or stores the same id; a shared id needs the
@@ -376,11 +383,17 @@ async function getReview(db, artistId) {
       method: proposal.mbid_match_method || null, confidence: proposal.mbid_confidence || null,
       url: mbUrl(proposedMbid), shared_with: shared, wrong_identity: wrongId, catalogue,
     },
-    fields: buildFields(proposal, stored, state, wrongId),
+    fields: buildFields(proposal, facts, state, wrongId),
     members: buildMembers(proposedMembers, facts.members, state),
     vegan_hints: cleanHints(proposal.proposed_members),
     story: buildStory(proposal, artist),
-    warnings: buildWarnings({ proposal, stored, catalogue, proposedMembers, sharedWith: shared, wrongId }),
+    warnings: buildWarnings({ proposal, stored: facts, catalogue, proposedMembers, sharedWith: shared, wrongId }),
+    ...(links && {
+      links: await linkSuggestions(db, artist, {
+        bandcamp: proposal.proposed_bandcamp_url, website: proposal.proposed_website_url, wikipedia: proposal.wikipedia_url,
+        location: proposal.bandcamp_location_raw, unsure: linksUnsure(proposal, state, artist.musicbrainz_id),
+      }),
+    }),
   };
 }
 
@@ -389,7 +402,8 @@ async function getReview(db, artistId) {
 // or a member. Writes go through the existing single writers (bandCheck.saveIdentity, artistFacts.saveFacts/addMember/
 // updateMember). artist_enrichment_proposals is never written.
 
-const FIELD_KEYS = new Set([...FIELDS.map((f) => f.field), 'bandcamp_url']);
+const FIELD_KEYS = new Set(FIELDS.map((f) => f.field));
+const LINK_ROWS = new Set(['bandcamp', 'website']);
 const PREFIX = new Map(FIELDS.map((f) => [f.field, f.prefix]));
 const DECISIONS = new Set(['approve', 'reject', 'clear']);
 const OUR_CODES = new Set(['NOT_FOUND', 'BAD_INPUT', 'CONFLICT', 'BUSY', 'NO_IDENTITY']);
@@ -457,11 +471,8 @@ async function decideMatch(db, artistId, decision) {
 // The one row-accept path, shared by acceptField and acceptAll.
 async function applyField(db, artistId, row) {
   if (row.locked) throw coded('CONFLICT', 'Approve the match first');
-  if (row.field === 'bandcamp_url') await saveIdentity(db, artistId, 'bandcamp', row.proposed);
-  else {
-    const prefix = PREFIX.get(row.field);
-    await saveFacts(db, artistId, { [row.field]: row.proposed, [`${prefix}_source`]: row.source });
-  }
+  const prefix = PREFIX.get(row.field);
+  await saveFacts(db, artistId, { [row.field]: row.proposed, [`${prefix}_source`]: row.source });
 }
 async function applyMember(db, artistId, row) {
   if (row.locked) throw coded('CONFLICT', 'Approve the match first');
@@ -496,6 +507,19 @@ async function acceptMember(db, artistId, name) {
     return r;
   }
   await applyMember(db, artistId, row);
+  return getReview(db, artistId);
+}
+
+// Saves ONE suggested link on the curator's click. The client names the row and which suggestion; the server finds it among
+// its own suggestions and writes that (Bandcamp through saveIdentity, website through artists.update). A link needs no
+// approved match and no staged proposal: the song links can suggest one by themselves.
+async function acceptLink(db, artistId, { row, url } = {}) {
+  if (!LINK_ROWS.has(row) || typeof url !== 'string') throw coded('BAD_INPUT', 'Unknown link');
+  const r = await getReview(db, artistId); // NOT_FOUND for an unknown artist
+  const suggestion = r.links[row].find((s) => s.url === url);
+  if (!suggestion) throw coded('NOT_FOUND', 'That address is not suggested for this artist');
+  if (row === 'bandcamp') await saveIdentity(db, artistId, 'bandcamp', suggestion.url);
+  else await updateArtist(db, artistId, { website_url: suggestion.url });
   return getReview(db, artistId);
 }
 
@@ -534,14 +558,12 @@ async function acceptAll(db, artistId) {
   }
   // A pretrusted match that was not approved in this run does not unlock its rows.
   const locked = (row) => row.locked || (approveBlocked && isLocked(row.source, 'needs-approval'));
-  // Accept all is FILL-ONLY: it never replaces a stored value (that is a per-row Accept), never changes a stored member,
-  // and fills the Bandcamp url (a name match like a title-verified id) only once the match is approved.
-  const approved = r.match.state === 'approved';
+  // Accept all is FILL-ONLY: it never replaces a stored value (that is a per-row Accept) and never changes a stored member.
+  // It never saves a link: each of those is accepted on its own row, where the curator can open it first.
   for (const row of r.fields) {
     if (locked(row)) { skipped.push({ field: row.field, reason: 'locked' }); continue; }
     if (warned.has(row.field)) { skipped.push({ field: row.field, reason: 'warning' }); continue; }
     if (row.current !== null && row.current !== '') { skipped.push({ field: row.field, reason: 'replace' }); continue; }
-    if (row.field === 'bandcamp_url' && !approved) { skipped.push({ field: row.field, reason: 'warning' }); continue; }
     try { await applyField(db, artistId, row); applied.push(row.field); }
     catch (e) { skipped.push({ field: row.field, reason: 'failed', message: failMessage(e) }); }
   }
@@ -568,12 +590,10 @@ function planFill(r) {
   if (undecided && warned.has('match')) { approveBlocked = true; skipped.push({ field: 'match', reason: 'warning' }); }
   else if (r.match.state === 'pretrusted') applied.push('match');
   const locked = (row) => row.locked || (approveBlocked && isLocked(row.source, 'needs-approval'));
-  const approved = r.match.state === 'approved' || (r.match.state === 'pretrusted' && !approveBlocked);
   for (const row of r.fields) {
     if (locked(row)) { skipped.push({ field: row.field, reason: 'locked' }); continue; }
     if (warned.has(row.field)) { skipped.push({ field: row.field, reason: 'warning' }); continue; }
     if (row.current !== null && row.current !== '') { skipped.push({ field: row.field, reason: 'replace' }); continue; }
-    if (row.field === 'bandcamp_url' && !approved) { skipped.push({ field: row.field, reason: 'warning' }); continue; }
     applied.push(row.field);
   }
   for (const row of r.members) {
@@ -609,7 +629,7 @@ async function fillSafe(db, { dryRun = true, limit = MAX_FILL_BATCH, _deps = {} 
   };
   for (const id of ids) {
     let review;
-    try { review = await getReview(db, id); } catch { out.failed += 1; continue; }
+    try { review = await getReview(db, id, { links: false }); } catch { out.failed += 1; continue; }
     if (!review.has_proposal) continue;
     const plan = planFill(review);
     if (!plan.applied.length) continue;
@@ -743,5 +763,5 @@ async function saveCountries(db, items) {
   return { saved, skipped };
 }
 
-module.exports = { QUEUES, counts, list, getReview, cleanEvidence, buildStory, matchState, isLocked, buildWarnings,
-  decideMatch, acceptField, acceptMember, acceptStory, acceptAll, fillSafe, finish, TIERS, tierOf, countryQueue, countryCounts, saveCountries, MAX_COUNTRY_SAVES };
+module.exports = { QUEUES, counts, list, getReview, cleanEvidence, buildStory, matchState, isLocked, linksUnsure, buildWarnings,
+  decideMatch, acceptField, acceptMember, acceptLink, acceptStory, acceptAll, fillSafe, finish, TIERS, tierOf, countryQueue, countryCounts, saveCountries, MAX_COUNTRY_SAVES };

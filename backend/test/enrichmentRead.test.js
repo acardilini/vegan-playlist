@@ -58,7 +58,7 @@ const field = (r, f) => r.fields.find((x) => x.field === f);
 
 test('no proposal -> has_proposal false', async () => {
   const id = await mkArtist('ZZZENR None');
-  assert.deepEqual(await svc.getReview(pool, id), { has_proposal: false, finished_at: null });
+  assert.deepEqual(await svc.getReview(pool, id), { has_proposal: false, finished_at: null, links: { bandcamp: [], website: [], wikipedia: null, location: null } });
   await assert.rejects(svc.getReview(pool, -1), isCode('NOT_FOUND'));
 });
 
@@ -95,6 +95,7 @@ test('equal values are omitted, different shown with current and proposed', asyn
   assert.equal(c.source, 'Wikidata'); assert.equal(c.confidence, 'HIGH'); assert.equal(c.label, 'Country');
   assert.equal(field(r, 'last_release_year').current, 2010);
   assert.equal(field(r, 'last_release_year').proposed, 2012);
+  assert.deepEqual(r.links.bandcamp, []);
 });
 
 test('unknown or null source drops that row but keeps the others', async () => {
@@ -102,10 +103,8 @@ test('unknown or null source drops that row but keeps the others', async () => {
   await mkProposal(id, { country: 'Germany', country_source: 'Some Blog', formed: 2001, formed_source: null,
     disbanded: 2015, disbanded_source: 'MusicBrainz', bandcamp: 'https://zzzenr-src.bandcamp.com' });
   const r = await svc.getReview(pool, id);
-  assert.deepEqual(r.fields.map((f) => f.field), ['disbanded_year', 'bandcamp_url']);
-  const b = field(r, 'bandcamp_url');
-  assert.equal(b.source, 'Bandcamp'); assert.equal(b.proposed, 'https://zzzenr-src.bandcamp.com'); assert.equal(b.current, null);
-  assert.equal(b.link, 'https://zzzenr-src.bandcamp.com');
+  assert.deepEqual(r.fields.map((f) => f.field), ['disbanded_year']);
+  assert.equal(r.links.bandcamp[0].url, 'https://zzzenr-src.bandcamp.com');
 });
 
 test('members: new, status change, and an identical member omitted; malformed entry dropped; vegan never in the result', async () => {
@@ -171,7 +170,7 @@ test('MusicBrainz and Wikidata rows are locked until approved; Bandcamp and Cata
   await mkProposal(id, { mbid: mb, confidence: 'HIGH', country: 'France', country_source: 'MusicBrainz', formed: 2000, formed_source: 'Wikidata',
     last: 2020, last_source: 'Catalogue Albums', bandcamp: 'https://zzzenr-lock.bandcamp.com', members: [{ name: 'Mo', is_current: true, source: 'MusicBrainz' }] });
   let r = await svc.getReview(pool, id);
-  assert.deepEqual(r.fields.map((f) => [f.field, f.locked]), [['country', true], ['formed_year', true], ['last_release_year', false], ['bandcamp_url', false]]);
+  assert.deepEqual(r.fields.map((f) => [f.field, f.locked]), [['country', true], ['formed_year', true], ['last_release_year', false]]);
   assert.equal(r.members[0].locked, true);
   assert.equal(field(r, 'country').link, `https://musicbrainz.org/artist/${mb}`);
   assert.equal(field(r, 'formed_year').link, null);
@@ -357,12 +356,13 @@ test('search is literal: a name containing % does not act as a wildcard', async 
   assert.deepEqual(r.rows.map((x) => x.id), [und]); assert.equal(r.total, 1);
 });
 
-// Global constraint: website urls, Wikidata ids, Wikipedia extracts, raw Bandcamp text, the bio source and the no-notes
-// suggestion are neither read nor stored. The six story columns (bio, notes, stance, confidence, evidence) are read by
+// Global constraint: Wikidata ids, Wikipedia extracts, raw Bandcamp bio text, the bio source and the no-notes suggestion
+// are neither read nor stored. The staged website, Wikipedia address and Bandcamp location are read by design since the
+// links table (2026-12-25). The six story columns (bio, notes, stance, confidence, evidence) are read by
 // design since the Story slice (spec section 3, relaxed read rule). Scan the service source so a later edit cannot
 // quietly start selecting more.
-const EXCLUDED_PROPOSAL_COLS = ['bio_source', 'propose_no_advocacy_notes', 'proposed_wikidata_qid', 'proposed_website_url',
-  'wikipedia_url', 'wikipedia_extract', 'bandcamp_bio_raw', 'bandcamp_location_raw'];
+const EXCLUDED_PROPOSAL_COLS = ['bio_source', 'propose_no_advocacy_notes', 'proposed_wikidata_qid',
+  'wikipedia_extract', 'bandcamp_bio_raw'];
 function proposalReadViolations(src) {
   const bad = [];
   if (/SELECT\s+\*/i.test(src)) bad.push('SELECT *');
@@ -370,7 +370,7 @@ function proposalReadViolations(src) {
   for (const c of EXCLUDED_PROPOSAL_COLS) if (new RegExp(`\\b${c}\\b`, 'i').test(src)) bad.push(c);
   return bad;
 }
-test('the service never selects * nor names an excluded proposals column (bio source, website, Wikidata, Wikipedia, raw Bandcamp text)', () => {
+test('the service never selects * nor names an excluded proposals column (bio source, Wikidata, Wikipedia extract, raw Bandcamp bio)', () => {
   const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../services/artistEnrichment.js'), 'utf8');
   assert.deepEqual(proposalReadViolations(src), []);
   // the scan itself catches the patterns it is meant to catch
@@ -417,4 +417,30 @@ test('vegan_hints: no proposal has no hints; a proposal with no members has an e
   const empty = await mkArtist('ZZZENR HintsEmpty');
   await mkProposal(empty, { members: [] });
   assert.deepEqual((await svc.getReview(pool, empty)).vegan_hints, []);
+});
+
+test('links: the staged website, Wikipedia page and location are read, and say when the act is doubtful', async () => {
+  const id = await mkArtist('ZZZENR Links');
+  await mkProposal(id, { mbid: randomUUID(), confidence: 'HIGH', bandcamp: 'https://zzzenr-links.bandcamp.com' });
+  await pool.query(`UPDATE artist_enrichment_proposals SET proposed_website_url = 'https://zzzenr-links.example.com',
+    wikipedia_url = 'https://en.wikipedia.org/wiki/Zzzenr', bandcamp_location_raw = 'Berlin, Germany' WHERE artist_id = $1`, [id]);
+  const r = await svc.getReview(pool, id);
+  assert.deepEqual(r.links, {
+    bandcamp: [{ url: 'https://zzzenr-links.bandcamp.com', from: ['analysis'], also_used_by: 0, unsure: true }],
+    website: [{ url: 'https://zzzenr-links.example.com', from: ['analysis'], unsure: true }],
+    wikipedia: { url: 'https://en.wikipedia.org/wiki/Zzzenr', unsure: true },
+    location: { text: 'Berlin, Germany', unsure: true },
+  });
+});
+
+test('linksUnsure follows the match', () => {
+  const mbid = '11111111-1111-4111-8111-111111111111';
+  const p = (o) => ({ proposed_musicbrainz_id: mbid, mbid_confidence: 'EXACT_ID', l4c2_status: null, ...o });
+  assert.equal(svc.linksUnsure(p(), 'pretrusted', null), false);
+  assert.equal(svc.linksUnsure(p({ mbid_confidence: 'HIGH' }), 'needs-approval', null), true);
+  assert.equal(svc.linksUnsure(p({ mbid_confidence: 'HIGH' }), 'approved', mbid), false);
+  assert.equal(svc.linksUnsure(p(), 'rejected', null), true);
+  assert.equal(svc.linksUnsure(p(), 'needs-approval', '22222222-2222-4222-8222-222222222222'), true);
+  assert.equal(svc.linksUnsure(p({ l4c2_status: 'WRONG_MBID_IDENTITY_CORRECTED' }), 'needs-approval', null), true);
+  assert.equal(svc.linksUnsure(p({ proposed_musicbrainz_id: null, mbid_confidence: null }), 'none', null), true);
 });

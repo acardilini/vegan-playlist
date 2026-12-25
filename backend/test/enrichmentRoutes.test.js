@@ -42,6 +42,7 @@ const ROUTES = (id) => [
   ['POST', `/artists/${id}/enrichment/accept-all`, {}],
   ['POST', `/artists/${id}/enrichment/accept-story`, { field: 'bio' }],
   ['PUT', `/artists/${id}/enrichment/finish`, { finished: true }],
+  ['POST', `/artists/${id}/enrichment/accept-link`, { row: 'website', url: 'https://zzzent.example.com' }],
 ];
 
 test('every enrichment route requires the admin header', async () => {
@@ -159,4 +160,12 @@ test('accept-story: a field that is not text is 400, a staged bio is written on 
   assert.equal((await ok.json()).story.bio, null);
   assert.equal((await pool.query(`SELECT bio FROM artists WHERE id = $1`, [lockedId])).rows[0].bio, 'ZZZENT staged bio');
   assert.equal((await call('POST', '/artists/999999999/enrichment/accept-story', { field: 'bio' })).status, 404);
+});
+
+test('accept-link: row and url must be text; an address that is not suggested is 404; unknown artist 404', async () => {
+  const post = (id, body) => call('POST', `/artists/${id}/enrichment/accept-link`, body);
+  assert.equal((await post(plainId, {})).status, 400);
+  assert.equal((await post(plainId, { row: 'website', url: 7 })).status, 400);
+  assert.equal((await post(plainId, { row: 'website', url: 'https://nobody.example.com' })).status, 404);
+  assert.equal((await post(999999999, { row: 'website', url: 'https://nobody.example.com' })).status, 404);
 });

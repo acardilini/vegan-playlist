@@ -1521,6 +1521,14 @@ router.post('/artists/:id/enrichment/accept', async (req, res) => {
     res.json(hasField ? await artistEnrichment.acceptField(pool, artistId(req), field) : await artistEnrichment.acceptMember(pool, artistId(req), member));
   } catch (e) { artistError(res, e, 'accept the proposal'); }
 });
+// Saves one suggested link (Bandcamp or website) on the curator's click; the server writes its own copy of the address.
+router.post('/artists/:id/enrichment/accept-link', async (req, res) => {
+  try {
+    const { row, url } = req.body || {};
+    if (typeof row !== 'string' || typeof url !== 'string') return res.status(400).json({ error: 'BAD_INPUT', message: 'row and url must be text' });
+    res.json(await artistEnrichment.acceptLink(pool, artistId(req), { row, url }));
+  } catch (e) { artistError(res, e, 'accept the link'); }
+});
 // Takes one staged Story value (bio, advocacy notes or stance) on the curator's click; the client names only the field.
 router.post('/artists/:id/enrichment/accept-story', async (req, res) => {
   try {

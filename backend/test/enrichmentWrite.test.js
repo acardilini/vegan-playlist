@@ -231,14 +231,6 @@ test('acceptField with an unknown field name is BAD_INPUT; a field with no propo
   await assert.rejects(svc.acceptField(pool, -1, 'country'), isCode('NOT_FOUND'));
 });
 
-test('bandcamp_url accept goes through saveIdentity and normalises to the origin', async () => {
-  const id = await mkArtist('ZZZENW Bandcamp');
-  await mkProposal(id, { mbid: randomUUID(), confidence: 'HIGH', bandcamp: 'https://ZZZENW-bc.bandcamp.com/album/x?y=1' });
-  const r = await svc.acceptField(pool, id, 'bandcamp_url'); // never locked, even with an unapproved match
-  assert.equal((await artistRow(id)).bandcamp_url, 'https://zzzenw-bc.bandcamp.com');
-  assert.ok(!r.fields.some((f) => f.field === 'bandcamp_url'));
-});
-
 test('acceptMember adds with vegan=false and the proposal\'s source; a status change leaves vegan alone; an existing hand-entered member is never removed', async () => {
   const id = await mkArtist('ZZZENW Members');
   await pool.query(`INSERT INTO artist_members (artist_id, name, is_current, vegan, source) VALUES ($1,'Ann Ex',true,true,'Added by curator')`, [id]);
@@ -280,11 +272,11 @@ test('acceptAll on a pretrusted artist approves the match and applies unlocked r
     last: 2012, last_source: 'Catalogue Albums', bandcamp: 'https://zzzenw-all.bandcamp.com',
     members: [{ name: 'Solo', is_current: true, source: 'MusicBrainz' }] }); // Person with members -> warned
   const res = await svc.acceptAll(pool, id);
-  assert.deepEqual(res.applied.sort(), ['bandcamp_url', 'country', 'last_release_year', 'match'].sort());
+  assert.deepEqual(res.applied.sort(), ['country', 'last_release_year', 'match'].sort());
   assert.deepEqual(res.skipped.map((s) => [s.field, s.reason]).sort(), [['formed_year', 'warning'], ['member:Solo', 'warning']].sort());
   const a = await artistRow(id);
   assert.equal(a.musicbrainz_id, mb); assert.equal(a.country, 'Norway'); assert.equal(a.country_source, 'MusicBrainz');
-  assert.equal(a.last_release_year, 2012); assert.equal(a.bandcamp_url, 'https://zzzenw-all.bandcamp.com');
+  assert.equal(a.last_release_year, 2012); assert.equal(a.bandcamp_url, null);
   assert.equal(a.formed_year, null);
   assert.equal((await membersOf(id)).length, 0);
   assert.equal((await reviewRow(id)).match_decision, 'approved');
@@ -297,10 +289,9 @@ test('acceptAll on a needs-approval artist applies only unlocked rows (Bandcamp,
     formed: 2001, formed_source: 'Wikidata', last: 2012, last_source: 'Catalogue Albums', bandcamp: 'https://zzzenw-high.bandcamp.com',
     members: [{ name: 'Mo', is_current: true, source: 'MusicBrainz' }] });
   const res = await svc.acceptAll(pool, id);
-  // the proposed Bandcamp url is a name match too: Accept all fills it only once the match is approved
   assert.deepEqual(res.applied.sort(), ['last_release_year']);
   assert.deepEqual(res.skipped.map((s) => [s.field, s.reason]).sort(),
-    [['bandcamp_url', 'warning'], ['country', 'locked'], ['formed_year', 'locked'], ['member:Mo', 'locked']]);
+    [['country', 'locked'], ['formed_year', 'locked'], ['member:Mo', 'locked']]);
   const a = await artistRow(id);
   assert.equal(a.musicbrainz_id, null); assert.equal(a.country, null); assert.equal(a.bandcamp_url, null);
   assert.equal(await reviewRow(id), undefined);
@@ -332,14 +323,14 @@ test('pretrusted + id proposed for another artist -> needs-approval, acceptAll s
   const r = await svc.getReview(pool, id);
   assert.equal(r.match.state, 'needs-approval');
   assert.ok(r.warnings.some((w) => w.field === 'match'), 'the match warning stays');
-  assert.deepEqual(r.fields.map((f) => [f.field, f.locked]), [['country', true], ['formed_year', true], ['bandcamp_url', false]]);
+  assert.deepEqual(r.fields.map((f) => [f.field, f.locked]), [['country', true], ['formed_year', true]]);
   assert.equal(r.members[0].locked, true);
   assert.equal(r.fields[0].overridable, true, 'a shared id still lets the curator accept the country by hand');
   await assert.rejects(svc.acceptField(pool, id, 'formed_year'), (e) => e.code === 'CONFLICT' && e.message === 'Approve the match first');
   const res = await svc.acceptAll(pool, id);
   assert.deepEqual(res.applied, []);
   assert.deepEqual(res.skipped.map((s) => [s.field, s.reason]).sort(),
-    [['bandcamp_url', 'warning'], ['country', 'locked'], ['formed_year', 'locked'], ['match', 'warning'], ['member:Sha', 'locked']]);
+    [['country', 'locked'], ['formed_year', 'locked'], ['match', 'warning'], ['member:Sha', 'locked']]);
   const a = await artistRow(id);
   assert.equal(a.musicbrainz_id, null); assert.equal(a.country, null); assert.equal(a.formed_year, null); assert.equal(a.bandcamp_url, null);
   assert.equal((await membersOf(id)).length, 0);
@@ -374,7 +365,7 @@ test('acceptAll twice is idempotent (second call applied = [])', async () => {
   await mkProposal(id, { mbid: randomUUID(), confidence: 'EXACT_ID', country: 'Mali', country_source: 'Wikidata',
     bandcamp: 'https://zzzenw-twice.bandcamp.com', members: [{ name: 'Ty', is_current: true, source: 'MusicBrainz' }] });
   const first = await svc.acceptAll(pool, id);
-  assert.deepEqual(first.applied.sort(), ['bandcamp_url', 'country', 'match', 'member:Ty']);
+  assert.deepEqual(first.applied.sort(), ['country', 'match', 'member:Ty']);
   const snap = [await artistRow(id), await membersOf(id), await reviewRow(id)];
   const second = await svc.acceptAll(pool, id);
   assert.deepEqual(second.applied, []);
@@ -415,7 +406,7 @@ test('EXACT_ID with a different id stored now: needs approval, and Accept all le
   assert.equal(await reviewRow(id), undefined);
 });
 
-test('Accept all is fill-only: empty values are filled, stored values, a stored Bandcamp url and member status changes are skipped as replace', async () => {
+test('Accept all is fill-only: empty values are filled, stored values and member status changes are skipped as replace', async () => {
   const mb = randomUUID();
   const id = await mkArtist('ZZZENW Fill', { country: 'USA', bandcamp_url: 'https://zzzenw-mine.bandcamp.com' });
   await pool.query(`INSERT INTO artist_members (artist_id, name, is_current, vegan, source) VALUES ($1,'Old Hand',true,true,'Added by curator')`, [id]);
@@ -424,7 +415,7 @@ test('Accept all is fill-only: empty values are filled, stored values, a stored 
       { name: 'Old Hand', is_current: false, source: 'MusicBrainz' }, { name: 'New Face', is_current: true, source: 'MusicBrainz' }] });
   const first = await svc.acceptAll(pool, id);
   assert.deepEqual(first.applied.sort(), ['formed_year', 'match', 'member:New Face']);
-  const replaced = [['bandcamp_url', 'replace'], ['country', 'replace'], ['member:Old Hand', 'replace']];
+  const replaced = [['country', 'replace'], ['member:Old Hand', 'replace']];
   assert.deepEqual(first.skipped.map((s) => [s.field, s.reason]).sort(), replaced);
   let a = await artistRow(id);
   assert.equal(a.musicbrainz_id, mb); assert.equal(a.formed_year, 1999); assert.equal(a.formed_source, 'MusicBrainz');
@@ -520,4 +511,51 @@ test('no song_artists, songs or lyrics rows change', async () => {
   const before = await snap();
   await runAll(id);
   assert.deepEqual(await snap(), before);
+});
+
+const stageLinks = (artistId, { website = null, wikipedia = null, location = null } = {}) => pool.query(
+  `UPDATE artist_enrichment_proposals SET proposed_website_url = $2, wikipedia_url = $3, bandcamp_location_raw = $4 WHERE artist_id = $1`,
+  [artistId, website, wikipedia, location]);
+
+test('acceptLink saves the suggested Bandcamp page and website, even before the match is approved', async () => {
+  const id = await mkArtist('ZZZENW Link');
+  await mkProposal(id, { mbid: randomUUID(), confidence: 'HIGH', bandcamp: 'https://ZZZENW-link.bandcamp.com/album/x' });
+  await stageLinks(id, { website: 'https://zzzenw-link.example.com/' });
+  let r = await svc.acceptLink(pool, id, { row: 'bandcamp', url: 'https://zzzenw-link.bandcamp.com' });
+  assert.equal((await artistRow(id)).bandcamp_url, 'https://zzzenw-link.bandcamp.com');
+  assert.deepEqual(r.links.bandcamp, []);
+  r = await svc.acceptLink(pool, id, { row: 'website', url: 'https://zzzenw-link.example.com/' });
+  assert.equal((await pool.query('SELECT website_url FROM artists WHERE id = $1', [id])).rows[0].website_url, 'https://zzzenw-link.example.com/');
+  assert.deepEqual(r.links.website, []);
+});
+
+test('acceptLink works from a song link with no analysis row, and writes nothing for an address not suggested', async () => {
+  const id = await mkArtist('ZZZENW Song Link');
+  await mkSong(id, 'ZZZENW sl', 1999);
+  await pool.query(`UPDATE songs SET bandcamp_url = 'https://zzzenw-songlink.bandcamp.com/track/a' WHERE title = 'ZZZENW sl'`);
+  await assert.rejects(svc.acceptLink(pool, id, { row: 'bandcamp', url: 'https://zzzenw-else.bandcamp.com' }), isCode('NOT_FOUND'));
+  assert.equal((await artistRow(id)).bandcamp_url, null);
+  await svc.acceptLink(pool, id, { row: 'bandcamp', url: 'https://zzzenw-songlink.bandcamp.com' });
+  assert.equal((await artistRow(id)).bandcamp_url, 'https://zzzenw-songlink.bandcamp.com');
+  // the same click again: no longer suggested
+  await assert.rejects(svc.acceptLink(pool, id, { row: 'bandcamp', url: 'https://zzzenw-songlink.bandcamp.com' }), isCode('NOT_FOUND'));
+});
+
+test('acceptLink takes only the two link rows; bandcamp_url is no longer a field', async () => {
+  const id = await mkArtist('ZZZENW Link Bad');
+  for (const row of ['musicbrainz', 'spotify', 'constructor', 7, undefined]) {
+    await assert.rejects(svc.acceptLink(pool, id, { row, url: 'https://x.bandcamp.com' }), isCode('BAD_INPUT'));
+  }
+  await assert.rejects(svc.acceptField(pool, id, 'bandcamp_url'), isCode('BAD_INPUT'));
+});
+
+test('accept all never fills the Bandcamp page, even on an approved match', async () => {
+  const id = await mkArtist('ZZZENW NoBc');
+  await mkProposal(id, { mbid: randomUUID(), confidence: 'EXACT_ID', country: 'Wales', country_source: 'MusicBrainz',
+    bandcamp: 'https://zzzenw-nobc.bandcamp.com' });
+  const res = await svc.acceptAll(pool, id);
+  assert.deepEqual(res.applied.sort(), ['country', 'match']);
+  assert.ok(!res.skipped.some((s) => s.field === 'bandcamp_url'));
+  assert.equal((await artistRow(id)).bandcamp_url, null);
+  assert.equal(res.review.links.bandcamp.length, 1);
 });
