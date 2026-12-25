@@ -6,7 +6,7 @@ import { api } from './bandCheckApi';
 // rows panel and the Done footer, so there is ONE copy of the review on the page.
 //
 // `act(fn, { identity, scope })` runs one action: on success the page shows the returned review and `onChanged` fires
-// (and `onIdentitySaved` when the action changed an identity); on failure the error is kept (scope 'match' or 'rows' says
+// (and `onIdentitySaved` when the action changed an identity); on failure the error is kept (scope 'match', 'rows', 'links', 'story' or 'footer' says
 // which part of the page shows it) and the review is re-read.
 export default function useEnrichmentReview(artist, { onIdentitySaved, onChanged } = {}) {
   const base = `/api/admin/artists/${artist.id}/enrichment`;
@@ -29,8 +29,8 @@ export default function useEnrichmentReview(artist, { onIdentitySaved, onChanged
       .then((r) => { if (mounted.current && my === seq.current) setReview(r); })
       .catch((e) => { if (mounted.current && my === seq.current) setError(e.message); });
   }, [base, setError]);
-  // The match state follows the stored ids, so a change of them (under Links, or by an approve / Bandcamp accept) re-reads.
-  useEffect(() => { load(); }, [load, artist.musicbrainz_id, artist.bandcamp_url]);
+  // The match state and the link suggestions follow what is stored, so a change there (under Links, or by an accept) re-reads.
+  useEffect(() => { load(); }, [load, artist.musicbrainz_id, artist.bandcamp_url, artist.website_url]);
 
   const act = useCallback(async (fn, { identity = false, scope = 'rows' } = {}) => {
     setError(''); setBusy(true);
@@ -56,6 +56,9 @@ export default function useEnrichmentReview(artist, { onIdentitySaved, onChanged
     () => api(`${base}/accept`, { method: 'POST', body: { field: f.field } }), { identity: f.field === 'bandcamp_url' }), [act, base]);
   const acceptMember = useCallback((m) => act(
     () => api(`${base}/accept`, { method: 'POST', body: { member: m.name } })), [act, base]);
+  // Saves one suggested link (row: 'bandcamp' | 'website'); the server writes its own copy of that address.
+  const acceptLink = useCallback((row, url) => act(
+    () => api(`${base}/accept-link`, { method: 'POST', body: { row, url } }), { identity: true, scope: 'links' }), [act, base]);
   // Takes one staged Story value (field: 'bio' | 'advocacy_notes' | 'stance'); the server writes what it reads. identity: true
   // reloads the artist, which re-seeds the text boxes with the saved value.
   const acceptStory = useCallback((field) => act(
@@ -68,5 +71,5 @@ export default function useEnrichmentReview(artist, { onIdentitySaved, onChanged
   }, [base]);
   const finish = useCallback((finished) => act(() => finishCall(finished), { scope: 'footer' }), [act, finishCall]);
 
-  return { base, review, error, errorScope, setError, busy, load, act, decide, acceptField, acceptMember, acceptStory, finishCall, finish };
+  return { base, review, error, errorScope, setError, busy, load, act, decide, acceptField, acceptMember, acceptLink, acceptStory, finishCall, finish };
 }

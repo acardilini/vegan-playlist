@@ -23,6 +23,8 @@ const SEARCHES = new Map([
 ]);
 export const searchUrl = (key, name) => SEARCHES.get(key)(String(name || '').trim());
 export const suggestionKey = (row, url) => `${row}:${url}`;
+// An address as the table shows it: no scheme, no www, no closing slash. Anything that is not http(s) is shown as it is.
+export const shortAddress = (url) => (isSafeHttpUrl(url) ? url.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/+$/, '') : url);
 
 const DOUBT = 'may be a different band';
 

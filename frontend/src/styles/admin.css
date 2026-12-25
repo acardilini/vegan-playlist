@@ -450,7 +450,8 @@ a.band-chip:hover { text-decoration: underline; }
 .aw-tab:hover { color: var(--text-primary); }
 .aw-tab.is-active { color: var(--text-primary); border-bottom-color: var(--accent-ember-60); }
 .aw-footer { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border-hairline); }
-@media (max-width: 600px) { .aw-source-body, .aw-match { padding-left: 0; } .aw-source-actions { min-width: 0; margin-left: auto; } }
+.aw-source .aw-prop { flex-basis: calc(100% - 6.9rem); margin-left: 6.9rem; }
+@media (max-width: 600px) { .aw-source-body, .aw-match, .aw-source .adm-sub, .aw-source .aw-label-note { padding-left: 0; } .aw-source-actions { min-width: 0; margin-left: auto; } .aw-source .adm-col-name { min-width: 6.5rem; } .aw-source .aw-prop { flex-basis: 100%; margin-left: 0; } }
 
 /* Artist workbench: Basics section, members table */
 .aw-members .input { width: 100%; box-sizing: border-box; padding: 4px 8px; font-size: 0.8rem; border-radius: var(--radius-sm); }

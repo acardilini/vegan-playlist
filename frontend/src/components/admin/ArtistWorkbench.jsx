@@ -21,6 +21,8 @@ function WorkbenchBody({ artist, save, onIdentitySaved, goNext, go, idx, navStat
   const [focus, setFocus] = useState({ open: null, n: 0 }); // identity row requested by the Catalogue panel
   const [refreshKey, setRefreshKey] = useState(0);          // bumps when identity changes -> Catalogue re-checks
   const [factsKey, setFactsKey] = useState(0);              // bumps after an enrichment accept -> Facts reloads
+  const [skippedLinks, setSkippedLinks] = useState(() => new Set()); // link suggestions hidden until the artist is left
+  const skipLink = useCallback((key) => setSkippedLinks((s) => new Set(s).add(key)), []);
   const [mergeOpen, setMergeOpen] = useState(() => {
     const other = mergeWithFromSearch(location.search, artist.id);
     return other ? { other } : null;
@@ -111,7 +113,8 @@ function WorkbenchBody({ artist, save, onIdentitySaved, goNext, go, idx, navStat
       <div id="aw-tabpanel" role="tabpanel" aria-labelledby={`aw-tab-${tab}`}>
         {tab === 'details' && (
           <>
-            <IdentitySection artist={artist} enr={enr} save={save} focus={focus} onIdentitySaved={identitySaved} onMerge={openMerge} />
+            <IdentitySection artist={artist} enr={enr} save={save} focus={focus} onIdentitySaved={identitySaved} onMerge={openMerge}
+              skipped={skippedLinks} onSkip={skipLink} />
             {/* Keyed on the artist only (the body is), so a Skip survives an identity change; the hooks re-read when the stored ids change. */}
             <BasicsSection artist={artist} enr={enr} save={save} refreshKey={factsKey} onIdentitySaved={identitySaved}
               onChanged={factsChanged} onNeedIdentity={needIdentity} />

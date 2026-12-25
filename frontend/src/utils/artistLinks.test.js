@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { linkRows, topLinks, searchUrl, suggestionKey, pendingLinkCount, locationLine } from './artistLinks.js';
+import { linkRows, topLinks, searchUrl, suggestionKey, pendingLinkCount, locationLine, shortAddress } from './artistLinks.js';
 
 const MB = '11111111-1111-4111-8111-111111111111';
 const KEYS = ['bandcamp', 'website', 'wikipedia', 'musicbrainz', 'spotify', 'metalarchives'];
@@ -94,4 +94,10 @@ test('the location line', () => {
   assert.equal(locationLine(review({ location: { text: 'Berlin, Germany', unsure: false } })), 'Bandcamp says: Berlin, Germany');
   assert.equal(locationLine(review({ location: { text: 'Leeds', unsure: true } })), 'Bandcamp says: Leeds (may be a different band)');
   assert.equal(locationLine(null), '');
+});
+
+test('a shown address drops the scheme, www and a closing slash', () => {
+  assert.equal(shortAddress('https://www.example.com/band/'), 'example.com/band');
+  assert.equal(shortAddress('http://name.bandcamp.com'), 'name.bandcamp.com');
+  assert.equal(shortAddress('javascript:alert(1)'), 'javascript:alert(1)');
 });
