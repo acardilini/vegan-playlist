@@ -6,7 +6,7 @@ import { identityStatus } from '../../utils/workbenchView';
 // (n re-keys the table). `skipped` / `onSkip` belong to the page, so a Skip survives a tab switch.
 function IdentitySection({ artist, enr, save, focus, onIdentitySaved, onMerge, skipped, onSkip }) {
   const identity = { spotify: artist.spotify_id || null, bandcamp: artist.bandcamp_url || null, musicbrainz: artist.musicbrainz_id || null };
-  const status = identityStatus(identity, enr.review);
+  const status = identityStatus(identity, enr.review, skipped);
   return (
     <section className="aw-section" aria-labelledby="aw-sec-identity">
       <div className="aw-section-head">

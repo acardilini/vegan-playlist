@@ -66,7 +66,7 @@ function BasicsSection({ artist, enr, save, refreshKey, onIdentitySaved, onChang
   const rows = factRows(fx.facts, review, skipped);
   const members = memberRows(fx.facts, review, skipped);
   const status = basicsStatus(fx.facts, review, skipped);
-  const location = locationLine(review);
+  const location = locationLine(review, artist.bandcamp_url, skippedLinks);
   const memberWarnings = review && review.has_proposal ? (review.warnings || []).filter((w) => w.field === 'members') : [];
   // The review row behind a proposal, which is what the server-side accept names.
   const reviewField = (key) => (review.fields || []).find((f) => f.field === key);

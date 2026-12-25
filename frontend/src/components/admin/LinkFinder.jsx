@@ -3,9 +3,10 @@ import { api, SOURCE_LABEL } from './bandCheckApi';
 import { parseMusicBrainzId } from '../../utils/musicbrainzId';
 import { methodLabel, confidenceLabel } from '../../utils/enrichmentText';
 import { labelNote } from '../../utils/bandcampLabelNote';
+import { finderSearch, proposedCandidate } from '../../utils/artistLinks';
 
 // The opened body of a links row: search candidates (Spotify, MusicBrainz, Bandcamp) and a paste box (MusicBrainz,
-// Bandcamp, Website). An identity is written through the band-check identity route, the website through the artist save.
+// Bandcamp, Website), with a way out to a search for Bandcamp and Website. An identity is written through the band-check identity route, the website through the artist save.
 // `saved` is the stored value of this row, `match` the review's proposed MusicBrainz match, `onSaved` closes the row.
 function LinkFinder({ artistId, name, source, saved, match, save, onSaved }) {
   const searchable = source !== 'website';
@@ -50,7 +51,8 @@ function LinkFinder({ artistId, name, source, saved, match, save, onSaved }) {
     choose(id);
   };
 
-  const proposed = source === 'musicbrainz' && match && match.proposed_mbid && match.proposed_mbid !== saved ? match : null;
+  const proposed = source === 'musicbrainz' ? proposedCandidate(match, saved) : null;
+  const outside = finderSearch(source, name);
   const pasteBox = {
     musicbrainz: ['Or paste a MusicBrainz link or id:', 'MusicBrainz link or id', 'https://musicbrainz.org/artist/…'],
     bandcamp: [cands && cands.length === 0 ? 'No page found automatically. Paste its address:' : 'Or paste an address:', 'Bandcamp address', 'https://name.bandcamp.com'],
@@ -96,6 +98,7 @@ function LinkFinder({ artistId, name, source, saved, match, save, onSaved }) {
           <button className="btn btn-ghost btn-sm" disabled={busy || !pasteUsable}>Use</button>
         </form>
       )}
+      {outside && <div><a href={outside.url} target="_blank" rel="noopener noreferrer">{outside.text} ↗</a></div>}
     </div>
   );
 }

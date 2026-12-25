@@ -1,5 +1,7 @@
 // Pure helpers for the artist workbench shell: the tab and the merge link live in the URL, the banner lists the serious
 // identity problems, and section 1 gets one status. No DOM here, so node --test covers it.
+import { waitingRows } from './artistLinks.js';
+
 const TABS = new Set(['details', 'catalogue']);
 const UNDECIDED = new Set(['pretrusted', 'needs-approval']);
 
@@ -54,9 +56,11 @@ export function bannerItems(review) {
   return items;
 }
 
-// Section 1's pill: unset identity links, plus a match still waiting for the curator.
-export function identityStatus(identity, review) {
+// Section 1's pill: unset identity links, a match still waiting for the curator, and each link row with a suggestion
+// waiting (an unset Bandcamp is already counted).
+export function identityStatus(identity, review, skipped = new Set()) {
   let n = ['spotify', 'bandcamp', 'musicbrainz'].filter((k) => !(identity && identity[k])).length;
   if (review && review.has_proposal && review.match && UNDECIDED.has(review.match.state)) n += 1;
+  n += waitingRows(review, skipped).filter((row) => row !== 'bandcamp' || (identity && identity.bandcamp)).length;
   return n === 0 ? { label: 'done', tone: 'ok' } : { label: `${n} to check`, tone: 'todo' };
 }

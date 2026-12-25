@@ -98,12 +98,31 @@ export function topLinks(rows) {
   });
 }
 
+// The finder's own way out to a search: the row's button opens the saved or suggested page, which may be the wrong one.
+const FINDER_SEARCHES = new Map([['bandcamp', 'Search Bandcamp'], ['website', 'Search the web']]);
+export function finderSearch(source, name) {
+  return FINDER_SEARCHES.has(source) ? { text: FINDER_SEARCHES.get(source), url: searchUrl(source, name) } : null;
+}
+// The proposed MusicBrainz match the finder lists first: not the saved one, and never one the curator rejected.
+export function proposedCandidate(match, saved) {
+  return match && match.proposed_mbid && match.proposed_mbid !== saved && match.state !== 'rejected' ? match : null;
+}
+
+// The link rows with a suggestion still waiting.
+export const waitingRows = (review, skipped) => ['bandcamp', 'website'].filter((row) => waiting(review, row, skipped).length > 0);
+
 export function pendingLinkCount(review, skipped) {
   return waiting(review, 'bandcamp', skipped).length + waiting(review, 'website', skipped).length;
 }
 
-export function locationLine(review) {
+// The location was read from the page the analysis suggests: it goes when the curator skips that page, and names it when a
+// different page is saved.
+export function locationLine(review, saved, skipped = new Set()) {
   const links = linksOf(review);
   const at = links && links.location;
-  return at && at.text ? `Bandcamp says: ${at.text}${at.unsure ? ` (${DOUBT})` : ''}` : '';
+  if (!at || !at.text) return '';
+  const page = (links.bandcamp || []).find((s) => s.from.includes('analysis'));
+  if (page && skipped.has(suggestionKey('bandcamp', page.url))) return '';
+  const who = page && saved ? `${shortAddress(page.url)} says` : 'Bandcamp says';
+  return `${who}: ${at.text}${at.unsure ? ` (${DOUBT})` : ''}`;
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { linkRows, topLinks, searchUrl, suggestionKey, pendingLinkCount, locationLine, shortAddress } from './artistLinks.js';
+import { linkRows, topLinks, searchUrl, suggestionKey, pendingLinkCount, locationLine, shortAddress, finderSearch, proposedCandidate } from './artistLinks.js';
 
 const MB = '11111111-1111-4111-8111-111111111111';
 const KEYS = ['bandcamp', 'website', 'wikipedia', 'musicbrainz', 'spotify', 'metalarchives'];
@@ -100,4 +100,30 @@ test('a shown address drops the scheme, www and a closing slash', () => {
   assert.equal(shortAddress('https://www.example.com/band/'), 'example.com/band');
   assert.equal(shortAddress('http://name.bandcamp.com'), 'name.bandcamp.com');
   assert.equal(shortAddress('javascript:alert(1)'), 'javascript:alert(1)');
+});
+
+test('the finder offers an outside search for Bandcamp and the website, saved or not', () => {
+  assert.deepEqual(finderSearch('bandcamp', 'Sect'), { text: 'Search Bandcamp', url: searchUrl('bandcamp', 'Sect') });
+  assert.deepEqual(finderSearch('website', 'Sect'), { text: 'Search the web', url: searchUrl('website', 'Sect') });
+  assert.equal(finderSearch('musicbrainz', 'Sect'), null);
+  assert.equal(finderSearch('spotify', 'Sect'), null);
+});
+
+test('the finder offers the proposed MusicBrainz page unless it is saved or was rejected', () => {
+  const m = { state: 'needs-approval', proposed_mbid: MB };
+  assert.equal(proposedCandidate(m, null), m);
+  assert.equal(proposedCandidate(m, MB), null);
+  assert.equal(proposedCandidate({ ...m, state: 'rejected' }, null), null);
+  assert.equal(proposedCandidate({ state: 'none', proposed_mbid: null }, null), null);
+  assert.equal(proposedCandidate(null, null), null);
+});
+
+test('the location line names its page when another one is saved, and goes with a skipped page', () => {
+  const rv = review({ bandcamp: [bc('https://other.bandcamp.com')], location: { text: 'Leeds', unsure: false } });
+  assert.equal(locationLine(rv), 'Bandcamp says: Leeds');
+  assert.equal(locationLine(rv, 'https://saved.bandcamp.com'), 'other.bandcamp.com says: Leeds');
+  assert.equal(locationLine(rv, null, new Set(['bandcamp:https://other.bandcamp.com'])), '');
+  // a page only the song links suggest is not where the location was read
+  const songs = review({ bandcamp: [bc('https://s.bandcamp.com', { from: ['songs'] })], location: { text: 'Leeds', unsure: false } });
+  assert.equal(locationLine(songs, null, new Set(['bandcamp:https://s.bandcamp.com'])), 'Bandcamp says: Leeds');
 });

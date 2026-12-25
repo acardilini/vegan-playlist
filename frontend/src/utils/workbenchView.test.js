@@ -78,3 +78,14 @@ test('identityStatus counts unset ids and a match still waiting for a decision',
   assert.deepEqual(identityStatus({ spotify: null, bandcamp: null, musicbrainz: 'c' }, null), { label: '2 to check', tone: 'todo' });
   assert.deepEqual(identityStatus(all, { has_proposal: false, finished_at: null }), { label: 'done', tone: 'ok' });
 });
+
+test('identityStatus counts waiting link suggestions too, once per row', () => {
+  const all = { spotify: 'a', bandcamp: 'b', musicbrainz: 'c' };
+  const s = (url) => ({ url, from: ['analysis'], also_used_by: 0, unsure: false });
+  const rv = (o) => ({ has_proposal: false, links: { bandcamp: [], website: [], wikipedia: null, location: null, ...o } });
+  const one = { label: '1 to check', tone: 'todo' };
+  assert.deepEqual(identityStatus(all, rv({ website: [s('https://w.example.org')] })), one);
+  assert.deepEqual(identityStatus(all, rv({ bandcamp: [s('https://x.bandcamp.com'), s('https://y.bandcamp.com')] })), one);
+  assert.deepEqual(identityStatus({ ...all, bandcamp: null }, rv({ bandcamp: [s('https://x.bandcamp.com')] })), one);
+  assert.deepEqual(identityStatus(all, rv({ website: [s('https://w.example.org')] }), new Set(['website:https://w.example.org'])), { label: 'done', tone: 'ok' });
+});
