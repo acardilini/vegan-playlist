@@ -48,7 +48,7 @@ router.get('/db-stats', async (req, res) => {
 router.get('/songs/featured', async (req, res) => {
   try {
     const asked = parseInt(req.query.limit, 10);
-    const limit = Number.isSafeInteger(asked) && asked >= 1 ? Math.min(asked, 4) : 4; // 1 to 4 songs; junk or a negative number gives 4
+    const limit = Number.isSafeInteger(asked) && asked >= 1 ? Math.min(asked, 8) : 4; // 1 to 8 songs; junk or a negative number gives 4
     
     // SIMPLIFIED: Just get manually featured songs first, then fill with random
     let featuredSongs = [];

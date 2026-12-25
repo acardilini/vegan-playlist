@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { spotifyService } from '../api/spotifyService';
 import { readBrowseState } from '../utils/browseUrlState';
+import { activeSlide } from '../utils/carousel';
 import SearchAndFilter from '../components/SearchAndFilter';
 import SongCard from '../components/SongCard';
 import ArtistsStrip from '../components/ArtistsStrip';
@@ -47,8 +48,12 @@ function HeroArea() {
   );
 }
 
+// Phones swipe through all of them; wider screens show the first four (components.css).
+const FEATURED_COUNT = 8;
+
 function FeaturedSongs() {
   const text = useSiteText();
+  const [slide, setSlide] = useState(0);
   const [songs, setSongs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -57,7 +62,7 @@ function FeaturedSongs() {
     const fetchFeaturedSongs = async () => {
       try {
         setLoading(true);
-        const fetchedSongs = await spotifyService.getFeaturedSongs(4);
+        const fetchedSongs = await spotifyService.getFeaturedSongs(FEATURED_COUNT);
         setSongs(fetchedSongs);
       } catch (err) {
         setError('Failed to load featured songs');
@@ -69,6 +74,17 @@ function FeaturedSongs() {
 
     fetchFeaturedSongs();
   }, []);
+
+  const handleScroll = (event) => {
+    const row = event.currentTarget;
+    const [first, second] = row.children;
+    setSlide(activeSlide({
+      scrollLeft: row.scrollLeft,
+      maxScroll: row.scrollWidth - row.clientWidth,
+      step: second ? second.offsetLeft - first.offsetLeft : 0,
+      count: row.children.length,
+    }));
+  };
 
   if (loading) {
     return (
@@ -101,7 +117,7 @@ function FeaturedSongs() {
       <div className="section-header">
         <h2>{text('home.featured', 'Featured songs')}</h2>
       </div>
-      <div className="songs-grid">
+      <div className="songs-grid" onScroll={handleScroll}>
         {songs.map((song) => (
           <SongCard
             key={song.id}
@@ -110,6 +126,11 @@ function FeaturedSongs() {
           />
         ))}
       </div>
+      {songs.length > 1 && (
+        <div className="featured-dots" aria-hidden="true">
+          {songs.map((song, i) => <span key={song.id} className={i === slide ? 'is-current' : undefined} />)}
+        </div>
+      )}
     </section>
   );
 }

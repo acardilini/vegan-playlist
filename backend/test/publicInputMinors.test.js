@@ -19,12 +19,21 @@ before(async () => {
 after(async () => { await new Promise((r) => server.close(r)); await pool.end(); });
 
 test('featured songs: a negative, zero or junk limit gives the default, not an error', async () => {
-  for (const q of ['-1', '0', 'abc', '9999']) {
+  for (const q of ['-1', '0', 'abc']) {
     const r = await get(`/api/spotify/songs/featured?limit=${q}`);
     assert.strictEqual(r.status, 200, `limit=${q}`);
-    const list = Array.isArray(r.json) ? r.json : r.json.songs;
-    assert.ok(Array.isArray(list) && list.length <= 4, `limit=${q}`);
+    assert.ok(Array.isArray(r.json) && r.json.length <= 4, `limit=${q}`);
   }
+});
+
+test('featured songs: the home page can ask for 8, and no more than 8 are ever served', async () => {
+  const eight = await get('/api/spotify/songs/featured?limit=8');
+  assert.strictEqual(eight.status, 200);
+  assert.strictEqual(eight.json.length, 8);
+  assert.strictEqual(new Set(eight.json.map((s) => s.id)).size, 8);
+  const huge = await get('/api/spotify/songs/featured?limit=9999');
+  assert.strictEqual(huge.status, 200);
+  assert.strictEqual(huge.json.length, 8);
 });
 
 test('artist search: a junk min_songs gives the default, not an error', async () => {

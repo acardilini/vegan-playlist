@@ -35,6 +35,7 @@ function SongCard({ song, songId, songList }) {
           <img
             src={getArtwork()}
             alt=""
+            loading="lazy"
           />
         ) : (
           <div className="artwork-placeholder" aria-hidden="true">
