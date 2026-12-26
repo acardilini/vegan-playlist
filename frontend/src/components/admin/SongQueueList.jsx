@@ -1,7 +1,8 @@
-import { useEffect, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, useCallback, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { adminFetch } from '../../api/adminApi';
 import { scoreText, detailText, toneOf, TIER_OPTIONS, SORT_OPTIONS } from '../../utils/transcriptConfidence';
+import useSearchText from './useSearchText';
 
 const PAGE_SIZE = 50;
 const ORIGIN_LABELS = { spotify: 'From Spotify', submission: 'From submit form', bandcheck: 'From band check', crosscheck: 'From playlist cross-check' };
@@ -31,17 +32,26 @@ function statusLabel(row) {
 
 function SongQueueList({ queue, refreshKey }) {
   const navigate = useNavigate();
-  const [rows, setRows] = useState([]);
-  const [search, setSearch] = useState('');
-  const [page, setPage] = useState(0);
+  // The search, page and filters live in the address, so coming back from a song lands on the same list. Choosing a
+  // queue on the rail writes an address with none of them.
+  const [params, setParams] = useSearchParams();
+  const q = params.get('q') || '';
+  const page = Math.max(0, parseInt(params.get('page'), 10) || 0);
+  const pair = params.get('pair') || '';     // genre-conflicts only: 'existingParent>audioParent', '' = all
+  const sort = params.get('sort') === 'worst' ? 'worst' : 'best';  // check-transcripts only: best-first by default
+  const tier = TIER_OPTIONS.some(([v]) => v === params.get('tier')) ? params.get('tier') : ''; // check-transcripts only: '' = all
+  const update = useCallback((changes) => setParams((prev) => {
+    const next = new URLSearchParams(prev);
+    for (const [key, value] of Object.entries(changes)) { if (value) next.set(key, String(value)); else next.delete(key); }
+    return next;
+  }, { replace: true }), [setParams]);
+  const onQuery = useCallback((value) => update({ q: value, page: 0 }), [update]);
+  const [text, setText] = useSearchText(q, onQuery, queue);
+  const [data, setData] = useState(null);    // { query, rows, failed }
   const [loading, setLoading] = useState(false);
-  const [pair, setPair] = useState('');     // genre-conflicts only: 'existingParent>audioParent', '' = all
   const [pairs, setPairs] = useState([]);
-  const [sort, setSort] = useState('best');  // check-transcripts only: best-first by default
-  const [tier, setTier] = useState('');      // check-transcripts only: '' = all tiers
-
-  // Reset paging/search whenever the queue changes.
-  useEffect(() => { setPage(0); setSearch(''); setPair(''); setSort('best'); setTier(''); }, [queue]);
+  const latest = useRef(0);                  // only the newest request's answer is shown
+  const rows = data ? data.rows : [];
 
   // The genre-conflicts queue is mostly neighbouring genres (hardcore vs metal...); a pair filter lets the
   // curator take one kind of disagreement at a time. Counts reload with the list so they track decisions.
@@ -53,17 +63,20 @@ function SongQueueList({ queue, refreshKey }) {
       .catch(() => setPairs([]));
   }, [queue, refreshKey]);
 
+  const request = new URLSearchParams({ queue, q, limit: String(PAGE_SIZE), offset: String(page * PAGE_SIZE) });
+  if (queue === 'genre-conflicts' && pair) request.set('pair', pair);
+  if (queue === 'check-transcripts') { request.set('sort', sort); if (tier) request.set('tier', tier); }
+  const query = request.toString();
+
   const load = useCallback(() => {
+    const mine = ++latest.current;
+    const show = (next) => { if (mine === latest.current) { setData({ query, ...next }); setLoading(false); } };
     setLoading(true);
-    const qs = new URLSearchParams({ queue, q: search, limit: String(PAGE_SIZE), offset: String(page * PAGE_SIZE) });
-    if (queue === 'genre-conflicts' && pair) qs.set('pair', pair);
-    if (queue === 'check-transcripts') { qs.set('sort', sort); if (tier) qs.set('tier', tier); }
-    adminFetch(`/api/admin/curation/queue?${qs.toString()}`)
-      .then(r => r.ok ? r.json() : { rows: [] })
-      .then(d => setRows(d.rows || []))
-      .catch(() => setRows([]))
-      .finally(() => setLoading(false));
-  }, [queue, search, page, pair, sort, tier]);
+    adminFetch(`/api/admin/curation/queue?${query}`)
+      .then(async (r) => (r.ok ? { rows: (await r.json()).rows || [] } : { rows: [], failed: true }))
+      .then(show)
+      .catch(() => show({ rows: [], failed: true }));
+  }, [query]);
 
   const unfeature = useCallback(async (id) => {
     try {
@@ -72,11 +85,12 @@ function SongQueueList({ queue, refreshKey }) {
     } catch { window.alert('Request failed'); }
   }, [load]);
 
-  // Debounce search; immediate on queue/page change.
+  useEffect(() => { load(); }, [load, refreshKey]);
+
+  // A kept page number can be past the end once songs have left the queue.
   useEffect(() => {
-    const t = setTimeout(load, 250);
-    return () => clearTimeout(t);
-  }, [load, refreshKey]);
+    if (data && data.query === query && !data.failed && data.rows.length === 0 && page > 0) update({ page: 0 });
+  }, [data, query, page, update]);
 
   const hasNext = rows.length === PAGE_SIZE;
 
@@ -85,11 +99,11 @@ function SongQueueList({ queue, refreshKey }) {
       <div className="queue-toolbar">
         <h2>{QUEUE_LABELS[queue] || queue}</h2>
         <input className="input input-pill" placeholder={queue === 'all' ? 'Search all songs…' : 'Search this queue…'}
-          value={search} onChange={(e) => { setPage(0); setSearch(e.target.value); }}
+          value={text} onChange={(e) => setText(e.target.value)}
           style={{ width: 220 }} />
         {queue === 'genre-conflicts' && pairs.length > 0 && (
           <select className="input" aria-label="Kind of disagreement" value={pair}
-            onChange={(e) => { setPage(0); setPair(e.target.value); }}>
+            onChange={(e) => update({ pair: e.target.value, page: 0 })}>
             <option value="">All disagreements ({pairs.reduce((n, p) => n + p.count, 0)})</option>
             {pairs.map((p) => (
               <option key={`${p.from}>${p.to}`} value={`${p.from}>${p.to}`}>{p.from} → {p.to} ({p.count})</option>
@@ -99,11 +113,11 @@ function SongQueueList({ queue, refreshKey }) {
         {queue === 'check-transcripts' && (
           <>
             <select className="input input-sm" aria-label="Sort by confidence" value={sort}
-              onChange={(e) => { setPage(0); setSort(e.target.value); }}>
+              onChange={(e) => update({ sort: e.target.value === 'best' ? '' : e.target.value, page: 0 })}>
               {SORT_OPTIONS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
             </select>
             <select className="input input-sm" aria-label="Confidence tier" value={tier}
-              onChange={(e) => { setPage(0); setTier(e.target.value); }}>
+              onChange={(e) => update({ tier: e.target.value, page: 0 })}>
               {TIER_OPTIONS.map(([v, label]) => <option key={v || 'all'} value={v}>{label}</option>)}
             </select>
           </>
@@ -118,7 +132,7 @@ function SongQueueList({ queue, refreshKey }) {
         rows.map(row => (
           <div key={row.id} className="song-row-wrap">
             <button className="song-row" onClick={() => navigate(`/admin/song/${row.id}`, {
-              state: { from: queue, ids: rows.map((r) => r.id), index: rows.findIndex((r) => r.id === row.id) },
+              state: { from: queue, ids: rows.map((r) => r.id), index: rows.findIndex((r) => r.id === row.id), listSearch: params.toString() },
             })}>
               <span className={`cover ${row.has_art ? '' : 'placeholder'}`} style={coverStyle(row)} />
               <span className="song-meta">
@@ -156,10 +170,10 @@ function SongQueueList({ queue, refreshKey }) {
 
       <div className="queue-pager">
         <button className="btn btn-secondary btn-sm" disabled={page === 0}
-          onClick={() => setPage(p => Math.max(0, p - 1))}>← Prev</button>
+          onClick={() => update({ page: Math.max(0, page - 1) })}>← Prev</button>
         <span className="admin-stub">Page {page + 1}</span>
         <button className="btn btn-secondary btn-sm" disabled={!hasNext}
-          onClick={() => setPage(p => p + 1)}>Next →</button>
+          onClick={() => update({ page: page + 1 })}>Next →</button>
       </div>
     </div>
   );

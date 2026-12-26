@@ -1,30 +1,19 @@
-import { useEffect, useState, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { adminFetch } from '../../api/adminApi';
 import { methodLabel } from '../../utils/enrichmentText';
 import FillSafePanel from './FillSafePanel';
+import useSearchText from './useSearchText';
 
 const PAGE_SIZE = 50;
 
 function ArtistQueueList({ queue, label, q, page, onQuery, onPage }) {
   const navigate = useNavigate();
+  const { search: listSearch } = useLocation();          // carried to the artist page, so Back returns to the same search
   const isEnrichment = queue.startsWith('enr-'); // enrichment queues come from their own endpoint and rows carry `enrichment`, not identity flags
-  const [text, setText] = useState(q);
+  const [text, setText] = useSearchText(q, onQuery, queue);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
-
-  // The input is local state committed to the URL after a pause, so a router transition cannot reset it mid-typing.
-  // committed = the last value this list wrote to (or read from) the URL; a different q is an outside change to adopt
-  const committed = useRef(q);
-  useEffect(() => {
-    if (q !== committed.current) { committed.current = q; setText(q); }
-  }, [q]);
-  useEffect(() => { committed.current = q; setText(q); }, [queue]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (text === committed.current) return undefined;
-    const t = setTimeout(() => { committed.current = text; onQuery(text); }, 250);
-    return () => clearTimeout(t);
-  }, [text, onQuery]);
 
   const load = useCallback(() => {
     let live = true;
@@ -56,7 +45,7 @@ function ArtistQueueList({ queue, label, q, page, onQuery, onPage }) {
         : rows.map((r) => (
           <div key={r.id} className="song-row-wrap">
             <button className="song-row" onClick={() => navigate(`/admin/artist/${r.id}`, {
-              state: { from: queue, ids: rows.map((x) => x.id), index: rows.findIndex((x) => x.id === r.id) },
+              state: { from: queue, ids: rows.map((x) => x.id), index: rows.findIndex((x) => x.id === r.id), listSearch },
             })}>
               <span className="song-meta">
                 <span className="song-title">{r.name}</span>

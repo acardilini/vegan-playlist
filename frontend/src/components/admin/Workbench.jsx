@@ -87,7 +87,7 @@ function Workbench() {
   if (notFound) {
     return (
       <div>
-        <Link to="/admin/songs" className="btn btn-ghost btn-sm">&larr; Back to Songs</Link>
+        <Link to={songsBackLink(location.state)} className="btn btn-ghost btn-sm">&larr; {songsBackLabel(location.state)}</Link>
         <h1>Song not found</h1>
         <p className="admin-stub">No song with id {id}.</p>
       </div>

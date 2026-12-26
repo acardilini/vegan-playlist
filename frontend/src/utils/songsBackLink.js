@@ -14,10 +14,25 @@ export function customBack(navState) {
   return { to: navState.backTo, label: label && label.length <= 40 ? label : 'Back' };
 }
 
+// What a rail keeps in its own address besides the queue.
+const LIST_KEYS = ['q', 'page', 'pair', 'sort', 'tier', 'list'];
+
+// A rail's address rebuilt from what the clicked row passed along, so Back returns to the same search: `from` names the
+// queue and `listSearch` is the rail's query string at the click. The path is fixed by the caller and only LIST_KEYS
+// survive, so nothing in the navigation state can send the curator anywhere else.
+export function railLink(path, navState) {
+  const kept = new URLSearchParams();
+  const from = navState && typeof navState.from === 'string' ? navState.from : '';
+  if (from) kept.set('queue', from);
+  const list = new URLSearchParams(navState && typeof navState.listSearch === 'string' ? navState.listSearch : '');
+  for (const key of LIST_KEYS) if (list.get(key)) kept.set(key, list.get(key));
+  const query = kept.toString();
+  return query ? `${path}?${query}` : path;
+}
+
 export function songsBackLink(navState) {
   if (navState && typeof navState.backTo === 'string' && BACK_PATH.test(navState.backTo)) return navState.backTo;
-  const from = navState && typeof navState.from === 'string' ? navState.from : '';
-  return from ? `/admin/songs?queue=${encodeURIComponent(from)}` : '/admin/songs';
+  return railLink('/admin/songs', navState);
 }
 
 // The button's text: a short custom label from the screen that linked here, else "Back to Songs".

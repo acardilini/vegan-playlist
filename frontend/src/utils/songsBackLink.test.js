@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { songsBackLink, songsBackLabel, customBack } from './songsBackLink.js';
+import { songsBackLink, songsBackLabel, customBack, railLink } from './songsBackLink.js';
 
 test('back goes to the rail the song was opened from', () => {
   assert.equal(songsBackLink({ from: 'check-transcripts', ids: [1], index: 0 }), '/admin/songs?queue=check-transcripts');
@@ -47,4 +47,28 @@ test('customBack gives the linking screen its own way back (path and label) only
   for (const bad of [null, undefined, {}, { backTo: 'https://evil.example' }, { backTo: '//evil.example' }, { backTo: '/admin/../x' }, { backTo: 7 }]) {
     assert.equal(customBack(bad), null, String(bad && bad.backTo));
   }
+});
+
+test('Back returns to the same search, page and filters the rail had', () => {
+  assert.equal(songsBackLink({ from: 'live', listSearch: '?queue=live&q=earth+crisis&page=2' }), '/admin/songs?queue=live&q=earth+crisis&page=2');
+  assert.equal(songsBackLink({ from: 'check-transcripts', listSearch: 'q=go&sort=worst&tier=LOW' }), '/admin/songs?queue=check-transcripts&q=go&sort=worst&tier=LOW');
+  assert.equal(songsBackLink({ from: 'genre-conflicts', listSearch: 'pair=hardcore%3Emetal' }), '/admin/songs?queue=genre-conflicts&pair=hardcore%3Emetal');
+  assert.equal(songsBackLink({ from: 'spotify', listSearch: 'queue=spotify&list=not-live' }), '/admin/songs?queue=spotify&list=not-live');
+});
+
+test('any characters in a search come back as they were typed', () => {
+  const typed = 'AC/DC & friends #1 100% ünd?';
+  const back = songsBackLink({ from: 'all', listSearch: new URLSearchParams({ q: typed }).toString() });
+  assert.equal(new URLSearchParams(back.split('?')[1]).get('q'), typed);
+});
+
+test('only a list\'s own settings are carried back, and the address never leaves the rail', () => {
+  assert.equal(songsBackLink({ from: 'live', listSearch: 'queue=evil&backTo=//evil.example&x=1&q=a' }), '/admin/songs?queue=live&q=a');
+  assert.equal(songsBackLink({ from: 'live', listSearch: 42 }), '/admin/songs?queue=live');
+});
+
+test('an artist rail keeps its search too', () => {
+  assert.equal(railLink('/admin/artists', { from: 'needs-bio', listSearch: '?queue=needs-bio&q=crisis&page=1' }), '/admin/artists?queue=needs-bio&q=crisis&page=1');
+  assert.equal(railLink('/admin/artists', { from: 'all' }), '/admin/artists?queue=all');
+  assert.equal(railLink('/admin/artists', null), '/admin/artists');
 });

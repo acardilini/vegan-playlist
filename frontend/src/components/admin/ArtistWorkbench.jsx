@@ -10,7 +10,7 @@ import CatalogueReview from './CatalogueReview';
 import useEnrichmentReview from './useEnrichmentReview';
 import useSongChecks from './useSongChecks';
 import { AutoText } from './SavedField';
-import { customBack } from '../../utils/songsBackLink';
+import { customBack, railLink } from '../../utils/songsBackLink';
 import {
   tabFromSearch, searchWithTab, mergeWithFromSearch, searchWithoutMergeWith, bannerItems,
 } from '../../utils/workbenchView';
@@ -203,7 +203,7 @@ function ArtistWorkbench() {
   }, [reload, id]);
 
   if (notFound) {
-    return (<div><Link to="/admin/artists" className="btn btn-ghost btn-sm">&larr; Back to Artists</Link><h1>Artist not found</h1></div>);
+    return (<div><Link to={railLink('/admin/artists', location.state)} className="btn btn-ghost btn-sm">&larr; Back to Artists</Link><h1>Artist not found</h1></div>);
   }
   if (!artist) return <div className="queue-empty">Loading…</div>;
 
@@ -212,13 +212,15 @@ function ArtistWorkbench() {
   const go = (t) => navigate(`/admin/artist/${navState.ids[t]}`, { state: { ...navState, index: t } });
   // A screen that links here can name its own way back (Review countries does); else the rail the artist was opened from.
   const custom = customBack(location.state);
-  const back = custom ? custom.to : navState && navState.from ? `/admin/artists?queue=${navState.from}` : '/admin/artists';
+  const back = custom ? custom.to : railLink('/admin/artists', location.state);
   const backLabel = custom ? custom.label : 'Back to Artists';
   const goNext = () => (navState && idx >= 0 && idx < navState.ids.length - 1 ? go(idx + 1) : navigate(back));
   // After a merge the loser is gone: go to the keeper. When this artist is the keeper the route does not change, so re-read
-  // it and re-mount the page (a fresh review, catalogue and facts).
+  // it and re-mount the page (a fresh review, catalogue and facts). The way back is kept; the Prev/Next list is not,
+  // because it may still name the loser.
   const onMerged = (keeperId) => {
-    navigate(`/admin/artist/${keeperId}`, { replace: true });
+    const { from, listSearch, backTo, backLabel: label } = location.state || {};
+    navigate(`/admin/artist/${keeperId}`, { replace: true, state: { from, listSearch, backTo, backLabel: label } });
     if (keeperId === artist.id) { reload(); setMergeKey((k) => k + 1); }
   };
 

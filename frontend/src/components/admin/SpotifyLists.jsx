@@ -42,7 +42,7 @@ function SpotifyLists() {
   const rows = (data && data[field]) || [];
   const songIds = list === 'pull' ? [] : rows.map(r => r.id);
 
-  const open = (row, index) => navigate(`/admin/song/${row.id}`, { state: { from: 'spotify', ids: songIds, index } });
+  const open = (row, index) => navigate(`/admin/song/${row.id}`, { state: { from: 'spotify', ids: songIds, index, listSearch: params.toString() } });
 
   return (
     <div className="songs-main" style={{ flex: 1, minWidth: 0 }}>
