@@ -45,8 +45,15 @@ const SAMPLES_PENDING_SQL = (alias = 's') =>
 // song, and none added after the failed analysis (adding a replacement link is what clears the song; the analysis project
 // owns the UNAVAILABLE row and we never write it; choosing a different audio-analysis video later than the failure clears it
 // the same way). A song with no video left belongs to Needs video instead.
+// The analysis project writes no analyzed_at on a failed row, so the two date rules cannot be relied on: the video it tried
+// (youtube_id_used) is also compared with the one it would hear now (the chosen audio video, else the primary). A row that
+// does not say which it tried stays listed.
+const HEARD_VIDEO_SQL = (alias) =>
+  `(SELECT hv.youtube_id FROM youtube_videos hv WHERE hv.id = COALESCE(${alias}.audio_video_id,
+      (SELECT pv.id FROM youtube_videos pv WHERE pv.song_id = ${alias}.id AND pv.is_primary LIMIT 1)))`;
 const BROKEN_VIDEO_SQL = (alias = 's') =>
-  `EXISTS (SELECT 1 FROM song_audio_analysis bv WHERE bv.song_id = ${alias}.id AND bv.audio_status = 'UNAVAILABLE')
+  `EXISTS (SELECT 1 FROM song_audio_analysis bv WHERE bv.song_id = ${alias}.id AND bv.audio_status = 'UNAVAILABLE'
+                  AND COALESCE(bv.youtube_id_used = ${HEARD_VIDEO_SQL(alias)}, true))
    AND NOT EXISTS (SELECT 1 FROM song_audio_analysis ok WHERE ok.song_id = ${alias}.id AND ok.audio_status = 'OK')
    AND EXISTS (SELECT 1 FROM youtube_videos yv WHERE yv.song_id = ${alias}.id)
    AND NOT EXISTS (

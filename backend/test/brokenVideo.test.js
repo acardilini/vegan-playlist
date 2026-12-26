@@ -92,6 +92,31 @@ test('an included song awaiting publish is listed (the queue is not limited to l
   assert.ok((await queueIds('broken-video')).includes(id));
 });
 
+// The analysis project writes no date on a failed row, so a date comparison can never clear a song. It does record which
+// video it tried.
+test('with no date on the failed row, a song clears once the video tried is not the one the analysis would hear', async () => {
+  const fail = (songId, tried) => pool.query(
+    `INSERT INTO song_audio_analysis (song_id, model_used, audio_status, youtube_id_used) VALUES ($1,'zzzbrv-audio','UNAVAILABLE',$2)`,
+    [songId, tried]);
+  const listed = async (id) => (await queueIds('broken-video')).includes(id);
+
+  const replaced = await mkSong('ZZZBRV Undated');
+  const old = await addVideo(replaced, '2026-10-01 09:00:00');
+  await fail(replaced, old);
+  assert.ok(await listed(replaced), 'the video tried is still the primary');
+  await pool.query('UPDATE youtube_videos SET is_primary=false WHERE song_id=$1', [replaced]);
+  await addVideo(replaced, '2026-11-10 09:00:00');
+  assert.ok(!(await listed(replaced)), 'a new primary clears it');
+
+  const chosen = await mkSong('ZZZBRV Chosen');
+  const main = await addVideo(chosen, '2026-10-01 09:00:00');
+  const second = await addVideo(chosen, '2026-10-01 09:00:00', false);
+  await fail(chosen, main);
+  assert.ok(await listed(chosen), 'an extra link alone changes nothing the analysis hears');
+  await pool.query('UPDATE songs SET audio_video_id = (SELECT id FROM youtube_videos WHERE song_id=$1 AND youtube_id=$2) WHERE id=$1', [chosen, second]);
+  assert.ok(!(await listed(chosen)), 'choosing another video for audio clears it');
+});
+
 after(async () => {
   await pool.query(`DELETE FROM song_audio_analysis WHERE song_id IN (SELECT id FROM songs WHERE title LIKE 'ZZZBRV%')`);
   await pool.query(`DELETE FROM youtube_videos WHERE song_id IN (SELECT id FROM songs WHERE title LIKE 'ZZZBRV%')`);
