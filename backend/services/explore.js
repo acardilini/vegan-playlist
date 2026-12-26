@@ -8,6 +8,7 @@ const audioAnalysis = require('./audioAnalysis');
 const codebook = require('./metadataCodebook');
 const { getParentGenre } = require('../utils/genreMapping');
 const { buildTieredLabels } = require('./exploreRegions');
+const similarVectors = require('./similarVectors');
 
 // Friendly names for the projected spaces. `audio` is shown as "Sound" — the site's word
 // for the acoustic dimensions everywhere else. Unknown spaces title-case rather than
@@ -514,53 +515,23 @@ const SIMILAR_SELECT = `
      FROM song_artists sa JOIN artists a ON a.id = sa.artist_id
     WHERE sa.song_id = s.id) AS artists`;
 
-// Cosine over the full embedding. Candidates are matched on the TARGET's dimensionality, so
-// a mixed-width column can never compare vectors of different lengths; an entry with a fixed
-// `dims` additionally requires that length of the target itself.
-function cosineSql(entry) {
-  return `
-    WITH target AS (
-      SELECT ${entry.column} AS v FROM song_embeddings WHERE song_id = $1
-    ),
-    t AS (
-      SELECT u.ord, u.val FROM target, unnest(target.v) WITH ORDINALITY AS u(val, ord)
-       ${entry.dims ? `WHERE array_length(target.v, 1) = ${entry.dims}` : ''}
-    ),
-    cand AS (
-      SELECT se.song_id, u.ord, u.val
-        FROM song_embeddings se
-        JOIN songs s2 ON s2.id = se.song_id
-        CROSS JOIN LATERAL unnest(se.${entry.column}) WITH ORDINALITY AS u(val, ord)
-       WHERE se.song_id <> $1
-         AND s2.status = 'included' AND s2.published = true
-         AND ${entry.lyricDerived ? ELIGIBLE('s2') : 'TRUE'}
-         AND array_length(se.${entry.column}, 1)
-             = (SELECT array_length(v, 1) FROM target)
-         ${entry.dims ? `AND array_length(se.${entry.column}, 1) = ${entry.dims}` : ''}
-    ),
-    sim AS (
-      SELECT c.song_id,
-             SUM(c.val * t.val)
-               / NULLIF(sqrt(SUM(c.val * c.val)) * sqrt(SUM(t.val * t.val)), 0) AS score
-        FROM cand c JOIN t ON t.ord = c.ord
-       GROUP BY c.song_id
-    )
-    SELECT ${SIMILAR_SELECT}
-      FROM sim
-      JOIN songs s ON s.id = sim.song_id
-      LEFT JOIN albums al ON al.id = s.album_id
-     WHERE sim.score IS NOT NULL
-     ORDER BY sim.score DESC, s.id
-     LIMIT $2`;
-}
-
+// The held vectors give the order (services/similarVectors); the database decides, on every request, what may be shown.
 async function similarByEmbedding(db, songId, entry, limit = 6) {
   if (!entry) return [];
   // A lyric-derived embedding of a song with junk / cleared / stale lyrics is itself junk: offer nothing for it.
   if (entry.lyricDerived && !(await db.query(
     `SELECT 1 FROM songs s WHERE s.id = $1 AND ${ELIGIBLE('s')}`, [songId])).rows.length) return [];
-  const sql = cosineSql(entry);
-  const r = await db.query(sql, [songId, limit]);
+  const ranked = await similarVectors.rankBySimilarity(db, songId, entry);
+  if (!ranked.length) return [];
+  const r = await db.query(
+    `SELECT ${SIMILAR_SELECT}
+       FROM unnest($1::int[]) WITH ORDINALITY AS ranked(id, place)
+       JOIN songs s ON s.id = ranked.id
+       LEFT JOIN albums al ON al.id = s.album_id
+      WHERE s.status = 'included' AND s.published = true
+        AND ${entry.lyricDerived ? ELIGIBLE('s') : 'TRUE'}
+      ORDER BY ranked.place
+      LIMIT $2`, [ranked, limit]);
   return r.rows;
 }
 
@@ -606,10 +577,13 @@ async function similarFor(db, songId, limit = 6) {
   };
 }
 
+// Loads the vectors before the first visitor needs them.
+const warmSimilarity = (db) => similarVectors.warm(db, SIMILARITY);
+
 module.exports = {
   SPACE_LABELS, spaceLabel, SPACE_DESCRIPTIONS, spaceDescription, discoverSpaces, mapRows,
   normaliseCloud, column3dFor, labelItems, THEME_DIMENSIONS, themeGroupCounts, themeBucket,
   NOT_CODED, COLOUR_DIMENSIONS, codeFor, mapPayload,
   GENRE_TOP_N, OTHER_GENRES, OTHER_GENRES_LABEL, genreTopSet, legendFor,
-  SIMILARITY, similarByEmbedding, genreFallback, similarFor,
+  SIMILARITY, similarByEmbedding, genreFallback, similarFor, warmSimilarity,
 };

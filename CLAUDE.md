@@ -404,8 +404,12 @@ Run before ending every working session:
   `song_coordinates` (one row per song; eight `float8[]` UMAP projections —
   `{semantic,thematic,audio,holistic}_{2d,3d}`). Only ~640 live songs have coordinates/embeddings, and
   some rows belong to unpublished songs, so **public reads must still filter
-  `status='included' AND published=true`**. No `pgvector` is installed — similarity is a multi-array
-  `unnest` cosine/distance in SQL (measured median **224ms**, so no cache was built). All three tables are
+  `status='included' AND published=true`**. No `pgvector` is installed, and **similarity is ranked in the web server**
+  (`services/similarVectors.js`, 2026-12-26; multiplying the vectors out in SQL took 15-20 s on the hosted database and
+  hit the web role's statement limit): both vector sets are held in memory as unit `Float32Array`s (about 8 MB, loaded in
+  pages of 250 at server start, reloaded on the next request whenever a `song_embeddings` row is added, removed or
+  rewritten) and only give the ORDER; the database still applies the publish and lyric gates on every request. Do not
+  move the ranking back into SQL, and keep the gates out of the held data. All three tables are
   read through `services/explore.js` via `GET /api/analysis/explore/points` and
   `GET /api/analysis/songs/:id/similar`. **`frontend/public/vector_space.json` is deleted** (B4): it was
   superseded by `song_coordinates` and was a real publication-staging leak — being a static asset it

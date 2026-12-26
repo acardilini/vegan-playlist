@@ -591,6 +591,25 @@ test('a song whose hybrid embedding is the wrong length has no sound neighbours'
   assert.deepEqual(rows, []);
 });
 
+test('neighbours follow the catalogue at once: a changed vector reorders them and an unpublished song drops out', async () => {
+  const entry = explore.SIMILARITY.find(s => s.key === 'sound');
+  const target = await mkSong('ZZZEXP Fresh target');
+  const one = await mkSong('ZZZEXP Fresh one');
+  const two = await mkSong('ZZZEXP Fresh two');
+  await addHybridEmbedding(target, hybrid(0, 0, 0, 1));
+  await addHybridEmbedding(one, hybrid(0, 0, 0, 1, 0.1));
+  await addHybridEmbedding(two, hybrid(0, 0, 0, 1, 0.5));
+  const order = async () => (await explore.similarByEmbedding(pool, target, entry, 500))
+    .map(r => r.id).filter(id => id === one || id === two);
+  assert.deepEqual(await order(), [one, two]);
+
+  await addHybridEmbedding(one, hybrid(0, 0, 0, 1, 0.9));   // rewritten in place, as a re-analysis does
+  assert.deepEqual(await order(), [two, one]);
+
+  await pool.query('UPDATE songs SET published = false WHERE id = $1', [two]);
+  assert.deepEqual(await order(), [one], 'the publish gate is read on every request');
+});
+
 test('similarFor omits a tab with no embedding and falls back to genre when both are missing', async () => {
   // A song with neither embedding, sharing a genre with two others.
   const lonely = await mkSong('ZZZEXP Lonely', { genre: 'zzzexp-genre' });
