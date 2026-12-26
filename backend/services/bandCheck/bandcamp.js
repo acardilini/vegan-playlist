@@ -82,6 +82,20 @@ function classifyItems(items, artistName) {
   return { key, isLabel, mine, others, noMatch: !items.some(i => i.artist && creditedTo(i.artist, key)) };
 }
 
+// The paths of releases named like one of `names`, then the rest, each group in the page's order. A release name and a
+// Bandcamp slug are compared as bare letters: ordering only, so a miss costs time, never a wrong answer.
+function namedFirst(paths, names) {
+  if (!names.length) return paths;
+  const { titleKey } = require('../bandcampLyrics/match'); // lazy: match -> merge -> staging, which reading a page never needs
+  const squash = (s) => titleKey(s).replace(/\s+/g, '');
+  const wanted = names.map(squash).filter(Boolean);
+  const named = (path) => {
+    const slug = squash((path.split('/')[2] || '').replace(/-/g, ' '));
+    return wanted.some((w) => slug === w || (w.length >= 4 && slug.startsWith(w)));
+  };
+  return [...paths.filter(named), ...paths.filter((p) => !named(p))];
+}
+
 function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTimeout(r, ms)), gapMs = 250 }) {
   const REDIRECTS = new Set([301, 302, 303, 307, 308]);
   const MAX_HOPS = 3;
@@ -126,7 +140,8 @@ function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTime
     };
   }
 
-  async function fetchCatalogue(originInput, { artistName } = {}) {
+  // `first`: release names to read before the others. `done(releases)`: asked after each release; true stops the reading.
+  async function fetchCatalogue(originInput, { artistName, first = [], done } = {}) {
     const origin = normalizeBandcampOrigin(originInput);
     if (!origin) throw coded('NOT_FOUND');
     const music = await getPage(origin + '/music');
@@ -152,7 +167,7 @@ function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTime
       label = { artist: artistName, hidden: items.length - mine.length, credits: others, noMatch };
     }
     if (label && label.noMatch) return { source: 'bandcamp', releases: [], truncated: false, label };
-    const allPaths = mine.map(i => i.path);
+    const allPaths = namedFirst(mine.map(i => i.path), first);
     const truncated = allPaths.length > MAX_RELEASES;
     const paths = allPaths.slice(0, MAX_RELEASES);
     if (paths.length === 0) throw coded('UNREADABLE');
@@ -172,6 +187,7 @@ function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTime
       }
       const release = parseRelease(ldObj, path, origin);
       if (release) releases.push(release);
+      if (release && done && done(releases)) break;
     }
     if (label) label.credits.sort((a, b) => b.count - a.count || a.artist.localeCompare(b.artist));
     if (releases.length === 0 && !(label && label.hidden > 0)) throw coded('UNREADABLE');

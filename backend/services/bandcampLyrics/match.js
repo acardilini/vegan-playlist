@@ -33,4 +33,4 @@ function matchSongs(songs, tracks) {
   return { matched, ambiguous, unmatched };
 }
 
-module.exports = { matchSongs, creditMatches };
+module.exports = { titleKey, matchSongs, creditMatches };

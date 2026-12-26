@@ -335,3 +335,27 @@ test('probePage rejects a non-Bandcamp address and surfaces a failed read as a c
   await assert.rejects(a.probePage('https://example.com'), (e) => e.code === 'NOT_FOUND');
   await assert.rejects(a.probePage(ORIGIN, { artistName: 'X' }), (e) => e.code === 'NOT_FOUND'); // the fake answers 404
 });
+
+test('releases named in `first` are read first, even from beyond the cap', async () => {
+  const names = Array.from({ length: 60 }, (_, i) => 'a' + i).concat('blood-of-the-beasts');
+  const map = { [ORIGIN + '/music']: page(names.map((n) => `<a href="/album/${n}">x</a>`).join('')) };
+  for (const n of names) map[ORIGIN + '/album/' + n] = page(album(n, ['T ' + n]));
+  const { a, urls } = adapterFor(map);
+  const cat = await a.fetchCatalogue(ORIGIN, { first: ['Blood of the Beasts (Remastered)'] });
+  assert.equal(urls[1], ORIGIN + '/album/blood-of-the-beasts');
+  assert.equal(urls[2], ORIGIN + '/album/a0');
+  assert.equal(cat.releases.length, 40);
+  assert.equal(cat.truncated, true);
+});
+
+test('reading stops as soon as `done` says so', async () => {
+  const { a, urls } = adapterFor({
+    [ORIGIN + '/music']: page('<a href="/album/one">x</a><a href="/album/two">y</a><a href="/album/three">z</a>'),
+    [ORIGIN + '/album/one']: page(album('One', ['T1'])),
+    [ORIGIN + '/album/two']: page(album('Two', ['T2'])),
+    [ORIGIN + '/album/three']: page(album('Three', ['T3'])),
+  });
+  const cat = await a.fetchCatalogue(ORIGIN, { done: (releases) => releases.length === 1 });
+  assert.deepEqual(cat.releases.map((r) => r.name), ['One']);
+  assert.deepEqual(urls, [ORIGIN + '/music', ORIGIN + '/album/one']);
+});
