@@ -4,6 +4,7 @@ import { parseMusicBrainzId } from '../../utils/musicbrainzId';
 import { methodLabel, confidenceLabel } from '../../utils/enrichmentText';
 import { labelNote } from '../../utils/bandcampLabelNote';
 import { finderSearch, proposedCandidate } from '../../utils/artistLinks';
+import ClearableField from '../ClearableField';
 
 // The opened body of a links row: search candidates (Spotify, MusicBrainz, Bandcamp) and a paste box (MusicBrainz,
 // Bandcamp, Website), with a way out to a search for Bandcamp and Website. An identity is written through the band-check identity route, the website through the artist save.
@@ -65,7 +66,9 @@ function LinkFinder({ artistId, name, source, saved, match, save, onSaved }) {
       {error && <div className="admin-message error">{error}</div>}
       {(source === 'spotify' || source === 'musicbrainz') && (
         <form onSubmit={(e) => { e.preventDefault(); search(query); }}>
-          <input className="input" aria-label={`Search ${SOURCE_LABEL[source]}`} placeholder={`Search ${SOURCE_LABEL[source]} (default: ${name})`} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <ClearableField value={query} onClear={() => setQuery('')}>
+            <input className="input" aria-label={`Search ${SOURCE_LABEL[source]}`} placeholder={`Search ${SOURCE_LABEL[source]} (default: ${name})`} value={query} onChange={(e) => setQuery(e.target.value)} />
+          </ClearableField>
         </form>
       )}
       {proposed && (

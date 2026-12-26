@@ -9,6 +9,7 @@ import FilterChips from './FilterChips';
 import FilterSection from './FilterSection';
 import CountryFilter from './CountryFilter';
 import InfoTip from './InfoTip';
+import ClearableField from './ClearableField';
 import FilterDrawer from './FilterDrawer';
 import useFilterDrawer from './useFilterDrawer';
 import { familiesAfterToggle } from '../utils/familyState';
@@ -458,8 +459,10 @@ function SearchAndFilter({ onResults, onLoading, onError, initialQuery = '', cur
       <div className="browse-top">
         <div className="browse-search-row">
           <div className="search-container">
-            <input type="text" className="search-input" placeholder="Search songs, artists, albums..."
-              value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <ClearableField value={searchQuery} onClear={() => setSearchQuery('')}>
+              <input type="text" className="search-input" placeholder="Search songs, artists, albums..."
+                value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            </ClearableField>
             <button ref={drawer.toggleRef} className="filter-toggle drawer-toggle" onClick={drawer.show}>
               Filters {activeCount > 0 && <span className="filter-badge">{activeCount}</span>}
             </button>

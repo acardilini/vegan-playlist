@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { finderHits } from './worldModel';
+import ClearableField from '../../ClearableField';
 
 // Find a country, artist or song. A combobox: type, arrows move through the hits, Enter picks, Escape closes. "/" opens
 // it from anywhere on the page that is not a text field.
@@ -46,22 +47,24 @@ function WorldFinder({ data, idx, onPick }) {
       ) : (
         <>
           <label className="world-visually-hidden" htmlFor={`${listId}-in`}>Find a country, artist or song</label>
-          <input
-            id={`${listId}-in`}
-            ref={inputRef}
-            className="world-finder-input"
-            type="text"
-            role="combobox"
-            aria-expanded={hits.length > 0}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={hits.length ? `${listId}-${Math.min(active, hits.length - 1)}` : undefined}
-            placeholder="Find a country, artist or song"
-            autoComplete="off"
-            value={query}
-            onChange={e => { setQuery(e.target.value); setActive(0); }}
-            onKeyDown={onKeyDown}
-          />
+          <ClearableField value={query} onClear={() => { setQuery(''); setActive(0); }}>
+            <input
+              id={`${listId}-in`}
+              ref={inputRef}
+              className="world-finder-input"
+              type="text"
+              role="combobox"
+              aria-expanded={hits.length > 0}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={hits.length ? `${listId}-${Math.min(active, hits.length - 1)}` : undefined}
+              placeholder="Find a country, artist or song"
+              autoComplete="off"
+              value={query}
+              onChange={e => { setQuery(e.target.value); setActive(0); }}
+              onKeyDown={onKeyDown}
+            />
+          </ClearableField>
           <ul id={listId} className="world-finder-list" role="listbox" aria-label="Matches">
             {hits.map((h, i) => (
               <li

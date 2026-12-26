@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import InfoTip from './InfoTip';
+import ClearableField from './ClearableField';
 import { familyState } from '../utils/familyState';
 
 // Hover text on a parent genre (replaces the always-on note that used to sit under the Genre heading).
@@ -37,13 +38,15 @@ function GenreFilterTree({ tree, selectedGenres, selectedParents, onToggleParent
   return (
     <div className="hierarchical-genre-filter">
       <div className="filter-search">
-        <input
-          type="text"
-          className="filter-search-input"
-          placeholder="Search genres…"
-          value={term}
-          onChange={(e) => setTerm(e.target.value)}
-        />
+        <ClearableField value={term} onClear={() => setTerm('')} label="Clear genre search">
+          <input
+            type="text"
+            className="filter-search-input"
+            placeholder="Search genres…"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+          />
+        </ClearableField>
       </div>
 
       <div className="filter-options">

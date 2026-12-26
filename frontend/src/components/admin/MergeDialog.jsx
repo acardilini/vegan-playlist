@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { adminFetch } from '../../api/adminApi';
 import { api } from './bandCheckApi';
 import { defaultKeeper, previewLines } from '../../utils/mergeText';
+import ClearableField from '../ClearableField';
 
 const songsText = (n) => `${n} ${n === 1 ? 'song' : 'songs'}`;
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
@@ -133,7 +134,9 @@ function MergeDialog({ artist, initialOther, onClose, onMerged }) {
 
         {!other && (
           <>
-            <input className="input" aria-label="Find the other artist" placeholder="Find the other artist by name" value={text} onChange={(e) => setText(e.target.value)} />
+            <ClearableField value={text} onClear={() => setText('')} label="Clear name">
+              <input className="input" aria-label="Find the other artist" placeholder="Find the other artist by name" value={text} onChange={(e) => setText(e.target.value)} />
+            </ClearableField>
             {results && results.length === 0 && <div className="band-meta">No other artist found.</div>}
             {results && results.map((r) => (
               <div key={r.id} className="band-cand">

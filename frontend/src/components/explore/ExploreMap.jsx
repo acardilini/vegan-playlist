@@ -14,6 +14,7 @@ import { labelsAtZoom, placeLabels, truncateLabel } from './mapLabels';
 import { nearestSongs } from './neighbours';
 import { walkBack, walkBase, walkNext, walkPrune } from './walk';
 import YearStrip from './YearStrip';
+import ClearableField from '../ClearableField';
 import {
   dotAlpha, dotRadius, gizmoAxes, panCentredOn, pickPoint, projectCloud,
   sortBackToFront,
@@ -542,15 +543,19 @@ function ExploreMap() {
             {data.colourBy.map(c => <option key={c.key} value={c.key}>{c.label}</option>)}
           </select>
         </label>
-        <label className="explore-search">
-          <span className="explore-toolbar-label">Find a song</span>
-          <input
-            type="search"
-            value={query}
-            placeholder="Title or artist…"
-            onChange={(e) => setParam('q', e.target.value)}
-          />
-        </label>
+        {/* Not a wrapping <label>: the ✕ inside one would become part of the box's name. */}
+        <div className="explore-search">
+          <label className="explore-toolbar-label" htmlFor="explore-find">Find a song</label>
+          <ClearableField value={query} onClear={() => setParam('q', '')}>
+            <input
+              id="explore-find"
+              type="search"
+              value={query}
+              placeholder="Title or artist…"
+              onChange={(e) => setParam('q', e.target.value)}
+            />
+          </ClearableField>
+        </div>
       </div>
 
       {spaceMeta && spaceMeta.description && (

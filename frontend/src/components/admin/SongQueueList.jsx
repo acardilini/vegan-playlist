@@ -4,6 +4,7 @@ import { adminFetch } from '../../api/adminApi';
 import { scoreText, detailText, toneOf, TIER_OPTIONS, SORT_OPTIONS } from '../../utils/transcriptConfidence';
 import useSearchText from './useSearchText';
 import VideoCheck from './VideoCheck';
+import ClearableField from '../ClearableField';
 import { rowProblemText } from '../../utils/videoProblem';
 
 const PAGE_SIZE = 50;
@@ -100,9 +101,11 @@ function SongQueueList({ queue, refreshKey, onChanged }) {
     <div className="songs-main" style={{ flex: 1, minWidth: 0 }}>
       <div className="queue-toolbar">
         <h2>{QUEUE_LABELS[queue] || queue}</h2>
-        <input className="input input-pill" placeholder={queue === 'all' ? 'Search all songs…' : 'Search this queue…'}
-          value={text} onChange={(e) => setText(e.target.value)}
-          style={{ width: 220 }} />
+        <ClearableField value={text} onClear={() => setText('')}>
+          <input className="input input-pill" placeholder={queue === 'all' ? 'Search all songs…' : 'Search this queue…'}
+            value={text} onChange={(e) => setText(e.target.value)}
+            style={{ width: 220 }} />
+        </ClearableField>
         {queue === 'genre-conflicts' && pairs.length > 0 && (
           <select className="input" aria-label="Kind of disagreement" value={pair}
             onChange={(e) => update({ pair: e.target.value, page: 0 })}>

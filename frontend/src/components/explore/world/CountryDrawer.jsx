@@ -6,6 +6,7 @@ import { countryInsights } from './worldModel';
 import { listState } from '../../../utils/songListNav';
 import AddToPlaylistButton from '../../AddToPlaylistButton';
 import SongListActions from '../../SongListActions';
+import ClearableField from '../../ClearableField';
 
 const LIMIT = 100;
 const fold = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -64,7 +65,9 @@ function CountryDrawer({ countryId, data, idx, agg, layer, onClose }) {
               <div className="world-drawer-tools">
                 <Toggle label="List" value={tab} options={[['songs', 'Songs'], ['artists', 'Artists']]} onChange={setTab} />
                 <label className="world-visually-hidden" htmlFor={`${titleId}-q`}>Filter by title or artist</label>
-                <input id={`${titleId}-q`} className="world-drawer-search" type="search" placeholder="Filter title or artist" value={query} onChange={e => setQuery(e.target.value)} />
+                <ClearableField value={query} onClear={() => setQuery('')} label="Clear filter">
+                  <input id={`${titleId}-q`} className="world-drawer-search" type="search" placeholder="Filter title or artist" value={query} onChange={e => setQuery(e.target.value)} />
+                </ClearableField>
               </div>
               {tab === 'songs' ? (
                 <>

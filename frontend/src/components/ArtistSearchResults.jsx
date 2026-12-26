@@ -13,6 +13,7 @@ import GenreFilterTree from './GenreFilterTree';
 import CountryFilter from './CountryFilter';
 import InfoTip from './InfoTip';
 import PaginationControls from './PaginationControls';
+import ClearableField from './ClearableField';
 
 const NO_FILTERS = { q: '', genres: [], parent_genres: [], countries: [], year_from: '', year_to: '' };
 const textOf = (state) => ({ q: state.q, year_from: state.year_from, year_to: state.year_to });
@@ -160,8 +161,10 @@ function ArtistSearchResults() {
         <div className="browse-top">
           <div className="browse-search-row">
             <div className="search-container">
-              <input type="text" className="search-input" placeholder="Search artists…" aria-label="Search artists"
-                value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
+              <ClearableField value={draft.q} onClear={() => setDraft({ ...draft, q: '' })}>
+                <input type="text" className="search-input" placeholder="Search artists…" aria-label="Search artists"
+                  value={draft.q} onChange={(e) => setDraft({ ...draft, q: e.target.value })} />
+              </ClearableField>
               <button ref={drawer.toggleRef} className="filter-toggle drawer-toggle" onClick={drawer.show}>
                 Filters {chips.length > 0 && <span className="filter-badge">{chips.length}</span>}
               </button>
