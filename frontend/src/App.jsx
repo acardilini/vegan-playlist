@@ -7,6 +7,8 @@ import { BrowserRouter as Router, Routes, Route, Link, Navigate, useParams, useL
 import NavigationMenu from './components/NavigationMenu';
 import BrandMark from './components/BrandMark';
 import SkipLink from './components/SkipLink';
+import useStickyHeader from './components/useStickyHeader';
+import { topAfterClick } from './utils/stickyHeader';
 import PlaylistStatus from './components/PlaylistStatus';
 import SuggestNudge from './components/SuggestNudge';
 import useRouteFocus from './components/useRouteFocus';
@@ -69,6 +71,7 @@ function AppShell() {
   if (!moved && pathname !== landed) setMoved(true);
   useDocumentTitle(!moved && titles.isDynamic(pathname) ? null : titles.documentTitle(pathname, search));
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
+  const headerRef = useStickyHeader(!isAdmin);
   const routes = (
         <Routes>
           <Route path="/" element={<HomePage />} />
@@ -132,9 +135,9 @@ function AppShell() {
     <div className="app-container">
       <SkipLink />
       <PlaylistStatus />
-      <header className="app-header">
+      <header ref={headerRef} className={isAdmin ? 'app-header' : 'app-header is-sticky'}>
         <div className="header-content">
-          <Link to="/" className="site-title"><BrandMark />The Vegan Playlist</Link>
+          <Link to="/" className="site-title" onClick={topAfterClick}><BrandMark />The Vegan Playlist</Link>
           <NavigationMenu />
         </div>
       </header>

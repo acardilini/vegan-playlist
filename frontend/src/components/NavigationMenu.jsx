@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { isNavActive } from '../utils/navActive';
 import useSuggestionsStatus from './useSuggestionsStatus';
+import { topAfterClick } from '../utils/stickyHeader';
 import { useMyPlaylist } from '../utils/myPlaylistStore';
 
 function NavigationMenu() {
@@ -27,7 +28,7 @@ function NavigationMenu() {
           const active = isNavActive(pathname, path);
           return (
             <li key={path} className={`nav-item ${active ? 'active' : ''}`}>
-              <Link to={path} aria-current={active ? 'page' : undefined}>{label}</Link>
+              <Link to={path} aria-current={active ? 'page' : undefined} onClick={topAfterClick}>{label}</Link>
             </li>
           );
         })}

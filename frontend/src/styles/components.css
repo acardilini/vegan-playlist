@@ -990,14 +990,19 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
   border-radius: var(--radius-pill);
   background: var(--accent-ember-60);
   color: var(--text-on-accent);
   font: var(--text-meta);
+  font-size: 0.6875rem;
+  line-height: 1;
 }
+
+/* In a filter heading the count stands clear of the name (the "Filters" button has its own gap). */
+.filter-title-toggle .filter-badge { margin-left: var(--space-2); }
 
 .clear-filters {
   padding: 10px 18px;
@@ -3754,8 +3759,19 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .infotip-trigger { display: inline-flex; align-items: center; min-height: 24px; box-sizing: border-box; }
 .explore-colour-by select, .explore-search input, .explore-yearstrip-play { min-height: 24px; }
 
-/* WCAG 2.4.11: the Reference page's sticky jump bar must not cover a link that Tab scrolls into view. */
-:root:has(.reference-page) { scroll-padding-top: 4.5rem; }
+/* The public header stays on screen (the admin pages pin their own bar). useStickyHeader measures --header-away, how far
+   above the top it is pinned, and --header-stuck, what stays visible: when the menu wraps under the site name only the
+   menu row stays. It sits above page content and under the filter drawer (40, 50) and every dialog. */
+.app-header.is-sticky { position: sticky; top: calc(-1 * var(--header-away, 0px)); z-index: 35; }
+/* WCAG 2.4.11: an anchor jump, or a link that Tab scrolls into view, must land below the pinned header. */
+:root { scroll-padding-top: var(--header-stuck, 0px); }
+/* The Reference page also has its own jump bar below the header. */
+:root:has(.reference-page) { scroll-padding-top: calc(var(--header-stuck, 0px) + 4.5rem); }
+.reference-jump { top: var(--header-stuck, 0px); }
+/* The filter column stays below the header. At 900px and under it is a drawer over the whole screen. */
+@media (min-width: 901px) {
+  .browse-sidebar { top: calc(var(--header-stuck, 0px) + var(--space-4)); max-height: calc(100vh - var(--header-stuck, 0px) - var(--space-4) * 2); }
+}
 
 /* My playlist: the quiet Add toggle on every song surface: a small "+" (a "✓" once added) with a tooltip, on the artist
    line at the right of a card. Above the stretched .card-link::after so it can be pressed without opening the song;

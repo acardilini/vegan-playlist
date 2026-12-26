@@ -239,7 +239,7 @@
 }
 
 /* ---- the canvas and the whisper under the cloud ---- */
-.explore-words-stage { user-select: none; }
+.explore-words-stage { user-select: none; isolation: isolate; } /* its own layers stay under the pinned header */
 .ew-canvas {
   position: absolute;
   inset: 0;

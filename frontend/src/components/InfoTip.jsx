@@ -3,7 +3,8 @@ import { useState, useRef, useEffect, useId } from 'react';
 // Hover/focus tooltip wrapping its trigger. Replaces the native `title` attribute, which
 // waits about a second before appearing and cannot be styled. Shows fast on hover,
 // immediately on keyboard focus. A touch tap and a mouse click on a control do not open it
-// (touch has no hover, and the bubble would cover the row just tapped).
+// (touch has no hover, and the bubble would cover the row just tapped), and using the
+// control closes a bubble that is already open; hovering again brings it back.
 //
 // There was an "i" icon mode; the curator found the icons cluttered both the sidebar and
 // the song page, so it was removed rather than left as an unused branch. That explanatory
@@ -48,7 +49,7 @@ function InfoTip({ text, children, focusable = true, block = false }) {
   };
 
   return (
-    // The wrapper only listens for hover, focus and Escape bubbling up from the trigger inside it; the trigger is the control.
+    // The wrapper only listens for hover, focus, click and Escape bubbling up from the trigger inside it; the trigger is the control.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <span
       ref={wrapRef}
@@ -57,6 +58,7 @@ function InfoTip({ text, children, focusable = true, block = false }) {
       onPointerLeave={hide}
       onFocus={(e) => { if (e.target.matches(':focus-visible')) setOpen(true); }}
       onBlur={hide}
+      onClick={focusable ? undefined : hide}
       onKeyDown={(e) => { if (e.key === 'Escape') hide(); }}
     >
       {/* A tooltip trigger around plain text must be reachable by keyboard, or its help is hover-only. */}
