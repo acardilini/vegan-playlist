@@ -25,7 +25,10 @@ function foundText(result, songs, artistName) {
 export function checkSummary(result, songs, artistName) {
   const all = !result.label_no_match && result.songs.every((s) => s.found);
   let text = foundText(result, songs, artistName);
-  if (result.partial) text = `${text.replace(/\.?$/, '.')} Only the first 40 releases were read.`;
+  const notes = [];
+  if (result.partial) notes.push('Only the first 40 releases were read.');
+  if (result.unread) notes.push(`${result.unread} ${result.unread === 1 ? 'release' : 'releases'} couldn't be read.`);
+  if (notes.length) text = [text.replace(/\.?$/, '.'), ...notes].join(' ');
   return { text, tone: all ? 'ok' : 'warn' };
 }
 

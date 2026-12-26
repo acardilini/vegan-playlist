@@ -100,8 +100,9 @@ test('each song says whether it is on the page, and whether on a release of the 
 test('apostrophes and "(Remastered)" do not stop a title matching', async () => {
   const me = await mkArtist('ZZZSCK Apostrophe', { bandcamp_url: ORIGIN });
   await mkSong(me, 'ZZZSCK Don’t Stop (Remastered)');
-  const { adapter } = site(ORIGIN, { '/album/one': ['One', ['ZZZSCK Dont Stop']] });
-  assert.equal((await songCheck.checkSongs(pool, me, ORIGIN, { adapter })).songs[0].found, true);
+  await mkSong(me, 'ZZZSCK Café Müller');
+  const { adapter } = site(ORIGIN, { '/album/one': ['One', ['ZZZSCK Dont Stop', 'ZZZSCK Cafe Muller']] });
+  assert.deepEqual((await songCheck.checkSongs(pool, me, ORIGIN, { adapter })).songs.map((s) => s.found), [true, true]);
 });
 
 test('a suggested page is read, album-named releases first, stopping once every song is found', async () => {
@@ -182,4 +183,37 @@ test('the route needs the admin header and refuses an address the artist does no
   assert.equal((await post({ url: ORIGIN }, {})).status, 401);
   assert.equal((await post({ url: ORIGIN })).status, 404);
   assert.equal((await post({})).status, 400);
+});
+
+test('a missing song says how many releases could not be read; a full answer does not', async () => {
+  const missing = await mkArtist('ZZZSCK Unread Missing', { bandcamp_url: ORIGIN });
+  await mkSong(missing, 'ZZZSCK Hidden');
+  const music = '<a href="/album/broken">x</a><a href="/album/other">y</a>';
+  const releases = { '/album/other': ['Other', ['ZZZSCK Elsewhere']] };
+  const r = await songCheck.checkSongs(pool, missing, ORIGIN, { adapter: site(ORIGIN, releases, music).adapter });
+  assert.deepEqual([r.songs[0].found, r.unread], [false, 1]);
+  const found = await mkArtist('ZZZSCK Unread Found', { bandcamp_url: ORIGIN });
+  await mkSong(found, 'ZZZSCK Elsewhere');
+  assert.equal((await songCheck.checkSongs(pool, found, ORIGIN, { adapter: site(ORIGIN, releases, music).adapter })).unread, 0);
+});
+
+test('a release named after the song itself is not "same release"', async () => {
+  const me = await mkArtist('ZZZSCK Single', { bandcamp_url: ORIGIN });
+  const single = await mkAlbum('ZZZSCK Animals', '2020-01-01');
+  await mkSong(me, 'ZZZSCK Animals', { album: single });
+  const { adapter } = site(ORIGIN, { '/album/zzzsck-animals': ['ZZZSCK Animals', ['ZZZSCK Animals']] });
+  const r = await songCheck.checkSongs(pool, me, ORIGIN, { adapter });
+  assert.deepEqual([r.songs[0].found, r.songs[0].same_release], [true, false]);
+});
+
+test('reading goes on past a first title hit until the song is found on its own release', async () => {
+  const me = await mkArtist('ZZZSCK Editions', { bandcamp_url: ORIGIN });
+  const blood = await mkAlbum('ZZZSCK Blood', '2019-03-01');
+  await mkSong(me, 'ZZZSCK Howl', { album: blood });
+  const editionFirst = { '/album/zzzsck-blood-live': ['ZZZSCK Blood Live', ['ZZZSCK Howl']], '/album/zzzsck-blood': ['ZZZSCK Blood', ['ZZZSCK Howl']] };
+  const oddSlug = { '/album/sampler': ['Sampler', ['ZZZSCK Howl']], '/album/x9': ['ZZZSCK Blood', ['ZZZSCK Howl']] };
+  for (const releases of [editionFirst, oddSlug]) {
+    const r = await songCheck.checkSongs(pool, me, ORIGIN, { adapter: site(ORIGIN, releases).adapter });
+    assert.equal(r.songs[0].same_release, true, Object.keys(releases)[0]);
+  }
 });

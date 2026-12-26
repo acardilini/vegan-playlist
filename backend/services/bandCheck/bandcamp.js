@@ -173,6 +173,7 @@ function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTime
     if (paths.length === 0) throw coded('UNREADABLE');
 
     const releases = [];
+    let unread = 0; // listed releases whose page gave nothing: a title missing from the answer may be on one of them
     for (const path of paths) {
       await sleep(gapMs);
       let ldObj = null;
@@ -186,12 +187,13 @@ function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTime
         continue;
       }
       const release = parseRelease(ldObj, path, origin);
-      if (release) releases.push(release);
+      if (release) releases.push(release); else unread++;
       if (release && done && done(releases)) break;
     }
     if (label) label.credits.sort((a, b) => b.count - a.count || a.artist.localeCompare(b.artist));
     if (releases.length === 0 && !(label && label.hidden > 0)) throw coded('UNREADABLE');
-    return label ? { source: 'bandcamp', releases, truncated, label } : { source: 'bandcamp', releases, truncated };
+    const catalogue = label ? { source: 'bandcamp', releases, truncated, label } : { source: 'bandcamp', releases, truncated };
+    return unread ? { ...catalogue, unread } : catalogue;
   }
 
   // One request, no release pages: is this address a record label's page, and how much of it is this band's? Feeds the

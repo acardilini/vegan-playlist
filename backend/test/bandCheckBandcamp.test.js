@@ -359,3 +359,11 @@ test('reading stops as soon as `done` says so', async () => {
   assert.deepEqual(cat.releases.map((r) => r.name), ['One']);
   assert.deepEqual(urls, [ORIGIN + '/music', ORIGIN + '/album/one']);
 });
+
+test('releases that could not be read are counted', async () => {
+  const some = adapterFor({ [ORIGIN + '/music']: page('<a href="/album/one">x</a><a href="/album/two">y</a><a href="/album/gone">z</a>'),
+    [ORIGIN + '/album/one']: page('<html>no json</html>'), [ORIGIN + '/album/two']: page(album('Two', ['T'])) });
+  assert.equal((await some.a.fetchCatalogue(ORIGIN)).unread, 2);
+  const all = adapterFor({ [ORIGIN + '/music']: page('<a href="/album/two">y</a>'), [ORIGIN + '/album/two']: page(album('Two', ['T'])) });
+  assert.equal('unread' in (await all.a.fetchCatalogue(ORIGIN)), false);
+});

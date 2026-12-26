@@ -60,3 +60,11 @@ test('each listed song is marked from the last answer', () => {
   assert.equal(songMark(answer([false], { label_no_match: true }), 1), null);
   assert.equal(songMark(r, 99), null);
 });
+
+test('releases that could not be read are mentioned', () => {
+  const two = titles('Transaction', 'Like Animals');
+  assert.equal(checkSummary(answer([true, false], { unread: 1 }), two, 'Sect').text,
+    "Found 1 of 2. Not found: Like Animals. 1 release couldn't be read.");
+  assert.equal(checkSummary(answer([false, false], { unread: 2, partial: true }), two, 'Sect').text,
+    "Found none of your 2 songs. That doesn't rule the page out. Only the first 40 releases were read. 2 releases couldn't be read.");
+});
