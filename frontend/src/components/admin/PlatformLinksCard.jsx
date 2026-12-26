@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { adminFetch } from '../../api/adminApi';
+import { runLine } from '../../utils/platformRunText';
 
 const POLL_MS = 2000;
 
-// Dashboard card for the platform-links run (Deezer by ISRC, Apple Music by search). Click-only: Find links starts a
+// Dashboard card for the platform-links run (Deezer by ISRC, Apple Music by search, YouTube Music from the song's own
+// videos and then by search). Click-only: Find links starts a
 // paced server-side run (it is slow on purpose: Apple allows about 20 searches a minute), this card polls it, and the
-// links Apple proposes wait in the Check links rail for the curator to confirm.
+// links proposed by a search wait in the Check links rail for the curator to confirm.
 function PlatformLinksCard() {
   const [counts, setCounts] = useState(null);
   const [run, setRun] = useState(null);      // { state, total, done, found, skipped } while or after a run started here
@@ -68,14 +70,14 @@ function PlatformLinksCard() {
   return (
     <div className="platform-links-card dash-platform">
       <span className="dash-platform-title">Platform links</span>
-      <span>{c ? `On the song page now: Deezer ${c.deezer} · Apple Music ${c.apple_music} · Tidal ${c.tidal}` : '·'}</span>
+      <span>{c ? `On the song page now: Deezer ${c.deezer} · Apple Music ${c.apple_music} · YouTube Music ${c.youtube_music} · Tidal ${c.tidal}` : '·'}</span>
       <span>
         {counts && counts.proposed > 0
-          ? <Link to="/admin/songs?queue=check-links">{counts.proposed} Apple Music links to check</Link>
+          ? <Link to="/admin/songs?queue=check-links">{counts.proposed} links to check</Link>
           : 'No links waiting for you.'}
       </span>
       <button type="button" className="btn btn-secondary btn-sm" disabled={running} onClick={start}
-        title="Slow on purpose: Apple allows about 20 searches a minute, so leave the server running.">
+        title="Slow on purpose: Apple allows about 20 searches a minute, so leave the server running. A large run uses up YouTube's daily allowance, so Find videos stops working until it resets.">
         {running ? 'Looking…' : 'Find links'}
       </button>
       {exact > 0 && (
@@ -96,13 +98,7 @@ function PlatformLinksCard() {
       )}
       {msg && <div className="modal-result dash-platform-line" role="status">{msg}</div>}
       {run && (
-        <p className="dash-muted dash-platform-line">
-          {running
-            ? `Looked at ${run.done} of ${run.total || '…'} songs. Found ${run.found.deezer} on Deezer, ${run.found.apple_proposed} on Apple Music to check.`
-            : run.state === 'done'
-              ? `Done. ${run.found.deezer} new on Deezer, ${run.found.apple_proposed} on Apple Music to check${run.skipped ? `, ${run.skipped} songs skipped` : ''}.`
-              : 'The run failed. Try again.'}
-        </p>
+        <p className="dash-muted dash-platform-line">{runLine(run)}</p>
       )}
     </div>
   );

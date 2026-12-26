@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { adminFetch } from '../../api/adminApi';
 
-const NAMES = new Map([['apple_music', 'Apple Music'], ['deezer', 'Deezer'], ['tidal', 'Tidal']]);
+const NAMES = new Map([['apple_music', 'Apple Music'], ['youtube_music', 'YouTube Music'], ['deezer', 'Deezer'], ['tidal', 'Tidal']]);
 
 // The song's links on other platforms, inside the workbench Links panel (an admin list: docs/ADMIN_UI.md). A confirmed link
-// is on the song page. A proposed one (Apple Music, found by title + artist) shows what the platform called the track on a
+// is on the song page. A proposed one (found by title + artist, or a video under another name) shows what the platform called the track on a
 // line beneath, so the curator can tell a different version at a glance (the song's own title is in the top bar), then
 // Confirm or Reject. A rejected one is hidden (the run never proposes it again).
 function PlatformLinksSection({ id }) {

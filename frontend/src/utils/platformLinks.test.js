@@ -4,17 +4,18 @@ import { listenLinks } from './platformLinks.js';
 
 const SP = 'https://open.spotify.com/track/abc';
 
-test('the row is Spotify, Apple Music, Deezer, Tidal in that order, whatever order the server sends', () => {
+test('the row is Spotify, Apple Music, YouTube Music, Deezer, Tidal in that order, whatever order the server sends', () => {
   const out = listenLinks({
     spotify_url: SP,
     platform_links: [
       { platform: 'tidal', url: 'https://tidal.com/track/1' },
       { platform: 'deezer', url: 'https://www.deezer.com/track/1' },
+      { platform: 'youtube_music', url: 'https://music.youtube.com/watch?v=abcdefghijk' },
       { platform: 'apple_music', url: 'https://music.apple.com/us/album/x/1' },
     ],
   });
-  assert.deepEqual(out.map((x) => x.key), ['spotify', 'apple_music', 'deezer', 'tidal']);
-  assert.deepEqual(out.map((x) => x.label), ['Spotify', 'Apple Music', 'Deezer', 'Tidal']);
+  assert.deepEqual(out.map((x) => x.key), ['spotify', 'apple_music', 'youtube_music', 'deezer', 'tidal']);
+  assert.deepEqual(out.map((x) => x.label), ['Spotify', 'Apple Music', 'YouTube Music', 'Deezer', 'Tidal']);
   assert.equal(out[0].url, SP);
 });
 

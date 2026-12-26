@@ -11,6 +11,11 @@ test('every kind has a plain label', () => {
   assert.equal(KIND_LABELS.get('constructor'), undefined);
 });
 
+test('a broken YouTube Music link is named', () => {
+  assert.equal(fieldLabel('broken_link', 'youtube_music'), 'YouTube Music link');
+  assert.equal(siteSays({ kind: 'broken_link', field: 'youtube_music' }), siteSays({ kind: 'broken_link', field: 'deezer' }));
+});
+
 test('targetLink goes to the song or artist page and carries a way back to Reports', () => {
   const song = targetLink({ target: { type: 'song', id: 12, name: 'x' } });
   assert.equal(song.to, '/admin/song/12');

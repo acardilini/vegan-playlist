@@ -23,7 +23,7 @@ const SENDS = new Map([
 ]);
 
 export const CHOICES = new Map([
-  ['broken_link', [['spotify', 'Spotify'], ['video', 'Video'], ['apple_music', 'Apple Music'], ['deezer', 'Deezer'], ['tidal', 'Tidal'], ['other', 'Another link']]],
+  ['broken_link', [['spotify', 'Spotify'], ['video', 'Video'], ['apple_music', 'Apple Music'], ['youtube_music', 'YouTube Music'], ['deezer', 'Deezer'], ['tidal', 'Tidal'], ['other', 'Another link']]],
   ['song_details', [['title', 'Title'], ['artist', 'Artist'], ['album', 'Album'], ['year', 'Year'], ['genre', 'Genre'], ['language', 'Language'], ['other', 'Something else']]],
   ['artist_details', [['country', 'Country'], ['formed_year', 'Year formed'], ['members', 'Members'], ['website', 'Website'], ['other', 'Something else']]],
   ['vegan_stance', [['band_vegan', 'The band is vegan'], ['members_vegan', 'Some members are vegan'], ['not_vegan', 'The band is not vegan'], ['other', 'Something else']]],

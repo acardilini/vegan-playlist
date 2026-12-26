@@ -12,7 +12,8 @@ const good = {
 
 test('KINDS lists the five kinds and FIELD_CHOICES the allowed fields', () => {
   assert.deepStrictEqual([...KINDS].sort(), ['artist_details', 'broken_link', 'new_song', 'song_details', 'vegan_stance']);
-  assert.deepStrictEqual(FIELD_CHOICES.get('broken_link'), ['spotify', 'video', 'apple_music', 'deezer', 'tidal', 'other']);
+  assert.deepStrictEqual(FIELD_CHOICES.get('broken_link'), ['spotify', 'video', 'apple_music', 'youtube_music', 'deezer', 'tidal', 'other']);
+  assert.strictEqual(validateSuggestion({ ...good.broken_link, field: 'youtube_music' }).ok, true);
   assert.ok(!FIELD_CHOICES.has('new_song'));
 });
 

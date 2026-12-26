@@ -9,7 +9,7 @@ const KINDS = ['new_song', 'broken_link', 'song_details', 'artist_details', 'veg
 
 // Allowed `field` values per kind (a Map on purpose: a lookup of 'constructor' must not find anything).
 const FIELD_CHOICES = new Map([
-  ['broken_link', ['spotify', 'video', 'apple_music', 'deezer', 'tidal', 'other']],
+  ['broken_link', ['spotify', 'video', 'apple_music', 'youtube_music', 'deezer', 'tidal', 'other']],
   // 'fit' (does not fit the playlist) and 'info' (something interesting) are menu entries of their own on the form.
   ['song_details', ['title', 'artist', 'album', 'year', 'genre', 'language', 'other', 'fit', 'info']],
   ['artist_details', ['country', 'formed_year', 'members', 'website', 'other', 'info']],

@@ -13,7 +13,7 @@ const artist = { type: 'artist', id: 7 };
 
 test('the menu entries and the choices behind them', () => {
   assert.deepEqual(KINDS.map(([k]) => k), ['new_song', 'song_details', 'broken_link', 'song_fit', 'song_info', 'artist_details', 'vegan_stance', 'artist_info']);
-  assert.deepEqual(CHOICES.get('broken_link').map(([v]) => v), ['spotify', 'video', 'apple_music', 'deezer', 'tidal', 'other']);
+  assert.deepEqual(CHOICES.get('broken_link').map(([v]) => v), ['spotify', 'video', 'apple_music', 'youtube_music', 'deezer', 'tidal', 'other']);
   assert.deepEqual(CHOICES.get('vegan_stance').map(([v]) => v), ['band_vegan', 'members_vegan', 'not_vegan', 'other']);
   assert.equal(CHOICES.get('new_song'), undefined);
 });

@@ -13,6 +13,7 @@ export const KIND_LABELS = new Map([
 
 const FIELD_LABELS = new Map([
   ['broken_link:spotify', 'Spotify link'], ['broken_link:video', 'Video link'], ['broken_link:apple_music', 'Apple Music link'],
+  ['broken_link:youtube_music', 'YouTube Music link'],
   ['broken_link:deezer', 'Deezer link'], ['broken_link:tidal', 'Tidal link'], ['broken_link:other', 'Another link'],
   ['song_details:title', 'Title'], ['song_details:artist', 'Artist'], ['song_details:album', 'Album'], ['song_details:year', 'Year'],
   ['song_details:genre', 'Genre'], ['song_details:language', 'Language'], ['song_details:other', 'Something else'],
@@ -53,7 +54,7 @@ export function suggestionLine(report) {
 
 // What the site holds now for the field a visitor is reporting on. Nothing is said for a field with no stored value
 // to compare (Something else, the link fields).
-const NO_STORED_VALUE = new Set(['other', 'spotify', 'video', 'apple_music', 'deezer', 'tidal', 'fit', 'info']);
+const NO_STORED_VALUE = new Set(['other', 'spotify', 'video', 'apple_music', 'youtube_music', 'deezer', 'tidal', 'fit', 'info']);
 export function siteSays(report) {
   if (!report) return null;
   if (typeof report.current === 'string' && report.current !== '') return `The site says: ${report.current}`;

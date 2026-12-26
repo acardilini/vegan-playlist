@@ -5,10 +5,11 @@
 const LABELS = new Map([
   ['spotify', 'Spotify'],
   ['apple_music', 'Apple Music'],
+  ['youtube_music', 'YouTube Music'],
   ['deezer', 'Deezer'],
   ['tidal', 'Tidal'],
 ]);
-const ORDER = ['spotify', 'apple_music', 'deezer', 'tidal'];
+const ORDER = ['spotify', 'apple_music', 'youtube_music', 'deezer', 'tidal'];
 const isHttp = (u) => typeof u === 'string' && /^https?:\/\//i.test(u);
 
 export function listenLinks({ spotify_url, spotify_dormant, platform_links } = {}) {
