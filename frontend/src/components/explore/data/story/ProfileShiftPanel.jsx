@@ -23,9 +23,9 @@ function ProfileShiftPanel({ chart }) {
           <div className="story1-profile">
             <div className="story1-tray" role="group" aria-label="Choose a perspective to inspect">
               <span className="story1-tray-label">Choose a perspective to inspect</span>
-              <div className="story1-tray-buttons">
+              <div className="seg">
                 {profiles.map((p) => (
-                  <button key={p.code} type="button" className="story1-pill" aria-pressed={p.code === code} onClick={() => setCode(p.code)}>
+                  <button key={p.code} type="button" aria-pressed={p.code === code} onClick={() => setCode(p.code)}>
                     {p.label} <b>{p.n}</b>
                   </button>
                 ))}

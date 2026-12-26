@@ -67,10 +67,10 @@ function BipartiteFlowPanel({ chart }) {
             <div className="story2-flow">
               <div className="story1-tray" role="group" aria-label="Trace a connection">
                 <span className="story1-tray-label">Trace a connection</span>
-                <div className="story1-tray-buttons">
-                  <button type="button" className="story1-pill" aria-pressed={!focus} onClick={() => setFocus(NOTHING)}>All links</button>
+                <div className="seg">
+                  <button type="button" aria-pressed={!focus} onClick={() => setFocus(NOTHING)}>All links</button>
                   {presets.map((p) => (
-                    <button key={p.code} type="button" className="story1-pill" aria-pressed={same(focus, p)} onClick={() => setFocus({ kind: p.kind, code: p.code })}>
+                    <button key={p.code} type="button" aria-pressed={same(focus, p)} onClick={() => setFocus({ kind: p.kind, code: p.code })}>
                       {labelOf.get(p.code) || p.code}
                     </button>
                   ))}

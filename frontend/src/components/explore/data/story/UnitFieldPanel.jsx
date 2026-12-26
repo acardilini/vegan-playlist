@@ -107,9 +107,9 @@ function UnitFieldPanel({ chart }) {
               </p>
               <div className="story1-tray" role="group" aria-label="Choose a perspective to inspect">
                 <span className="story1-tray-label">Choose a perspective to inspect</span>
-                <div className="story1-tray-buttons">
+                <div className="seg">
                   {rows.map((r) => (
-                    <button key={r.code} type="button" className="story1-pill" aria-pressed={sel === r.code}
+                    <button key={r.code} type="button" aria-pressed={sel === r.code}
                       onClick={() => setSel(sel === r.code ? null : r.code)}>
                       {r.label} <b>{r.count}</b>
                     </button>

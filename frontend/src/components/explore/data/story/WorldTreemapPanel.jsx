@@ -70,9 +70,9 @@ function WorldTreemapPanel({ chart }) {
           const L = narrow ? null : treemapLayout(data, { width, height });
           return (
             <div className="story2-tree">
-              <div className="story2-modes" role="group" aria-label="Show">
+              <div className="seg" role="group" aria-label="Show">
                 {KINDS.map((k) => (
-                  <button key={k.id} type="button" className="story1-pill" aria-pressed={k.id === kind} onClick={() => chooseKind(k.id)}>
+                  <button key={k.id} type="button" aria-pressed={k.id === kind} onClick={() => chooseKind(k.id)}>
                     {k.label} <b>{chart.kinds && chart.kinds[k.id] ? chart.kinds[k.id].songs : 0}</b>
                   </button>
                 ))}

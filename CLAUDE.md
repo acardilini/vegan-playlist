@@ -381,7 +381,10 @@ Run before ending every working session:
   New/updated styling must use the `--bg-*`/`--text-*`/`--accent-*`/`--space-*` tokens,
   never raw colors. `App.css` is the legacy monolith: its `:root` is a bridge re-pointing
   old variable names at the tokens; its page blocks are deleted (with their bridge
-  entries) as Sessions 3.2/3.3 restyle each page
+  entries) as Sessions 3.2/3.3 restyle each page.
+  **Choice buttons (2026-12-27):** each set of choices on the Explore pages is one `.seg` pill in `components.css`
+  (`explore/data/Toggle.jsx` renders one); `aria-pressed`, or NavLink's `.active`, fills the chosen option moss green.
+  One set = one pill. A single action or on/off button (Table, Find, Play) stays outlined and is green only while on
 - See [`docs/FEATURE_INVENTORY.md`](docs/FEATURE_INVENTORY.md) for the full screen/endpoint
   audit with keep/rebuild/drop/defer decisions
 

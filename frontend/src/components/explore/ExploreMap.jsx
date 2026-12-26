@@ -529,12 +529,11 @@ function ExploreMap() {
     <div className="explore-map">
       <div className="explore-toolbar">
         <span className="explore-toolbar-label">Space</span>
-        <div className="explore-space-chips">
+        <div className="seg" role="group" aria-label="Space">
           {data.spaces.map(s => (
             <button
               key={s.key}
               type="button"
-              className={`explore-chip ${s.key === space ? 'on' : ''}`}
               aria-pressed={s.key === space}
               onClick={() => setParam('space', s.key)}
             >

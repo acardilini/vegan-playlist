@@ -54,9 +54,9 @@ function FocusShiftPanel({ chart }) {
   const tray = (
     <div className="story1-tray" role="group" aria-label="Highlight a pattern">
       <span className="story1-tray-label">Highlight a pattern</span>
-      <div className="story1-tray-buttons">
+      <div className="seg">
         {FILTERS.map((f) => (
-          <button key={f.id} type="button" className="story1-pill" aria-pressed={f.id === filter} onClick={() => chooseFilter(f.id)}>{f.label}</button>
+          <button key={f.id} type="button" aria-pressed={f.id === filter} onClick={() => chooseFilter(f.id)}>{f.label}</button>
         ))}
       </div>
     </div>

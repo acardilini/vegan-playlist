@@ -32,11 +32,10 @@ function DataPage() {
       {!onLanding && (
         <nav className="data-strip" aria-label="Data views">
           <Link to="/explore/data" className="data-strip-back">&larr; All views</Link>
-          {PILLS.map(p => (
-            <NavLink key={p.to} to={p.to} className={({ isActive }) => `data-strip-pill data-wide-only ${isActive ? 'active' : ''}`}>
-              {p.stripLabel}
-            </NavLink>
-          ))}
+          {/* NavLink marks the current view with .active, which .seg fills green. */}
+          <div className="seg data-wide-only">
+            {PILLS.map(p => <NavLink key={p.to} to={p.to}>{p.stripLabel}</NavLink>)}
+          </div>
           <label className="data-strip-view data-narrow-only">
             View
             <select className="data-punch-select" value={current} onChange={e => navigate(e.target.value)}>

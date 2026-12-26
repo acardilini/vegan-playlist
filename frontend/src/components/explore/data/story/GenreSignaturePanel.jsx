@@ -42,17 +42,17 @@ function GenreSignaturePanel({ chart }) {
           <div className="story2-sig">
             <div className="story1-tray" role="group" aria-label="Choose a genre">
               <span className="story1-tray-label">Choose a genre</span>
-              <div className="story1-tray-buttons">
+              <div className="seg">
                 {genres.map((g) => (
-                  <button key={g.code} type="button" className="story1-pill" aria-pressed={genre && g.code === genre.code} onClick={() => chooseGenre(g.code)}>
+                  <button key={g.code} type="button" aria-pressed={genre && g.code === genre.code} onClick={() => chooseGenre(g.code)}>
                     {g.label} <b>{g.n}</b>
                   </button>
                 ))}
               </div>
             </div>
-            <div className="story2-modes" role="group" aria-label="Rank by">
+            <div className="seg" role="group" aria-label="Rank by">
               {MODES.map((m) => (
-                <button key={m.id} type="button" className="story1-pill" aria-pressed={m.id === mode} onClick={() => chooseMode(m.id)}>{m.label}</button>
+                <button key={m.id} type="button" aria-pressed={m.id === mode} onClick={() => chooseMode(m.id)}>{m.label}</button>
               ))}
             </div>
             {genre && (

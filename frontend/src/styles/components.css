@@ -1609,7 +1609,7 @@
 }
 
 /* Similar songs — the two embedding tabs, and the genre-fallback note that replaces
-   them when a song has no embeddings. Chip styling matches .explore-chip. */
+   them when a song has no embeddings. */
 .similar-tabs {
   display: flex;
   gap: var(--space-2);
@@ -2490,22 +2490,49 @@ a.explore-card:hover { border-color: var(--border-strong); }
   color: var(--text-secondary);
 }
 
-.explore-space-chips { display: flex; gap: var(--space-2); }
-
-.explore-chip {
+/* One set of choices on the Explore pages: its options share one pill and the chosen ones are filled moss green, so
+   it is plain which options belong together. A single line is a pill; a set that wraps becomes a rounded box.
+   Buttons use aria-pressed; links (the Data views) use NavLink's .active. */
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px;
+  background: var(--bg-surface);
   border: 1px solid var(--border-hairline);
+  border-radius: 15px;
+}
+.seg button,
+.seg a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 24px; /* WCAG 2.5.8 target size */
+  padding: 0 10px;
+  border: 0;
   background: none;
   color: var(--text-secondary);
   border-radius: var(--radius-pill);
-  padding: var(--space-1) var(--space-3);
+  font: var(--text-label);
+  font-size: 0.75rem;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
 }
-
-.explore-chip.on {
-  background: var(--accent-moss-60);
-  border-color: var(--accent-moss-60);
-  color: var(--text-on-accent);
-}
+.seg button:hover:not(:disabled),
+.seg a:hover { color: var(--text-primary); }
+.seg button[aria-pressed="true"],
+.seg button[aria-pressed="true"]:hover:not(:disabled),
+.seg a.active,
+.seg a.active:hover { background: var(--accent-moss-60); color: var(--text-on-accent); }
+.seg button:disabled { opacity: 0.4; cursor: not-allowed; }
+.seg button:focus-visible,
+.seg a:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 1px; }
+.seg b { font-weight: 400; } /* a count inside an option: lighter than its name, same colour */
 
 .explore-colour-by { display: flex; align-items: center; gap: var(--space-2); }
 
@@ -2544,9 +2571,9 @@ a.explore-card:hover { border-color: var(--border-strong); }
   color: var(--text-secondary);
 }
 
-/* The floating map controls, centred over the plot: a 2D | 3D pill with the camera pill (presets,
-   drift) stacked under it in 3D. They leave room on the right for the zoom buttons; the camera
-   pill wraps rather than overflowing on a narrow plot. */
+/* The floating map controls, centred over the plot: a 2D | 3D pill with the camera pills (Rotate | Pan,
+   Drift) stacked under it in 3D. They leave room on the right for the zoom buttons; the camera
+   pills wrap rather than overflowing on a narrow plot. */
 .explore-maptools {
   position: absolute;
   top: var(--space-2);
@@ -2560,31 +2587,8 @@ a.explore-card:hover { border-color: var(--border-strong); }
   z-index: 1;
 }
 
-.explore-maptools-pill {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-1) var(--space-2);
-  background: var(--bg-surface);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-pill);
-}
-
-.explore-maptools-group { display: flex; gap: var(--space-1); }
-
-/* A secondary pill (camera presets, overlay toggles): smaller than the 2D | 3D switch so the
-   switch reads as the top level. */
-.explore-maptools-pill--sub {
-  gap: 0 var(--space-1);
-  padding: 1px var(--space-1);
-}
-.explore-maptools-pill--sub .explore-maptool {
-  padding: 1px var(--space-2);
-  font-size: 0.72rem;
-  min-height: 24px; /* WCAG 2.5.8 target size */
-}
+/* The camera sets sit side by side: Rotate | Pan is a choice of one, Drift is its own on/off switch. */
+.explore-maptools-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
 
 /* On a phone the centred toolbar ran under the zoom buttons (the two covered each other's targets).
    Left-align it and keep it clear of them. */
@@ -2595,6 +2599,7 @@ a.explore-card:hover { border-color: var(--border-strong); }
     align-items: flex-start;
     max-width: calc(100% - 150px);
   }
+  .explore-maptools-row { justify-content: flex-start; }
 }
 
 /* The year strip along the bottom edge of the plot. It stops short of the right-hand corner,
@@ -2623,8 +2628,9 @@ a.explore-card:hover { border-color: var(--border-strong); }
   background: none;
   color: var(--text-primary);
   border-radius: var(--radius-pill);
-  padding: 2px var(--space-3);
+  padding: 2px 10px;
   font: var(--text-label);
+  font-size: 0.75rem;
   cursor: pointer;
 }
 
@@ -2731,38 +2737,15 @@ a.explore-card:hover { border-color: var(--border-strong); }
 .explore-yearstrip-label { color: var(--text-primary); min-width: 7.5em; }
 .explore-yearstrip-note { color: var(--text-secondary); }
 
-.explore-maptool {
-  border: 1px solid transparent;
-  background: none;
-  color: var(--text-secondary);
-  border-radius: var(--radius-pill);
-  padding: 2px var(--space-3);
-  min-height: 24px;
-  font: var(--text-label);
-  cursor: pointer;
-}
-
-.explore-maptool:hover:not(:disabled) { color: var(--text-primary); }
-
-.explore-maptool.on {
-  background: var(--accent-moss-60);
-  border-color: var(--accent-moss-60);
-  color: var(--text-on-accent);
-}
-
-.explore-maptool:disabled { opacity: 0.4; cursor: not-allowed; }
-
-.explore-maptool:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 1px; }
-
 .explore-zoom button {
-  min-width: 28px;
-  height: 28px;
+  min-width: 26px;
+  height: 26px;
   padding: 0 var(--space-2);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-sm);
   background: var(--bg-surface);
   color: var(--text-secondary);
-  font-size: 0.9rem;
+  font-size: 0.8rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -3191,9 +3174,6 @@ a.explore-card:hover { border-color: var(--border-strong); }
 .data-strip { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-bottom: var(--space-3); border-bottom: 1px solid var(--border-hairline); }
 .data-strip-back { margin-right: var(--space-2); color: var(--text-secondary); text-decoration: none; font: var(--text-label); white-space: nowrap; }
 .data-strip-back:hover { color: var(--text-primary); }
-.data-strip-pill { padding: var(--space-1) var(--space-3); border: 1px solid var(--border-hairline); border-radius: 999px; color: var(--text-secondary); text-decoration: none; font: var(--text-label); white-space: nowrap; }
-.data-strip-pill:hover { color: var(--text-primary); border-color: var(--border-strong); }
-.data-strip-pill.active { color: var(--text-primary); background: var(--bg-surface-raised); border-color: var(--accent-moss-60); }
 /* On a phone a row of buttons becomes a drop-down (the Data views, Animals' Highlight songs). */
 .data-narrow-only { display: none; }
 .data-strip-view { align-items: center; gap: var(--space-2); font: var(--text-label); color: var(--text-secondary); }
@@ -3234,11 +3214,11 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .data-card { padding: var(--space-4); background: var(--bg-surface); border: 1px solid var(--border-hairline); border-radius: var(--radius-md); }
 .data-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
 .data-card-head h2 { margin: 0; font: var(--text-display-sm); }
-.data-table-toggle, .data-toggle button { border: 1px solid var(--border-hairline); background: none; color: var(--text-secondary); border-radius: var(--radius-pill); padding: 2px var(--space-3); font: var(--text-label); cursor: pointer; }
-.data-table-toggle:hover, .data-toggle button:hover { color: var(--text-primary); }
-.data-table-toggle:focus-visible, .data-toggle button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 1px; }
-.data-toggle button.active { background: var(--bg-surface-raised); color: var(--text-primary); }
-.data-toggle { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); max-width: 100%; }
+/* A single button (Table, Find, Play): outlined, since it is not one of a set; green while switched on. */
+.data-table-toggle { min-height: 24px; border: 1px solid var(--border-hairline); background: none; color: var(--text-secondary); border-radius: var(--radius-pill); padding: 0 10px; font: var(--text-label); font-size: 0.75rem; cursor: pointer; }
+.data-table-toggle:hover { color: var(--text-primary); }
+.data-table-toggle:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 1px; }
+.data-table-toggle[aria-pressed="true"] { background: var(--accent-moss-60); border-color: var(--accent-moss-60); color: var(--text-on-accent); }
 .data-legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); list-style: none; margin: var(--space-3) 0 0; padding: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .data-legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
 .data-swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; flex: none; }
@@ -3436,7 +3416,6 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 /* Animals & Industries lens: a ring per subject, song dots packed inside. Dots are placed by CSS transform (cx/cy 0) so a
    Show or Highlight change flies them without per-frame renders; the flight is 1150 ms. */
 .data-animals-controls { display: flex; flex-direction: column; gap: var(--space-3); }
-.data-animals-pills .data-toggle { flex-wrap: wrap; }
 .data-animals-key { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .data-animals-key-item { display: inline-flex; align-items: center; gap: var(--space-2); }
 .data-animals-sw { fill: currentColor; }
@@ -3579,12 +3558,8 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 .story1-dot { cursor: pointer; }
 .story1-readout { min-height: 1.5em; margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .story1-readout a { color: var(--accent-ember-60); font-weight: 600; }
-.story1-tray { border: 1px solid var(--border-hairline); border-radius: var(--radius-md); padding: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); background: var(--bg-surface); }
+.story1-tray { display: flex; flex-direction: column; gap: var(--space-2); }
 .story1-tray-label { font: var(--text-label); color: var(--text-secondary); }
-.story1-tray-buttons { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.story1-pill { display: inline-flex; gap: 6px; align-items: baseline; padding: var(--space-2) var(--space-3); border-radius: var(--radius-pill); border: 1px solid var(--border-hairline); background: var(--bg-surface-raised); color: var(--text-primary); font: var(--text-body-sm); cursor: pointer; }
-.story1-pill b { color: var(--text-secondary); font-weight: 600; }
-.story1-pill[aria-pressed="true"] { border-color: var(--story1-ember); box-shadow: inset 0 0 0 1px var(--story1-ember); }
 .story1-chosen h3 { margin: 0 0 var(--space-2); font: var(--text-label); color: var(--text-primary); }
 .story1-songs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); font: var(--text-body-sm); }
 .story1-songs li { display: flex; flex-direction: column; }
@@ -3674,7 +3649,6 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 }
 
 .story2-sig { container: story2sig / inline-size; display: flex; flex-direction: column; gap: var(--space-3); }
-.story2-modes { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .story2-sig-note { margin: 0; font: var(--text-body-sm); color: var(--text-secondary); }
 .story2-sig-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .story2-sig-row { width: 100%; background: transparent; text-align: left; display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr minmax(5.5rem, auto); gap: var(--space-3); align-items: center; padding: var(--space-2); border-radius: var(--radius-md); border: 1px solid transparent; cursor: pointer; font: var(--text-body-sm); color: var(--text-primary); }
