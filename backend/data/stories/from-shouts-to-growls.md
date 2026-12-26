@@ -7,7 +7,7 @@ order: 1
 
 A lot of the music in this catalogue is loud. What has changed over the decades is the kind of loud.
 
-We listened to every song in the catalogue that has a sound analysis and noted how it is sung: shouted, chanted by a crowd, sung cleanly, rapped, or growled and screamed. Counting the songs in each decade shows how the voices of the cause changed, though not why.
+Counting the songs in each decade shows how the voices of the cause changed, though not why.
 
 In the 1980s, the voice was a shout. {{pct vocal_style RAW_SHOUTED 1980}} of the songs from that decade were shouted, and {{pct vocal_style GANG_CHANT 1980}} had a gang chant, a crowd answering the singer. Only {{pct vocal_style HARSH_SCREAMED_GROWL 1980}} had a harsh growl or scream.
 
@@ -41,6 +41,6 @@ Three songs from recent years show the range.
 76 | Growled.
 135 | A growl and a shout in one song.
 
-This is a picture of the catalogue, not of all vegan music: it holds the songs curated here, and a song can carry more than one voice. Even so, it shows a shift that is hard to miss.
+Over five decades of music, the delivery has clearly changed.
 
 @closing browse=vocal_style:HARSH_SCREAMED_GROWL label="Explore the growled songs"
