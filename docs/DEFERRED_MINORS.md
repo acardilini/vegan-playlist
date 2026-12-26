@@ -25,14 +25,14 @@ Every "deferred minor" recorded in `docs/PROJECT_STATE.md` since 2026-11, plus t
 
 ## YouTube Music links (final review, 2026-12-26)
 
-Not fixed; each is **ask** (curator decides) or **later**.
+All fixed the same day, at the curator's request.
 
-| # | Item | Verdict | Effect |
-|---|------|---------|--------|
-| 19 | A confirmed link cannot be removed from the admin. A link from a stored video goes when that video is removed; a confirmed link found by search (and any Deezer or Apple Music link) stays, even if a visitor reports it broken | ask | A wrong link stays on the song page. A "Remove link" button would fix it. |
-| 20 | A link from a stored video is confirmed on the loose title rule, and the first matching video wins, so "Song (Live)" can be picked for "Song" when both are stored. A rejected first match also stops a second one being tried | later | The link can point to another version of the song. |
-| 21 | When a song was already searched, and later gets a link from a stored video that is then removed, it is not searched again | later | That song ends with no YouTube Music link. |
-| 22 | A video removed while a run is reading YouTube can still be saved as a confirmed link (a window of seconds) | later | A link to a removed video, which item 19 cannot take away. |
-| 23 | One failed request for stored videos ends the YouTube part of that run | later | Press Find links again. |
-| 24 | The card reads "Looked at 0 of ... songs" during the YouTube part | later | Looks stuck for a minute or so. |
-| 25 | `scripts/dataProgress.js` counts Apple Music links only | later | No YouTube Music figure in that report. |
+| # | Item | Verdict | Outcome |
+|---|------|---------|---------|
+| 19 | A confirmed link could not be removed from the admin | fix | A cross beside a confirmed link in the song's Links panel, after asking. It is stored as rejected, so it is not added again. |
+| 20 | "Song (Live)" could be picked for "Song", and a rejected first match blocked a second | fix | The exact title wins; a rejected video is skipped. |
+| 21 | A song whose video-based link was removed was not searched again | fix | The database trigger clears the searched mark, unless the link had been rejected. |
+| 22 | A video removed during a run could still get a link | fix | The link is saved only while the video is still on the song. |
+| 23 | One failed request for stored videos ended the YouTube part | fix | It is made once more first. |
+| 24 | The card read "0 of ..." during the YouTube part | fix | It says it is checking YouTube first. |
+| 25 | The progress report counted Apple Music only | fix | A YouTube Music line. |
