@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { adminFetch } from '../../api/adminApi';
 import { scoreText, detailText, toneOf, TIER_OPTIONS, SORT_OPTIONS } from '../../utils/transcriptConfidence';
-import useSearchText from './useSearchText';
+import useSearchText from '../useSearchText';
 import VideoCheck from './VideoCheck';
 import ClearableField from '../ClearableField';
 import { rowProblemText } from '../../utils/videoProblem';

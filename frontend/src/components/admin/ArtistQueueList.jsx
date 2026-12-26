@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { adminFetch } from '../../api/adminApi';
 import { methodLabel } from '../../utils/enrichmentText';
 import FillSafePanel from './FillSafePanel';
-import useSearchText from './useSearchText';
+import useSearchText from '../useSearchText';
 import ClearableField from '../ClearableField';
 
 const PAGE_SIZE = 50;

@@ -15,6 +15,7 @@ import { nearestSongs } from './neighbours';
 import { walkBack, walkBase, walkNext, walkPrune } from './walk';
 import YearStrip from './YearStrip';
 import ClearableField from '../ClearableField';
+import useSearchText from '../useSearchText';
 import {
   dotAlpha, dotRadius, gizmoAxes, panCentredOn, pickPoint, projectCloud,
   sortBackToFront,
@@ -131,7 +132,6 @@ function ExploreMap() {
   // there for why this is not inlined.
   const space = data ? deriveSpace(params, data.spaces) : null;
   const colour = data ? deriveColour(params, data.colourBy) : null;
-  const query = deriveQuery(params);
   const selectedId = deriveSelectedId(params);
   const spotlit = useMemo(() => deriveSpotlit(params), [params]);
   // 3D only where the current space has 3D positions; a stale `dim=3d` link degrades to 2D.
@@ -144,6 +144,11 @@ function ExploreMap() {
   const setParam = useCallback((key, value) => {
     setParams(withParam(params, key, value), { replace: true });
   }, [params, setParams]);
+
+  // The Find box keeps its own text and writes the address after a pause (see useSearchText). Matching reads the box,
+  // so the map still answers each letter at once.
+  const commitQuery = useCallback((value) => setParam('q', value), [setParam]);
+  const [query, setQuery] = useSearchText(deriveQuery(params), commitQuery);
 
   // The viewport is committed to the URL at the end of a gesture, never per pixel — a pan
   // writing 60 history entries would make Back useless.
@@ -546,13 +551,13 @@ function ExploreMap() {
         {/* Not a wrapping <label>: the ✕ inside one would become part of the box's name. */}
         <div className="explore-search">
           <label className="explore-toolbar-label" htmlFor="explore-find">Find a song</label>
-          <ClearableField value={query} onClear={() => setParam('q', '')}>
+          <ClearableField value={query} onClear={() => setQuery('')}>
             <input
               id="explore-find"
               type="search"
               value={query}
               placeholder="Title or artist…"
-              onChange={(e) => setParam('q', e.target.value)}
+              onChange={(e) => setQuery(e.target.value)}
             />
           </ClearableField>
         </div>
