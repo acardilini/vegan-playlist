@@ -62,7 +62,7 @@ function SongsArea() {
             ? <SpotifyLists />
             : activeQueue === 'junk-lyrics'
               ? <JunkLyricsList refreshKey={refreshKey} onChanged={() => { loadCounts(); setRefreshKey(k => k + 1); }} />
-              : <SongQueueList queue={activeQueue} refreshKey={refreshKey} />}
+              : <SongQueueList queue={activeQueue} refreshKey={refreshKey} onChanged={loadCounts} />}
       </div>
       {showAdd && (
         <AddSongPanel

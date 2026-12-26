@@ -1,6 +1,6 @@
 // YouTube candidate search for the workbench Video panel (sub-project D).
 // Official YouTube Data API v3. `fetch` is injectable so tests never touch the network. Every YouTube request of the
-// site is made here, including the two behind the YouTube Music links.
+// site is made here, including those behind the YouTube Music links and the check that videos can be watched.
 // SECURITY: the request URL contains the API key, so nothing here may log or rethrow a URL,
 // a fetch error's message, or its `.cause` — only the HTTP status and Google's `reason`.
 const API = 'https://www.googleapis.com/youtube/v3';
@@ -63,6 +63,8 @@ async function callApi(fetchImpl, path, params) {
   return body || {};
 }
 
+const isAgeRestricted = (v) => v?.contentDetails?.contentRating?.ytRating === 'ytAgeRestricted';
+
 async function searchVideos(query, { fetchImpl = fetch, apiKey = process.env.YOUTUBE_API_KEY } = {}) {
   if (!apiKey) return { configured: false, candidates: [] };
   const s = await callApi(fetchImpl, 'search', {
@@ -86,6 +88,7 @@ async function searchVideos(query, { fetchImpl = fetch, apiKey = process.env.YOU
       thumbnail: i.snippet?.thumbnails?.medium?.url || `https://img.youtube.com/vi/${id}/mqdefault.jpg`,
       duration: det ? formatDuration(det.contentDetails?.duration) : null,
       embeddable: det && typeof det.status?.embeddable === 'boolean' ? det.status.embeddable : null,
+      age_restricted: isAgeRestricted(det),
       suggested_type: guessType(title, channel),
     };
   });
@@ -142,6 +145,31 @@ async function lookupVideos(ids, { fetchImpl = fetch, apiKey = process.env.YOUTU
   return found;
 }
 
+// Why visitors cannot watch a video on the site, or null. A video YouTube does not return is removed or private.
+function watchProblem(v) {
+  if (!v) return 'gone';
+  if (isAgeRestricted(v)) return 'age_restricted';
+  return v.status?.embeddable === false ? 'no_embed' : null;
+}
+
+// Every id mapped to its problem, 50 ids a request (1 quota unit each).
+async function checkWatchable(ids, { fetchImpl = fetch, apiKey = process.env.YOUTUBE_API_KEY, retryMs = 1000 } = {}) {
+  needKey(apiKey);
+  const found = new Map();
+  for (let i = 0; i < ids.length; i += 50) {
+    const batch = ids.slice(i, i + 50);
+    const d = await askTwice(async () => {
+      const body = await callApi(fetchImpl, 'videos', { part: 'contentDetails,status', id: batch.join(','), key: apiKey });
+      // A reply that lists nothing at all would mark every video as gone.
+      if (!Array.isArray(body.items)) throw coded('UPSTREAM', 'YouTube sent no list of videos');
+      return body;
+    }, retryMs);
+    const byId = new Map(d.items.map(v => [v.id, v]));
+    for (const id of batch) found.set(id, watchProblem(byId.get(id)));
+  }
+  return found;
+}
+
 // Up to 10 videos in YouTube's Music category for a query (100 quota units, so about 99 a day).
 async function searchMusicVideos(query, { fetchImpl = fetch, apiKey = process.env.YOUTUBE_API_KEY } = {}) {
   needKey(apiKey);
@@ -155,4 +183,4 @@ async function searchMusicVideos(query, { fetchImpl = fetch, apiKey = process.en
   }));
 }
 
-module.exports = { guessType, formatDuration, decodeEntities, searchVideos, findCandidatesForSong, lookupVideos, searchMusicVideos };
+module.exports = { guessType, formatDuration, decodeEntities, searchVideos, findCandidatesForSong, lookupVideos, searchMusicVideos, checkWatchable };

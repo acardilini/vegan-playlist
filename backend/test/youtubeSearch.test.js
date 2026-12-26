@@ -291,3 +291,36 @@ test('both report a used-up allowance and a missing key, without the key in the 
     assert.ok(!JSON.stringify(warn.mock.calls).includes(KEY));
   } finally { warn.mock.restore(); }
 });
+
+const watched = (id, { age = false, embeddable = true } = {}) => ({ id, contentDetails: age ? { contentRating: { ytRating: 'ytAgeRestricted' } } : {}, status: { embeddable } });
+
+test('checkWatchable says why a video cannot be watched: age restricted, embedding off, or gone', async () => {
+  const f = fakeFetch({ videos: { items: [watched('aaaaaaaaaaa'), watched('bbbbbbbbbbb', { age: true }), watched('ccccccccccc', { embeddable: false }), watched('ddddddddddd', { age: true, embeddable: false })] } });
+  const r = await yt.checkWatchable(['aaaaaaaaaaa', 'bbbbbbbbbbb', 'ccccccccccc', 'ddddddddddd', 'eeeeeeeeeee'], { fetchImpl: f, apiKey: KEY });
+  assert.deepEqual([...r], [['aaaaaaaaaaa', null], ['bbbbbbbbbbb', 'age_restricted'], ['ccccccccccc', 'no_embed'], ['ddddddddddd', 'age_restricted'], ['eeeeeeeeeee', 'gone']]);
+  assert.equal(f.calls.length, 1);
+});
+
+test('checkWatchable asks 50 ids a request', async () => {
+  const ids = Array.from({ length: 120 }, (_, i) => 'v' + String(i).padStart(10, '0'));
+  const f = fakeFetch({ videos: { items: [] } });
+  await yt.checkWatchable(ids, { fetchImpl: f, apiKey: KEY });
+  assert.equal(f.calls.length, 3);
+});
+
+test('an answer without a list of videos is a failure, never "every video is gone"', async () => {
+  const f = fakeFetch({ videos: {} });
+  await assert.rejects(() => yt.checkWatchable(['aaaaaaaaaaa'], { fetchImpl: f, apiKey: KEY, retryMs: 0 }), (e) => e.code === 'UPSTREAM');
+});
+
+test('checkWatchable with no key asks nothing', async () => {
+  const f = fakeFetch({});
+  await assert.rejects(() => yt.checkWatchable(['aaaaaaaaaaa'], { fetchImpl: f, apiKey: '' }), (e) => e.code === 'NOT_SET');
+  assert.equal(f.calls.length, 0);
+});
+
+test('search results say which videos are age restricted', async () => {
+  const f = fakeFetch({ search: { items: [hit('aaaaaaaaaaa', 'One'), hit('bbbbbbbbbbb', 'Two')] }, videos: { items: [watched('aaaaaaaaaaa', { age: true }), watched('bbbbbbbbbbb')] } });
+  const r = await yt.searchVideos('q', { fetchImpl: f, apiKey: KEY });
+  assert.deepEqual(r.candidates.map((c) => c.age_restricted), [true, false]);
+});

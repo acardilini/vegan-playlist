@@ -123,3 +123,53 @@ after(async () => {
   await pool.query(`DELETE FROM songs WHERE title LIKE 'ZZZBRV%'`);
   await pool.end();
 });
+
+// ---- videos visitors cannot watch (services/videoCheck.js records what YouTube said) ----
+const block = (youtubeId, problem = 'age_restricted') => pool.query('UPDATE youtube_videos SET watch_problem=$2 WHERE youtube_id=$1', [youtubeId, problem]);
+const row = async (id) => (await curation.listCurationQueue(pool, { queue: 'broken-video' })).rows.find((r) => r.id === id);
+
+test('a song none of whose videos can be watched is listed, even when its audio analysis succeeded', async () => {
+  const id = await mkSong('ZZZBRV Restricted');
+  const a = await addVideo(id, '2026-10-01 09:00:00');
+  await addAudio(id, { status: 'OK' });
+  assert.equal(await row(id), undefined, 'not listed while the video plays');
+  await block(a);
+  const r = await row(id);
+  assert.ok(r, 'listed once it cannot be watched');
+  assert.equal(r.video_problem, 'age_restricted');
+  assert.equal(r.video_works, false);
+});
+
+test('one video that works keeps a song off the list', async () => {
+  const id = await mkSong('ZZZBRV Alternative');
+  const a = await addVideo(id, '2026-10-01 09:00:00');
+  await block(a);
+  assert.ok(await row(id));
+  await addVideo(id, '2026-10-01 09:00:00', false);
+  assert.equal(await row(id), undefined, 'the other link works (or has not been checked yet)');
+});
+
+test('a song listed for its audio that also has a blocked video says so, and whether another works', async () => {
+  const id = await mkSong('ZZZBRV AudioAndBlocked');
+  const a = await addVideo(id, '2026-10-01 09:00:00');
+  await addVideo(id, '2026-10-01 09:00:00', false);
+  await addAudio(id);
+  await block(a, 'gone');
+  const r = await row(id);
+  assert.equal(r.video_problem, 'gone');
+  assert.equal(r.video_works, true);
+});
+
+test('a blocked video does not list a song that is not included, and other queues carry no video flag', async () => {
+  const pending = await mkSong('ZZZBRV PendingBlocked', { status: 'pending', published: false });
+  await block(await addVideo(pending, '2026-10-01 09:00:00'));
+  assert.equal(await row(pending), undefined);
+  const r = (await curation.listCurationQueue(pool, { queue: 'all', q: 'ZZZBRV Restricted' })).rows[0];
+  assert.equal('video_problem' in r, false);
+});
+
+test('the song page in the admin says which video is blocked', async () => {
+  const id = await mkSong('ZZZBRV Workbench');
+  await block(await addVideo(id, '2026-10-01 09:00:00'), 'no_embed');
+  assert.equal((await curation.getWorkbench(pool, id)).videos[0].watch_problem, 'no_embed');
+});

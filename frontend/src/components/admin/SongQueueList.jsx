@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { adminFetch } from '../../api/adminApi';
 import { scoreText, detailText, toneOf, TIER_OPTIONS, SORT_OPTIONS } from '../../utils/transcriptConfidence';
 import useSearchText from './useSearchText';
+import VideoCheck from './VideoCheck';
+import { rowProblemText } from '../../utils/videoProblem';
 
 const PAGE_SIZE = 50;
 const ORIGIN_LABELS = { spotify: 'From Spotify', submission: 'From submit form', bandcheck: 'From band check', crosscheck: 'From playlist cross-check' };
@@ -30,7 +32,7 @@ function statusLabel(row) {
   return row.status;
 }
 
-function SongQueueList({ queue, refreshKey }) {
+function SongQueueList({ queue, refreshKey, onChanged }) {
   const navigate = useNavigate();
   // The search, page and filters live in the address, so coming back from a song lands on the same list. Choosing a
   // queue on the rail writes an address with none of them.
@@ -123,6 +125,7 @@ function SongQueueList({ queue, refreshKey }) {
           </>
         )}
       </div>
+      {queue === 'broken-video' && <VideoCheck onChecked={() => { load(); onChanged(); }} />}
 
       {loading && rows.length === 0 ? (
         <div className="queue-empty">Loading…</div>
@@ -147,6 +150,7 @@ function SongQueueList({ queue, refreshKey }) {
               <span className={`queue-status ${statusClass(row)}`}>{statusLabel(row)}</span>
               {row.featured && <span className="featured-badge">Featured</span>}
               {ORIGIN_LABELS[row.origin] && <span className="origin-tag">{ORIGIN_LABELS[row.origin]}</span>}
+              {rowProblemText(row) && <span className="miss-chip warn">{rowProblemText(row)}</span>}
               {row.genre && queue === 'genre-from-artist' && <span className="origin-tag" title={row.genre_source === 'artist' ? 'Genre comes from the artist' : 'Genre set on the song'}>{row.genre}{row.genre_source === 'artist' ? ' (artist)' : ''}</span>}
               {row.audio_subgenre && queue === 'genre-from-audio' && (
                 <span className="origin-tag" title="Genre inferred from the audio">{row.audio_subgenre}{row.audio_confidence ? ` (${row.audio_confidence.toLowerCase()})` : ''}</span>

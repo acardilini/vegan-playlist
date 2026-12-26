@@ -13,6 +13,7 @@ const suggestionReports = require('../services/suggestionReports');
 const junkLyrics = require('../services/junkLyrics');
 const youtubeSearch = require('../services/youtubeSearch');
 const videos = require('../services/videos');
+const videoCheck = require('../services/videoCheck');
 const { findDuplicateGroups, loadSongs } = require('../services/duplicates');
 const { getDismissedPairKeys, dismissGroup } = require('../services/duplicateDismissals');
 const spotifyPush = require('../services/spotifyPush');
@@ -2062,6 +2063,7 @@ router.put('/workbench/:id/summary',       panelSave(curation.setSummary));
 router.post('/workbench/:id/videos', async (req, res) => {
   try {
     const row = await videos.addVideo(pool, parseInt(req.params.id), req.body || {});
+    await videoCheck.checkAdded(pool, [row.youtube_id]);
     res.json({ success: true, video: row });
   } catch (e) {
     if (e.code === 'NOT_FOUND') return res.status(404).json({ error: 'Song not found' });
@@ -2086,6 +2088,7 @@ router.get('/workbench/:id/video-search', async (req, res) => {
 router.post('/workbench/:id/videos/bulk', async (req, res) => {
   try {
     const out = await videos.addVideos(pool, parseInt(req.params.id), (req.body || {}).videos);
+    await videoCheck.checkAdded(pool, out.added.map((v) => v.youtube_id));
     res.json({ success: true, ...out });
   } catch (e) {
     if (e.code === 'NOT_FOUND') return res.status(404).json({ error: 'Song not found' });
@@ -2094,6 +2097,20 @@ router.post('/workbench/:id/videos/bulk', async (req, res) => {
     res.status(500).json({ error: 'Failed to add videos', details: e.message });
   }
 });
+// Ask YouTube which of the included songs' videos visitors can watch; the answers feed the Broken video rail.
+router.post('/videos/check', async (req, res) => {
+  try {
+    res.json(await videoCheck.checkVideos(pool));
+  } catch (e) {
+    if (e.code === 'QUOTA') return res.status(429).json({ error: 'quota', message: "Today's YouTube allowance is used up. Try again tomorrow." });
+    if (e.code === 'CONFIG') return res.status(502).json({ error: 'config', message: 'YouTube rejected the API key. Check YOUTUBE_API_KEY in backend/.env.' });
+    if (e.code === 'NOT_SET') return res.status(400).json({ error: 'not_set', message: 'There is no YOUTUBE_API_KEY in backend/.env.' });
+    if (e.code === 'UPSTREAM') return res.status(502).json({ error: 'upstream', message: 'YouTube did not answer. Try again in a moment.' });
+    console.error('video check error:', e.message); // message only: never the request address (it holds the key)
+    res.status(500).json({ error: 'failed', message: 'The check failed' });
+  }
+});
+
 router.put('/workbench/videos/:videoId', async (req, res) => {
   try {
     res.json({ success: true, video: await videos.updateVideo(pool, parseInt(req.params.videoId), req.body || {}) });

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { adminFetch } from '../../api/adminApi';
 import { SaveTag } from './SavedField';
+import { problemLabel } from '../../utils/videoProblem';
 
 const VIDEO_TYPES = ['official', 'live', 'lyric', 'fan-made', 'other'];
 
@@ -184,6 +185,7 @@ function VideoPanel({ wb, id, reload }) {
                   </span>
                   {c.already_added && <span className="wb-vsearch-note">Already added</span>}
                   {c.embeddable === false && <span className="wb-vsearch-note warn">Won’t embed on the site</span>}
+                  {c.age_restricted && <span className="wb-vsearch-note warn">Age restricted: won’t play on the site</span>}
                 </span>
                 <select className="select" aria-label={`Type for ${c.title}`} disabled={c.already_added}
                   value={types[c.youtube_id] || c.suggested_type}
@@ -238,6 +240,7 @@ function VideoPanel({ wb, id, reload }) {
               )}
               <a className="adm-col-name" href={`https://www.youtube.com/watch?v=${v.youtube_id}`} target="_blank" rel="noreferrer"
                 title={v.video_title || v.youtube_id}>{v.video_title || v.youtube_id}</a>
+              {problemLabel(v.watch_problem) && <span className="adm-pill is-warn">{problemLabel(v.watch_problem)}</span>}
               <span className="adm-pill">{v.video_type}</span>
               <button type="button" className="adm-x" aria-label={`Delete ${v.video_title || v.youtube_id}`} title="Delete this video"
                 onClick={() => del(v.id)}>&#10005;</button>

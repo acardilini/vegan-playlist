@@ -3,6 +3,7 @@
 const { hasAnalysisExists, getSongAnalysis } = require('./analysis');
 const junkLyrics = require('./junkLyrics');
 const audioAnalysis = require('./audioAnalysis');
+const videoCheck = require('./videoCheck');
 const summaries = require('./summaries');
 const { getParentGenre } = require('../utils/genreMapping');
 const { parentSql } = require('./genres');
@@ -160,9 +161,10 @@ function queueWhere(queue) {
     case 'no-video':
       return `s.status='included' AND s.no_video_display IS NOT NULL
               AND NOT EXISTS (SELECT 1 FROM youtube_videos yv WHERE yv.song_id=s.id)`;
-    // The audio analysis could not reach the song's video (the link is dead): delete it and add a working one in the workbench.
+    // Videos to replace: the audio analysis could not reach the song's video, or visitors cannot watch any of its videos
+    // (age restricted, not embeddable, removed: services/videoCheck.js). Add a working link in the workbench.
     case 'broken-video':
-      return `s.status='included' AND ${audioAnalysis.BROKEN_VIDEO_SQL('s')}`;
+      return `s.status='included' AND ((${audioAnalysis.BROKEN_VIDEO_SQL('s')}) OR (${videoCheck.UNWATCHABLE_SQL('s')}))`;
     case 'junk-lyrics':
       return `EXISTS (SELECT 1 FROM song_lyrics jl WHERE jl.song_id=s.id AND jl.junk_kind IS NOT NULL AND btrim(jl.lyrics) <> '')`;
     case 'needs-analysis':
@@ -188,6 +190,11 @@ function queueWhere(queue) {
   }
 }
 
+// The Broken video rows also say why a video is blocked (the shown one first) and whether another of the song's works.
+const VIDEO_FLAG_SQL = `(SELECT pv.watch_problem FROM youtube_videos pv WHERE pv.song_id=s.id AND pv.watch_problem IS NOT NULL
+              ORDER BY pv.is_primary DESC, pv.id LIMIT 1) AS video_problem,
+           EXISTS (SELECT 1 FROM youtube_videos ov WHERE ov.song_id=s.id AND ov.watch_problem IS NULL) AS video_works,`;
+
 function mapQueueRow(r) {
   const kinds = [];
   if (r.spotify_url && !r.spotify_dormant) kinds.push('spotify');
@@ -206,6 +213,7 @@ function mapQueueRow(r) {
     language: r.language, has_art: r.has_art, has_lyrics: r.has_lyrics, has_youtube: r.has_youtube,
     has_play_link, play_link_kinds: kinds, snooze_until: r.snooze_until, park_reason: r.park_reason, missing,
     origin: r.origin, no_video_display: r.no_video_display,
+    ...(r.video_problem && { video_problem: r.video_problem, video_works: r.video_works }),
     genre: r.song_genre || r.artist_genre || null,
     // The stored source when there is one ('manual', 'audio_*'); a legacy song genre has none and reads 'song'.
     genre_source: r.song_genre ? (r.song_genre_source || 'song') : (r.artist_genre ? 'artist' : null),
@@ -253,6 +261,7 @@ async function listCurationQueue(db, { queue, q = '', limit = null, offset = 0, 
            ${ARTWORK_SQL} AS has_art,
            COALESCE(string_agg(DISTINCT a.name, ', '), '') AS artists,
            EXISTS (SELECT 1 FROM youtube_videos yv WHERE yv.song_id=s.id) AS has_youtube,
+           ${queue === 'broken-video' ? VIDEO_FLAG_SQL : ''}
            ${HAS_LYRICS_SQL} AS has_lyrics,
            sp.snooze_until, sp.park_reason,
            -- Where the row came from, for a tag in the list. A submission is recognised by its note (no-Spotify-match
@@ -407,7 +416,7 @@ async function getWorkbench(db, id) {
     rationale: r.genre_rationale, summary: r.sonic_summary,
   }));
   const videos = (await db.query(
-    `SELECT yv.id, yv.youtube_id, yv.video_title, yv.video_type, yv.is_primary,
+    `SELECT yv.id, yv.youtube_id, yv.video_title, yv.video_type, yv.is_primary, yv.watch_problem,
             (yv.id = s.audio_video_id OR (s.audio_video_id IS NULL AND yv.is_primary)) AS is_audio_source
      FROM youtube_videos yv JOIN songs s ON s.id = yv.song_id
      WHERE yv.song_id=$1 ORDER BY yv.is_primary DESC, yv.id`, [id])).rows;
