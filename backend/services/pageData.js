@@ -135,4 +135,21 @@ async function storyData(slug) {
   return { title: meta.title, subtitle: meta.subtitle || null };
 }
 
-module.exports = { songData, artistData, factsLine, listIndex, listSongs, storyData };
+// Every address a search engine should know about.
+async function sitemapPaths(db) {
+  const songs = (await db.query(`SELECT s.id FROM songs s WHERE ${LIVE} ORDER BY s.id`)).rows;
+  const artists = (await db.query(
+    `SELECT DISTINCT sa.artist_id AS id FROM song_artists sa JOIN songs s ON s.id = sa.song_id WHERE ${LIVE} ORDER BY 1`)).rows;
+  const index = await listIndex(db);
+  return [
+    '/',
+    ...Object.entries(words.pages).filter(([, p]) => !p.noindex).map(([route]) => route),
+    ...[...stories.storyFiles(STORIES_DIR).keys()].map((slug) => `/explore/stories/${encodeURIComponent(slug)}`),
+    ...index.genres.map((g) => `/?parent_genres=${encodeURIComponent(g.value)}`),
+    ...index.subjects.map((s) => `/?targets=${encodeURIComponent(s.value)}`),
+    ...artists.map((a) => `/artist/${a.id}`),
+    ...songs.map((s) => `/song/${s.id}`),
+  ];
+}
+
+module.exports = { songData, artistData, factsLine, listIndex, listSongs, storyData, sitemapPaths };

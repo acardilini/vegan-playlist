@@ -1,11 +1,12 @@
 const { rateLimit } = require('express-rate-limit');
 
-// The three per-IP limits. Numbers come from the security design; tests override `max` per limiter.
+// The per-IP limits. Numbers come from the security design; tests override `max` per limiter.
 const DEFAULTS = {
   general: { windowMs: 60 * 1000, max: 300 },          // public data APIs
   submit: { windowMs: 60 * 60 * 1000, max: 5 },        // song suggestions
   login: { windowMs: 15 * 60 * 1000, max: 5 },         // admin sign-in failures (used by Part B)
   heavy: { windowMs: 60 * 1000, max: 20 },             // the six big public payloads (cost guard, see HEAVY_PATHS)
+  pages: { windowMs: 60 * 1000, max: 300 },            // filling in a page for one address (see below)
 };
 
 // The public payloads that are big enough to cost real bandwidth on a host that bills for it (measured compressed,
@@ -44,6 +45,8 @@ function build(name, override) {
       skipSuccessfulRequests: true,
       requestWasSuccessful: (req, res) => res.statusCode !== 401,
     } : {}),
+    // A page is never refused: past the limit it is only marked, and is sent without the database work.
+    ...(name === 'pages' ? { handler: (req, res, next) => { req.pageLimited = true; next(); } } : {}),
     message: { error: 'Too many requests, please try again later' },
   });
 }
@@ -55,6 +58,7 @@ function makeLimiters(overrides = {}) {
     submit: build('submit', overrides.submit),
     login: build('login', overrides.login),
     heavy: build('heavy', overrides.heavy),
+    pages: build('pages', overrides.pages),
   };
 }
 

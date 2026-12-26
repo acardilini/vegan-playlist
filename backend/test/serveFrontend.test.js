@@ -38,7 +38,7 @@ fs.writeFileSync(path.join(root, 'secret.txt'), SECRET);
 after(async () => { fs.rmSync(root, { recursive: true, force: true }); await pool.end(); });
 
 test('page routes and refreshes get index.html with 200 and are not cached', async () => {
-  const s = await serve(make({ admin: false, staticDir: dist }));
+  const s = await serve(make({ admin: false, staticDir: dist, pages: false }));
   try {
     for (const p of ['/', '/song/12', '/explore/map?space=x']) {
       const r = await fetch(s.base + p);
@@ -51,7 +51,7 @@ test('page routes and refreshes get index.html with 200 and are not cached', asy
 });
 
 test('hashed assets are cached for a year and immutable; other files are not', async () => {
-  const s = await serve(make({ admin: false, staticDir: dist }));
+  const s = await serve(make({ admin: false, staticDir: dist, pages: false }));
   try {
     const a = await fetch(s.base + '/assets/app-abc123.js');
     assert.strictEqual(a.status, 200);
@@ -65,7 +65,7 @@ test('hashed assets are cached for a year and immutable; other files are not', a
 });
 
 test('a missing asset is a 404, never the page (a blank-page bug otherwise)', async () => {
-  const s = await serve(make({ admin: false, staticDir: dist }));
+  const s = await serve(make({ admin: false, staticDir: dist, pages: false }));
   try {
     const r = await fetch(s.base + '/assets/nope.js');
     assert.strictEqual(r.status, 404);
@@ -74,7 +74,7 @@ test('a missing asset is a 404, never the page (a blank-page bug otherwise)', as
 });
 
 test('only GET and HEAD fall back to the page; POST is 404', async () => {
-  const s = await serve(make({ admin: false, staticDir: dist }));
+  const s = await serve(make({ admin: false, staticDir: dist, pages: false }));
   try {
     assert.strictEqual((await fetch(s.base + '/song/12', { method: 'HEAD' })).status, 200);
     assert.strictEqual((await fetch(s.base + '/song/12', { method: 'POST' })).status, 404);
@@ -82,7 +82,7 @@ test('only GET and HEAD fall back to the page; POST is 404', async () => {
 });
 
 test('an unknown /api path is a JSON 404, and /api/admin is 404 JSON when the admin is not mounted', async () => {
-  const s = await serve(make({ admin: false, staticDir: dist }));
+  const s = await serve(make({ admin: false, staticDir: dist, pages: false }));
   try {
     for (const p of ['/api/nope', '/api/admin/anything', '/api/admin/session']) {
       const r = await fetch(s.base + p);
@@ -95,7 +95,7 @@ test('an unknown /api path is a JSON 404, and /api/admin is 404 JSON when the ad
 });
 
 test('path traversal never returns a file outside the built site', async () => {
-  const s = await serve(make({ admin: false, staticDir: dist }));
+  const s = await serve(make({ admin: false, staticDir: dist, pages: false }));
   try {
     for (const p of ['/..%2fsecret.txt', '/%2e%2e/secret.txt', '/assets/..%2f..%2fsecret.txt', '/../secret.txt', '/assets/../../secret.txt', '/..%5csecret.txt']) {
       const r = await raw(s.port, p);
@@ -148,7 +148,7 @@ test('a page names its own address in og:url, so a shared link previews as that 
   fs.mkdirSync(dir);
   const home = '<meta property="og:url" content="https://veganplaylist.org/" />';
   fs.writeFileSync(path.join(dir, 'index.html'), home);
-  const s = await serve(make({ admin: false, staticDir: dir }));
+  const s = await serve(make({ admin: false, staticDir: dir, pages: false }));
   try {
     const named = async (p) => (await raw(s.port, p)).body.match(/content="([^"]*)"/)[1];
     assert.strictEqual(await named('/'), 'https://veganplaylist.org/');

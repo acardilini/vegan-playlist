@@ -148,7 +148,32 @@ function createPageResolver({ db, origin, timeoutMs = 2000, ttlMs = HOUR, now = 
     }
   }
 
-  return { resolve };
+  let map = null; // { until, xml }
+  let mapping = null;
+
+  // Every address worth listing, as XML; null when there has never been a good copy.
+  function sitemap() {
+    if (map && now() < map.until) return Promise.resolve(map.xml);
+    mapping ??= data.sitemapPaths(db)
+      .then((paths) => {
+        const urls = paths.map((p) => `<url><loc>${html.esc(origin + p)}</loc></url>`).join('\n');
+        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+        map = { until: now() + ttlMs, xml };
+        return xml;
+      })
+      .catch((err) => {
+        console.error('Sitemap not built:', err.code || 'error');
+        if (!map) return null;
+        map = { until: now() + RETRY, xml: map.xml };
+        return map.xml;
+      })
+      .finally(() => { mapping = null; });
+    return mapping;
+  }
+
+  const robots = () => `User-agent: *\nDisallow:\n\nSitemap: ${origin}/sitemap.xml\n`;
+
+  return { resolve, sitemap, robots };
 }
 
 module.exports = { createPageResolver };

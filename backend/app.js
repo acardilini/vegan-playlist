@@ -38,7 +38,9 @@ function corsMiddleware(list) {
 //   staticDir: the built website to serve (frontend/dist), or null (off). server.js sets it only for SERVE_FRONTEND=true.
 //   budget: the daily bandwidth budget, { limitBytes, mode: 'log' | 'enforce' } (see middleware/bandwidthBudget.js), or null (off).
 //   cdnCache: true adds the CDN cache headers to the public read-only payloads (middleware/cdnCache.js); server.js sets it from CDN_CACHE.
-function createApp({ admin = true, suggestions = false, limits = {}, staticDir = null, budget = null, cdnCache = false } = {}) {
+//   pages: with staticDir, each address gets its own title and text for search engines (services/pageResolver.js).
+//     false sends the plain page; an object is passed to the resolver (tests: { db }).
+function createApp({ admin = true, suggestions = false, limits = {}, staticDir = null, budget = null, cdnCache = false, pages = {} } = {}) {
   const app = express();
   app.disable('x-powered-by');
   const trust = trustProxySetting(process.env.TRUST_PROXY);
@@ -65,7 +67,7 @@ function createApp({ admin = true, suggestions = false, limits = {}, staticDir =
   // every local request comes from one address and a dev or test sweep would trip it; else HEAVY_LIMIT_PER_MIN (default 20,
   // 0 = off, the rollback).
   const heavyCap = limits.heavy && limits.heavy.max !== undefined ? limits.heavy.max : (admin ? 0 : heavyMax(process.env));
-  const { general, submit, login, heavy } = makeLimiters({ ...limits, heavy: { ...limits.heavy, max: heavyCap } });
+  const { general, submit, login, heavy, pages: pageLimit } = makeLimiters({ ...limits, heavy: { ...limits.heavy, max: heavyCap } });
 
   app.get('/api/test', (req, res) => {
     res.json({ message: 'Backend server is running!' });
@@ -95,7 +97,7 @@ function createApp({ admin = true, suggestions = false, limits = {}, staticDir =
   if (admin) app.use('/api/spotify-auth', require('./routes/spotifyAuth'));
 
   // The built website and its page fallback, last of all so every real API route wins and an unknown /api path is a JSON 404.
-  if (staticDir) app.use(serveFrontend(staticDir));
+  if (staticDir) app.use(serveFrontend(staticDir, { pages, limiter: pageLimit }));
 
   app.use(errorHandler);
   return app;
