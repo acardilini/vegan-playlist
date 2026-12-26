@@ -58,8 +58,8 @@ artist is left.
   pointed at another site.
 - It reuses the Catalogue tab's Bandcamp reader, label-page rule and title matching. A catalogue the Catalogue tab read
   in the last five minutes is used as it is. Otherwise releases named like a playlist album are read first and reading
-  stops once every song is found, so a normal check takes a few seconds; a large catalogue without the songs can take
-  about 20.
+  stops once every song is found, so a normal check takes a few seconds; a large catalogue can take
+  about 25.
 - Errors are fixed wording; nothing logs a URL or a fetch error's message.
 
 ### Limits, stated plainly

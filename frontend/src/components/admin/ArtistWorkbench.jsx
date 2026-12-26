@@ -8,6 +8,7 @@ import TopLinks from './TopLinks';
 import MergeDialog from './MergeDialog';
 import CatalogueReview from './CatalogueReview';
 import useEnrichmentReview from './useEnrichmentReview';
+import useSongChecks from './useSongChecks';
 import { AutoText } from './SavedField';
 import { customBack } from '../../utils/songsBackLink';
 import {
@@ -24,6 +25,7 @@ function WorkbenchBody({ artist, save, onIdentitySaved, goNext, go, idx, navStat
   const [factsKey, setFactsKey] = useState(0);              // bumps after an enrichment accept -> Facts reloads
   const [skippedLinks, setSkippedLinks] = useState(() => new Set()); // link suggestions hidden until the artist is left
   const skipLink = useCallback((key) => setSkippedLinks((s) => new Set(s).add(key)), []);
+  const songChecks = useSongChecks(artist.id);             // "Check songs" answers, kept until the artist is left
   const [mergeOpen, setMergeOpen] = useState(() => {
     const other = mergeWithFromSearch(location.search, artist.id);
     return other ? { other } : null;
@@ -116,7 +118,7 @@ function WorkbenchBody({ artist, save, onIdentitySaved, goNext, go, idx, navStat
         {tab === 'details' && (
           <>
             <IdentitySection artist={artist} enr={enr} save={save} focus={focus} onIdentitySaved={identitySaved} onMerge={openMerge}
-              skipped={skippedLinks} onSkip={skipLink} />
+              skipped={skippedLinks} onSkip={skipLink} songChecks={songChecks} />
             {/* Keyed on the artist only (the body is), so a Skip survives an identity change; the hooks re-read when the stored ids change. */}
             <BasicsSection artist={artist} enr={enr} save={save} refreshKey={factsKey} onIdentitySaved={identitySaved}
               onChanged={factsChanged} onNeedIdentity={needIdentity} skippedLinks={skippedLinks} />

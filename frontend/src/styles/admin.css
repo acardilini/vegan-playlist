@@ -432,13 +432,25 @@ a.band-chip:hover { text-decoration: underline; }
 .adm-pill.is-ok { color: var(--accent-moss-60); border-color: var(--accent-moss-60); }
 .adm-pill.is-todo { color: var(--accent-ember-60); border-color: var(--accent-ember-60); }
 .aw-identify .adm-list { margin-bottom: var(--space-2); }
-.aw-songs { margin-bottom: var(--space-3); }
+.aw-songs { margin-bottom: var(--space-3); font-size: 0.85rem; }
 .aw-songs-head { font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); margin-bottom: var(--space-1); }
 .aw-songs-list { list-style: none; margin: 0; padding: 0; }
 .aw-song { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-3); padding: 2px 0; }
 .aw-song-title { flex: 0 1 18rem; min-width: 0; overflow-wrap: anywhere; }
 .aw-song-release { flex: 1 1 14rem; color: var(--text-muted); font-size: 0.8rem; }
-@media (max-width: 600px) { .aw-song-title, .aw-song-release { flex: 1 0 100%; } }
+.aw-song-mark { flex: none; min-width: 6.5rem; font-size: 0.75rem; color: var(--text-muted); }
+.aw-song-mark.is-found { color: var(--accent-moss-60); }
+.aw-songs-note { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 2px; }
+@media (max-width: 600px) { .aw-song-title { flex: 1 0 100%; } .aw-song-release { flex: 1 1 10rem; } .aw-song-mark { min-width: 0; } }
+/* "Check songs": its own line under a Bandcamp address, so the buttons beside the address stay in their columns. */
+.aw-check { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2); }
+.aw-source .adm-row > .aw-check { padding-left: 6.9rem; }
+.aw-checkbtn { flex: none; font: inherit; font-size: 0.72rem; font-weight: 600; line-height: 1.4; padding: 0 var(--space-2); border: 1px solid var(--border-hairline); border-radius: var(--radius-pill); background: transparent; color: var(--text-primary); cursor: pointer; }
+.aw-checkbtn:hover:not(:disabled), .aw-checkbtn:focus-visible { border-color: var(--text-muted); }
+.aw-checkbtn:disabled { opacity: 0.6; cursor: progress; }
+.aw-check-answer { flex: 1 1 12rem; min-width: 0; font-size: 0.75rem; color: var(--text-secondary); overflow-wrap: anywhere; }
+.aw-check-answer.is-warn { color: var(--accent-ember-60); }
+@media (max-width: 600px) { .aw-source .adm-row > .aw-check { padding-left: 0; } }
 .aw-source { list-style: none; }
 .aw-source-state { flex: none; width: 6rem; }
 /* Three fixed columns (Open/Search or Accept, Clear or Skip, Change/Find/Add), so like buttons line up down the table. */

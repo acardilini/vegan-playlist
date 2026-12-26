@@ -2,8 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { api } from './bandCheckApi';
 import LinkFinder from './LinkFinder';
 import MatchStep from './MatchStep';
+import CheckSongs from './CheckSongs';
 import { linkRows, topLinks, suggestionKey, shortAddress } from '../../utils/artistLinks';
 import { labelNote } from '../../utils/bandcampLabelNote';
+import { checkable } from '../../utils/songCheck';
 
 const PILL = { saved: ['saved', 'is-ok'], suggested: ['suggested', 'is-todo'], read: ['to read', ''], none: ['not set', 'is-todo'] };
 const FINDABLE = new Set(['bandcamp', 'website', 'musicbrainz', 'spotify']);
@@ -28,13 +30,15 @@ function Address({ row }) {
 
 // Every page about the artist, one row each: open it, take a suggestion, or find and paste one. initialOpen is the row to
 // expand on mount (the Catalogue tab asks for one); `skipped` hides suggestions until the artist is left.
-function LinksTable({ artist, enr, save, initialOpen, onIdentitySaved, skipped, onSkip }) {
+function LinksTable({ artist, enr, save, initialOpen, onIdentitySaved, skipped, onSkip, songChecks }) {
   const [open, setOpen] = useState(initialOpen);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const rows = linkRows(artist, enr.review, skipped);
   const primary = topLinks(rows);
   const match = enr.review && enr.review.has_proposal ? enr.review.match : null;
+  // A Bandcamp page can be checked for the playlist songs, when there are any.
+  const canCheck = (row, url) => row === 'bandcamp' && (artist.playlist_songs || []).length > 0 && checkable(url);
 
   // The label note for the SAVED Bandcamp address (one /music read, server-cached). A failed or empty read shows nothing.
   const [bcPage, setBcPage] = useState(null);
@@ -99,6 +103,7 @@ function LinksTable({ artist, enr, save, initialOpen, onIdentitySaved, skipped, 
                     {savedNote.text}{savedNote.others && <span className="band-muted"> Other credits: {savedNote.others}.</span>}
                   </div>
                 )}
+                {row.saved && canCheck(row.key, row.saved.text) && <CheckSongs url={row.saved.text} artist={artist} songChecks={songChecks} />}
                 {row.suggestions.filter((s) => s.acceptable).map((s) => (
                   <div key={s.url} className="aw-prop">
                     <span className="aw-prop-text">
@@ -109,6 +114,7 @@ function LinksTable({ artist, enr, save, initialOpen, onIdentitySaved, skipped, 
                       <button type="button" className="aw-accept aw-act-first" disabled={enr.busy} onClick={() => enr.acceptLink(row.key, s.url)}>{s.replaces ? 'Replace' : 'Accept'}</button>
                       <button type="button" className="aw-skip aw-act-second" onClick={() => onSkip(suggestionKey(row.key, s.url))}>Skip</button>
                     </span>
+                    {canCheck(row.key, s.url) && <CheckSongs url={s.url} artist={artist} songChecks={songChecks} />}
                   </div>
                 ))}
                 {isOpen && (
