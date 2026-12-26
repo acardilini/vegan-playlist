@@ -70,6 +70,18 @@ function officialMatch(video, song) {
   return artist !== '' && title !== '' && title === normTitle(song.title) && (song.artists || []).some((a) => artistKey(a) === artist);
 }
 
+// A title key that keeps brackets and a trailing " - ...": "Song (Live)" and "Song - Remastered" are NOT the same as "Song".
+// Only case, accents and punctuation are folded. (normTitle, used by the search itself, drops those parts on purpose.)
+const strictTitle = (s) => String(s == null ? '' : s)
+  .normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+// Of the official tracks that match a song, one with its exact title wins over a version of it.
+function bestOfficial(videos, song) {
+  const matches = videos.filter((v) => officialMatch(v, song));
+  const exact = strictTitle(song.title);
+  return matches.find((v) => exact !== '' && strictTitle(v.title) === exact) || matches[0];
+}
+
 const upstream = () => { const e = new Error('Spotify did not answer'); e.code = 'UPSTREAM'; return e; };
 
 // The ISRC of a Spotify track (client credentials). 429, 5xx and network failure throw UPSTREAM so a run can skip the
@@ -155,15 +167,22 @@ const YOUTUBE_END = new Map([['NOT_SET', 'not_set'], ['QUOTA', 'quota'], ['CONFI
 const DOWN_LIMIT = 3; // this many network failures in a row and YouTube is left for another day
 const asMatch = (v) => ({ title: v.title, artist: topicArtist(v.channel) });
 
+// A link from a video is saved only while the video is still on the song, so one removed since the run read the list
+// gets none. The lock makes a removal at that very moment wait, and the trigger then takes the link with it.
+const saveFromVideo = (db, songId, v, status, onConflict) => db.query(
+  `INSERT INTO song_platform_links AS l (song_id, platform, url, status, source, match_title, match_artist)
+   SELECT $1::int, 'youtube_music', $2::text, $3::text, 'youtube_video', $4::text, $5::text
+     FROM youtube_videos v WHERE v.song_id = $1::int AND v.youtube_id = $6::text
+    LIMIT 1 FOR SHARE OF v
+   ON CONFLICT (song_id, platform) ${onConflict}`,
+  [songId, MUSIC_URL + v.id, status, v.title, topicArtist(v.channel), v.id]);
+
 // The curator's own video wins over a waiting or rejected suggestion, but not over one rejected for that very video,
 // and never over a confirmed link.
-const confirmFromVideo = (db, songId, v) => db.query(
-  `INSERT INTO song_platform_links AS l (song_id, platform, url, status, source, match_title, match_artist)
-   VALUES ($1,'youtube_music',$2,'confirmed','youtube_video',$3,$4)
-   ON CONFLICT (song_id, platform) DO UPDATE SET url = EXCLUDED.url, status = 'confirmed', source = 'youtube_video',
+const confirmFromVideo = (db, songId, v) => saveFromVideo(db, songId, v, 'confirmed',
+  `DO UPDATE SET url = EXCLUDED.url, status = 'confirmed', source = 'youtube_video',
      match_title = EXCLUDED.match_title, match_artist = EXCLUDED.match_artist
-   WHERE l.status <> 'confirmed' AND NOT (l.status = 'rejected' AND l.url = EXCLUDED.url)`,
-  [songId, MUSIC_URL + v.id, v.title, topicArtist(v.channel)]);
+   WHERE l.status <> 'confirmed' AND NOT (l.status = 'rejected' AND l.url = EXCLUDED.url)`);
 
 // The song's own videos first, in the song page's order: an official track among them needs no search. One on a Topic
 // channel that does not match (another spelling, or the wrong video) is left for the curator.
@@ -171,7 +190,9 @@ async function fromStoredVideos(db, run, adapters, songIds) {
   const songs = (await db.query(
     `SELECT s.id, s.title, ${SONG_ARTISTS} AS artists,
             ARRAY(SELECT v.youtube_id FROM youtube_videos v WHERE v.song_id = s.id
-                   ORDER BY v.is_primary DESC, v.created_at DESC, v.id DESC) AS videos
+                   ORDER BY v.is_primary DESC, v.created_at DESC, v.id DESC) AS videos,
+            (SELECT l.url FROM song_platform_links l
+              WHERE l.song_id = s.id AND l.platform = 'youtube_music' AND l.status = 'rejected') AS rejected_url
        FROM songs s
       WHERE s.status = 'included' AND ($1::int[] IS NULL OR s.id = ANY($1::int[]))
         AND EXISTS (SELECT 1 FROM youtube_videos v WHERE v.song_id = s.id)
@@ -183,12 +204,9 @@ async function fromStoredVideos(db, run, adapters, songIds) {
   for (const s of songs) {
     try {
       const topics = s.videos.map((id) => ({ id, ...found.get(id) })).filter((v) => topicArtist(v.channel));
-      const match = topics.find((v) => officialMatch(v, s));
+      const match = bestOfficial(topics.filter((v) => MUSIC_URL + v.id !== s.rejected_url), s);
       if (match) run.found.youtube_confirmed += (await confirmFromVideo(db, s.id, match)).rowCount;
-      else if (topics[0]) {
-        const r = await insertLink(db, s.id, 'youtube_music', MUSIC_URL + topics[0].id, 'proposed', 'youtube_video', asMatch(topics[0]));
-        run.found.youtube_proposed += r.rowCount;
-      }
+      else if (topics[0]) run.found.youtube_proposed += (await saveFromVideo(db, s.id, topics[0], 'proposed', 'DO NOTHING')).rowCount;
     } catch { run.skipped++; }
   }
 }
@@ -207,7 +225,7 @@ async function bySearch(db, run, adapters, gap, songIds) {
   for (const s of songs) {
     try {
       const results = await adapters.youtubeSearch(`${s.artists[0]} ${s.title}`);
-      const hit = results.find((v) => VIDEO_ID_RE.test(v.youtube_id) && officialMatch(v, s));
+      const hit = bestOfficial(results.filter((v) => VIDEO_ID_RE.test(v.youtube_id)), s);
       if (hit) {
         const r = await insertLink(db, s.id, 'youtube_music', MUSIC_URL + hit.youtube_id, 'proposed', 'search', asMatch(hit));
         run.found.youtube_proposed += r.rowCount;
@@ -268,7 +286,7 @@ async function execute(db, run, songs, adapters, gaps) {
 async function startRun(db, { adapters = defaultAdapters(), gaps = DEFAULT_GAPS, songIds = null } = {}) {
   if (activeRun) throw coded('BUSY', 'a run is already in progress');
   const id = String(++runSeq);
-  const run = { state: 'running', total: 0, done: 0, skipped: 0, youtube: null,
+  const run = { state: 'running', phase: 'youtube', total: 0, done: 0, skipped: 0, youtube: null,
     found: { deezer: 0, apple_proposed: 0, youtube_confirmed: 0, youtube_proposed: 0 } };
   runs.set(id, run);
   if (runs.size > 10) runs.delete(runs.keys().next().value);
@@ -278,6 +296,7 @@ async function startRun(db, { adapters = defaultAdapters(), gaps = DEFAULT_GAPS,
       const pace = { ...DEFAULT_GAPS, ...gaps };
       // YouTube first: it takes a minute or so, the Apple searches much longer.
       await youtubeLinks(db, run, adapters, pace.youtube, Array.isArray(songIds) ? songIds : null);
+      run.phase = 'links';
       const songs = await candidateSongs(db, songIds);
       run.total = songs.length;
       await execute(db, run, songs, adapters, pace);
@@ -291,20 +310,27 @@ async function startRun(db, { adapters = defaultAdapters(), gaps = DEFAULT_GAPS,
 }
 const getRun = (runId) => {
   const r = runs.get(String(runId));
-  return r ? { state: r.state, total: r.total, done: r.done, found: { ...r.found }, skipped: r.skipped, youtube: r.youtube } : null;
+  return r ? { state: r.state, phase: r.phase, total: r.total, done: r.done, found: { ...r.found }, skipped: r.skipped, youtube: r.youtube } : null;
 };
 const waitForRun = (runId) => { const r = runs.get(String(runId)); return r ? r.promise : Promise.resolve(); };
 
-// The curator's decision on a proposed link. Only a proposed row can be reviewed.
+// The curator's decision on a link: confirm or reject a suggestion, or take a link off the song page. A removed link is
+// stored as rejected, so a later run never adds it again. Each action applies to one status only.
+const REVIEWS = new Map([
+  ['confirm', { from: 'proposed', to: 'confirmed', only: 'only a proposed link can be reviewed' }],
+  ['reject', { from: 'proposed', to: 'rejected', only: 'only a proposed link can be reviewed' }],
+  ['remove', { from: 'confirmed', to: 'rejected', only: 'only a link on the song page can be removed' }],
+]);
 async function reviewLink(db, songId, platform, { action } = {}) {
   if (!PLATFORMS.includes(platform)) throw coded('BAD_INPUT', 'unknown platform');
-  if (action !== 'confirm' && action !== 'reject') throw coded('BAD_INPUT', 'action must be confirm or reject');
+  const review = REVIEWS.get(action);
+  if (!review) throw coded('BAD_INPUT', 'action must be confirm, reject or remove');
   const r = await db.query(
-    `UPDATE song_platform_links SET status = $3 WHERE song_id = $1 AND platform = $2 AND status = 'proposed'
-     RETURNING song_id, platform, url, status, source, match_title, match_artist`, [songId, platform, action === 'confirm' ? 'confirmed' : 'rejected']);
+    `UPDATE song_platform_links SET status = $4 WHERE song_id = $1 AND platform = $2 AND status = $3
+     RETURNING song_id, platform, url, status, source, match_title, match_artist`, [songId, platform, review.from, review.to]);
   if (r.rows[0]) return r.rows[0];
   const ex = await db.query('SELECT 1 FROM song_platform_links WHERE song_id = $1 AND platform = $2', [songId, platform]);
-  throw ex.rows.length ? coded('BAD_INPUT', 'only a proposed link can be reviewed') : coded('NOT_FOUND', 'no such link');
+  throw ex.rows.length ? coded('BAD_INPUT', review.only) : coded('NOT_FOUND', 'no such link');
 }
 
 const linksForSong = async (db, songId) => (await db.query(
@@ -313,11 +339,6 @@ const linksForSong = async (db, songId) => (await db.query(
 // What the public song page may show: confirmed links only, in a fixed order.
 const publicLinks = async (db, songId) => (await db.query(
   `SELECT platform, url FROM song_platform_links WHERE song_id = $1 AND status = 'confirmed' ORDER BY ${PUBLIC_ORDER}`, [songId])).rows;
-
-// A title key that keeps brackets and a trailing " - ...": "Song (Live)" and "Song - Remastered" are NOT the same as "Song".
-// Only case, accents and punctuation are folded. (normTitle, used by the search itself, drops those parts on purpose.)
-const strictTitle = (s) => String(s == null ? '' : s)
-  .normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 const BULK = ['apple_music', 'youtube_music']; // platforms found by title + artist, so a match can be compared
 

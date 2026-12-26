@@ -109,6 +109,8 @@ test('review route: confirm, then a second review is 400, an unknown link is 404
   assert.equal((await put('spotify', { action: 'confirm' })).status, 400);
   const got = await (await fetch(`${base}/admin/platform-links/song/${id}`, { headers: H })).json();
   assert.deepEqual(got.links.map((x) => [x.platform, x.status]), [['apple_music', 'confirmed']]);
+  assert.equal((await put('apple_music', { action: 'remove' })).status, 200);
+  assert.equal((await put('apple_music', { action: 'remove' })).status, 400);
 });
 
 test('run route: unknown run is 404; counts answers', async () => {

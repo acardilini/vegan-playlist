@@ -64,3 +64,32 @@ test('making another video primary, or saving the same id again, leaves the link
   await pool.query('UPDATE youtube_videos SET youtube_id=youtube_id WHERE id=$1', [rowA]);
   assert.deepEqual(await links(song), [['youtube_music', 'youtube_video']]);
 });
+
+const markSearched = (song) => pool.query('UPDATE songs SET youtube_music_searched_at = CURRENT_TIMESTAMP WHERE id=$1', [song]);
+const searched = async (song) => (await pool.query('SELECT youtube_music_searched_at IS NOT NULL AS s FROM songs WHERE id=$1', [song])).rows[0].s;
+
+test('a song whose link goes with its video is searched again; one whose link was rejected is not', async () => {
+  const linked = await mkSong('ZZZMUS five');
+  const row = await addVideo(linked, A, true);
+  await addLink(linked, 'youtube_music', MU(A), 'youtube_video');
+  await markSearched(linked);
+  await pool.query('DELETE FROM youtube_videos WHERE id=$1', [row]);
+  assert.equal(await searched(linked), false);
+
+  const rejected = await mkSong('ZZZMUS six');
+  const other = await addVideo(rejected, A, true);
+  await addLink(rejected, 'youtube_music', MU(A), 'youtube_video');
+  await pool.query(`UPDATE song_platform_links SET status='rejected' WHERE song_id=$1`, [rejected]);
+  await markSearched(rejected);
+  await pool.query('DELETE FROM youtube_videos WHERE id=$1', [other]);
+  assert.equal(await searched(rejected), true);
+  assert.deepEqual(await links(rejected), []);
+});
+
+test('deleting a whole song that has a linked video still works', async () => {
+  const song = await mkSong('ZZZMUS seven');
+  await addVideo(song, A, true);
+  await addLink(song, 'youtube_music', MU(A), 'youtube_video');
+  await pool.query('DELETE FROM songs WHERE id=$1', [song]);
+  assert.deepEqual(await links(song), []);
+});

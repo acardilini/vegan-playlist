@@ -4,7 +4,7 @@ const { formatProgress } = require('../scripts/dataProgress');
 
 const stats = {
   liveSongs: 1347, liveArtists: 643, artistsWithCountry: 265, songsPlaced: 759,
-  songsWithLanguage: 492, realLyrics: 1014, draftsWaiting: 296, applePending: 944, appleConfirmed: 1304,
+  songsWithLanguage: 492, realLyrics: 1014, draftsWaiting: 296, applePending: 944, appleConfirmed: 1304, youtubePending: 58, youtubeConfirmed: 856,
   artistsWithBio: 2, songsNoGenre: 136,
 };
 
@@ -14,6 +14,7 @@ test('each measure is one line with thousands separators and a percentage', () =
   assert.ok(lines.includes('Languages: 492 of 1,347 songs have one (37%)'));
   assert.ok(lines.includes('Lyrics: 1,014 of 1,347 songs have real lyrics (75%), 296 AI drafts waiting'));
   assert.ok(lines.includes('Apple Music links: 1,304 confirmed, 944 proposed'));
+  assert.ok(lines.includes('YouTube Music links: 856 confirmed, 58 proposed'));
   assert.ok(lines.includes('Bios: 2 of 643 artists (0%)'));
   assert.ok(lines.includes('Genre: 136 songs show no genre'));
 });

@@ -119,12 +119,22 @@ async function findCandidatesForSong(db, songId, opts = {}) {
 // ---- official tracks, for the YouTube Music links (services/platformLinks.js) ----
 function needKey(apiKey) { if (!apiKey) throw coded('NOT_SET', 'no YouTube API key'); }
 
+// A single hiccup must not cost the whole step, so a request that could not be read is made once more. An answer
+// about the allowance or the key is final.
+async function askTwice(ask, retryMs) {
+  try { return await ask(); } catch (e) {
+    if (e.code !== 'UPSTREAM') throw e;
+    await new Promise((r) => setTimeout(r, retryMs));
+    return ask();
+  }
+}
+
 // Title and channel name of each video, 50 ids a request (1 quota unit each). Ids YouTube does not return are absent.
-async function lookupVideos(ids, { fetchImpl = fetch, apiKey = process.env.YOUTUBE_API_KEY } = {}) {
+async function lookupVideos(ids, { fetchImpl = fetch, apiKey = process.env.YOUTUBE_API_KEY, retryMs = 1000 } = {}) {
   needKey(apiKey);
   const found = new Map();
   for (let i = 0; i < ids.length; i += 50) {
-    const d = await callApi(fetchImpl, 'videos', { part: 'snippet', id: ids.slice(i, i + 50).join(','), key: apiKey });
+    const d = await askTwice(() => callApi(fetchImpl, 'videos', { part: 'snippet', id: ids.slice(i, i + 50).join(','), key: apiKey }), retryMs);
     for (const v of d.items || []) {
       found.set(v.id, { title: decodeEntities(v.snippet?.title), channel: decodeEntities(v.snippet?.channelTitle) });
     }

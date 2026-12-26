@@ -17,6 +17,7 @@ function formatProgress(stats) {
     `Languages: ${w(s.songsWithLanguage, s.liveSongs, 'songs have one')}`,
     `Lyrics: ${w(s.realLyrics, s.liveSongs, 'songs have real lyrics')}, ${num(s.draftsWaiting)} AI drafts waiting`,
     `Apple Music links: ${num(s.appleConfirmed)} confirmed, ${num(s.applePending)} proposed`,
+    `YouTube Music links: ${num(s.youtubeConfirmed)} confirmed, ${num(s.youtubePending)} proposed`,
     `Bios: ${w(s.artistsWithBio, s.liveArtists, 'artists')}`,
     `Genre: ${num(s.songsNoGenre)} songs show no genre`,
   ].join('\n');
@@ -51,6 +52,8 @@ async function collectStats(db) {
     draftsWaiting: queues['check-transcripts'],
     applePending: await one(`SELECT count(*)::int FROM song_platform_links WHERE platform = 'apple_music' AND status = 'proposed'`),
     appleConfirmed: await one(`SELECT count(*)::int FROM song_platform_links WHERE platform = 'apple_music' AND status = 'confirmed'`),
+    youtubePending: await one(`SELECT count(*)::int FROM song_platform_links WHERE platform = 'youtube_music' AND status = 'proposed'`),
+    youtubeConfirmed: await one(`SELECT count(*)::int FROM song_platform_links WHERE platform = 'youtube_music' AND status = 'confirmed'`),
     artistsWithBio: await one(`SELECT count(*)::int FROM artists a WHERE ${LIVE_ARTIST} AND COALESCE(btrim(a.bio), '') <> ''`),
     songsNoGenre: await one(`SELECT count(*)::int FROM songs s WHERE ${LIVE} AND COALESCE(${EFFECTIVE_GENRE_SUBQUERY}, '') = ''`),
   };

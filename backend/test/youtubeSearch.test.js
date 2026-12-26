@@ -245,6 +245,27 @@ test('lookupVideos asks 50 at a time, decodes titles and leaves out ids YouTube 
   assert.equal(asked.length, 3, 'nothing asked for an empty list');
 });
 
+test('lookupVideos asks once more after a hiccup, but not after an answer about the allowance', async () => {
+  const warn = mock.method(console, 'warn', () => {});
+  const ok = { status: 200, body: { items: [{ id: 'aaaaaaaaaaa', snippet: { title: 't', channelTitle: 'c' } }] } };
+  const run = async (...answers) => {
+    let calls = 0;
+    const fetchImpl = async () => {
+      const a = answers[Math.min(calls++, answers.length - 1)];
+      if (a === 'down') throw new Error('network');
+      return { ok: a.status === 200, status: a.status, json: async () => a.body };
+    };
+    try { return { calls: calls, size: (await yt.lookupVideos(['aaaaaaaaaaa'], { fetchImpl, apiKey: KEY, retryMs: 0 })).size, asked: calls }; }
+    catch (e) { return { code: e.code, asked: calls }; }
+  };
+  try {
+    assert.deepEqual([(await run('down', ok)).size, (await run('down', ok)).asked], [1, 2]);
+    assert.equal((await run({ status: 503, body: null }, ok)).size, 1);
+    assert.deepEqual(await run('down'), { code: 'UPSTREAM', asked: 2 });
+    assert.deepEqual(await run({ status: 403, body: { error: { errors: [{ reason: 'quotaExceeded' }] } } }, ok), { code: 'QUOTA', asked: 1 });
+  } finally { warn.mock.restore(); }
+});
+
 test('searchMusicVideos searches music videos only', async () => {
   const f = fakeFetch({ search: { items: [hit('aaaaaaaaaaa', 'Don&#39;t', 'A &amp; B - Topic'), { id: {} }] } });
   const got = await yt.searchMusicVideos('a band don t', { fetchImpl: f, apiKey: KEY });

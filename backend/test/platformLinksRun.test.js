@@ -285,3 +285,85 @@ test('after the video is replaced, the next run links the new one', async () => 
   await finish([s], fakeYt({ videos }));
   assert.equal((await yt(s)).url, MU(right));
 });
+
+test('the song with the exact title wins over a version of it; a version alone still counts', async () => {
+  const both = await mkSong('ZZZPLK yt exact');
+  const alone = await mkSong('ZZZPLK yt onlylive');
+  const [live, studio, only] = [vid(), vid(), vid()];
+  await addVideo(both, live, true);
+  await addVideo(both, studio);
+  await addVideo(alone, only, true);
+  await finish([both, alone], fakeYt({ videos: {
+    [live]: { title: 'ZZZPLK yt exact (Live)', channel: topic() },
+    [studio]: { title: 'ZZZPLK yt exact', channel: topic() },
+    [only]: { title: 'ZZZPLK yt onlylive (Live)', channel: topic() },
+  } }));
+  assert.equal((await yt(both)).url, MU(studio));
+  assert.equal((await yt(alone)).url, MU(only));
+});
+
+test('a search takes the exact title over a version listed first', async () => {
+  const s = await mkSong('ZZZPLK yt searchexact');
+  const [live, studio] = [vid(), vid()];
+  await finish([s], fakeYt({ results: () => [
+    { youtube_id: live, title: 'ZZZPLK yt searchexact (Live)', channel: topic() },
+    { youtube_id: studio, title: 'ZZZPLK yt searchexact', channel: topic() },
+  ] }));
+  assert.equal((await yt(s)).url, MU(studio));
+});
+
+test('after a rejected first match, another official video on the song is used', async () => {
+  const s = await mkSong('ZZZPLK yt secondbest');
+  const [refused, other] = [vid(), vid()];
+  await addVideo(s, refused, true);
+  await addVideo(s, other);
+  await pool.query(`INSERT INTO song_platform_links (song_id, platform, url, status, source) VALUES ($1,'youtube_music',$2,'rejected','youtube_video')`, [s, MU(refused)]);
+  await finish([s], fakeYt({ videos: { [refused]: { title: 'ZZZPLK yt secondbest', channel: topic() }, [other]: { title: 'ZZZPLK yt secondbest', channel: topic() } } }));
+  const row = await yt(s);
+  assert.deepEqual([row.status, row.url], ['confirmed', MU(other)]);
+});
+
+test('a video removed while the run reads YouTube gets no link', async () => {
+  const matching = await mkSong('ZZZPLK yt gone');
+  const doubtful = await mkSong('ZZZPLK yt gonedoubtful');
+  const [a, b] = [vid(), vid()];
+  await addVideo(matching, a, true);
+  await addVideo(doubtful, b, true);
+  const f = fakeYt({ videos: { [a]: { title: 'ZZZPLK yt gone', channel: topic() }, [b]: { title: 'Another Name', channel: topic() } } });
+  const read = f.youtubeVideos;
+  f.youtubeVideos = async (ids) => { const got = await read(ids); await pool.query('DELETE FROM youtube_videos WHERE song_id = ANY($1::int[])', [[matching, doubtful]]); return got; };
+  const run = await finish([matching, doubtful], f);
+  assert.equal(await yt(matching), undefined);
+  assert.equal(await yt(doubtful), undefined);
+  assert.deepEqual([run.found.youtube_confirmed, run.found.youtube_proposed, run.skipped], [0, 0, 0]);
+});
+
+test('a link on the song page can be removed, and no later run adds it again', async () => {
+  const s = await mkSong('ZZZPLK yt removed');
+  const v = vid();
+  await addVideo(s, v, true);
+  const videos = { [v]: { title: 'ZZZPLK yt removed', channel: topic() } };
+  await finish([s], fakeYt({ videos }));
+  for (const platform of ['youtube_music', 'deezer']) assert.equal((await pl.reviewLink(pool, s, platform, { action: 'remove' })).status, 'rejected');
+  assert.deepEqual(await pl.publicLinks(pool, s), []);
+  await assert.rejects(pl.reviewLink(pool, s, 'youtube_music', { action: 'remove' }), { code: 'BAD_INPUT' });
+  await assert.rejects(pl.reviewLink(pool, s, 'apple_music', { action: 'remove' }), { code: 'BAD_INPUT' }, 'a waiting suggestion is rejected, not removed');
+  await assert.rejects(pl.reviewLink(pool, s, 'tidal', { action: 'remove' }), { code: 'NOT_FOUND' });
+  await finish([s], fakeYt({ videos }));
+  assert.deepEqual((await rows(s)).map((r) => [r.platform, r.status]), [['apple_music', 'proposed'], ['deezer', 'rejected'], ['youtube_music', 'rejected']]);
+});
+
+test('the run says which part it is on', async () => {
+  const s = await mkSong('ZZZPLK yt phase');
+  await addVideo(s, vid(), true);
+  let release;
+  const gate = new Promise((r) => { release = r; });
+  const f = fakeYt();
+  const read = f.youtubeVideos;
+  f.youtubeVideos = async (ids) => { await gate; return read(ids); };
+  const { runId } = await pl.startRun(pool, { songIds: [s], adapters: f, gaps: GAPS });
+  assert.equal(pl.getRun(runId).phase, 'youtube');
+  release();
+  await pl.waitForRun(runId);
+  assert.equal(pl.getRun(runId).phase, 'links');
+});
