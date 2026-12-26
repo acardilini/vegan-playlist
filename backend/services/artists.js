@@ -66,6 +66,17 @@ async function list(db, { queue = 'all', q = '', limit = 50, offset = 0 } = {}) 
   };
 }
 
+// The artist's published songs, oldest release first: what the curator compares a page against.
+async function playlistSongs(db, artistId) {
+  return (await db.query(`
+    SELECT s.id, s.title, al.name AS release, EXTRACT(YEAR FROM al.release_date)::int AS year
+    FROM songs s
+    LEFT JOIN albums al ON al.id = s.album_id
+    WHERE s.status = 'included' AND s.published
+      AND EXISTS (SELECT 1 FROM song_artists sa WHERE sa.song_id = s.id AND sa.artist_id = $1)
+    ORDER BY al.release_date NULLS LAST, LOWER(al.name), LOWER(s.title), s.id`, [artistId])).rows;
+}
+
 async function get(db, id) {
   const a = (await db.query(`
     SELECT a.id, a.name, a.bio, a.vegan_advocacy_notes, a.no_advocacy_notes_needed, a.vegan_stance, a.website_url, a.genres,
@@ -76,7 +87,7 @@ async function get(db, id) {
              WHERE sa.artist_id = a.id AND s.status='included' AND s.published) AS live_songs
     FROM artists a WHERE a.id = $1`, [id])).rows[0];
   if (!a) throw coded('NOT_FOUND', 'Artist not found');
-  return a;
+  return { ...a, playlist_songs: await playlistSongs(db, id) };
 }
 
 // The analysis project's six stance values (migration 031's CHECK lists the same). A Set, so 'constructor' is not a member.

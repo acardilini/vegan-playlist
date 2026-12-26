@@ -1,4 +1,5 @@
 import LinksTable from './LinksTable';
+import PlaylistSongs from './PlaylistSongs';
 import { identityStatus } from '../../utils/workbenchView';
 
 // Section 1 of the artist page: the links table (every page about the artist) and the way into Merge. `enr` is the shared
@@ -14,6 +15,7 @@ function IdentitySection({ artist, enr, save, focus, onIdentitySaved, onMerge, s
         <span className={`adm-pill is-${status.tone}`}>{status.label}</span>
       </div>
       <div className="aw-section-body">
+        <PlaylistSongs songs={artist.playlist_songs || []} />
         <LinksTable key={focus.n} artist={artist} enr={enr} save={save} initialOpen={focus.open}
           onIdentitySaved={onIdentitySaved} skipped={skipped} onSkip={onSkip} />
         <div className="adm-actions">
