@@ -65,21 +65,38 @@ function readItems(html) {
   return out;
 }
 
-// The one label-page decision, shared by fetchCatalogue and probePage so they cannot disagree: a page whose releases carry
-// more than one distinct credit is a label page; `mine` is what the band's catalogue read keeps (credited to the band, or
-// with no credit given). On a label page, `others` counts the releases credited to someone else (biggest first) and
-// noMatch is true when nothing at all is credited to the band.
+// The one label-page decision, shared by fetchCatalogue and probePage so they cannot disagree: a page is a label page when
+// its releases carry more than one distinct credit AND at least one of them is not the band's (a band's own page full of
+// collaborations carries many credits and hides nothing). `mine` is what the band's catalogue read keeps (credited to
+// the band, or with no credit given). On a label page, `others` counts the releases credited to someone else (biggest
+// first) and noMatch is true when nothing at all is credited to the band.
 function classifyItems(items, artistName) {
   const key = nameKey(artistName);
   const distinct = new Set(items.map(i => nameKey(i.artist)).filter(Boolean));
   const credited = (i) => !i.artist || creditedTo(i.artist, key);
-  const isLabel = !!key && distinct.size > 1;
+  const isLabel = !!key && distinct.size > 1 && !items.every(credited);
   const mine = isLabel ? items.filter(credited) : items;
   if (!isLabel) return { key, isLabel, mine, others: [], noMatch: false };
   const counts = new Map();
   for (const i of items) if (!credited(i)) counts.set(i.artist, (counts.get(i.artist) || 0) + 1);
   const others = [...counts].map(([artist, count]) => ({ artist, count })).sort((a, b) => b.count - a.count || a.artist.localeCompare(b.artist));
   return { key, isLabel, mine, others, noMatch: !items.some(i => i.artist && creditedTo(i.artist, key)) };
+}
+
+// Bandcamp sends /music straight to a release when the account holds only one, yet the band's front page can still set
+// out its other albums, kept on other accounts (sectxvx -> sectsl). Those links, as full addresses. The banners above
+// the list are not part of it, and anything that is not a bandcamp release is dropped.
+function frontLinks(html, origin) {
+  const at = html.indexOf('id="indexpage"');
+  if (at < 0) return [];
+  const out = new Set();
+  for (const m of html.slice(at).matchAll(/href="((?:https?:\/\/[a-z0-9.-]+)?\/(?:album|track)\/[^"#?\s]+)/gi)) {
+    let u;
+    try { u = new URL(m[1], origin); } catch { continue; }
+    const host = normalizeBandcampOrigin(u.href);
+    if (host && RELEASE_PATH.test(u.pathname)) out.add(host + u.pathname);
+  }
+  return [...out];
 }
 
 // The paths of releases named like one of `names`, then the rest, each group in the page's order. A release name and a
@@ -90,7 +107,7 @@ function namedFirst(paths, names) {
   const squash = (s) => titleKey(s).replace(/\s+/g, '');
   const wanted = names.map(squash).filter(Boolean);
   const named = (path) => {
-    const slug = squash((path.split('/')[2] || '').replace(/-/g, ' '));
+    const slug = squash((path.split('/').filter(Boolean).pop() || '').replace(/-/g, ' '));
     return wanted.some((w) => slug === w || (w.length >= 4 && slug.startsWith(w)));
   };
   return [...paths.filter(named), ...paths.filter((p) => !named(p))];
@@ -140,6 +157,39 @@ function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTime
     };
   }
 
+  // One release page's JSON-LD, or null when it cannot be read. A busy or unreachable Bandcamp stops the whole read.
+  async function releaseLd(url) {
+    await sleep(gapMs);
+    try { return readLd((await getPage(url)).text); } catch (e) { if (e.code === 'UPSTREAM' || e.code === 'RATE_LIMITED') throw e; return null; }
+  }
+  const creditOf = (ldObj) => (ldObj && ((ldObj.byArtist && ldObj.byArtist.name) || (ldObj.inAlbum && ldObj.inAlbum.byArtist && ldObj.inAlbum.byArtist.name))) || null;
+
+  // The account's only release, then the others its front page links. One on another account counts only when its own
+  // page credits the band; without a name to check, nothing is followed.
+  async function singleRelease(origin, only, { artistName, first, done }) {
+    const releases = [only];
+    const key = nameKey(artistName);
+    let urls = [];
+    if (key && !(done && done(releases))) {
+      try { urls = frontLinks((await getPage(origin + '/')).text, origin).filter((u) => u !== only.url); }
+      catch (e) { if (e.code === 'UPSTREAM' || e.code === 'RATE_LIMITED') throw e; }
+    }
+    urls = namedFirst(urls, first);
+    let unread = 0;
+    for (const url of urls.slice(0, MAX_RELEASES - 1)) {
+      const at = new URL(url).origin;
+      const ldObj = await releaseLd(url);
+      if (ldObj && at !== origin && !creditedTo(creditOf(ldObj), key)) continue;
+      const release = parseRelease(ldObj, new URL(url).pathname, at);
+      if (!release) { unread++; continue; }
+      if (at !== origin) release.id = url; // two accounts can use the same path
+      releases.push(release);
+      if (done && done(releases)) break;
+    }
+    const catalogue = { source: 'bandcamp', releases, truncated: urls.length > MAX_RELEASES - 1 };
+    return unread ? { ...catalogue, unread } : catalogue;
+  }
+
   // `first`: release names to read before the others. `done(releases)`: asked after each release; true stops the reading.
   async function fetchCatalogue(originInput, { artistName, first = [], done } = {}) {
     const origin = normalizeBandcampOrigin(originInput);
@@ -153,7 +203,7 @@ function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTime
       const finalOrigin = normalizeBandcampOrigin(final.href);
       const release = finalOrigin && parseRelease(readLd(music.text), final.pathname, finalOrigin);
       if (!release) throw coded('UNREADABLE');
-      return { source: 'bandcamp', releases: [release], truncated: false };
+      return singleRelease(origin, release, { artistName, first, done });
     }
 
     // A record label's page lists other bands' releases too: keep only those credited to this band, decided from the
@@ -175,11 +225,9 @@ function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTime
     const releases = [];
     let unread = 0; // listed releases whose page gave nothing: a title missing from the answer may be on one of them
     for (const path of paths) {
-      await sleep(gapMs);
-      let ldObj = null;
-      try { ldObj = readLd((await getPage(origin + path)).text); } catch (e) { if (e.code === 'UPSTREAM' || e.code === 'RATE_LIMITED') throw e; }
+      const ldObj = await releaseLd(origin + path);
       // the list gave no credit for this release: its own page does, so a label's other bands are still dropped
-      const credit = label && !mine.find(i => i.path === path).artist && ldObj && ((ldObj.byArtist && ldObj.byArtist.name) || (ldObj.inAlbum && ldObj.inAlbum.byArtist && ldObj.inAlbum.byArtist.name));
+      const credit = label && !mine.find(i => i.path === path).artist && creditOf(ldObj);
       if (credit && !creditedTo(credit, key)) {
         label.hidden++;
         const row = label.credits.find(c => c.artist === credit);
@@ -220,8 +268,7 @@ function createBandcampAdapter({ fetch, sleep = (ms) => new Promise(r => setTime
     if (!ldObj) throw coded('UNREADABLE');
     const text = ldObj.recordingOf && ldObj.recordingOf.lyrics && ldObj.recordingOf.lyrics.text;
     const lyrics = typeof text === 'string' && text.trim() ? text.trim() : null;
-    const credit = (ldObj.byArtist && ldObj.byArtist.name) || (ldObj.inAlbum && ldObj.inAlbum.byArtist && ldObj.inAlbum.byArtist.name) || null;
-    return { title: ldObj.name || null, artist: credit, lyrics };
+    return { title: ldObj.name || null, artist: creditOf(ldObj), lyrics };
   }
 
   return { source: 'bandcamp', fetchCatalogue, fetchTrack, probePage };

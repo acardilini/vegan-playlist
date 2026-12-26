@@ -217,3 +217,20 @@ test('reading goes on past a first title hit until the song is found on its own 
     assert.equal(r.songs[0].same_release, true, Object.keys(releases)[0]);
   }
 });
+
+test('a song on an album the front page links elsewhere is found', async () => {
+  const me = await mkArtist('ZZZSCK Front Page', { bandcamp_url: ORIGIN });
+  const noCure = await mkAlbum('ZZZSCK Cure', '2017-05-01');
+  await mkSong(me, 'ZZZSCK Over There', { album: noCure });
+  const other = 'https://zzzscksl.bandcamp.com';
+  const releasePage = (who, name, track) => page(ld({ '@type': 'MusicAlbum', name, byArtist: { name: who }, track: { itemListElement: [{ item: { name: track } }] } }));
+  const map = {
+    [ORIGIN + '/music']: { ok: false, status: 303, headers: { get: () => '/album/own' }, text: async () => '' },
+    [ORIGIN + '/album/own']: releasePage('ZZZSCK Front Page', 'Own', 'ZZZSCK Something Else'),
+    [ORIGIN + '/']: page(`<div id="indexpage"><a href="/album/own">a</a><a href="${other}/album/zzzsck-cure">b</a></div>`),
+    [other + '/album/zzzsck-cure']: releasePage('ZZZSCK Front Page', 'ZZZSCK Cure', 'ZZZSCK Over There'),
+  };
+  const adapter = createBandcampAdapter({ fetch: async (url) => map[url] || { ok: false, status: 404, text: async () => '' }, sleep: async () => {} });
+  const r = await songCheck.checkSongs(pool, me, ORIGIN, { adapter });
+  assert.deepEqual(r.songs.map((x) => [x.found, x.same_release]), [[true, true]]);
+});

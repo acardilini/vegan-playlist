@@ -367,3 +367,61 @@ test('releases that could not be read are counted', async () => {
   const all = adapterFor({ [ORIGIN + '/music']: page('<a href="/album/two">y</a>'), [ORIGIN + '/album/two']: page(album('Two', ['T'])) });
   assert.equal('unread' in (await all.a.fetchCatalogue(ORIGIN)), false);
 });
+
+const gridItem = (path, artist) => `<li data-item-id="x"><a href="${path}">x</a>${artist ? `<span class="artist-override">${artist}</span>` : ''}</li>`;
+const by = (who, name, track, host = ORIGIN) => ld({ '@type': 'MusicAlbum', name, byArtist: { name: who }, track: { itemListElement: [{ item: { name: track, '@id': `${host}/track/${track}` } }] } });
+const OTHER = 'https://bloodmouthsl.bandcamp.com';
+const FRONT = '<a href="https://elsewhere.bandcamp.com/album/banner">before the block</a><div id="indexpage">'
+  + `<a href="/album/own">a</a><a href="${OTHER}/album/theirs">b</a><a href="${OTHER}/album/stranger">c</a><a href="https://evil.example.com/album/x">d</a></div>`;
+const frontSite = (music) => adapterFor({
+  [ORIGIN + '/music']: music,
+  [ORIGIN + '/']: page(FRONT),
+  [ORIGIN + '/album/own']: page(by('Bloodmouth', 'Own', 'O')),
+  [ORIGIN + '/album/second']: page(by('Bloodmouth', 'Second', 'S')),
+  [OTHER + '/album/theirs']: page(by('Bloodmouth', 'Theirs', 'T', OTHER)),
+  [OTHER + '/album/stranger']: page(by('Someone Else', 'Stranger', 'X', OTHER)),
+});
+const moved = (to) => ({ ok: false, status: 303, headers: { get: () => to }, text: async () => '' });
+
+test('a page of the band\'s collaborations is not a label page', async () => {
+  const { a } = adapterFor({
+    [ORIGIN + '/music']: page(gridItem('/album/one', 'Bloodmouth &amp; Jack') + gridItem('/album/two', 'Bloodmouth &amp; Sonny') + gridItem('/album/three')),
+    [ORIGIN + '/album/one']: page(album('One', ['A'])), [ORIGIN + '/album/two']: page(album('Two', ['B'])), [ORIGIN + '/album/three']: page(album('Three', ['C'])),
+  });
+  assert.equal((await a.probePage(ORIGIN, { artistName: 'Bloodmouth' })).label, null);
+  const cat = await a.fetchCatalogue(ORIGIN, { artistName: 'Bloodmouth' });
+  assert.equal('label' in cat, false);
+  assert.equal(cat.releases.length, 3);
+});
+
+test('a single release with more linked from the front page: those are read too, when they credit the band', async () => {
+  const { a, urls } = frontSite(moved('/album/own'));
+  const cat = await a.fetchCatalogue(ORIGIN, { artistName: 'Bloodmouth' });
+  assert.deepEqual(cat.releases.map((r) => r.name), ['Own', 'Theirs']);
+  const theirs = cat.releases[1];
+  assert.deepEqual([theirs.id, theirs.url, theirs.tracks[0].url], [OTHER + '/album/theirs', OTHER + '/album/theirs', OTHER + '/track/T']);
+  assert.equal('unread' in cat, false);
+  assert.ok(!urls.some((u) => /evil|elsewhere/.test(u)), urls.join(' '));
+});
+
+test('the front page releases are read in name order, and not at all once the answer is settled', async () => {
+  const named = frontSite(moved('/album/own'));
+  await named.a.fetchCatalogue(ORIGIN, { artistName: 'Bloodmouth', first: ['Stranger'] });
+  assert.ok(named.urls.indexOf(OTHER + '/album/stranger') < named.urls.indexOf(OTHER + '/album/theirs'), named.urls.join(' '));
+  const settled = frontSite(moved('/album/own'));
+  await settled.a.fetchCatalogue(ORIGIN, { artistName: 'Bloodmouth', done: () => true });
+  assert.ok(!settled.urls.includes(ORIGIN + '/'), settled.urls.join(' '));
+});
+
+test('the front page is not followed without a name to check credits against, and its failure keeps the one release', async () => {
+  const nameless = frontSite(moved('/album/own'));
+  assert.deepEqual((await nameless.a.fetchCatalogue(ORIGIN)).releases.map((r) => r.name), ['Own']);
+  const broken = adapterFor({ [ORIGIN + '/music']: moved('/album/own'), [ORIGIN + '/album/own']: page(by('Bloodmouth', 'Own', 'O')) });
+  assert.deepEqual((await broken.a.fetchCatalogue(ORIGIN, { artistName: 'Bloodmouth' })).releases.map((r) => r.name), ['Own']);
+});
+
+test('a page that lists its own releases does not read the front page', async () => {
+  const { a, urls } = adapterFor({ [ORIGIN + '/music']: page(gridItem('/album/one')), [ORIGIN + '/']: page(FRONT), [ORIGIN + '/album/one']: page(album('One', ['A'])) });
+  await a.fetchCatalogue(ORIGIN, { artistName: 'Bloodmouth' });
+  assert.ok(!urls.includes(ORIGIN + '/'), urls.join(' '));
+});
