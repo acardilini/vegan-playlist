@@ -103,6 +103,8 @@ Notes: the budget counts the compressed bytes the server sends and keeps its cou
 
 **Monthly routine (first of the month).** Read Render's outbound-bandwidth figure and Cloudflare's cached-bandwidth percentage, write both (and the invoice total) in `docs/PROJECT_STATE.md`, and if cached bandwidth is under about 70% look at which paths the Cache Rule misses. If the budget tripped on an ordinary day, raise it rather than turning it off.
 
+**Also monthly: check Google still reads the sitemap.** In your web browser, open <https://search.google.com/search-console>, pick `veganplaylist.org` at the top left, and click **Sitemaps** in the left menu. The status should read "Success", and the number of pages found should grow as you publish songs (the sitemap listed 2,057 on 2026-12-26). The site builds the sitemap itself, so you never need to submit it again. If the status reads anything else for more than a day or two, tell Claude.
+
 ## Moving to a custom domain
 
 No code change. In Render, open the web service > Settings > Custom Domains, add the domain, and create the DNS record Render shows at the registrar (or at Cloudflare once the domain is moved there). Render issues the certificate. The Content-Security-Policy uses `'self'`, so it follows the new address. Turn the Cloudflare proxy and the `CDN_CACHE` guard on only after the domain works, and check `TRUST_PROXY` as described above.
