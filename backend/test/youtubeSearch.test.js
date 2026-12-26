@@ -208,6 +208,21 @@ test('quota and a plain 5xx are still QUOTA / UPSTREAM (CONFIG must not swallow 
   } finally { warn.mock.restore(); }
 });
 
+test('a 429 or RESOURCE_EXHAUSTED is a used-up allowance too; a documented "wait and retry" is not', async () => {
+  const warn = mock.method(console, 'warn', () => {});
+  const code = async (status, body) => {
+    try { await yt.searchMusicVideos('q', { fetchImpl: fakeFetch({ status, search: body }), apiKey: KEY }); }
+    catch (e) { return e.code; }
+    return null;
+  };
+  try {
+    assert.equal(await code(429, { error: { status: 'RESOURCE_EXHAUSTED', errors: [{ reason: 'rateLimitExceeded' }] } }), 'QUOTA');
+    assert.equal(await code(429, null), 'QUOTA');
+    assert.equal(await code(403, { error: { status: 'RESOURCE_EXHAUSTED' } }), 'QUOTA');
+    assert.equal(await code(403, { error: { errors: [{ reason: 'rateLimitExceeded' }] } }), 'UPSTREAM');
+  } finally { warn.mock.restore(); }
+});
+
 // ---- the two requests behind the YouTube Music links ----
 
 test('lookupVideos asks 50 at a time, decodes titles and leaves out ids YouTube does not return', async () => {

@@ -50,7 +50,10 @@ async function callApi(fetchImpl, path, params) {
   if (!res.ok) {
     const reason = body?.error?.errors?.[0]?.reason || body?.error?.status || 'unknown';
     console.warn(`youtube api ${path} failed: HTTP ${res.status} (${reason})`);
-    const quota = reason === 'quotaExceeded' || reason === 'dailyLimitExceeded';
+    // The documented answer for a used-up day is 403 quotaExceeded. A 429 is taken the same way: stop, come back
+    // tomorrow. (403 rateLimitExceeded is Google's "wait and retry", so it stays UPSTREAM.)
+    const quota = res.status === 429 || body?.error?.status === 'RESOURCE_EXHAUSTED'
+      || reason === 'quotaExceeded' || reason === 'dailyLimitExceeded';
     // A rejected/disabled/restricted key is permanent until the curator fixes it, so it gets its own
     // code (CONFIG) instead of the "try again later" UPSTREAM. `reason` is Google's token, not the key.
     const config = ['keyInvalid', 'accessNotConfigured', 'ipRefererBlocked', 'forbidden', 'badRequest'].includes(reason)
