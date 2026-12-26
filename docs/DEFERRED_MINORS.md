@@ -22,3 +22,17 @@ Every "deferred minor" recorded in `docs/PROJECT_STATE.md` since 2026-11, plus t
 | 16 | Dashboard's Playlists card is thin (the public playlists table is empty) | PROJECT_STATE loose ends | drop | Accurate as is. |
 | 17 | The phone "View" drop-down on Explore > Data changes page as soon as its value changes, so arrowing through the closed list with a keyboard (only possible under 640 px, such as at high zoom) navigates on each press | Phone figures, 2026-12-24 | drop | Opening the list first works normally; revisit at the next accessibility review. |
 | 18 | A few long names are still cut short on the narrowest phones (320 px), such as "Slaughterhouses" under its bubble | Phone figures, 2026-12-24 | drop | The full name is in the card and the Table view. |
+
+## YouTube Music links (final review, 2026-12-26)
+
+Not fixed; each is **ask** (curator decides) or **later**.
+
+| # | Item | Verdict | Effect |
+|---|------|---------|--------|
+| 19 | A confirmed link cannot be removed from the admin. A link from a stored video goes when that video is removed; a confirmed link found by search (and any Deezer or Apple Music link) stays, even if a visitor reports it broken | ask | A wrong link stays on the song page. A "Remove link" button would fix it. |
+| 20 | A link from a stored video is confirmed on the loose title rule, and the first matching video wins, so "Song (Live)" can be picked for "Song" when both are stored. A rejected first match also stops a second one being tried | later | The link can point to another version of the song. |
+| 21 | When a song was already searched, and later gets a link from a stored video that is then removed, it is not searched again | later | That song ends with no YouTube Music link. |
+| 22 | A video removed while a run is reading YouTube can still be saved as a confirmed link (a window of seconds) | later | A link to a removed video, which item 19 cannot take away. |
+| 23 | One failed request for stored videos ends the YouTube part of that run | later | Press Find links again. |
+| 24 | The card reads "Looked at 0 of ... songs" during the YouTube part | later | Looks stuck for a minute or so. |
+| 25 | `scripts/dataProgress.js` counts Apple Music links only | later | No YouTube Music figure in that report. |
