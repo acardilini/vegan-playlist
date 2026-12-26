@@ -42,7 +42,10 @@ async function songData(db, id) {
     parentGenre: getParentGenre(song.genre),
     album: song.album || null,
     summary: found?.summary || null,
-    subjects: (found?.targets || []).map(({ code, label }) => ({ code, label })),
+    // Only what can be a subject page (animals, industries, the environment, speciesism): not the
+    // attitudes and groups of people the analysis also codes.
+    subjects: (found?.targets || []).filter(({ code }) => Object.hasOwn(words.subjects, code))
+      .map(({ code, label }) => ({ code, label })),
   };
 }
 
