@@ -29,3 +29,9 @@ test('a failed run, and no run', () => {
   assert.equal(runLine({ state: 'failed', found }), 'The run failed. Try again.');
   assert.equal(runLine(null), '');
 });
+
+test('the YouTube part says so, and does not count songs looked at', () => {
+  assert.equal(runLine({ state: 'running', phase: 'youtube', done: 0, total: 0, found }),
+    'Checking YouTube first. Found 3 on YouTube Music and 4 to check so far.');
+  assert.match(runLine({ state: 'running', phase: 'links', done: 5, total: 9, found }), /^Looked at 5 of 9 songs\./);
+});

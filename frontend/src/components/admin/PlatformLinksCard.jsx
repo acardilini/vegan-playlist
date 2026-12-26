@@ -45,7 +45,7 @@ function PlatformLinksCard() {
       const d = await r.json().catch(() => ({}));
       if (r.status === 409) return setMsg('A run is already going on the server.');
       if (!r.ok || !d.runId) return setMsg(d.message || 'Could not start the run.');
-      setRun({ state: 'running', total: 0, done: 0, found: { deezer: 0, apple_proposed: 0 }, skipped: 0 });
+      setRun({ state: 'running', phase: 'youtube', total: 0, done: 0, found: { deezer: 0, apple_proposed: 0 }, skipped: 0 });
       poll(d.runId);
     } catch { setMsg('Could not start the run.'); }
   };

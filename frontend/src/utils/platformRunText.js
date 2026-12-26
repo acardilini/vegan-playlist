@@ -12,6 +12,9 @@ export function runLine(run) {
   const found = run.found || {};
   const [deezer, apple, tube, tubeToCheck] = ['deezer', 'apple_proposed', 'youtube_confirmed', 'youtube_proposed'].map((k) => found[k] || 0);
   const note = YOUTUBE_NOTES.get(run.youtube) || '';
+  if (run.state === 'running' && run.phase === 'youtube') {
+    return `Checking YouTube first. Found ${tube} on YouTube Music and ${tubeToCheck} to check so far.`;
+  }
   if (run.state === 'running') {
     return `Looked at ${run.done} of ${run.total || '…'} songs. Found ${deezer} on Deezer, ${apple} on Apple Music to check, ${tube} on YouTube Music and ${tubeToCheck} to check.${note}`;
   }
