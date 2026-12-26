@@ -15,8 +15,14 @@ const LIVE = `s.status = 'included' AND s.published = true`;
 const STORIES_DIR = path.join(__dirname, '..', 'data', 'stories');
 const YEAR = 'EXTRACT(YEAR FROM al.release_date)::int';
 
+// An id the database could not hold is simply not a record (asking it would raise an error).
+const recordId = (raw) => {
+  const id = parseId(raw);
+  return id !== null && id <= 2147483647 ? id : null;
+};
+
 async function songData(db, id) {
-  const songId = parseId(id);
+  const songId = recordId(id);
   if (songId === null) return null;
   const song = (await db.query(
     `SELECT s.title, ${genres.EFFECTIVE_GENRE_SUBQUERY} AS genre, al.name AS album, ${YEAR} AS year
@@ -53,7 +59,7 @@ function factsLine(facts, total) {
 }
 
 async function artistData(db, id) {
-  const artistId = parseId(id);
+  const artistId = recordId(id);
   if (artistId === null) return null;
   const songs = (await db.query(
     `SELECT s.id, s.title, ${YEAR} AS year

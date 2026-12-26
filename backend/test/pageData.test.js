@@ -49,7 +49,8 @@ test('a live song, with public parts only', async () => {
 });
 
 test('nothing for an unlisted song or a bad id', async () => {
-  for (const bad of [hidden, '12abc', '0', 999999999]) assert.equal(await data.songData(pool, bad), null, String(bad));
+  for (const bad of [hidden, '12abc', '0', 999999999, '99999999999']) assert.equal(await data.songData(pool, bad), null, String(bad));
+  assert.equal(await data.artistData(pool, '99999999999'), null); // larger than the database's ids: not an error
 });
 
 test('an artist lists only listed songs', async () => {
