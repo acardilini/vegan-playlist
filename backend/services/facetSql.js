@@ -21,4 +21,11 @@ async function countByCode(db, inner, params) {
   return new Map(rows.map(r => [r.code, r.count]));
 }
 
-module.exports = { unpackConstraint, countByCode };
+// The same count over rows already fetched: (song_id, code) rows, each pair once.
+function countRows(rows) {
+  const counts = new Map();
+  for (const { code } of rows) if (code != null) counts.set(code, (counts.get(code) || 0) + 1);
+  return counts;
+}
+
+module.exports = { unpackConstraint, countByCode, countRows };

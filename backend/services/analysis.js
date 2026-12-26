@@ -215,23 +215,27 @@ const DIM_DESCRIPTIONS = Object.fromEntries(
 
 // Parameter base: constraint.where/params must be built with startIndex: 1 — this function no
 // longer prepends a model param.
-async function facetTree(db, constraint = null) {
-  const out = {};
+// The distinct (song_id, code) pairs of each coded column's latest analyses, over the live songs a constraint allows.
+async function facetRows(db, constraint = null) {
   const { joinSql: extraJoin, whereSql: extraWhere, params: extraParams } = unpackConstraint(constraint);
   const byColumn = new Map(); // species and industries read the same column: query it once
+  for (const col of new Set(CATEGORIES.map(c => c.column))) {
+    // ${col} comes from the controlled CATEGORIES list — never user input.
+    byColumn.set(col, (await db.query(
+      `SELECT DISTINCT s.id AS song_id, elem->>'code' AS code
+       FROM songs s${extraJoin}
+       JOIN ${LATEST_ANALYSIS} sa ON sa.song_id = s.id
+       CROSS JOIN LATERAL jsonb_array_elements(sa.${col}) AS elem
+       WHERE s.status = 'included' AND s.published = true${extraWhere}`,
+      [...extraParams])).rows);
+  }
+  return byColumn;
+}
+
+function facetTreeFrom(byColumn) {
+  const out = {};
   for (const cat of CATEGORIES) {
     const col = cat.column;
-    // One query: distinct (song_id, code) pairs over live+coded songs for this column.
-    // ${col} comes from the controlled CATEGORIES list — never user input.
-    if (!byColumn.has(col)) {
-      byColumn.set(col, (await db.query(
-        `SELECT DISTINCT s.id AS song_id, elem->>'code' AS code
-         FROM songs s${extraJoin}
-         JOIN ${LATEST_ANALYSIS} sa ON sa.song_id = s.id
-         CROSS JOIN LATERAL jsonb_array_elements(sa.${col}) AS elem
-         WHERE s.status = 'included' AND s.published = true${extraWhere}`,
-        [...extraParams])).rows);
-    }
     const rows = byColumn.get(col);
 
     // Distinct-song sets at code / group / category level.
@@ -263,28 +267,38 @@ async function facetTree(db, constraint = null) {
   return out;
 }
 
+async function facetTree(db, constraint = null) {
+  return facetTreeFrom(await facetRows(db, constraint));
+}
+
 // Per-component option counts for the sidebar. `constraints` is keyed by component:
 // { [componentKey]: { joinSql, where: string[], params: any[] } } — each built with that
 // component excluded, so a group's own selection never shrinks its own options.
 // Lives here (not in metadataCodebook) so that module stays DB-free.
 // Parameter base: each constraint's where/params is built with startIndex: 1; no model param
 // is appended.
-async function scalarFacets(db, constraints = {}) {
+// The (song_id, code) pairs of one lyric component, over the live songs a constraint allows.
+function scalarSql(c, constraint) {
+  const { joinSql: extraJoin, whereSql: extraWhere, params } = unpackConstraint(constraint);
+  // c.column comes from the COMPONENTS whitelist — never user input.
+  const sql = c.multi
+    ? `SELECT DISTINCT s.id AS song_id, e.code AS code
+       FROM songs s${extraJoin}
+       JOIN ${LATEST_ANALYSIS} scf ON scf.song_id = s.id
+       CROSS JOIN LATERAL unnest(scf.${c.column}) AS e(code)
+       WHERE s.status = 'included' AND s.published = true${extraWhere}`
+    : `SELECT DISTINCT s.id AS song_id, scf.${c.column} AS code
+       FROM songs s${extraJoin}
+       JOIN ${LATEST_ANALYSIS} scf ON scf.song_id = s.id
+       WHERE s.status = 'included' AND s.published = true${extraWhere}`;
+  return { sql, params: [...params] };
+}
+
+// countsByKey: component key -> Map(code -> songs)
+function scalarFacetsFrom(countsByKey) {
   const out = {};
   for (const c of codebook.COMPONENTS) {
-    const { joinSql: extraJoin, whereSql: extraWhere, params: cParams } = unpackConstraint(constraints[c.key]);
-    // c.column comes from the COMPONENTS whitelist — never user input.
-    const inner = c.multi
-      ? `SELECT DISTINCT s.id AS song_id, e.code AS code
-         FROM songs s${extraJoin}
-         JOIN ${LATEST_ANALYSIS} scf ON scf.song_id = s.id
-         CROSS JOIN LATERAL unnest(scf.${c.column}) AS e(code)
-         WHERE s.status = 'included' AND s.published = true${extraWhere}`
-      : `SELECT DISTINCT s.id AS song_id, scf.${c.column} AS code
-         FROM songs s${extraJoin}
-         JOIN ${LATEST_ANALYSIS} scf ON scf.song_id = s.id
-         WHERE s.status = 'included' AND s.published = true${extraWhere}`;
-    const counts = await countByCode(db, inner, [...cParams]);
+    const counts = countsByKey[c.key];
     out[c.key] = {
       key: c.key,
       heading: c.heading,
@@ -294,6 +308,15 @@ async function scalarFacets(db, constraints = {}) {
     };
   }
   return out;
+}
+
+async function scalarFacets(db, constraints = {}) {
+  const counts = {};
+  for (const c of codebook.COMPONENTS) {
+    const { sql, params } = scalarSql(c, constraints[c.key]);
+    counts[c.key] = await countByCode(db, sql, params);
+  }
+  return scalarFacetsFrom(counts);
 }
 
 // (The Sound filter group's option counts and the tempo range now live in services/audioAnalysis.js.)
@@ -377,6 +400,6 @@ async function themeCounts(db, limit = 15) {
 
 module.exports = { LATEST_ANALYSIS, hasAnalysisExists, hasRealLyricsExists,
   hasCodesExists, EVIDENCE_DIMS, DIM_TO_TAXONOMY,
-  taxonomy, label, getSongAnalysis, SUBDIM, PUBLIC_DIMS, facetTree,
-  scalarFacets, facetFilterConditions, facetSelectionClauses, themeCounts,
+  taxonomy, label, getSongAnalysis, SUBDIM, PUBLIC_DIMS, facetTree, facetRows, facetTreeFrom,
+  scalarFacets, scalarSql, scalarFacetsFrom, facetFilterConditions, facetSelectionClauses, themeCounts,
   CATEGORIES, categoryGroups, categoryText, targetCategory, groupList };

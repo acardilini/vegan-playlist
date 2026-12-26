@@ -6,6 +6,7 @@ const { budgetFromEnv } = require('./middleware/bandwidthBudget');
 const { cdnCacheFromEnv } = require('./middleware/cdnCache');
 const pool = require('./database/db');
 const { warmSimilarity } = require('./services/explore');
+const facetIndex = require('./services/facetIndex');
 
 const PORT = process.env.PORT || 5000;
 // Loopback by default: the PC's admin API is not reachable from the LAN. A hosted environment sets HOST=0.0.0.0.
@@ -47,6 +48,7 @@ createApp({ admin: ADMIN, suggestions: SUGGESTIONS ? {} : false, staticDir: STAT
   console.log(`Server running on ${HOST}:${PORT}${ADMIN ? ' (admin on)' : ' (admin off)'}${STATIC_DIR ? ' (site on)' : ''}`);
   if (BUDGET) console.log(`Bandwidth budget: ${BUDGET.limitBytes / (1024 * 1024)} MB a day (${BUDGET.mode})`);
   if (CDN_CACHE) console.log('CDN cache headers: on');
-  // Similar songs ranks vectors held in memory: load them now rather than on the first visitor.
+  // Similar songs and the filter counts are worked out from data held in memory: load it now, not for the first visitor.
   warmSimilarity(pool).catch(() => console.warn('Similar songs: not loaded ahead, the first song page will load them.'));
+  facetIndex.warm(pool).catch(() => console.warn('Filter counts: not loaded ahead, the first visit will load them.'));
 });

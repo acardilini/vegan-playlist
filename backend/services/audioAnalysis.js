@@ -246,24 +246,33 @@ const LIVE = `s.status = 'included' AND s.published = true`;
 // Per-dimension option counts for the sidebar's Sound group. Each key's constraint is built with that key
 // excluded ({joinSql, where, params}, startIndex 1), so an open group's own selection never shrinks its own
 // options. audio_samples counts only songs the curator approved. Codes the codebook hides are never listed.
-async function audioFacets(db, constraints = {}) {
+const metaFor = (key) => (key === acoustic.SAMPLES.key ? acoustic.SAMPLES : acoustic.DIMENSIONS.find((d) => d.key === key));
+
+// The (song_id, code) pairs of one audio dimension, over the live songs a constraint allows.
+function audioSql(key, constraint) {
+  const meta = metaFor(key);
+  const { joinSql, whereSql, params } = unpackConstraint(constraint);
+  const gate = key === acoustic.SAMPLES.key ? ' AND s.show_audio_samples IS TRUE' : '';
+  // `key` comes from the codebook's fixed list, never user input.
+  const sql = meta.multi
+    ? `SELECT DISTINCT s.id AS song_id, e.code AS code
+         FROM songs s${joinSql}
+         JOIN ${LATEST_AUDIO} acf ON acf.song_id = s.id
+         CROSS JOIN LATERAL unnest(acf.${key}) AS e(code)
+        WHERE ${LIVE}${gate}${whereSql}`
+    : `SELECT DISTINCT s.id AS song_id, acf.${key} AS code
+         FROM songs s${joinSql}
+         JOIN ${LATEST_AUDIO} acf ON acf.song_id = s.id
+        WHERE ${LIVE}${gate}${whereSql}`;
+  return { sql, params: [...params] };
+}
+
+// countsByKey: dimension key -> Map(code -> songs)
+function audioFacetsFrom(countsByKey) {
   const out = {};
   for (const key of acoustic.FILTER_KEYS) {
-    const meta = key === acoustic.SAMPLES.key ? acoustic.SAMPLES : acoustic.DIMENSIONS.find((d) => d.key === key);
-    const { joinSql, whereSql, params } = unpackConstraint(constraints[key]);
-    const gate = key === acoustic.SAMPLES.key ? ' AND s.show_audio_samples IS TRUE' : '';
-    // `key` comes from the codebook's fixed list, never user input.
-    const inner = meta.multi
-      ? `SELECT DISTINCT s.id AS song_id, e.code AS code
-           FROM songs s${joinSql}
-           JOIN ${LATEST_AUDIO} acf ON acf.song_id = s.id
-           CROSS JOIN LATERAL unnest(acf.${key}) AS e(code)
-          WHERE ${LIVE}${gate}${whereSql}`
-      : `SELECT DISTINCT s.id AS song_id, acf.${key} AS code
-           FROM songs s${joinSql}
-           JOIN ${LATEST_AUDIO} acf ON acf.song_id = s.id
-          WHERE ${LIVE}${gate}${whereSql}`;
-    const counts = await countByCode(db, inner, [...params]);
+    const meta = metaFor(key);
+    const counts = countsByKey[key];
     out[key] = {
       key,
       heading: meta.heading,
@@ -273,6 +282,15 @@ async function audioFacets(db, constraints = {}) {
     };
   }
   return out;
+}
+
+async function audioFacets(db, constraints = {}) {
+  const counts = {};
+  for (const key of acoustic.FILTER_KEYS) {
+    const { sql, params } = audioSql(key, constraints[key]);
+    counts[key] = await countByCode(db, sql, params);
+  }
+  return audioFacetsFrom(counts);
 }
 
 // Min/max BPM over live songs with audio: feeds the Tempo input placeholders.
@@ -301,5 +319,5 @@ async function coverage(db) {
 
 module.exports = {
   LATEST_AUDIO, audioColumnSql, MOOD_SUBQUERY, attachMood, SAMPLES_PENDING_SQL, BROKEN_VIDEO_SQL, parseSections, parseRange, cleanTimeline,
-  getSongAudio, getAdminAudio, loadSampleSources, audioFacets, tempoRange, coverage,
+  getSongAudio, getAdminAudio, loadSampleSources, audioFacets, audioSql, audioFacetsFrom, tempoRange, coverage,
 };

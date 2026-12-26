@@ -5,11 +5,9 @@ const artistFacts = require('../services/artistFacts');
 const genres_svc = require('../services/genres');
 const browse = require('../services/browseFilters');
 const { liveSearchParts } = require('../services/browseQuery');
-const codebook = require('../services/metadataCodebook');
-const acousticCodebook = require('../services/acousticCodebook');
 const audioAnalysis = require('../services/audioAnalysis');
 const platformLinks = require('../services/platformLinks');
-const { countryFacets } = require('../services/countryFacets');
+const facetIndex = require('../services/facetIndex');
 const { isCountryName } = require('../utils/countryNames');
 const { parseId, clampPaging } = require('../utils/params');
 const router = express.Router();
@@ -423,101 +421,7 @@ router.get('/filter-options', async (req, res) => {
 // Dynamic, cross-filtered facet counts (exclude-self). Same params as /search.
 router.get('/browse-facets', async (req, res) => {
   try {
-    const f = req.query;
-    const LIVE = `s.status = 'included' AND s.published = true`;
-    const whereSql = (bw) => 'WHERE ' + [LIVE, ...bw.where].join(' AND ');
-
-    const bwG = browse.buildWhere(f, { exclude: 'genre' });
-    const genreSql = `SELECT DISTINCT s.id, ${genres_svc.EFFECTIVE_GENRE_EXPR} AS effective_genre
-      FROM songs s${browse.joinSql({ ...bwG.joins, effectiveGenre: true })} ${whereSql(bwG)}`;
-
-    const bwL = browse.buildWhere(f, { exclude: 'length' });
-    const lengthSql = `SELECT
-        COUNT(DISTINCT s.id) FILTER (WHERE s.duration_ms >= 1 AND s.duration_ms < 120000)::int AS short,
-        COUNT(DISTINCT s.id) FILTER (WHERE s.duration_ms >= 120000 AND s.duration_ms < 240000)::int AS medium,
-        COUNT(DISTINCT s.id) FILTER (WHERE s.duration_ms >= 240000)::int AS long
-      FROM songs s${browse.joinSql(bwL.joins)} ${whereSql(bwL)}`;
-
-    const bwA = browse.buildWhere(f, { exclude: 'available' });
-    const availSql = `SELECT
-        COUNT(DISTINCT s.id) FILTER (WHERE s.spotify_id IS NOT NULL AND s.spotify_id <> '')::int AS on_spotify,
-        COUNT(DISTINCT s.id) FILTER (WHERE EXISTS (SELECT 1 FROM youtube_videos yv WHERE yv.song_id = s.id))::int AS has_youtube
-      FROM songs s${browse.joinSql(bwA.joins)} ${whereSql(bwA)}`;
-
-    const bwT = browse.buildWhere(f, { exclude: 'analysis_toggle' });
-    const toggleSql = `SELECT
-        COUNT(DISTINCT s.id) FILTER (WHERE ${analysis.hasAnalysisExists('s')})::int AS has_analysis,
-        COUNT(DISTINCT s.id) FILTER (WHERE ${analysis.hasCodesExists('s')})::int AS coded_count
-      FROM songs s${browse.joinSql(bwT.joins)} ${whereSql(bwT)}`;
-
-    const bwLang = browse.buildWhere(f, { exclude: 'language' });
-    const langSql = `SELECT lang AS value, COUNT(DISTINCT s.id)::int AS count
-      FROM songs s${browse.joinSql(bwLang.joins)} CROSS JOIN LATERAL unnest(s.language) AS lang
-      ${whereSql(bwLang)}
-      GROUP BY lang ORDER BY count DESC, value ASC`;
-
-    const bwC = browse.buildWhere(f, { exclude: 'country' });
-    const countryConstraint = { joinSql: browse.joinSql(bwC.joins), where: bwC.where, params: bwC.params };
-
-    const bwAn = browse.buildWhere(f, { exclude: 'analysis', startIndex: 1 });
-    const constraint = { joinSql: browse.joinSql(bwAn.joins), where: bwAn.where, params: bwAn.params };
-
-    // One exclude-self constraint per scalar component.
-    const scalarConstraints = {};
-    for (const c of codebook.COMPONENTS) {
-      const bwS = browse.buildWhere(f, { exclude: `scalar:${c.key}`, startIndex: 1 });
-      scalarConstraints[c.key] = {
-        joinSql: browse.joinSql(bwS.joins), where: bwS.where, params: bwS.params,
-      };
-    }
-
-    // One exclude-self constraint per audio dimension (and the samples filter).
-    const audioConstraints = {};
-    for (const key of acousticCodebook.FILTER_KEYS) {
-      const bwAu = browse.buildWhere(f, { exclude: `audio:${key}`, startIndex: 1 });
-      audioConstraints[key] = {
-        joinSql: browse.joinSql(bwAu.joins), where: bwAu.where, params: bwAu.params,
-      };
-    }
-
-    const yearSql = `SELECT MIN(EXTRACT(YEAR FROM release_date)) AS min_year, MAX(EXTRACT(YEAR FROM release_date)) AS max_year
-      FROM albums WHERE release_date IS NOT NULL
-        AND id IN (SELECT album_id FROM songs WHERE status = 'included' AND published = true AND album_id IS NOT NULL)`;
-
-    const [gR, lR, aR, tR, langR, facets, yR, scalar_facets, audio_facets, tempo_range, byCountry] =
-      await Promise.all([
-        pool.query(genreSql, bwG.params),
-        pool.query(lengthSql, bwL.params),
-        pool.query(availSql, bwA.params),
-        pool.query(toggleSql, bwT.params),
-        pool.query(langSql, bwLang.params),
-        analysis.facetTree(pool, constraint),
-        pool.query(yearSql),
-        analysis.scalarFacets(pool, scalarConstraints),
-        audioAnalysis.audioFacets(pool, audioConstraints),
-        audioAnalysis.tempoRange(pool),
-        countryFacets(pool, countryConstraint),
-      ]);
-
-    const lc = lR.rows[0] || {};
-    res.json({
-      genre_tree: genres_svc.buildGenreTree(gR.rows),
-      facets,
-      scalar_facets,
-      audio_facets,
-      tempo_range,
-      length_buckets: genres_svc.LENGTH_BUCKETS.map(b => ({ value: b.value, label: b.label, count: lc[b.value] || 0 })),
-      availability: {
-        on_spotify: aR.rows[0]?.on_spotify || 0,
-        has_youtube: aR.rows[0]?.has_youtube || 0,
-        has_analysis: tR.rows[0]?.has_analysis || 0,
-        coded_count: tR.rows[0]?.coded_count || 0,
-      },
-      languages: langR.rows,
-      countries: byCountry.countries,
-      no_country: byCountry.no_country,
-      year_range: yR.rows[0] || { min_year: null, max_year: null },
-    });
+    res.json(await facetIndex.browseFacets(pool, req.query));
   } catch (error) {
     console.error('Error in browse-facets:', error);
     res.status(500).json({ error: 'Failed to load browse facets' });
