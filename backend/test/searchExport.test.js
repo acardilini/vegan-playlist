@@ -1,4 +1,4 @@
-const { test, before, after } = require('node:test');
+const { test, before, after, mock } = require('node:test');
 const assert = require('node:assert');
 const pool = require('../database/db');
 const { createApp } = require('../app');
@@ -42,6 +42,9 @@ async function searchAll(query) {
 }
 
 before(async () => {
+  // /search logs every request. Under `node --test` that output shares the channel the runner reads results from,
+  // and this file then failed about half the time with "Unable to deserialize cloned data".
+  mock.method(console, 'log', () => {});
   await cleanup();
   const old = await mkAlbum('old album', '1980-05-01');
   const recent = await mkAlbum('recent album', '2010-05-01');
