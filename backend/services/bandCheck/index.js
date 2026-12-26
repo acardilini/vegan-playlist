@@ -159,6 +159,12 @@ async function readSource(adapter, artistId, source, value, { fresh, now, artist
   return catalogue;
 }
 
+// The Catalogue tab's last read of this source while it is still fresh; null otherwise.
+function cachedCatalogue(artistId, source, value, now = Date.now) {
+  const hit = cache.get(`${artistId}:${source}:${value}`);
+  return hit && now() - hit.at < CACHE_MS ? hit.catalogue : null;
+}
+
 // Internal: the merged + classified songs for a band (full internal shape, incl. Spotify `mapped` tracks).
 async function loadMerged(db, artist, { adapters, fresh, now }) {
   const identity = identityOf(artist);
@@ -349,5 +355,5 @@ async function addSelected(db, artistId, keys, { adapters, rejectKeys, lyrics } 
 
 module.exports = {
   SOURCES, defaultAdapters, listBands, identifyCandidates, bandcampPage, saveIdentity, loadArtist, identityOf,
-  checkBand, catalogueForLyrics, addSelected, _resetForTests,
+  checkBand, catalogueForLyrics, addSelected, cachedCatalogue, _resetForTests,
 };

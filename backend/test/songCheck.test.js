@@ -1,7 +1,16 @@
-const { test, after } = require('node:test');
+const { test, before, after } = require('node:test');
 const assert = require('node:assert');
+const express = require('express');
+
+// Test-only admin password, set before the router is required (never the real one).
+const PW = 'ZZZSCK-test-pw';
+process.env.ADMIN_PASSWORD = PW;
 const pool = require('../database/db');
+const adminRouter = require('../routes/admin');
 const artists = require('../services/artists');
+const bandCheck = require('../services/bandCheck');
+const { createBandcampAdapter } = require('../services/bandCheck/bandcamp');
+const songCheck = require('../services/bandCheck/songCheck');
 
 // Fixture sentinel for this file: ZZZSCK (artists, songs, albums).
 async function mkArtist(name, { bandcamp_url = null } = {}) {
@@ -23,7 +32,31 @@ async function clean() {
   await pool.query(`DELETE FROM artists WHERE name LIKE 'ZZZSCK%'`);
 }
 test('pre-clean leftovers from a crashed run', clean);
-after(async () => { await clean(); await pool.end(); });
+let server, base;
+before(async () => {
+  const app = express();
+  app.use(express.json());
+  app.use('/api/admin', adminRouter);
+  await new Promise((r) => { server = app.listen(0, '127.0.0.1', r); });
+  base = `http://127.0.0.1:${server.address().port}/api/admin`;
+});
+after(async () => { await clean(); await new Promise((r) => server.close(r)); await pool.end(); });
+
+// A fake Bandcamp site behind the real reader. releases: { '/album/x': [release name, [track titles]] }.
+const page = (body) => ({ ok: true, status: 200, text: async () => body });
+const ld = (obj) => `<html><script type="application/ld+json">${JSON.stringify(obj)}</script></html>`;
+const album = (name, tracks) => ld({ '@type': 'MusicAlbum', name, track: { itemListElement: tracks.map((t) => ({ item: { name: t } })) } });
+function site(origin, releases, music) {
+  const urls = [];
+  const map = { [origin + '/music']: page(music || Object.keys(releases).map((p) => `<a href="${p}">x</a>`).join('')) };
+  for (const [p, [name, tracks]] of Object.entries(releases)) map[origin + p] = page(album(name, tracks));
+  const adapter = createBandcampAdapter({
+    fetch: async (url) => { urls.push(url); return map[url] || { ok: false, status: 404, text: async () => '' }; },
+    sleep: async () => {},
+  });
+  return { adapter, urls };
+}
+const code = (c) => (e) => e.code === c;
 
 test('the artist read lists its published songs, oldest release first', async () => {
   const me = await mkArtist('ZZZSCK List');
@@ -40,4 +73,113 @@ test('the artist read lists its published songs, oldest release first', async ()
     { id: likeAnimals, title: 'ZZZSCK Like Animals', release: 'ZZZSCK Blood', year: 2019 },
     { id: loose, title: 'ZZZSCK Loose', release: null, year: null },
   ]);
+});
+
+const ORIGIN = 'https://zzzsck.bandcamp.com';
+
+test('each song says whether it is on the page, and whether on a release of the same name', async () => {
+  const me = await mkArtist('ZZZSCK Saved', { bandcamp_url: ORIGIN });
+  const noCure = await mkAlbum('ZZZSCK No Cure', '2017-05-01');
+  const blood = await mkAlbum('ZZZSCK Blood', '2019-03-01');
+  const transaction = await mkSong(me, 'ZZZSCK Transaction', { album: noCure });
+  const likeAnimals = await mkSong(me, 'ZZZSCK Like Animals', { album: blood });
+  const loose = await mkSong(me, 'ZZZSCK Gone Missing');
+  const { adapter } = site(ORIGIN, {
+    '/album/zzzsck-no-cure': ['ZZZSCK No Cure', ['ZZZSCK Transaction']],
+    '/album/zzzsck-other': ['ZZZSCK Other', ['ZZZSCK Like Animals']],
+  });
+  const r = await songCheck.checkSongs(pool, me, ORIGIN + '/music', { adapter });
+  assert.deepEqual(r.songs, [
+    { id: transaction, found: true, same_release: true },
+    { id: likeAnimals, found: true, same_release: false },
+    { id: loose, found: false, same_release: false },
+  ]);
+  assert.deepEqual([r.url, r.total, r.label_no_match, r.partial], [ORIGIN, 3, false, false]);
+});
+
+test('apostrophes and "(Remastered)" do not stop a title matching', async () => {
+  const me = await mkArtist('ZZZSCK Apostrophe', { bandcamp_url: ORIGIN });
+  await mkSong(me, 'ZZZSCK Don’t Stop (Remastered)');
+  const { adapter } = site(ORIGIN, { '/album/one': ['One', ['ZZZSCK Dont Stop']] });
+  assert.equal((await songCheck.checkSongs(pool, me, ORIGIN, { adapter })).songs[0].found, true);
+});
+
+test('a suggested page is read, album-named releases first, stopping once every song is found', async () => {
+  const me = await mkArtist('ZZZSCK Suggested');
+  const magma = await mkAlbum('ZZZSCK Magma', '2016-06-17');
+  await mkSong(me, 'ZZZSCK Silvera', { album: magma });
+  const { adapter, urls } = site(ORIGIN, {
+    '/album/first': ['First', ['Nothing']],
+    '/album/zzzsck-magma': ['ZZZSCK Magma', ['ZZZSCK Silvera']],
+  });
+  const r = await songCheck.checkSongs(pool, me, ORIGIN, { adapter, suggested: [ORIGIN] });
+  assert.deepEqual(r.songs.map((x) => [x.found, x.same_release]), [[true, true]]);
+  assert.deepEqual(urls, [ORIGIN + '/music', ORIGIN + '/album/zzzsck-magma']);
+});
+
+test('a label page with nothing credited to the artist says so', async () => {
+  const me = await mkArtist('ZZZSCK Label', { bandcamp_url: ORIGIN });
+  await mkSong(me, 'ZZZSCK Signed');
+  const item = (p, who) => `<li data-item-id="x"><a href="${p}">x</a><span class="artist-override">${who}</span></li>`;
+  const { adapter } = site(ORIGIN, {}, item('/album/one', 'Other One') + item('/album/two', 'Other Two'));
+  const r = await songCheck.checkSongs(pool, me, ORIGIN, { adapter });
+  assert.equal(r.label_no_match, true);
+  assert.equal(r.songs[0].found, false);
+});
+
+test('a catalogue read only in part says so when a song is missing, and not otherwise', async () => {
+  const many = Object.fromEntries(Array.from({ length: 41 }, (_, i) => ['/album/a' + i, ['A' + i, ['ZZZSCK T' + i]]]));
+  const missing = await mkArtist('ZZZSCK Big Missing', { bandcamp_url: ORIGIN });
+  await mkSong(missing, 'ZZZSCK Nowhere');
+  assert.equal((await songCheck.checkSongs(pool, missing, ORIGIN, { adapter: site(ORIGIN, many).adapter })).partial, true);
+  const found = await mkArtist('ZZZSCK Big Found', { bandcamp_url: ORIGIN });
+  await mkSong(found, 'ZZZSCK T0');
+  assert.equal((await songCheck.checkSongs(pool, found, ORIGIN, { adapter: site(ORIGIN, many).adapter })).partial, false);
+});
+
+test('only a saved or suggested page is read', async () => {
+  const me = await mkArtist('ZZZSCK Refused', { bandcamp_url: ORIGIN });
+  await mkSong(me, 'ZZZSCK Guarded');
+  const { adapter, urls } = site(ORIGIN, {});
+  for (const bad of ['https://zzzsck-other.bandcamp.com', 'https://example.com']) {
+    await assert.rejects(songCheck.checkSongs(pool, me, bad, { adapter, suggested: [ORIGIN] }), code('NOT_FOUND'), bad);
+  }
+  await assert.rejects(songCheck.checkSongs(pool, me, 42, { adapter }), code('BAD_INPUT'));
+  await assert.rejects(songCheck.checkSongs(pool, 999999999, ORIGIN, { adapter }), code('NOT_FOUND'));
+  assert.deepEqual(urls, []);
+});
+
+test('an artist with no published songs reads nothing', async () => {
+  const me = await mkArtist('ZZZSCK Empty', { bandcamp_url: ORIGIN });
+  await mkSong(me, 'ZZZSCK Pending Only', { status: 'pending' });
+  const { adapter, urls } = site(ORIGIN, {});
+  await assert.rejects(songCheck.checkSongs(pool, me, ORIGIN, { adapter }), code('BAD_INPUT'));
+  assert.deepEqual(urls, []);
+});
+
+test('the catalogue the Catalogue tab just read is used as it is', async () => {
+  const me = await mkArtist('ZZZSCK Cached', { bandcamp_url: ORIGIN });
+  await mkSong(me, 'ZZZSCK Held');
+  const { adapter, urls } = site(ORIGIN, { '/album/one': ['One', ['ZZZSCK Held']] });
+  await bandCheck.checkBand(pool, me, { adapters: { bandcamp: adapter } });
+  const before = urls.length;
+  assert.equal((await songCheck.checkSongs(pool, me, ORIGIN, { adapter })).songs[0].found, true);
+  assert.equal(urls.length, before);
+});
+
+test('a page that cannot be reached is a coded error with no address in it', async () => {
+  const me = await mkArtist('ZZZSCK Down', { bandcamp_url: ORIGIN });
+  await mkSong(me, 'ZZZSCK Unreachable');
+  const adapter = createBandcampAdapter({ fetch: async () => { throw new Error('ECONNRESET ' + ORIGIN); }, sleep: async () => {} });
+  await assert.rejects(songCheck.checkSongs(pool, me, ORIGIN, { adapter }), (e) => e.code === 'UPSTREAM' && !/bandcamp|http/.test(e.message));
+});
+
+test('the route needs the admin header and refuses an address the artist does not have', async () => {
+  const me = await mkArtist('ZZZSCK Route');
+  await mkSong(me, 'ZZZSCK Routed');
+  const post = (body, headers = { 'X-Admin-Password': PW }) => fetch(`${base}/artists/${me}/check-songs`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  assert.equal((await post({ url: ORIGIN }, {})).status, 401);
+  assert.equal((await post({ url: ORIGIN })).status, 404);
+  assert.equal((await post({})).status, 400);
 });

@@ -17,6 +17,7 @@ const { findDuplicateGroups, loadSongs } = require('../services/duplicates');
 const { getDismissedPairKeys, dismissGroup } = require('../services/duplicateDismissals');
 const spotifyPush = require('../services/spotifyPush');
 const bandCheck = require('../services/bandCheck');
+const songCheck = require('../services/bandCheck/songCheck');
 const artistsSvc = require('../services/artists');
 const artistFacts = require('../services/artistFacts');
 const artistEnrichment = require('../services/artistEnrichment');
@@ -1528,6 +1529,17 @@ router.post('/artists/:id/enrichment/accept-link', async (req, res) => {
     if (typeof row !== 'string' || typeof url !== 'string') return res.status(400).json({ error: 'BAD_INPUT', message: 'row and url must be text' });
     res.json(await artistEnrichment.acceptLink(pool, artistId(req), { row, url }));
   } catch (e) { artistError(res, e, 'accept the link'); }
+});
+// Does a saved or suggested Bandcamp page have the artist's published songs? Read-only. The suggestions are asked for
+// here because only this file may require the enrichment service.
+router.post('/artists/:id/check-songs', async (req, res) => {
+  try {
+    const { url } = req.body || {};
+    if (typeof url !== 'string') return res.status(400).json({ error: 'BAD_INPUT', message: 'url must be text' });
+    const id = artistId(req);
+    const review = await artistEnrichment.getReview(pool, id);
+    res.json(await songCheck.checkSongs(pool, id, url, { suggested: review.links.bandcamp.map((s) => s.url), adapter: bandAdapters.bandcamp }));
+  } catch (e) { bandCheckError(res, e, 'check the songs'); }
 });
 // Takes one staged Story value (bio, advocacy notes or stance) on the curator's click; the client names only the field.
 router.post('/artists/:id/enrichment/accept-story', async (req, res) => {
