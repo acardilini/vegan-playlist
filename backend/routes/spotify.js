@@ -204,7 +204,7 @@ router.get('/songs/:id', async (req, res) => {
         al.release_date,
         al.images as album_images,
         al.spotify_url as album_spotify_url,
-        ARRAY_AGG(DISTINCT jsonb_build_object(
+        ARRAY_AGG(jsonb_build_object(
           'id', a.id,
           'name', a.name,
           'spotify_id', a.spotify_id,
@@ -212,7 +212,7 @@ router.get('/songs/:id', async (req, res) => {
           'genres', a.genres,
           'popularity', a.popularity,
           'followers', a.followers
-        )) as artists,
+        ) ORDER BY sa.id) as artists,
         ${genres_svc.EFFECTIVE_GENRE_SUBQUERY} AS genre
       FROM songs s
       LEFT JOIN albums al ON s.album_id = al.id

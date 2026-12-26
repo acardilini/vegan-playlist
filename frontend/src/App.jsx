@@ -2,6 +2,7 @@ import './App.css'
 import './styles/components.css' // design system — must come after App.css to win the cascade
 import './styles/explore-words.css'
 import './styles/explore-world.css'
+import { useState } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, Navigate, useParams, useLocation } from 'react-router-dom';
 import NavigationMenu from './components/NavigationMenu';
 import BrandMark from './components/BrandMark';
@@ -10,8 +11,9 @@ import PlaylistStatus from './components/PlaylistStatus';
 import SuggestNudge from './components/SuggestNudge';
 import useRouteFocus from './components/useRouteFocus';
 import useDocumentTitle from './components/useDocumentTitle';
-import { pageName } from './utils/pageTitles';
+import { titles } from './utils/siteTitles';
 import HomePage from './pages/HomePage';
+import NotFoundPage from './pages/NotFoundPage';
 import SongDetailPage from './pages/SongDetailPage';
 import MyPlaylistPage from './pages/MyPlaylistPage';
 import AboutPage from './pages/AboutPage';
@@ -59,9 +61,13 @@ function OldStoryLink() {
 
 // Inside the router so it can read the location. The admin area draws its own <main>, so only public pages get this one.
 function AppShell() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   useRouteFocus();
-  useDocumentTitle(pageName(pathname));
+  // The server has already titled the first page; a song, artist or story keeps that title until it has loaded.
+  const [landed] = useState(pathname);
+  const [moved, setMoved] = useState(false);
+  if (!moved && pathname !== landed) setMoved(true);
+  useDocumentTitle(!moved && titles.isDynamic(pathname) ? null : titles.documentTitle(pathname, search));
   const isAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
   const routes = (
         <Routes>
@@ -118,6 +124,7 @@ function AppShell() {
             <Route path="song/:id" element={<Workbench />} />
             <Route path="artist/:id" element={<ArtistWorkbench />} />
           </Route>
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
   );
 

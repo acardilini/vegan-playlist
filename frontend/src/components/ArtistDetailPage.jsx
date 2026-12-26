@@ -3,6 +3,7 @@ import { groupReleases, factsLine, listenLinks, formatDuration, thumbnail } from
 import { listState } from '../utils/songListNav';
 import { useState, useEffect } from 'react';
 import useDocumentTitle from './useDocumentTitle';
+import { titles } from '../utils/siteTitles';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { spotifyService } from '../api/spotifyService';
 import SuggestCorrection from './SuggestCorrection';
@@ -30,7 +31,7 @@ function ArtistDetailPage() {
   const { artistId } = useParams();
   const navigate = useNavigate();
   const [artistData, setArtistData] = useState(null);
-  useDocumentTitle(artistData && artistData.artist ? artistData.artist.name : undefined);
+  useDocumentTitle(artistData && artistData.artist ? titles.artistTitle(artistData.artist.name) : null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 

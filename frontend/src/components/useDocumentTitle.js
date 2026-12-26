@@ -1,11 +1,10 @@
 import { useEffect } from 'react';
-import { fullTitle } from '../utils/pageTitles';
 
-// Sets the browser tab / screen-reader page title to "<name> - The Vegan Playlist". Pass nothing (a page still loading)
-// to leave the current title alone.
-export default function useDocumentTitle(name) {
+// Sets the browser tab / screen-reader page title. Pass the whole title (see utils/siteTitles.js), or null while a
+// page is still loading to leave the current one alone.
+export default function useDocumentTitle(title) {
   useEffect(() => {
-    if (name === undefined || name === null) return;
-    document.title = fullTitle(name);
-  }, [name]);
+    if (title === undefined || title === null) return;
+    document.title = title;
+  }, [title]);
 }

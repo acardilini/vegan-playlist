@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import LoadError from '../components/LoadError';
 import useDocumentTitle from '../components/useDocumentTitle';
+import { titles } from '../utils/siteTitles';
 import { Link, useParams } from 'react-router-dom';
 import Prose from '../components/explore/data/story/Prose';
 import OpeningPanel from '../components/explore/data/story/OpeningPanel';
@@ -57,7 +58,7 @@ function StoryPage() {
   const story = state.slug === slug ? state.story : null;
   const slots = useMemo(() => colourSlots(story ? story.blocks : []), [story]);
   const status = state.slug === slug ? state.status : 'loading';
-  useDocumentTitle(story && story.title ? story.title : undefined);
+  useDocumentTitle(story && story.title ? titles.storyTitle(story.title) : null);
 
   if (status === 'loading') return <p className="data-status" role="status">Loading the story&hellip;</p>;
   if (status !== 'ready') {

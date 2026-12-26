@@ -1,45 +1,67 @@
-// Every page needs its own title (WCAG 2.4.2): it is the first thing a screen reader says and what a browser tab shows.
-// Static routes get theirs here; pages that load a song, artist or story replace it once the name arrives.
+// Every page needs its own title (WCAG 2.4.2), and search engines read it: it has to match the one the server
+// sends. The wording is backend/data/page_words.json; backend/utils/pageWords.js holds the same rules, and
+// pageTitles.test.js keeps the two in step. Kept free of JSON imports so node can test it (see siteTitles.js).
 const SITE = 'The Vegan Playlist';
-
-const STATIC = new Map([
-  ['/', 'Home'],
-  ['/search', 'Browse songs'],
-  ['/artists', 'Artists'],
-  ['/my-playlist', 'My playlist'],
-  ['/suggest', 'Suggest a song or a correction'],
-  ['/about', 'About'],
-  ['/about/analysis', 'How the analysis works'],
-  ['/about/reference', 'Analysis reference'],
-  ['/explore', 'Explore'],
-  ['/explore/map', 'Explore: Song map'],
-  ['/explore/words', 'Explore: Words'],
-  ['/explore/world', 'Explore: World'],
-  ['/explore/stories', 'Explore: Stories'],
-  ['/explore/data', 'Explore: Data'],
-  ['/explore/data/over-time', 'Data: Over time'],
-  ['/explore/data/sound', 'Data: Sound'],
-  ['/explore/data/punchcard', 'Data: Punchcard'],
-  ['/explore/data/animals', 'Data: Animals and industries'],
-  ['/explore/data/voices', 'Data: Voices'],
-  ['/explore/data/themes', 'Data: Themes'],
-  ['/accessibility', 'Accessibility'],
-]);
-
-const DYNAMIC = [
-  [/^\/song\/[^/]+$/, 'Song'],
-  [/^\/artist\/[^/]+$/, 'Artist'],
-  [/^\/explore\/stories\/[^/]+$/, 'Story'],
-  [/^\/admin(\/|$)/, 'Admin'],
-];
-
-export function pageName(pathname) {
-  const path = String(pathname || '/').replace(/\/+$/, '') || '/';
-  if (STATIC.has(path)) return STATIC.get(path);
-  const hit = DYNAMIC.find(([re]) => re.test(path));
-  return hit ? hit[1] : null;
-}
 
 export function fullTitle(name) {
   return name ? `${name} - ${SITE}` : SITE;
+}
+
+const fill = (template, values) => template.replace(/\{(\w+)\}/g, (_, key) => String(values[key]));
+
+const RECORDS = [
+  [/^\/song\/[^/]+$/i, 'Song'],
+  [/^\/artist\/[^/]+$/i, 'Artist'],
+  [/^\/explore\/stories\/[^/]+$/i, 'Story'],
+];
+const OLD_STORY = /^\/explore\/data\/stories\/[^/]+$/;
+
+const trimmed = (pathname) => String(pathname || '/').replace(/\/+$/, '') || '/';
+
+export function createTitles(words, parentGenres) {
+  // A genre or subject page is an address whose query is exactly that one item.
+  function listPageOf(search) {
+    const entries = [...new URLSearchParams(search)];
+    if (entries.length !== 1) return null;
+    const [key, value] = entries[0];
+    if (key === 'parent_genres' && parentGenres.includes(value) && !words.genresWithoutPage.includes(value)) {
+      return { kind: 'genre', value };
+    }
+    if (key === 'targets' && Object.hasOwn(words.subjects, value)) return { kind: 'subject', value };
+    return null;
+  }
+
+  const listTitle = ({ kind, value }) => (kind === 'genre'
+    ? fill(words.genre.title, { genre: value })
+    : fill(words.subject.title, { subject: words.subjects[value] }));
+
+  const recordName = (path) => RECORDS.find(([pattern]) => pattern.test(path))?.[1] ?? null;
+
+  function documentTitle(pathname, search) {
+    const path = trimmed(pathname);
+    const lower = path.toLowerCase();
+    if (/^\/admin(\/|$)/.test(lower)) return fullTitle('Admin');
+    if (lower === '/') {
+      const page = listPageOf(search);
+      return page ? listTitle(page) : words.home.title;
+    }
+    if (Object.hasOwn(words.pages, lower)) return fullTitle(words.pages[lower].name);
+    if (words.redirects.includes(lower) || OLD_STORY.test(lower)) return SITE;
+    return fullTitle(recordName(path) ?? words.notFound);
+  }
+
+  function songTitle(title, artistNames = []) {
+    const artists = artistNames.filter(Boolean).join(', ');
+    return artists ? fill(words.song.title, { title, artists }) : fullTitle(title);
+  }
+
+  return {
+    documentTitle,
+    listPageOf,
+    songTitle,
+    artistTitle: (name) => fill(words.artist.title, { name }),
+    storyTitle: (title) => fullTitle(title),
+    // The page loads a record and sets its own title once it has it.
+    isDynamic: (pathname) => recordName(trimmed(pathname)) !== null,
+  };
 }

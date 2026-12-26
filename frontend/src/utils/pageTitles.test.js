@@ -1,31 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pageName, fullTitle } from './pageTitles.js';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { createTitles, fullTitle } from './pageTitles.js';
 
-test('static routes have their own title, with or without a trailing slash', () => {
-  assert.equal(pageName('/'), 'Home');
-  assert.equal(pageName('/about/reference'), 'Analysis reference');
-  assert.equal(pageName('/explore/data/over-time/'), 'Data: Over time');
-  assert.equal(pageName('/explore/world'), 'Explore: World');
-  assert.equal(pageName('/explore/map'), 'Explore: Song map');
+const server = createRequire(import.meta.url)('../../../backend/utils/pageWords.js');
+const read = (p) => JSON.parse(readFileSync(new URL(p, import.meta.url), 'utf8'));
+const app = createTitles(read('../../../backend/data/page_words.json'), Object.keys(read('../../../backend/data/genre_hierarchy.json')));
+
+test('the app and the server give every address the same title', () => {
+  for (const [p, q] of [['/', ''], ['/', '?parent_genres=punk'], ['/', '?targets=cows'], ['/', '?targets=cows&page=2'],
+    ['/', '?parent_genres=other'], ['/artists', ''], ['/Artists/', ''], ['/explore/data/sound', ''], ['/song/1', ''],
+    ['/artist/7', ''], ['/explore/stories/x', ''], ['/admin', ''], ['/admin/songs', ''], ['/playlists', ''], ['/nowhere', '']]) {
+    assert.equal(app.documentTitle(p, q), server.documentTitle(p, q), p + q);
+  }
+  assert.equal(app.songTitle('T', ['A', 'B']), server.songTitle('T', ['A', 'B']));
+  assert.equal(app.songTitle('T', []), server.songTitle('T', []));
+  assert.equal(app.artistTitle('A $& {name}'), server.artistTitle('A $& {name}'));
+  assert.equal(app.storyTitle('S'), server.storyTitle('S'));
 });
 
-test('My playlist has its title; the retired public playlist pages have none', () => {
-  assert.equal(pageName('/my-playlist'), 'My playlist');
-  assert.equal(pageName('/playlists'), null);
-  assert.equal(pageName('/playlist/3'), null);
-});
-
-test('routes with an id get a generic name until the page knows the real one', () => {
-  assert.equal(pageName('/song/12'), 'Song');
-  assert.equal(pageName('/artist/7'), 'Artist');
-  assert.equal(pageName('/explore/stories/who-gets-named'), 'Story');
-  assert.equal(pageName('/admin/songs'), 'Admin');
-});
-
-test('an unknown path has no name (the page decides, or the site title stays)', () => {
-  assert.equal(pageName('/nowhere'), null);
-  assert.equal(pageName('/constructor'), null);
+test('pages that load a record are dynamic, so their first title is left as the server sent it', () => {
+  for (const p of ['/song/12', '/artist/7/', '/explore/stories/x']) assert.equal(app.isDynamic(p), true, p);
+  for (const p of ['/', '/artists', '/explore/stories']) assert.equal(app.isDynamic(p), false, p);
 });
 
 test('fullTitle puts the page first and the site last', () => {
