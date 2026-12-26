@@ -3824,3 +3824,12 @@ a.data-landing-card:focus-visible { outline: 2px solid var(--accent-ember-60); o
 /* The shared "could not load" state of the Explore pages (components/LoadError.jsx): centred, one sentence, one button. */
 .load-error { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); min-height: 40vh; padding: var(--space-6) var(--space-4); text-align: center; color: var(--text-secondary); }
 .load-error p { margin: 0; max-width: 32rem; }
+
+/* The text version of a page the server sends for search engines; the app replaces it when it starts, so a visitor on a
+   slow connection may see it briefly. It sits outside <main>, hence its own padding. */
+.server-text { max-width: 44rem; margin: 0 auto; padding: var(--space-6) var(--space-4); color: var(--text-secondary); }
+.server-text h1, .server-text h2 { color: var(--text-primary); }
+.server-pre { white-space: pre-line; }
+
+/* pages/NotFoundPage.jsx */
+.not-found-page { text-align: center; padding: var(--space-6) var(--space-4); color: var(--text-secondary); }

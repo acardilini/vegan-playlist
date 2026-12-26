@@ -7,6 +7,8 @@
 // It starts the public-only app (no admin routes) on an ephemeral port, connected AS the restricted role,
 // and requests each public route with real ids. It prints one line per check and never prints a credential,
 // a connection error message or a response body.
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
 
@@ -40,7 +42,10 @@ async function expectDenied(name, sql) {
 }
 
 async function main() {
-  const app = createApp({ admin: false, suggestions: false });
+  // The page text is read from the database too, so serve the site's own page template as the hosted server does.
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'vp-smoke-'));
+  fs.copyFileSync(path.join(__dirname, '..', '..', 'frontend', 'index.html'), path.join(dist, 'index.html'));
+  const app = createApp({ admin: false, suggestions: false, staticDir: dist });
   const server = await new Promise((resolve) => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
   const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -109,6 +114,18 @@ async function main() {
     const first = Array.isArray(list) ? list[0] : (list.stories || [])[0];
     if (first && first.slug) await get(`/api/stories/${encodeURIComponent(first.slug)}`);
   }
+
+  // Pages for search engines. A read the role is not allowed would fall back to the plain page with 200, so the
+  // text itself is what proves it.
+  const pages = ['/', `/song/${songId}`, '/?targets=cows'];
+  if (artistRow) pages.push(`/artist/${artistRow.id}`);
+  for (const route of pages) {
+    const res = await get(route);
+    line(Boolean(res) && (await res.text()).includes('class="server-text"'), `${route} has its text`);
+  }
+  const sitemap = await get('/sitemap.xml');
+  line(Boolean(sitemap) && (await sitemap.text()).includes(`/song/${songId}</loc>`), 'the sitemap lists the song');
+  fs.rmSync(dist, { recursive: true, force: true });
 
   // The admin routes must not exist on the public app.
   const admin = await fetch(`${base}/api/admin/session`);
