@@ -1,5 +1,6 @@
 // YouTube candidate search for the workbench Video panel (sub-project D).
-// Official YouTube Data API v3. `fetch` is injectable so tests never touch the network.
+// Official YouTube Data API v3. `fetch` is injectable so tests never touch the network. Every YouTube request of the
+// site is made here, including the two behind the YouTube Music links.
 // SECURITY: the request URL contains the API key, so nothing here may log or rethrow a URL,
 // a fetch error's message, or its `.cause` — only the HTTP status and Google's `reason`.
 const API = 'https://www.googleapis.com/youtube/v3';
@@ -112,4 +113,33 @@ async function findCandidatesForSong(db, songId, opts = {}) {
   };
 }
 
-module.exports = { guessType, formatDuration, decodeEntities, searchVideos, findCandidatesForSong };
+// ---- official tracks, for the YouTube Music links (services/platformLinks.js) ----
+function needKey(apiKey) { if (!apiKey) throw coded('NOT_SET', 'no YouTube API key'); }
+
+// Title and channel name of each video, 50 ids a request (1 quota unit each). Ids YouTube does not return are absent.
+async function lookupVideos(ids, { fetchImpl = fetch, apiKey = process.env.YOUTUBE_API_KEY } = {}) {
+  needKey(apiKey);
+  const found = new Map();
+  for (let i = 0; i < ids.length; i += 50) {
+    const d = await callApi(fetchImpl, 'videos', { part: 'snippet', id: ids.slice(i, i + 50).join(','), key: apiKey });
+    for (const v of d.items || []) {
+      found.set(v.id, { title: decodeEntities(v.snippet?.title), channel: decodeEntities(v.snippet?.channelTitle) });
+    }
+  }
+  return found;
+}
+
+// Up to 10 videos in YouTube's Music category for a query (100 quota units, so about 99 a day).
+async function searchMusicVideos(query, { fetchImpl = fetch, apiKey = process.env.YOUTUBE_API_KEY } = {}) {
+  needKey(apiKey);
+  const s = await callApi(fetchImpl, 'search', {
+    part: 'snippet', type: 'video', videoCategoryId: '10', maxResults: '10', q: query, key: apiKey,
+  });
+  return (s.items || []).filter(i => i.id && i.id.videoId).map(i => ({
+    youtube_id: i.id.videoId,
+    title: decodeEntities(i.snippet?.title),
+    channel: decodeEntities(i.snippet?.channelTitle),
+  }));
+}
+
+module.exports = { guessType, formatDuration, decodeEntities, searchVideos, findCandidatesForSong, lookupVideos, searchMusicVideos };

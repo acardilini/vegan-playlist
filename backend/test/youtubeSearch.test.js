@@ -207,3 +207,51 @@ test('quota and a plain 5xx are still QUOTA / UPSTREAM (CONFIG must not swallow 
     await assert.rejects(() => yt.searchVideos('q', { fetchImpl: fakeFetch({ status: 503, search: { error: { errors: [{ reason: 'backendError' }] } } }), apiKey: KEY }), (e) => e.code === 'UPSTREAM');
   } finally { warn.mock.restore(); }
 });
+
+// ---- the two requests behind the YouTube Music links ----
+
+test('lookupVideos asks 50 at a time, decodes titles and leaves out ids YouTube does not return', async () => {
+  const ids = Array.from({ length: 120 }, (_, i) => `v${String(i).padStart(10, '0')}`);
+  const asked = [];
+  const fetchImpl = async (url) => {
+    const u = new URL(url);
+    asked.push(u);
+    const items = u.searchParams.get('id').split(',').filter((id) => id !== ids[3])
+      .map((id) => ({ id, snippet: { title: 'Don&#39;t', channelTitle: 'Guns &amp; Co - Topic' } }));
+    return { ok: true, status: 200, json: async () => ({ items }) };
+  };
+  const found = await yt.lookupVideos(ids, { fetchImpl, apiKey: KEY });
+  assert.deepEqual(asked.map((u) => u.searchParams.get('id').split(',').length), [50, 50, 20]);
+  assert.equal(asked[0].searchParams.get('part'), 'snippet');
+  assert.deepEqual(found.get(ids[0]), { title: "Don't", channel: 'Guns & Co - Topic' });
+  assert.equal(found.has(ids[3]), false);
+  assert.equal(found.size, 119);
+  assert.equal((await yt.lookupVideos([], { fetchImpl, apiKey: KEY })).size, 0);
+  assert.equal(asked.length, 3, 'nothing asked for an empty list');
+});
+
+test('searchMusicVideos searches music videos only', async () => {
+  const f = fakeFetch({ search: { items: [hit('aaaaaaaaaaa', 'Don&#39;t', 'A &amp; B - Topic'), { id: {} }] } });
+  const got = await yt.searchMusicVideos('a band don t', { fetchImpl: f, apiKey: KEY });
+  assert.deepEqual(got, [{ youtube_id: 'aaaaaaaaaaa', title: "Don't", channel: 'A & B - Topic' }]);
+  const u = new URL(f.calls[0]);
+  assert.deepEqual(['type', 'videoCategoryId', 'maxResults', 'q'].map((k) => u.searchParams.get(k)), ['video', '10', '10', 'a band don t']);
+  assert.equal(f.calls.length, 1);
+});
+
+test('both report a used-up allowance and a missing key, without the key in the message', async () => {
+  const warn = mock.method(console, 'warn', () => {});
+  try {
+    const asks = [(o) => yt.lookupVideos(['aaaaaaaaaaa'], o), (o) => yt.searchMusicVideos('q', o)];
+    for (const ask of asks) {
+      const body = { error: { message: `quota key=${KEY}`, errors: [{ reason: 'quotaExceeded' }] } };
+      const full = fakeFetch({ status: 403, search: body, videos: body });
+      await assert.rejects(() => ask({ fetchImpl: full, apiKey: KEY }),
+        (e) => e.code === 'QUOTA' && !String(e.message).includes(KEY));
+      const none = fakeFetch({});
+      await assert.rejects(() => ask({ fetchImpl: none, apiKey: '' }), { code: 'NOT_SET' });
+      assert.equal(none.calls.length, 0);
+    }
+    assert.ok(!JSON.stringify(warn.mock.calls).includes(KEY));
+  } finally { warn.mock.restore(); }
+});
