@@ -51,11 +51,11 @@ reading. A song can be a close match on one and nowhere near on the other.
 
 ## Where the rest of the information comes from
 
-A song's genre starts from Spotify's genre for the artist or are set by the curator. Album and release date come from Spotify.
+A song's genre starts from Spotify's genre for the artist or is set by the curator. Album and release date come from Spotify.
 
 Languages and the highlighted lyrics on a song page are entered by hand.
 
-Where spotify data is not available, the curator searches for the songs information and adds it manually. 
+Where spotify data is not available, the curator searches for the song's information and adds it manually. 
 
 ## Where AI is used
 
@@ -85,7 +85,7 @@ analysis ({{audioAnalysedPct}}). Some recordings could not be accessed, so those
 sound description yet.
 
 **The per-song coding is machine-generated and currently unchecked.** The codebooks were
-built and refined by hand, but I have note been through every song to confirm that the
+built and refined by hand, but I have not been through every song to confirm that the
 model applied them correctly. I have spot checked the coding. Human checking — and human coding — will follow.
 
 **The sound coding is machine-generated and unchecked**, like the lyric coding. The key
