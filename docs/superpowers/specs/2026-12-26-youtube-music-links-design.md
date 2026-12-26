@@ -1,6 +1,6 @@
 # YouTube Music links on song pages: design
 
-2026-12-26. Status: waiting for the curator's approval. A small change to the existing platform links (Deezer, Apple Music).
+2026-12-26. Status: approved by the curator 2026-12-26, with no daily limit on searches. A small change to the existing platform links (Deezer, Apple Music).
 
 ## Why
 
@@ -27,7 +27,7 @@ The request came from the analysis project's note, `docs/MAIN_PROJECT_YOUTUBE_MU
 
 | Approach | For | Against |
 | --- | --- | --- |
-| **A. Official YouTube API (chosen)** | Permitted use, already set up in the site, free. Tested: finds an official track among the stored videos of 853 of 1,344 live songs. | Searching is limited by a daily allowance, so the rest takes about a week. |
+| **A. Official YouTube API (chosen)** | Permitted use, already set up in the site, free. Tested: finds an official track among the stored videos of 853 of 1,344 live songs. | Searching is limited by a daily allowance, so the rest takes about five days. |
 | B. YouTube Music's private interface (the note's method) | No daily limit; its search found 68% of a sample. | Breaks YouTube's terms, undocumented, can stop without warning. |
 | C. Link every stored video to YouTube Music, unchecked | No lookups at all. | Many are lyric, live or fan uploads, which are not the official track and may not play there. |
 
@@ -51,9 +51,9 @@ The link is `https://music.youtube.com/watch?v=<video id>`.
    - A matching official track, taken in the song page's video order: saved as **confirmed**, so it appears on the song page.
    - An official-track video that fails check 2 or 3: saved as **proposed**, for the curator to judge. It may be a spelling difference, or the wrong video. Check links shows the video's title and the channel's artist.
 2. **Search, for songs with no YouTube Music link of any status.** Query: first artist and title, music videos only. A match is saved as **proposed**, never confirmed automatically.
-   - At most **70 searches in any 24 hours**, published songs first. That leaves about 29 **Find videos** searches a day.
+   - It searches until no songs are left or YouTube says the day's allowance is used up (about 99 searches), published songs first. **Find videos** then has nothing left until the allowance resets at midnight US Pacific time. The curator accepted this on 2026-12-26.
    - Each song is searched once, found or not. A search that fails (no connection, allowance used up) does not count.
-   - About 490 songs need searching, so the curator presses **Find links** once a day for about a week.
+   - About 490 songs need searching, so the curator presses **Find links** once a day for about five days. After that only new songs are searched.
 
 If no YouTube key is set, or the allowance is used up, the YouTube part stops with a short message and Deezer and Apple carry on.
 
@@ -67,6 +67,7 @@ If no YouTube key is set, or the allowance is used up, the YouTube part stops wi
 
 - **Song page:** Spotify, Apple Music, **YouTube Music**, Deezer, Tidal. Text labels, confirmed links only.
 - **Song workbench, Links panel:** a YouTube Music row, with Confirm and Reject for a proposed one and what YouTube called the track.
+- **Suggest:** a visitor can report a broken YouTube Music link, as for Apple Music and Deezer.
 - **Dashboard card:** counts YouTube Music; "Apple Music links to check" becomes "links to check"; **Confirm these** covers exact YouTube Music matches too (same strict rule as Apple).
 
 ## Technical constraints
@@ -74,16 +75,15 @@ If no YouTube key is set, or the allowance is used up, the YouTube part stops wi
 - Migration 037: allow `youtube_music` and the source `youtube_video` in `song_platform_links`; add `songs.youtube_music_searched_at`; add the trigger on `youtube_videos`.
 - All YouTube requests stay in `services/youtubeSearch.js`, the one file that handles the key. Nothing logs a request address or an error message.
 - Only public titles and artist names are sent to YouTube.
-- Tests use a stand-in for the network, fixtures marked `ZZZPLK`, and runs limited to fixture songs. They must not depend on how many real searches were made today.
+- Tests use a stand-in for the network, fixtures marked `ZZZPLK`, and runs limited to fixture songs.
 - Runs happen on the curator's computer. New links reach the live site with the next snapshot publish. The code can go live before that publish.
 
 ## Calls made here (check these)
 
 - YouTube was left out of **Listen on** on purpose when platform links were built. This adds YouTube Music; plain YouTube stays out, since the page already has the video.
-- The daily cap of 70 searches.
 - A removed video's link is deleted outright, not kept as rejected.
 - The place in the row: after Apple Music, as the note proposed.
 
 ## Left to the builder
 
-Function names and signatures, the wording of the card's progress line, and how tests stand in for the daily count.
+Function names and signatures, and the wording of the card's progress line.
