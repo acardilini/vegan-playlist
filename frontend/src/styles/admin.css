@@ -433,7 +433,13 @@ a.band-chip:hover { text-decoration: underline; }
 .adm-pill.is-todo { color: var(--accent-ember-60); border-color: var(--accent-ember-60); }
 .aw-identify .adm-list { margin-bottom: var(--space-2); }
 .aw-source { list-style: none; }
+.aw-source-state { flex: none; width: 6rem; }
+/* Three fixed columns (Open/Search or Accept, Clear or Skip, Change/Find/Add), so like buttons line up down the table. */
 .aw-source-actions { display: flex; flex: none; justify-content: flex-end; gap: var(--space-1); min-width: 13rem; }
+.aw-source .aw-source-actions { display: grid; grid-template-columns: 5.5rem 3.5rem 4.5rem; min-width: 0; justify-items: start; align-items: center; }
+.aw-act-first { grid-column: 1; grid-row: 1; }
+.aw-act-second { grid-column: 2; grid-row: 1; }
+.aw-act-third { grid-column: 3; grid-row: 1; }
 .aw-source-body { flex: 1 0 100%; display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) 0 var(--space-2) 6.9rem; font-size: 0.8rem; }
 .aw-label-note { flex: 1 0 100%; padding: 0 0 var(--space-1) 6.9rem; font-size: 0.8rem; color: var(--text-secondary); }
 .band-cand-text .aw-label-note { padding: 0; margin-top: 2px; }
@@ -455,7 +461,8 @@ a.band-chip:hover { text-decoration: underline; }
 .aw-tab.is-active { color: var(--text-primary); border-bottom-color: var(--accent-ember-60); }
 .aw-footer { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border-hairline); }
 .aw-source .aw-prop { flex-basis: calc(100% - 6.9rem); margin-left: 6.9rem; }
-@media (max-width: 600px) { .aw-source-body, .aw-match, .aw-source .adm-sub, .aw-source .aw-label-note { padding-left: 0; } .aw-source-actions { min-width: 0; margin-left: auto; } .aw-source .adm-col-name { min-width: 6.5rem; } .aw-source .aw-prop { flex-basis: 100%; margin-left: 0; } }
+.aw-source .aw-prop-text { flex: 1 1 12rem; }
+@media (max-width: 600px) { .aw-source-body, .aw-match, .aw-source .adm-sub, .aw-source .aw-label-note { padding-left: 0; } .aw-source-actions { margin-left: auto; } .aw-source-state { width: auto; } .aw-source .adm-col-name { min-width: 6.5rem; } .aw-source .aw-prop { flex-basis: 100%; margin-left: 0; } }
 
 /* Artist workbench: Basics section, members table */
 .aw-members .input { width: 100%; box-sizing: border-box; padding: 4px 8px; font-size: 0.8rem; border-radius: var(--radius-sm); }

@@ -78,14 +78,17 @@ function LinksTable({ artist, enr, save, initialOpen, onIdentitySaved, skipped, 
               <div className="adm-row adm-wrap">
                 <span className="adm-col-label">{row.label}</span>
                 <span className="adm-col-name"><Address row={row} /></span>
-                {row.key !== 'metalarchives' && !(row.key === 'wikipedia' && row.state === 'none') && (
-                  <span className={`adm-pill ${PILL[row.state][1]}`}>{PILL[row.state][0]}</span>
-                )}
+                {/* Always there, so the tags and buttons sit in the same columns on every row. */}
+                <span className="aw-source-state">
+                  {row.key !== 'metalarchives' && !(row.key === 'wikipedia' && row.state === 'none') && (
+                    <span className={`adm-pill ${PILL[row.state][1]}`}>{PILL[row.state][0]}</span>
+                  )}
+                </span>
                 <span className="aw-source-actions">
-                  <Outside className="btn btn-ghost btn-sm" href={link.url} aria-label={`${verb} ${row.label}`}>{verb} ↗</Outside>
-                  {row.saved && CLEARABLE.has(row.key) && <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => clear(row)}>Clear</button>}
+                  <Outside className="btn btn-ghost btn-sm aw-act-first" href={link.url} aria-label={`${verb} ${row.label}`}>{verb} ↗</Outside>
+                  {row.saved && CLEARABLE.has(row.key) && <button type="button" className="btn btn-ghost btn-sm aw-act-second" disabled={busy} onClick={() => clear(row)}>Clear</button>}
                   {FINDABLE.has(row.key) && (
-                    <button type="button" className="btn btn-ghost btn-sm" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : row.key)}>
+                    <button type="button" className="btn btn-ghost btn-sm aw-act-third" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : row.key)}>
                       {isOpen ? 'Close' : row.saved ? 'Change' : row.key === 'website' ? 'Add' : 'Find'}
                     </button>
                   )}
@@ -102,8 +105,10 @@ function LinksTable({ artist, enr, save, initialOpen, onIdentitySaved, skipped, 
                       Suggested: <Outside href={s.url}>{shortAddress(s.url)}</Outside>{' · '}{s.source}
                       {s.warnings.map((w) => <span key={w} className="enr-warn"> · {w}</span>)}
                     </span>
-                    <button type="button" className="aw-accept" disabled={enr.busy} onClick={() => enr.acceptLink(row.key, s.url)}>{s.replaces ? 'Replace' : 'Accept'}</button>
-                    <button type="button" className="aw-skip" onClick={() => onSkip(suggestionKey(row.key, s.url))}>Skip</button>
+                    <span className="aw-source-actions">
+                      <button type="button" className="aw-accept aw-act-first" disabled={enr.busy} onClick={() => enr.acceptLink(row.key, s.url)}>{s.replaces ? 'Replace' : 'Accept'}</button>
+                      <button type="button" className="aw-skip aw-act-second" onClick={() => onSkip(suggestionKey(row.key, s.url))}>Skip</button>
+                    </span>
                   </div>
                 ))}
                 {isOpen && (
