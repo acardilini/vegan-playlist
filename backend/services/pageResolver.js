@@ -12,24 +12,44 @@ const ok = (meta) => ({ status: 200, meta });
 const notFound = () => ({ status: 404, meta: { title: withSite(words.notFound), noindex: true } });
 const countOfSongs = (n) => (n === 1 ? '1 song' : `${n} songs`);
 
-function createPageResolver({ db, origin, timeoutMs = 2000, ttlMs = HOUR, now = Date.now, data = require('./pageData') }) {
-  let index = null; // { until, value }
-  let reading = null;
+// `work`, or an error after `ms`.
+function within(work, ms) {
+  let timer;
+  const tooSlow = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(Object.assign(new Error('timeout'), { code: 'PAGE_TIMEOUT' })), ms);
+  });
+  return Promise.race([work, tooSlow]).finally(() => clearTimeout(timer));
+}
 
-  // Read once and shared; the last good copy is kept when a refresh fails.
-  function listIndex() {
-    if (index && now() < index.until) return Promise.resolve(index.value);
-    reading ??= data.listIndex(db)
-      .then((value) => { index = { until: now() + ttlMs, value }; return value; })
+// Something read from the database and kept for a while. Once there is a copy nobody waits for it again: an old copy
+// is handed out while a new one is read behind it, and stays if that read fails or never ends.
+function kept(read, what, ttlMs, now) {
+  let copy = null; // { until, value }
+  let reading = null;
+  const refresh = () => {
+    reading ??= (async () => read())()
+      .then((value) => { copy = { until: now() + ttlMs, value }; return value; })
       .catch((err) => {
-        if (!index) throw err;
-        console.error('Page list not refreshed:', err.code || 'error');
-        index = { until: now() + RETRY, value: index.value };
-        return index.value;
+        console.error(`${what} not read:`, err.code || 'error');
+        if (copy) copy = { until: now() + RETRY, value: copy.value };
+        throw err;
       })
       .finally(() => { reading = null; });
     return reading;
-  }
+  };
+  return () => {
+    if (!copy) return refresh();
+    if (now() >= copy.until) refresh().catch(() => {}); // already logged
+    return Promise.resolve(copy.value);
+  };
+}
+
+function createPageResolver({ db, origin, timeoutMs = 2000, ttlMs = HOUR, now = Date.now, data = require('./pageData') }) {
+  const listIndex = kept(() => data.listIndex(db), 'Page list', ttlMs, now);
+
+  // On a song page the list only decides which links to offer, so the song never waits long for it, or goes without
+  // its own title and text for lack of it.
+  const songLinks = () => within(listIndex(), timeoutMs / 4).catch(() => ({ genres: [], subjects: [] }));
 
   async function home(search) {
     const found = await listIndex();
@@ -65,7 +85,7 @@ function createPageResolver({ db, origin, timeoutMs = 2000, ttlMs = HOUR, now = 
   async function song(rawId) {
     const found = await data.songData(db, rawId);
     if (!found) return notFound();
-    const pages = await listIndex();
+    const pages = await songLinks();
     const names = found.artists.map((a) => a.name);
     const url = `${origin}/song/${found.id}`;
     const template = found.genre ? words.song.description : words.song.noGenre;
@@ -134,42 +154,21 @@ function createPageResolver({ db, origin, timeoutMs = 2000, ttlMs = HOUR, now = 
   }
 
   async function resolve(pathname, search) {
-    let timer;
-    const tooSlow = new Promise((_, reject) => {
-      timer = setTimeout(() => reject(Object.assign(new Error('timeout'), { code: 'PAGE_TIMEOUT' })), timeoutMs);
-    });
     try {
-      return await Promise.race([build(pathname, search), tooSlow]);
+      return await within(build(pathname, search), timeoutMs);
     } catch (err) {
       console.error('Page text unavailable:', err.code || 'error');
       return null;
-    } finally {
-      clearTimeout(timer);
     }
   }
 
-  let map = null; // { until, xml }
-  let mapping = null;
-
-  // Every address worth listing, as XML; null when there has never been a good copy.
-  function sitemap() {
-    if (map && now() < map.until) return Promise.resolve(map.xml);
-    mapping ??= data.sitemapPaths(db)
-      .then((paths) => {
-        const urls = paths.map((p) => `<url><loc>${html.esc(origin + p)}</loc></url>`).join('\n');
-        const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
-        map = { until: now() + ttlMs, xml };
-        return xml;
-      })
-      .catch((err) => {
-        console.error('Sitemap not built:', err.code || 'error');
-        if (!map) return null;
-        map = { until: now() + RETRY, xml: map.xml };
-        return map.xml;
-      })
-      .finally(() => { mapping = null; });
-    return mapping;
+  // Every address worth listing, as XML.
+  async function writeSitemap() {
+    const urls = (await data.sitemapPaths(db)).map((p) => `<url><loc>${html.esc(origin + p)}</loc></url>`).join('\n');
+    return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
   }
+  const keptSitemap = kept(writeSitemap, 'Sitemap', ttlMs, now);
+  const sitemap = () => keptSitemap().catch(() => null); // null: there has never been a good copy
 
   const robots = () => `User-agent: *\nDisallow:\n\nSitemap: ${origin}/sitemap.xml\n`;
 

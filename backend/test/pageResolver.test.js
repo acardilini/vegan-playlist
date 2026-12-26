@@ -97,3 +97,31 @@ test('the genre and subject list is read once an hour, and an old copy outlives 
   await go(r, '/');
   assert.equal(reads, 3);
 });
+
+const soon = (work) => Promise.race([work, new Promise((resolve) => setTimeout(() => resolve('still waiting'), 500))]);
+const never = () => new Promise(() => {});
+
+test('once there is a copy of the list, no page waits for a new one', async () => {
+  let clock = 0; let stuck = false;
+  const r = make({ listIndex: () => (stuck ? never() : fake.listIndex()) }, { now: () => clock, timeoutMs: 200 });
+  await go(r, '/');
+  clock = 3600001; stuck = true;
+  assert.ok((await go(r, '/'))?.meta.body.includes('/?parent_genres=punk'), 'home');
+  assert.ok((await go(r, '/song/1'))?.meta.body.includes('More punk songs'), 'song');
+});
+
+test('a song page does not depend on the list of genre and subject pages', async () => {
+  for (const listIndex of [async () => { throw new Error('down'); }, never]) {
+    const found = await go(make({ listIndex }, { timeoutMs: 200 }), '/song/1');
+    assert.equal(found?.meta.title, 'S - A - The Vegan Playlist');
+    assert.ok(!found.meta.body.includes('More punk songs'));
+  }
+});
+
+test('an old sitemap is handed out while a new one is built', async () => {
+  let clock = 0; let stuck = false;
+  const r = make({ sitemapPaths: () => (stuck ? never() : Promise.resolve(['/about'])) }, { now: () => clock });
+  const first = await r.sitemap();
+  clock = 3600001; stuck = true;
+  assert.equal(await soon(r.sitemap()), first);
+});
