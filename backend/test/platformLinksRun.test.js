@@ -48,7 +48,7 @@ test('a Deezer hit is saved confirmed from the ISRC, an Apple hit proposed with 
   const f = fake();
   const run = await finish([s], f);
   assert.equal(run.state, 'done');
-  assert.deepEqual(run.found, { deezer: 1, apple_proposed: 1 });
+  assert.deepEqual(run.found, { deezer: 1, apple_proposed: 1, youtube_confirmed: 0, youtube_proposed: 0 });
   const r = await rows(s);
   assert.deepEqual(r.map((x) => [x.platform, x.status, x.source]), [['apple_music', 'proposed', 'search'], ['deezer', 'confirmed', 'isrc']]);
   assert.equal(r[0].match_title, 'ZZZPLK one (Apple)');
@@ -130,15 +130,158 @@ test('publicLinks serves confirmed rows only, in a fixed order; linksForSong sho
   await pool.query(`INSERT INTO song_platform_links (song_id, platform, url, status, source) VALUES
     ($1,'deezer','https://www.deezer.com/track/9','confirmed','isrc'),
     ($1,'tidal','https://tidal.com/track/9','confirmed','search'),
-    ($1,'apple_music','https://music.apple.com/x/9','proposed','search')`, [s]);
+    ($1,'apple_music','https://music.apple.com/x/9','proposed','search'),
+    ($1,'youtube_music','https://music.youtube.com/watch?v=zzzplkorder','proposed','search')`, [s]);
   assert.deepEqual(await pl.publicLinks(pool, s), [{ platform: 'deezer', url: 'https://www.deezer.com/track/9' }, { platform: 'tidal', url: 'https://tidal.com/track/9' }]);
+  await pl.reviewLink(pool, s, 'youtube_music', { action: 'confirm' });
   await pool.query(`UPDATE song_platform_links SET status='confirmed' WHERE song_id=$1 AND platform='apple_music'`, [s]);
-  assert.deepEqual((await pl.publicLinks(pool, s)).map((x) => x.platform), ['apple_music', 'deezer', 'tidal']);
-  assert.equal((await pl.linksForSong(pool, s)).length, 3);
+  assert.deepEqual((await pl.publicLinks(pool, s)).map((x) => x.platform), ['apple_music', 'youtube_music', 'deezer', 'tidal']);
+  assert.equal((await pl.linksForSong(pool, s)).length, 4);
 });
 
 test('counts reports the proposed links and the confirmed ones per platform', async () => {
   const c = await pl.counts(pool);
   assert.ok(Number.isInteger(c.proposed));
-  assert.deepEqual(Object.keys(c.confirmed).sort(), ['apple_music', 'deezer', 'tidal']);
+  assert.deepEqual(Object.keys(c.confirmed).sort(), ['apple_music', 'deezer', 'tidal', 'youtube_music']);
+});
+
+// ---- YouTube Music ----
+const MU = (v) => `https://music.youtube.com/watch?v=${v}`;
+const vid = () => `zzzplk${String(n++).padStart(5, '0')}`; // 11 characters, like a YouTube id
+const topic = (artist = 'ZZZPLK Band') => `${artist} - Topic`;
+const addVideo = async (song, youtubeId, primary = false) => (await pool.query(
+  'INSERT INTO youtube_videos (song_id, youtube_id, is_primary) VALUES ($1,$2,$3) RETURNING id', [song, youtubeId, primary])).rows[0].id;
+const yt = async (id) => (await rows(id)).find((r) => r.platform === 'youtube_music');
+const searchedAt = async (id) => (await pool.query('SELECT youtube_music_searched_at AS at FROM songs WHERE id=$1', [id])).rows[0].at;
+const fail = (code) => Object.assign(new Error('youtube'), { code });
+function fakeYt({ videos = {}, results = () => [], error = null } = {}) {
+  const f = fake();
+  f.calls.videos = 0; f.calls.queries = [];
+  f.youtubeVideos = async (ids) => { f.calls.videos++; if (error) throw error; return new Map(ids.filter((i) => videos[i]).map((i) => [i, videos[i]])); };
+  f.youtubeSearch = async (q) => { f.calls.queries.push(q); if (error) throw error; return results(q); };
+  return f;
+}
+
+test('officialMatch: a Topic channel, a credited artist and the same title', () => {
+  const song = { title: 'Meat Is Murder (Remastered)', artists: ['FA!R', 'The Guests'] };
+  assert.ok(pl.officialMatch({ title: 'Meat Is Murder', channel: 'Guests - Topic' }, song), 'the second artist counts');
+  assert.ok(!pl.officialMatch({ title: 'Meat Is Murder', channel: 'Guests' }, song));
+  assert.ok(!pl.officialMatch({ title: 'Meat Is Murder', channel: 'Other - Topic' }, song));
+  assert.ok(!pl.officialMatch({ title: 'Meat Is Killing', channel: 'Guests - Topic' }, song));
+  assert.ok(!pl.officialMatch({ title: '()', channel: 'X - Topic' }, { title: '()', artists: ['X'] }), 'an empty title never matches');
+  assert.ok(!pl.officialMatch({ title: 'Song', channel: '!!! - Topic' }, { title: 'Song', artists: ['???'] }), 'an empty artist never matches');
+  assert.ok(!pl.officialMatch({ title: 'Война', channel: 'Кино - Topic' }, { title: 'Война', artists: ['Алиса'] }));
+  assert.equal(pl.topicArtist('Guests - Topic'), 'Guests');
+  assert.equal(pl.topicArtist('Guests'), null);
+  assert.equal(pl.topicArtist(undefined), null);
+});
+
+test('a stored official track is saved confirmed, taking the second video when the first is not official', async () => {
+  const s = await mkSong('ZZZPLK yt stored');
+  const [first, second] = [vid(), vid()];
+  await addVideo(s, first, true);
+  await addVideo(s, second);
+  const f = fakeYt({ videos: { [first]: { title: 'ZZZPLK yt stored', channel: 'A Fan' }, [second]: { title: 'ZZZPLK yt stored', channel: topic() } } });
+  const run = await finish([s], f);
+  assert.deepEqual(await yt(s), { platform: 'youtube_music', url: MU(second), status: 'confirmed', source: 'youtube_video', match_title: 'ZZZPLK yt stored', match_artist: 'ZZZPLK Band' });
+  assert.equal(run.found.youtube_confirmed, 1);
+  assert.equal(run.youtube, null);
+  assert.deepEqual(f.calls.queries, []);
+});
+
+test('an official track under another name is only proposed', async () => {
+  const s = await mkSong('ZZZPLK yt doubtful');
+  const v = vid();
+  await addVideo(s, v, true);
+  const run = await finish([s], fakeYt({ videos: { [v]: { title: 'Hook Line', channel: 'Someone Else - Topic' } } }));
+  const row = await yt(s);
+  assert.deepEqual([row.url, row.status, row.source, row.match_title, row.match_artist], [MU(v), 'proposed', 'youtube_video', 'Hook Line', 'Someone Else']);
+  assert.equal(run.found.youtube_proposed, 1);
+});
+
+test('search proposes a match once, and a miss is not searched again', async () => {
+  const hit = await mkSong('ZZZPLK yt hit');
+  const miss = await mkSong('ZZZPLK yt miss');
+  const v = vid();
+  const results = (q) => (q.includes('yt hit')
+    ? [{ youtube_id: vid(), title: 'ZZZPLK yt hit', channel: 'A Fan' }, { youtube_id: v, title: 'ZZZPLK yt hit', channel: topic() }]
+    : [{ youtube_id: vid(), title: 'ZZZPLK yt miss', channel: 'A Fan' }]);
+  const f = fakeYt({ results });
+  const run = await finish([hit, miss], f);
+  assert.deepEqual(f.calls.queries, ['ZZZPLK Band ZZZPLK yt hit', 'ZZZPLK Band ZZZPLK yt miss']);
+  const row = await yt(hit);
+  assert.deepEqual([row.url, row.status, row.source], [MU(v), 'proposed', 'search']);
+  assert.equal(await yt(miss), undefined);
+  assert.ok((await searchedAt(hit)) && (await searchedAt(miss)));
+  assert.equal(run.found.youtube_proposed, 1);
+  const again = fakeYt({ results });
+  await finish([hit, miss], again);
+  assert.deepEqual(again.calls.queries, []);
+});
+
+test('a song with no Spotify id is looked at', async () => {
+  const s = (await pool.query(`INSERT INTO songs (title, status, published, data_source) VALUES ('ZZZPLK yt nospotify','included',false,'manual') RETURNING id`)).rows[0].id;
+  await pool.query('INSERT INTO song_artists (song_id, artist_id) VALUES ($1,$2)', [s, ARTIST]);
+  const f = fakeYt({ results: () => [{ youtube_id: vid(), title: 'ZZZPLK yt nospotify', channel: topic() }] });
+  await finish([s], f);
+  assert.equal((await yt(s)).status, 'proposed');
+  assert.equal(f.calls.spotify, 0);
+});
+
+test('a used-up allowance stops YouTube without marking songs, and Deezer and Apple still run', async () => {
+  const a = await mkSong('ZZZPLK yt quota a');
+  const b = await mkSong('ZZZPLK yt quota b');
+  const f = fakeYt({ error: fail('QUOTA') });
+  const run = await finish([a, b], f);
+  assert.equal(run.state, 'done');
+  assert.equal(run.youtube, 'quota');
+  assert.equal(f.calls.queries.length, 1, 'it stops at the first refusal');
+  assert.equal(await searchedAt(a), null);
+  assert.equal(await searchedAt(b), null);
+  assert.deepEqual((await rows(a)).map((r) => r.platform), ['apple_music', 'deezer']);
+
+  const noKey = await mkSong('ZZZPLK yt nokey');
+  assert.equal((await finish([noKey], fakeYt({ error: fail('NOT_SET') }))).youtube, 'not_set');
+});
+
+test('three network failures in a row end the YouTube part', async () => {
+  const ids = [];
+  for (const k of ['a', 'b', 'c', 'd']) ids.push(await mkSong(`ZZZPLK yt down ${k}`));
+  const f = fakeYt({ error: fail('UPSTREAM') });
+  const run = await finish(ids, f);
+  assert.equal(f.calls.queries.length, 3);
+  assert.equal(run.youtube, 'error');
+  assert.equal(await searchedAt(ids[0]), null);
+  assert.equal((await rows(ids[3])).length, 2, 'Deezer and Apple still ran');
+});
+
+test('the curator video replaces a waiting or rejected suggestion, never the rejected video or a confirmed link', async () => {
+  const setUp = async (title, status, sameVideo) => {
+    const s = await mkSong(title);
+    const mine = vid();
+    await addVideo(s, mine, true);
+    const old = MU(sameVideo ? mine : vid());
+    await pool.query(`INSERT INTO song_platform_links (song_id, platform, url, status, source) VALUES ($1,'youtube_music',$2,$3,'search')`, [s, old, status]);
+    return { s, mine, old, title };
+  };
+  const cases = [await setUp('ZZZPLK yt over proposed', 'proposed', false), await setUp('ZZZPLK yt over rejected', 'rejected', false),
+    await setUp('ZZZPLK yt same rejected', 'rejected', true), await setUp('ZZZPLK yt over confirmed', 'confirmed', false)];
+  const videos = Object.fromEntries(cases.map((c) => [c.mine, { title: c.title, channel: topic() }]));
+  await finish(cases.map((c) => c.s), fakeYt({ videos }));
+  const got = await Promise.all(cases.map(async (c) => { const r = await yt(c.s); return [r.status, r.url === MU(c.mine) ? 'mine' : 'old']; }));
+  assert.deepEqual(got, [['confirmed', 'mine'], ['confirmed', 'mine'], ['rejected', 'mine'], ['confirmed', 'old']]);
+});
+
+test('after the video is replaced, the next run links the new one', async () => {
+  const s = await mkSong('ZZZPLK yt replaced');
+  const [wrong, right] = [vid(), vid()];
+  const videos = { [wrong]: { title: 'ZZZPLK yt replaced', channel: topic() }, [right]: { title: 'ZZZPLK yt replaced', channel: topic() } };
+  const row = await addVideo(s, wrong, true);
+  await finish([s], fakeYt({ videos }));
+  assert.equal((await yt(s)).url, MU(wrong));
+  await pool.query('DELETE FROM youtube_videos WHERE id=$1', [row]);
+  assert.equal(await yt(s), undefined);
+  await addVideo(s, right, true);
+  await finish([s], fakeYt({ videos }));
+  assert.equal((await yt(s)).url, MU(right));
 });

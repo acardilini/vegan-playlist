@@ -27,6 +27,9 @@ const link = (id, status, matchTitle, matchArtist, platform = 'apple_music') => 
   `INSERT INTO song_platform_links (song_id, platform, url, status, source, match_title, match_artist)
    VALUES ($1,$2,$3,$4,'search',$5,$6)`, [id, platform, `https://example.test/${platform}/${id}/${n++}`, status, matchTitle, matchArtist]);
 const status = async (id) => (await pool.query(`SELECT status FROM song_platform_links WHERE song_id=$1`, [id])).rows[0].status;
+// Waiting links of the fixtures only: other test files add and remove their own while this one runs.
+const waiting = async () => (await pool.query(`SELECT COUNT(*)::int AS n FROM song_platform_links l JOIN songs s ON s.id = l.song_id
+  WHERE s.title LIKE 'ZZZPLX%' AND l.status = 'proposed'`)).rows[0].n;
 // Songs are found by their fixture artist as well as by title: one fixture is titled '(((' on purpose, and a title-only
 // clean-up left a live, artist-less song behind on every run. Songs go first, while the artist link still finds them.
 async function clean() {
@@ -66,6 +69,7 @@ test('an exact title and first-artist match is confirmed; a different artist sta
   await link(pend, 'proposed', 'ZZZPLX Pending Song', 'ZZZPLX Pend Band');
 
   const before = await platformLinks.counts(pool, ONLY);
+  const waitingBefore = await waiting();
   const res = await platformLinks.confirmExact(pool, ONLY);
   assert.ok(res.confirmed >= 3);
   assert.strictEqual(await status(exact), 'confirmed');
@@ -79,7 +83,7 @@ test('an exact title and first-artist match is confirmed; a different artist sta
   assert.strictEqual(await status(pend), 'proposed');
   assert.ok(res.left >= 1);
   assert.strictEqual(before.exactProposed, res.confirmed);
-  assert.strictEqual((await platformLinks.counts(pool, ONLY)).proposed, before.proposed - res.confirmed);
+  assert.strictEqual(await waiting(), waitingBefore - res.confirmed);
 });
 
 test('a title that folds to nothing never matches', async () => {
@@ -97,7 +101,21 @@ test('running it twice confirms nothing the second time', async () => {
   assert.strictEqual((await platformLinks.counts(pool, ONLY)).exactProposed, 0);
 });
 
-test('only an Apple Music link can be confirmed in bulk', async () => {
+test('an exact YouTube Music match is confirmed too, one platform at a time', async () => {
+  const exact = await mkSong('ZZZPLX Tube Song', 'ZZZPLX Tube Band');
+  await link(exact, 'proposed', 'zzzplx tube SONG', 'ZZZPLX Tube Band', 'youtube_music');
+  const mixed = await mkSong('ZZZPLX Tube Mixed', 'ZZZPLX Tube Band');
+  await link(mixed, 'proposed', 'ZZZPLX Tube Mixed', 'ZZZPLX Tube Band');
+  await link(mixed, 'proposed', 'ZZZPLX Tube Mixed (Live)', 'ZZZPLX Tube Band', 'youtube_music');
+  const before = await platformLinks.counts(pool, ONLY);
+  const res = await platformLinks.confirmExact(pool, ONLY);
+  assert.strictEqual(res.confirmed, before.exactProposed);
+  const of = async (id) => (await pool.query('SELECT platform, status FROM song_platform_links WHERE song_id=$1 ORDER BY platform', [id])).rows.map((r) => `${r.platform}:${r.status}`);
+  assert.deepStrictEqual(await of(exact), ['youtube_music:confirmed']);
+  assert.deepStrictEqual(await of(mixed), ['apple_music:confirmed', 'youtube_music:proposed']);
+});
+
+test('a Deezer or Tidal link is never confirmed in bulk', async () => {
   const id = await mkSong('ZZZPLX Deezer', 'ZZZPLX Deezer Band');
   await link(id, 'proposed', 'ZZZPLX Deezer', 'ZZZPLX Deezer Band', 'deezer');
   await platformLinks.confirmExact(pool, ONLY);
