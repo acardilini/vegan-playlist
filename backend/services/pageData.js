@@ -42,6 +42,8 @@ async function songData(db, id) {
     parentGenre: getParentGenre(song.genre),
     album: song.album || null,
     summary: found?.summary || null,
+    sound: found?.audio?.summary || null,
+    themes: (found?.themes || []).map(({ label }) => label), // the names only: the evidence is a lyric quote
     // Only what can be a subject page (animals, industries, the environment, speciesism): not the
     // attitudes and groups of people the analysis also codes.
     subjects: (found?.targets || []).filter(({ code }) => Object.hasOwn(words.subjects, code))
@@ -64,9 +66,13 @@ function factsLine(facts, total) {
 async function artistData(db, id) {
   const artistId = recordId(id);
   if (artistId === null) return null;
+  // The summary is the song page's "In short": the curator's wording, else the AI's, and only where the analysis shows.
   const songs = (await db.query(
-    `SELECT s.id, s.title, ${YEAR} AS year
+    `SELECT s.id, s.title, ${YEAR} AS year,
+            CASE WHEN la.song_id IS NULL THEN NULL ELSE COALESCE(ss.text, la.lyric_summary) END AS summary
      FROM song_artists sa JOIN songs s ON s.id = sa.song_id LEFT JOIN albums al ON al.id = s.album_id
+     LEFT JOIN ${analysis.LATEST_ANALYSIS} la ON la.song_id = s.id
+     LEFT JOIN song_summaries ss ON ss.song_id = s.id AND ss.side = 'lyrics'
      WHERE sa.artist_id = $1 AND ${LIVE}
      ORDER BY al.release_date DESC NULLS LAST, s.title, s.id`, [artistId])).rows;
   if (!songs.length) return null; // no listed song: the public site has no page for them
@@ -83,6 +89,14 @@ async function artistData(db, id) {
     notes: artist.vegan_advocacy_notes || null,
     songs,
   };
+}
+
+// Everyone with an artist page, for the links on /artists (the app itself shows 20 at a time behind buttons).
+async function listArtists(db) {
+  return (await db.query(
+    `SELECT a.id, a.name FROM artists a
+     WHERE EXISTS (SELECT 1 FROM song_artists sa JOIN songs s ON s.id = sa.song_id WHERE sa.artist_id = a.id AND ${LIVE})
+     ORDER BY LOWER(a.name), a.id`)).rows;
 }
 
 // The genre and subject pages that exist (enough songs each), and the site's two totals.
@@ -155,4 +169,4 @@ async function sitemapPaths(db) {
   ];
 }
 
-module.exports = { songData, artistData, factsLine, listIndex, listSongs, storyData, sitemapPaths };
+module.exports = { songData, artistData, factsLine, listArtists, listIndex, listSongs, storyData, sitemapPaths };

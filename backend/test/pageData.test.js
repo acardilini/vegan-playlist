@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const pool = require('../database/db');
 const { createApp } = require('../app');
 const data = require('../services/pageData');
+const theme = require('../data/taxonomy.json').themes[0];
 
 // Sentinel ZZZSEO (songs, artists and the album are named with it; cleanup is by that prefix).
 const P = 'ZZZSEO';
@@ -33,6 +34,11 @@ before(async () => {
     `INSERT INTO song_lyric_analysis (song_id, model_used, analyzed_at, lyrical_tone, themes, topics, advocacy, tactics, moral_frames, lyric_summary)
      VALUES ($1,'zzzseo-model','2026-11-01 10:00:00','angry','[]'::jsonb,$2::jsonb,'[]'::jsonb,'[]'::jsonb,'[]'::jsonb,$3)`,
     [live, JSON.stringify([{ code: 'cows', evidence: `${P} quoted lyric` }, { code: 'apathy' }, { code: 'hunters' }]), `${P} summary`]);
+  await pool.query(`UPDATE song_lyric_analysis SET themes = $2::jsonb WHERE song_id = $1`,
+    [live, JSON.stringify([{ code: theme.id, evidence: `${P} quoted theme` }])]);
+  await pool.query(
+    `INSERT INTO song_audio_analysis (song_id, model_used, audio_status, analyzed_at, sonic_summary)
+     VALUES ($1,'zzzseo-model','OK','2026-11-01 10:00:00',$2)`, [live, `${P} sounds loud`]);
   server = createApp({ limits: { general: { max: 100000 } } }).listen(0);
   await new Promise((r) => server.once('listening', r));
   base = `http://127.0.0.1:${server.address().port}`;
@@ -45,7 +51,9 @@ test('a live song, with public parts only', async () => {
   assert.deepEqual([s.title, s.year, s.genre, s.parentGenre, s.album, s.summary],
     [`${P} Live`, 1855, 'grindcore', 'metal', `${P} Album`, `${P} summary`]);
   assert.deepEqual(s.subjects, [{ code: 'cows', label: 'Cows' }]); // not the attitude or the people it also names
-  assert.ok(!JSON.stringify(s).includes('quoted lyric'));
+  assert.equal(s.sound, `${P} sounds loud`);
+  assert.deepEqual(s.themes, [theme.label]);
+  assert.ok(!JSON.stringify(s).includes('quoted '));
 });
 
 test('nothing for an unlisted song or a bad id', async () => {
@@ -55,10 +63,24 @@ test('nothing for an unlisted song or a bad id', async () => {
 
 test('an artist lists only listed songs', async () => {
   const a = await data.artistData(pool, String(zed));
-  assert.deepEqual(a.songs, [{ id: live, title: `${P} Live`, year: 1855 }]);
+  assert.deepEqual(a.songs, [{ id: live, title: `${P} Live`, year: 1855, summary: `${P} summary` }]);
   assert.equal(a.factsLine, '1 song');
   assert.equal(await data.artistData(pool, quiet), null);
   assert.equal(await data.artistData(pool, 'nope'), null);
+});
+
+test("an artist's songs carry the curator's wording of the summary when there is one", async () => {
+  await pool.query(`INSERT INTO song_summaries (song_id, side, text) VALUES ($1,'lyrics',$2)`, [live, `${P} reworded`]);
+  try {
+    assert.equal((await data.artistData(pool, zed)).songs[0].summary, `${P} reworded`);
+  } finally {
+    await pool.query(`DELETE FROM song_summaries WHERE song_id = $1`, [live]);
+  }
+});
+
+test('the artist list has every artist with a listed song, and no other', async () => {
+  const ours = (await data.listArtists(pool)).filter((a) => a.name.startsWith(P));
+  assert.deepEqual(ours, [{ id: alpha, name: `${P} Alpha` }, { id: zed, name: `${P} Zed` }]);
 });
 
 test('the facts line reads as the artist page does', () => {

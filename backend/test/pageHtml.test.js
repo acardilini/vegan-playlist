@@ -29,7 +29,10 @@ test('only what a page has is changed', () => {
 
 test('hostile text cannot break out of a tag or a script', () => {
   const out = h.render(INDEX, { title: NASTY, description: NASTY, jsonLd: { name: NASTY },
-    body: h.songBody({ id: 1, title: NASTY, artists: [{ id: 2, name: NASTY }], summary: NASTY, subjects: [] }) });
+    body: h.songBody({ id: 1, title: NASTY, artists: [{ id: 2, name: NASTY }], summary: NASTY, sound: NASTY,
+      themes: [NASTY], subjects: [] })
+      + h.artistBody({ name: NASTY, songs: [{ id: 1, title: NASTY, summary: NASTY }] })
+      + h.artistsBody({ heading: NASTY, intro: NASTY, artists: [{ id: 2, name: NASTY }] }) });
   assert.ok(!out.includes('<b>'), 'raw tag');
   assert.equal(out.split('</script>').length, INDEX.split('</script>').length + 1); // only the JSON-LD block's own
   assert.ok(out.includes('$&amp;'), 'dollar sequences survive as text');
@@ -51,6 +54,20 @@ test('a song links its artists, its subjects with a page, and more like it', () 
   assert.ok(out.includes('<p>About: <a href="/?targets=cows">Cows</a>, Goats</p>'), out);
   assert.ok(out.includes('<a href="/artist/2">More by A</a>'));
   assert.ok(out.includes('<a href="/?parent_genres=metal">More metal songs</a>'));
+});
+
+test('a song says what it sounds like and its themes', () => {
+  const out = h.songBody({ id: 5, title: 'S', summary: 'In short.', sound: 'Fast and loud.', themes: ['Grief', 'Hope'] });
+  assert.ok(out.includes('<p>In short.</p><p>The sound: Fast and loud.</p>'), out);
+  assert.ok(out.includes('<p>Themes: Grief, Hope</p>'), out);
+});
+
+test("an artist's songs each say what they are about, and the artist list links everyone", () => {
+  const artist = h.artistBody({ name: 'N', songs: [{ id: 9, title: 'T', year: 1999, summary: 'About a pig.' }] });
+  assert.ok(artist.includes('<li><a href="/song/9">T</a> (1999)<p>About a pig.</p></li>'), artist);
+  const all = h.artistsBody({ heading: 'Artists', intro: 'I', artists: [{ id: 2, name: 'A & B' }, { id: 3, name: 'C' }] });
+  assert.ok(all.includes('<h1>Artists</h1><p>I</p><ul><li><a href="/artist/2">A &amp; B</a></li>'
+    + '<li><a href="/artist/3">C</a></li></ul>'), all);
 });
 
 test('artist, list and home pages link their songs and pages', () => {

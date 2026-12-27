@@ -59,6 +59,8 @@ test('a listed song arrives filled in; an unlisted one is not found and unnamed'
   assert.equal((await fetch(s.base + '/nope')).status, 404);
   const artist = await (await fetch(`${s.base}/artist/${band}`)).text();
   assert.ok(artist.includes(`href="/song/${live}"`) && !artist.includes('ZZZSEP Hidden'));
+  const artists = await (await fetch(`${s.base}/artists`)).text();
+  assert.ok(artists.includes(`<a href="/artist/${band}">ZZZSEP Band</a>`), 'the artists page links the artist');
 });
 
 test('robots and sitemap', async () => {

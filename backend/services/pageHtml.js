@@ -37,7 +37,7 @@ const songLink = (song) => link(`/song/${song.id}`, song.title);
 const genreHref = (genre) => `/?parent_genres=${encodeURIComponent(genre)}`;
 const subjectHref = (code) => `/?targets=${encodeURIComponent(code)}`;
 
-function songBody({ title, artists = [], year, genre, album, summary, subjects = [], genrePage }) {
+function songBody({ title, artists = [], year, genre, album, summary, sound, themes = [], subjects = [], genrePage }) {
   const named = (a) => (a.id ? link(`/artist/${a.id}`, a.name) : esc(a.name));
   const about = subjects.map((s) => (s.hasPage ? link(subjectHref(s.code), s.label) : esc(s.label))).join(', ');
   const first = artists[0];
@@ -46,6 +46,8 @@ function songBody({ title, artists = [], year, genre, album, summary, subjects =
     paragraph(artists.length ? `by ${artists.map(named).join(', ')}` : ''),
     paragraph([year, genre, album].filter(Boolean).map(esc).join(' · ')),
     paragraph(summary ? esc(summary) : ''),
+    paragraph(sound ? `The sound: ${esc(sound)}` : ''),
+    paragraph(themes.length ? `Themes: ${themes.map(esc).join(', ')}` : ''),
     paragraph(about ? `About: ${about}` : ''),
     paragraph(first?.id ? link(`/artist/${first.id}`, `More by ${first.name}`) : ''),
     paragraph(genrePage ? link(genreHref(genrePage), `More ${genrePage} songs`) : ''),
@@ -59,8 +61,17 @@ function artistBody({ name, factsLine, genres = [], bio, notes, songs = [] }) {
     paragraph(factsLine ? esc(factsLine) : ''),
     paragraph(genres.map(esc).join(', ')),
     section('Vegan advocacy', paragraph(notes ? esc(notes) : '', 'server-pre')),
-    section('Songs', list(songs.map((s) => songLink(s) + (s.year ? ` (${esc(s.year)})` : '')))),
+    section('Songs', list(songs.map((s) => songLink(s) + (s.year ? ` (${esc(s.year)})` : '')
+      + paragraph(s.summary ? esc(s.summary) : '')))),
     section('About', paragraph(bio ? esc(bio) : '', 'server-pre')),
+  ]);
+}
+
+function artistsBody({ heading, intro, artists }) {
+  return page([
+    `<h1>${esc(heading)}</h1>`,
+    paragraph(esc(intro)),
+    list(artists.map((a) => link(`/artist/${a.id}`, a.name))),
   ]);
 }
 
@@ -82,4 +93,4 @@ function homeBody({ intro, genres, subjects }) {
   ]);
 }
 
-module.exports = { render, songBody, artistBody, listBody, homeBody, esc };
+module.exports = { render, songBody, artistBody, artistsBody, listBody, homeBody, esc };

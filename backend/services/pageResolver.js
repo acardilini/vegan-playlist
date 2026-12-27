@@ -131,6 +131,18 @@ function createPageResolver({ db, origin, timeoutMs = 2000, ttlMs = HOUR, now = 
     });
   }
 
+  // A page with fixed words. /artists also links every artist, and keeps its words if they cannot be read.
+  async function fixed(path) {
+    const { name, description, noindex } = words.pages[path];
+    const meta = { title: withSite(name), description, canonical: origin + path, noindex };
+    if (path !== '/artists') return ok(meta);
+    const artists = await within(data.listArtists(db), timeoutMs / 2).catch((err) => {
+      console.error('Artist links not read:', err.code || 'error');
+      return null;
+    });
+    return ok(artists ? { ...meta, body: html.artistsBody({ heading: name, intro: description, artists }) } : meta);
+  }
+
   async function story(slug, path) {
     const found = await data.storyData(slug);
     if (!found) return notFound();
@@ -145,10 +157,7 @@ function createPageResolver({ db, origin, timeoutMs = 2000, ttlMs = HOUR, now = 
       case 'song': return song(at.id);
       case 'artist': return artist(at.id);
       case 'story': return story(at.slug, at.path);
-      case 'page': {
-        const { name, description, noindex } = words.pages[at.path];
-        return ok({ title: withSite(name), description, canonical: origin + at.path, noindex });
-      }
+      case 'page': return fixed(at.path);
       default: return notFound();
     }
   }

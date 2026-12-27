@@ -10,6 +10,7 @@ const fake = {
   listIndex: async () => ({ songs: 20, artists: 3, genres: [{ value: 'punk', count: 12 }], subjects: [] }),
   listSongs: async () => ({ total: 12, songs: [{ id: 1, title: 'S', artists: 'A' }] }),
   storyData: async () => null,
+  listArtists: async () => [{ id: 2, name: 'A' }],
 };
 const make = (over = {}, more = {}) => createPageResolver({ db: {}, origin: ORIGIN, data: { ...fake, ...over }, ...more });
 const go = (r, url) => { const u = new URL(url, ORIGIN); return r.resolve(u.pathname, u.searchParams); };
@@ -59,6 +60,16 @@ test('home, list, story and fixed pages', async () => {
   assert.deepEqual([story.title, story.description, story.body], ['Who? - The Vegan Playlist', 'A data story from The Vegan Playlist.', undefined]);
   const about = (await go(r, '/About/')).meta;
   assert.deepEqual([about.title, about.canonical, about.noindex, about.body], ['About - The Vegan Playlist', ORIGIN + '/about', undefined, undefined]);
+});
+
+test('the artists page links the artists, and keeps its title when they cannot be read', async () => {
+  const found = (await go(make(), '/artists')).meta;
+  assert.ok(found.body.includes('<a href="/artist/2">A</a>'), found.body);
+  for (const listArtists of [async () => { throw new Error('down'); }, () => new Promise(() => {})]) {
+    const { status, meta } = await go(make({ listArtists }, { timeoutMs: 200 }), '/artists');
+    assert.deepEqual([status, meta.title, meta.canonical, meta.body],
+      [200, 'Artists - The Vegan Playlist', ORIGIN + '/artists', undefined]);
+  }
 });
 
 test('list, filtered home, private and missing pages', async () => {
