@@ -559,8 +559,20 @@
 
 .songs-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
   gap: var(--space-4);
+}
+
+/* Browse results: a little tighter than the card's usual text block, to suit the smaller cards (curator, 2026-12-28).
+   Phones have their own sideways card below. */
+@media (min-width: 601px) {
+  .search-results-container .song-card .song-info {
+    padding: var(--space-2);
+  }
+
+  .search-results-container .song-card .song-title {
+    font-size: 0.95rem;
+  }
 }
 
 .section-header {
@@ -706,13 +718,33 @@
   padding: 0 var(--space-5) var(--space-6);
 }
 
+/* Featured songs stay on one row: four across, three in a narrow window. A 2 x 2 block made the cards huge and
+   filled the screen (curator, 2026-12-28). */
 .featured-songs .songs-grid {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
-@media (max-width: 900px) {
+@media (min-width: 601px) and (max-width: 699px) {
   .featured-songs .songs-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .featured-songs .songs-grid > .song-card:nth-child(n + 4) {
+    display: none;
+  }
+}
+
+@media (min-width: 601px) and (max-width: 900px) {
+  .featured-songs .song-card .song-info {
+    padding: var(--space-2);
+  }
+
+  .featured-songs .song-card .song-title {
+    font-size: 0.875rem;
+  }
+
+  .featured-songs .song-card .song-artist {
+    font-size: 0.8rem;
   }
 }
 
@@ -1683,6 +1715,7 @@
 }
 
 .similar-info {
+  flex: 1; /* fills the card, so the "+" sits at its right edge however short the words are */
   min-width: 0;
   display: flex;
   flex-direction: column;
