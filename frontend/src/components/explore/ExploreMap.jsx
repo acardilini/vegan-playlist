@@ -5,12 +5,11 @@ import { useExplorePoints } from './useExplorePoints';
 import { colourScale, dimColour } from './palette';
 import SelectedSongCard from './SelectedSongCard';
 import {
-  easeOutCubic, extentsFor, keyMove, layout, outsideCore, projectPoint, viewCentredOn,
+  easeOutCubic, keyMove, layout, outsideCore, viewCentredOn,
 } from './mapGeometry';
 import { useMapTransform } from './useMapTransform';
 import { useOrbitCamera } from './useOrbitCamera';
 import MapToolbar, { OverlayToggles } from './MapToolbar';
-import { labelsAtZoom, placeLabels, truncateLabel } from './mapLabels';
 import { nearestSongs } from './neighbours';
 import { walkBack, walkBase, walkNext, walkPrune } from './walk';
 import YearStrip from './YearStrip';
@@ -137,8 +136,7 @@ function ExploreMap() {
   // 3D only where the current space has 3D positions; a stale `dim=3d` link degrades to 2D.
   const has3d = !!(data && data.spaces.some(s => s.key === space && s.has3d));
   const dim = deriveDim(params, has3d);
-  // Both on by default; only an explicit `=0` turns them off.
-  const showLabels = deriveFlag(params, 'labels');
+  // On by default; only an explicit `=0` turns it off.
   const showLines = deriveFlag(params, 'lines');
 
   const setParam = useCallback((key, value) => {
@@ -295,10 +293,6 @@ function ExploreMap() {
     const rootStyle = getComputedStyle(document.documentElement);
     const ringColour = rootStyle.getPropertyValue('--text-primary').trim() || '#fff';
     const gizmoColour = rootStyle.getPropertyValue('--text-secondary').trim() || '#aaa';
-    const haloColour = rootStyle.getPropertyValue('--bg-canvas').trim() || '#000';
-    const labelFont = `600 12px ${rootStyle.getPropertyValue('--font-body').trim() || 'sans-serif'}`;
-    const labelSet = (spaceMeta && (is3d ? spaceMeta.labels3d : spaceMeta.labels2d)) || [];
-    const extents = is3d ? null : extentsFor(data.songs, space);
     const radiusOf = (p) => (is3d ? dotRadius(DOT_RADIUS, p.k) : DOT_RADIUS);
 
     const drawGizmo = () => {
@@ -324,37 +318,7 @@ function ExploreMap() {
       ctx.globalAlpha = 1;
     };
 
-    // Cluster labels: each region's centre goes through the same projection as the dots, then
-    // only the ones that fit without colliding are drawn (larger regions win, so zooming in
-    // reveals more). Drawn text carries a halo in the page colour so it reads over dots.
-    const drawLabels = () => {
-      if (!showLabels || labelSet.length === 0) return;
-      const items = labelsAtZoom(labelSet, is3d ? orbit.camera.zoom : transform.view.k).map((l) => {
-        if (is3d) {
-          const q = projectCloud([l.centre], orbit.camera, size)[0];
-          return { text: truncateLabel(l.label), x: q.x, y: q.y, count: l.count, level: l.level, k: q.k };
-        }
-        const q = projectPoint(l.centre, extents, size, transform.view);
-        return { text: truncateLabel(l.label), x: q.x, y: q.y, count: l.count, level: l.level, k: 1 };
-      });
-      ctx.font = labelFont;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = 3;
-      for (const p of placeLabels(items, t => ctx.measureText(t).width,
-        // keep labels clear of the year strip along the bottom edge
-        { w: size.w, h: size.h - (bounds ? 40 : 0) })) {
-        ctx.globalAlpha = is3d ? Math.min(1, dotAlpha(p.k) + 0.15) : 0.9;
-        ctx.strokeStyle = haloColour;
-        ctx.strokeText(p.text, p.x, p.y);
-        ctx.fillStyle = ringColour;
-        ctx.fillText(p.text, p.x, p.y);
-      }
-      ctx.globalAlpha = 1;
-    };
-
-    const drawFrame = (points, withLabels = true) => {
+    const drawFrame = (points) => {
       ctx.clearRect(0, 0, size.w, size.h);
       const lit = [];
       const faint = new Set();   // no release year while a cutoff is set: drawn at half strength
@@ -425,7 +389,6 @@ function ExploreMap() {
         }
       }
 
-      if (withLabels) drawLabels();
       if (is3d) drawGizmo();
 
       // What a click can hit: each dot's drawn radius and whether it is lit, so picking agrees
@@ -441,13 +404,11 @@ function ExploreMap() {
       if (!tween) { drawFrame(target); return; }
       const t = Math.min(1, (now - tween.start) / TWEEN_MS);
       const e = easeOutCubic(t);
-      // Labels wait for the dots to land: during the glide they would sit at the destination
-      // while their region is still travelling. The last frame (t = 1) draws them.
       drawFrame(target.map(p => {
         const from = tween.from.get(p.id);
         if (!from) return p;   // a song with no coordinates in the old space simply appears
         return { ...p, x: from.x + (p.x - from.x) * e, y: from.y + (p.y - from.y) * e };
-      }), t >= 1);
+      }));
       if (t < 1) raf = requestAnimationFrame(frame);
       else tweenRef.current = null;
     };
@@ -455,7 +416,7 @@ function ExploreMap() {
     return () => cancelAnimationFrame(raf);
   }, [
     canvasEl, data, space, dim, colour, scale, size, spotlit, matchIds, selectedId,
-    transform.view, orbit.camera, hoverId, spaceMeta, showLabels, neighbourIds, year, yearFrom, bounds,
+    transform.view, orbit.camera, hoverId, neighbourIds, year, yearFrom,
   ]);
 
   // 12px grab radius; in 3D, of the dots inside it the one nearest the camera wins.
@@ -606,8 +567,6 @@ function ExploreMap() {
               </button>
             </div>
             <OverlayToggles
-              labels={showLabels}
-              onLabels={(on) => setParam('labels', on ? null : '0')}
               lines={showLines}
               onLines={(on) => setParam('lines', on ? null : '0')}
             />

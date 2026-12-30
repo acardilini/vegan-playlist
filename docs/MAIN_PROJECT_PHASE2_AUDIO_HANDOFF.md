@@ -163,9 +163,9 @@ Latest-row audio helper (mirroring `analysis.LATEST_ANALYSIS` in `backend/servic
      - `dynamic_arc` (`Dynamics`, 7 codes)
    - Keep multi-select `musical_mood` (9 codes), `vocal_style`, `instrumentation`, `audio_samples`, and 8-code `rhythmic_feel` in Browse sidebar + Song Cards (unless `palette.js` groups long tails).
 
-4. **Sound Space Region Labels (`labelItems` in `explore.js` -> `exploreRegions.js`)**:
-   - Currently `labelItems` feeds ONLY lyrical `THEME_DIMENSIONS` + `genre` into `buildTieredLabels`, which leaves the `662` audio-only songs with zero terms in Sound Space!
-   - When `space.key === 'audio'`, feed V2.1 acoustic descriptors from `saa` (`sonic_intensity`, `production_texture`, `rhythmic_feel`, `vocal_style`, `musical_mood`) alongside `genre` (with `labelOf` resolving via `acousticCodebook.js`), so Sound Space cluster labels describe actual musical styles (e.g., *Screamed / Growled · Metal*, *Blast Beats · Hardcore*, *Acoustic Guitar · Folk*).
+4. **Sound Space Region Labels** - **dropped 2026-12-30.** The curator removed the map's region labels altogether
+   (`MAIN_PROJECT_EXPLORE_MAP_REMOVE_LABELS_HANDOFF.md`). `labelItems` and `exploreRegions.js` no longer exist; do not
+   rebuild them as part of this handoff.
 
 ---
 

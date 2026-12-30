@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FIT_VIEW, MAX_K, MIN_K, PAD, PAN_SLACK,
-  applyView, clampView, easeOutCubic, extentsFor, layout, outsideCore, projectPoint, viewCentredOn,
+  applyView, clampView, easeOutCubic, extentsFor, layout, outsideCore, viewCentredOn,
   zoomAtPoint, keyMove,
 } from './mapGeometry.js';
 
@@ -135,17 +135,6 @@ test('clampView keeps the plot covered when panned at zoom', () => {
   // axis-confusion class already caught once in zoomAtPoint, swept here too.
   assert.equal(clampView({ k: 2, tx: 0, ty: -5000 }, size, 0).ty, -520);
   assert.equal(clampView({ k: 2, tx: 0, ty: -5000 }, size).ty, -520 - 156);
-});
-
-test('projectPoint matches layout for the same coordinate', () => {
-  const list = songs([[0, 0], [10, 5], [4, 2], [7, 9]]);
-  const ext = extentsFor(list, 'audio');
-  for (const view of [FIT_VIEW, { k: 3, tx: -120, ty: -60 }]) {
-    for (const p of layout(list, 'audio', SIZE, view)) {
-      const q = projectPoint(p.song.coords.audio, ext, SIZE, view);
-      assert.ok(Math.abs(q.x - p.x) < 1e-9 && Math.abs(q.y - p.y) < 1e-9);
-    }
-  }
 });
 
 test('outsideCore flags edge and outside points', () => {

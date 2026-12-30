@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   DEFAULT_COLOUR,
+  DEFAULT_SPACE,
   deriveCamera,
   deriveColour,
   deriveDim,
@@ -36,14 +37,17 @@ test('deriveSpace honours a space the catalogue still serves', () => {
   assert.equal(deriveSpace(p('space=audio'), SPACES), 'audio');
 });
 
-test('deriveSpace falls back to the first space for a retired one', () => {
+test('deriveSpace opens on Holistic when the link names no space, or a retired one', () => {
   // `semantic` is in HIDDEN_SPACES since 062b38f. A link shared while it existed must
   // draw the default map, never an empty plot with no chip lit.
-  assert.equal(deriveSpace(p('space=semantic'), SPACES), 'thematic');
+  assert.equal(DEFAULT_SPACE, 'holistic');
+  assert.equal(deriveSpace(p(''), SPACES), 'holistic');
+  assert.equal(deriveSpace(p('space=semantic'), SPACES), 'holistic');
+  assert.equal(deriveSpace(p('space=thematic'), SPACES), 'thematic', 'a named space still wins');
 });
 
-test('deriveSpace falls back when the param is absent or the catalogue is empty', () => {
-  assert.equal(deriveSpace(p(''), SPACES), 'thematic');
+test('deriveSpace takes the first space when the default is not served, and none from an empty catalogue', () => {
+  assert.equal(deriveSpace(p(''), [{ key: 'thematic' }, { key: 'audio' }]), 'thematic');
   assert.equal(deriveSpace(p('space=audio'), []), null);
 });
 
@@ -222,11 +226,11 @@ test('yearState: no cutoff shows everything; a cutoff splits in/out/unknown', ()
 });
 
 test('deriveFlag is on unless the param is exactly 0', () => {
-  assert.equal(deriveFlag(p(''), 'labels'), true);
-  assert.equal(deriveFlag(p('labels=0'), 'labels'), false);
-  assert.equal(deriveFlag(p('labels=1'), 'labels'), true);
-  assert.equal(deriveFlag(p('labels=off'), 'labels'), true);
-  assert.equal(deriveFlag(p('labels=0'), 'lines'), true, 'a different key is unaffected');
+  assert.equal(deriveFlag(p(''), 'lines'), true);
+  assert.equal(deriveFlag(p('lines=0'), 'lines'), false);
+  assert.equal(deriveFlag(p('lines=1'), 'lines'), true);
+  assert.equal(deriveFlag(p('lines=off'), 'lines'), true);
+  assert.equal(deriveFlag(p('lines=0'), 'other'), true, 'a different key is unaffected');
 });
 
 test('withParams writes several keys in one go and deletes empty ones', () => {

@@ -247,12 +247,6 @@ test('themeGroupCounts counts distinct codebook codes per group', () => {
   assert.equal(explore.themeGroupCounts('themes', 'junk').size, 0);
 });
 
-test('cluster labels count each column once, though targets has two colour-by views', () => {
-  const rows = [{ thematic_2d: [1, 2], topics: [{ code: 'cows' }, { code: 'fur_trade' }], genre: null }];
-  const [item] = explore.labelItems(rows, { key: 'thematic', column: 'thematic_2d' }, '2d');
-  assert.deepEqual(item.terms, ['topics:cows', 'topics:fur_trade']);
-});
-
 test('species and industries are coloured by group, each seeing only its own targets', () => {
   const codes = [{ code: 'cows' }, { code: 'pigs' }, { code: 'chickens' }, { code: 'fur_trade' }, { code: 'speciesism' }];
   const species = explore.themeGroupCounts('topics', codes, 'species');
@@ -632,51 +626,10 @@ test('similarFor omits a tab with no embedding and falls back to genre when both
   assert.equal(one.fallback, null, 'no fallback when at least one tab exists');
 });
 
-test('mapPayload serves labels2d and labels3d per space', async () => {
+test('the map payload carries no region labels', async () => {
   const p = await explore.mapPayload(pool);
-  for (const s of p.spaces) {
-    assert.ok(Array.isArray(s.labels2d), `${s.key} labels2d`);
-    assert.ok(Array.isArray(s.labels3d), `${s.key} labels3d`);
-    for (const l of s.labels2d) {
-      assert.ok(typeof l.label === 'string' && l.label.length > 0);
-      assert.equal(l.centre.length, 2);
-      assert.ok(l.centre.every(Number.isFinite));
-      assert.ok([1, 2].includes(l.level), 'level 1 coarse or 2 fine');
-      assert.ok(Number.isInteger(l.count) && l.count >= (l.level === 1 ? 15 : 10));
-    }
-    if (!s.has3d) assert.deepEqual(s.labels3d, []);
-    for (const l of s.labels3d) {
-      assert.equal(l.centre.length, 3);
-      assert.ok(l.centre.every(v => Number.isFinite(v) && Math.abs(v) <= 1), '3D centre is normalised');
-    }
-  }
-});
-
-test('labels are stable between payload builds', async () => {
-  const a = await explore.mapPayload(pool);
-  const b = await explore.mapPayload(pool);
-  for (let i = 0; i < a.spaces.length; i++) {
-    assert.ok(Array.isArray(a.spaces[i].labels2d), 'labels exist, so equality is not vacuous');
-    assert.deepEqual(a.spaces[i].labels2d, b.spaces[i].labels2d);
-    assert.deepEqual(a.spaces[i].labels3d, b.spaces[i].labels3d);
-  }
-});
-
-test('labelItems keeps only mapped songs and codebook-known terms', () => {
-  const rows = [
-    { thematic_2d: [1, 2], genre: 'folk', themes: [{ code: 'captivity' }, { code: 'not_a_real_code' }], topics: [], advocacy: [], moral_frames: [] },
-    { thematic_2d: null, genre: 'folk', themes: [{ code: 'captivity' }], topics: [], advocacy: [], moral_frames: [] },
-    { thematic_2d: [3, 4], genre: null, themes: [], topics: [], advocacy: [], moral_frames: [] },
-  ];
-  const items = explore.labelItems(rows, { column: 'thematic_2d' }, '2d', null);
-  assert.equal(items.length, 2, 'the unmapped row is absent');
-  assert.deepEqual(items[0].terms, ['themes:captivity'], 'unknown codes are dropped');
-  assert.equal(items[0].genre, 'folk');
-  assert.equal(items[1].genre, null);
-  const other = explore.labelItems(
-    [{ thematic_2d: [1, 1], genre: 'zzzexp-unmapped-genre', themes: [], topics: [], advocacy: [], moral_frames: [] }],
-    { column: 'thematic_2d' }, '2d', null);
-  assert.equal(other[0].genre, null, 'a genre the site does not classify (other) is not a label term');
+  assert.ok(p.spaces.length > 0, 'there is a space to check');
+  for (const s of p.spaces) assert.deepEqual(Object.keys(s).sort(), ['description', 'has3d', 'key', 'label']);
 });
 
 after(async () => {

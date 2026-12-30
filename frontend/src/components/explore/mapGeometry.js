@@ -44,13 +44,12 @@ export function applyView({ x, y }, view) {
   return { x: x * view.k + view.tx, y: y * view.k + view.ty };
 }
 
-// The fit scale for a space; computed once per layout, and once per projectPoint call.
+// The fit scale for a space; computed once per layout.
 function scalesFor({ minX, maxX, minY, maxY }, size) {
   return { sx: (size.w - PAD * 2) / (maxX - minX), sy: (size.h - PAD * 2) / (maxY - minY) };
 }
 
-// The one place a raw map coordinate becomes a screen position, so a dot and a cluster label
-// (which sits on a raw coordinate) can never disagree about where a spot on the map is.
+// Where a raw map coordinate lands on screen.
 function placeAt(c, ext, sc, size, view) {
   const base = {
     x: PAD + (c[0] - ext.minX) * sc.sx,
@@ -58,10 +57,6 @@ function placeAt(c, ext, sc, size, view) {
     y: size.h - PAD - (c[1] - ext.minY) * sc.sy,
   };
   return applyView(base, view);
-}
-
-export function projectPoint(coord, extents, size, view) {
-  return placeAt(coord, extents, scalesFor(extents, size), size, view);
 }
 
 export function layout(songs, spaceKey, size, view) {

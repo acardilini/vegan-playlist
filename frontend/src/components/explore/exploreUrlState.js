@@ -14,11 +14,14 @@ import {
 } from './camera3d.js';
 
 export const DEFAULT_COLOUR = 'sonic_intensity';
+export const DEFAULT_SPACE = 'holistic';
 
 export function deriveSpace(params, spaces = []) {
   const requested = params.get('space');
   if (spaces.some(s => s.key === requested)) return requested;
-  return (spaces[0] && spaces[0].key) || null;
+  // Named, not spaces[0]: the buttons keep their own order.
+  const fallback = spaces.find(s => s.key === DEFAULT_SPACE) || spaces[0];
+  return (fallback && fallback.key) || null;
 }
 
 export function deriveColour(params, colourBy = []) {
