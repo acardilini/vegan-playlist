@@ -74,5 +74,5 @@ Screen: **Admin > Site text**. Pick a page on the left and edit its text.
 Pick a **data-lock date** (suggested: the end of 2026-12-23, the feature freeze, or a date you choose after step 1 reaches your bar). From that date:
 
 - No data changes in the live catalogue except through the publish routine in `docs/PUBLISH_SNAPSHOT.md` (snapshot, verify, restore, re-run the web-role SQL).
-- Before the last snapshot: `node scripts/checkWorldAtlas.js` (the World hex atlas must be re-exported by the analysis project if it reports drift: `docs/ANALYSIS_PIPELINE_WORLD_ATLAS_REQUEST.md`), `npm run smoke:public`, and the publish gate (`docs/PUBLISH_SNAPSHOT.md`) so no visitor suggestion is lost.
+- Before the last snapshot: `npm run smoke:public`, and the publish gate (`docs/PUBLISH_SNAPSHOT.md`) so no visitor suggestion is lost.
 - Work done after the lock goes into a later snapshot, not into the launch.

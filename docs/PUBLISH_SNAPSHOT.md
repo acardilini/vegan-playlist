@@ -1,5 +1,7 @@
 # Publishing the live site: the snapshot routine
 
+**For the short step-by-step version, open [UPDATE_THE_WEBSITE.md](../UPDATE_THE_WEBSITE.md).**
+
 _Written 2026-12-06 (security hardening, Part C). Plain language, for the curator. Hosting is Render (chosen 2026-12-09): one web service plus Render Postgres, described by `render.yaml` at the repo root. The Render-specific parts are marked below._
 
 ## The idea in one minute
@@ -28,7 +30,7 @@ Two things to know:
 
 You do this on your PC, when you want visitors to see new data.
 
-1. **Finish and check locally.** Use the site on `localhost` as normal. If you changed codebooks or ran the analysis pipeline, check Explore and a few song pages. Then run `node scripts/checkWorldAtlas.js` from the `backend` folder: if it lists countries out of step, ask the analysis project for a fresh World atlas export (`docs/ANALYSIS_PIPELINE_WORLD_ATLAS_REQUEST.md`) and copy it into `backend/data/` first, so the World Hex map matches the data you are publishing.
+1. **Finish and check locally.** Use the site on `localhost` as normal. If you changed codebooks or ran the analysis pipeline, check Explore and a few song pages. The World map file (`backend/data/world_hex_atlas.json`) comes from the analysis pipeline and is correct as it is: nothing to check, and it goes live with the code (step 6).
 2. **Pull the visitor suggestions first (the gate).** From the `backend` folder run `node scripts/publishGate.js`. It brings every suggestion waiting on the live site down to your computer, checks the live site's suggestions box is empty and then lets the next step work for 60 minutes. If it says FAILED, do not go on: the snapshot command will refuse anyway, and nothing is lost (a suggestion is only deleted from the live site after it is safely saved here).
 3. **Make the snapshot file.** From the `backend` folder run `mkdir $HOME\vegan-snapshots -Force`, then `node scripts/snapshotCommand.js vegan_playlist postgres $HOME\vegan-snapshots\snapshot.dump`. It prints one `pg_dump` command (it does not run it, and it contains no password). Copy it into your terminal and run it; `pg_dump` will ask for your database password. The command skips the rows of every private table, and leaves the live site's suggestions box out altogether so a restore cannot wipe suggestions that arrived since the gate. Before going on, check the file is there: `dir $HOME\vegan-snapshots`.
 4. **Load it into the hosted database (Render).** In the Render dashboard open the database and copy its **External Database URL** (keep it in your own terminal, never in chat or git). From the `backend` folder run `pg_restore --no-owner --no-privileges --dbname "<External Database URL>?sslmode=require" snapshot.dump`. The dump has no `--clean`, so it must go into an **empty** database: that is true the first time. **Every later publish uses Publishing again, below, not this command.** **The first time, straight after the restore**, run the role SQL against the hosted database (`node scripts/webRoleSql.js`, run with `psql` and the password you chose for the live site's role; it is safe to run again). The dump carries no permissions (`--no-privileges`), so a restore leaves the role without its grants until you do.

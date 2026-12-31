@@ -1,10 +1,12 @@
 # Request to the analysis project: keep the World Hex atlas current
 
+> **Decision (curator, 2027-01-01):** whatever the pipeline produces for the atlas is correct, and the pipeline updates it accordingly. The website uses the file as it is: it does not check it, ask for re-exports or hold a publish over it.
+
 The website's **Explore > World** page draws a hex map in which one hexagon is one song (or one artist). The hexes come from `world_hex_atlas.json`, which the analysis project exports and the curator copies into the website at `backend/data/world_hex_atlas.json`. The layout depends on how many songs and artists each country has, so **the atlas goes stale whenever those counts move**.
 
 ## The requirement (regular, not one-off)
 
-Re-export `world_hex_atlas.json` from the live data whenever any of these happens, and at least before every publish of a data snapshot:
+The pipeline re-exports `world_hex_atlas.json` as part of its own run when any of these happens:
 
 - songs are added, rejected, published or unpublished;
 - an artist's country is confirmed or changed (Review countries, the artist page, a merge);
@@ -17,13 +19,12 @@ Re-export `world_hex_atlas.json` from the live data whenever any of these happen
 - One hexagon per live song (songs pack) and per artist (artists pack), per country.
 - `meta.countryNameToId` keeps its alias names (USA, UK, Czech Republic ...).
 
-## How to check whether an export is due
+## Comparing with the website (information only)
 
-From the website's `backend` folder: `node scripts/checkWorldAtlas.js`. It prints every country whose live count differs from the hexes in the current atlas and ends with either "Every country matches the live data" or the number of countries out of step. The website also shows the count in the payload (`meta.atlasDrift`) and, below the hex map, names countries it cannot fully draw.
+From the website's `backend` folder, `node scripts/checkWorldAtlas.js` lists countries whose live count differs from the hexes in the current atlas (the payload carries the same number as `meta.atlasDrift`). A difference is not a fault. On the hex map spare hexes are drawn faint, and songs without a hex are named in a note.
 
 ## Hand-off
 
 1. Run the export.
 2. Copy `world_hex_atlas.json` over `backend/data/world_hex_atlas.json` in the website.
-3. Run `node scripts/checkWorldAtlas.js`; it should report no drift.
-4. Commit the file with the rest of the data-side changes.
+3. Commit the file with the rest of the data-side changes.

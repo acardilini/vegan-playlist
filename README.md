@@ -4,6 +4,8 @@ A web-based resource for vegan-themed music. Curated database of songs sourced f
 
 **Current database (as of last sync):** ~1,208 songs · 558 artists · 721 albums · 671 YouTube videos
 
+**Updating the live website:** follow [UPDATE_THE_WEBSITE.md](UPDATE_THE_WEBSITE.md).
+
 ---
 
 ## Table of Contents
