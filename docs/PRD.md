@@ -346,7 +346,7 @@ keep/rebuild/drop/defer decisions are recorded in
 - **Explore map:** a hand-rolled **canvas scatter** (no charting dependency) over the **640 live songs the
   analysis has mapped**, in four projected spaces — Semantic · Thematic · Sound · Holistic — rescaled per
   space. Colour-by is a curated low-cardinality menu (Intensity, Production, Dynamics, Focus, the four theme dimensions and parent genre
-  **folded to top 3 + "Other genres"** against a 5-slot palette), with absence codes drawn as neutral grey
+  (the **six biggest genres** and "Other genres" against the 7-colour palette), with absence codes drawn as neutral grey
   "Not coded". Hover card follows the cursor; **clicking a point pins the song's card in the rail rather
   than navigating** (the card carries the link — navigating on click would destroy the exploration in
   progress); the legend doubles as a multi-select spotlight; a song search dims non-matches and doubles as

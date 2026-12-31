@@ -147,11 +147,13 @@ async function mapRows(db, spaces) {
 const NOT_CODED = 'NOT_CODED';
 const NOT_CODED_LABEL = 'Not coded';
 
-// Genre carries more parent values than the palette has colour slots — 11 on the live map
-// against the validated categorical slots (7). GENRE_TOP_N sets how many genres get their OWN
-// colour; the rest share slot 4 as one "Other genres" group but are still listed and still
-// individually spotlightable. It does not control how many genres the reader can see.
-const GENRE_TOP_N = 3;
+// A legend has seven colour slots (the validated categorical palette).
+const PALETTE_SLOTS = 7;
+
+// Genre carries more parent values than there are colour slots. The biggest GENRE_TOP_N genres
+// get their OWN colour; the rest share the last slot as one "Other genres" group but are still
+// listed and still individually spotlightable, so this never controls how many genres are named.
+const GENRE_TOP_N = PALETTE_SLOTS - 1;
 const OTHER_GENRES = 'OTHER_GENRES';
 const OTHER_GENRES_LABEL = 'Other genres';
 
@@ -169,8 +171,7 @@ const THEME_DIMENSIONS = [
   { key: 'moral_frames', label: 'Moral frames', col: 'moral_frames' },
 ];
 
-// A legend has seven colour slots; a category with more groups folds its smallest into "Other".
-const PALETTE_SLOTS = 7;
+// A theme category with more groups than there are colour slots folds its smallest into "Other".
 const OTHER_GROUPS = 'OTHER_GROUPS';
 
 const COLOUR_DIMENSIONS = [
@@ -288,8 +289,7 @@ function labelFor(dim, code) {
 // and the literal 'other' parent (which already means "unclassified", so it never competes
 // for a named slot). Every OTHER genre still appears in the legend by name — as a child of
 // the "Other genres" group — because the palette caps how many colours can coexist, not how
-// many genres a reader may see. (Genre predates the 7-colour palette - 2026-10-01 - and keeps
-// its top-3 + Other split; raising GENRE_TOP_N is now possible but is a design change.)
+// many genres a reader may see.
 function genreTopSet(rows) {
   const counts = new Map();
   for (const r of rows) {

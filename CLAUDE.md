@@ -204,15 +204,12 @@ Run before ending every working session:
   further request. **Both the `space` and `colour` URL params are validated against what the catalogue
   actually serves** — a stale shared link falls back to the default rather than drawing an empty or all-grey
   map. Colour-by is a curated low-cardinality menu. **Genre names every value but colours only
-  the top 3**: a song carries its *raw* parent genre, while the legend gives slots 1–3 to the top three by
-  count and lists every remaining genre as a named `child` of an "Other genres" group that **shares slot 4**
-  — so a 1-song genre is visible and individually spotlightable without a colour of its own. That split
-  was designed when **four simultaneous categorical colours was the measured ceiling** (the `dataviz` skill's
-  documented 8 hues score 9.8 for 5 colours on the all-pairs normal-vision gate against a floor of 15). On
-  2026-10-01 the palette was replaced by a **searched 7-colour set that passes every gate in both modes** (worst
+  the six biggest** (`GENRE_TOP_N` = the seven palette slots less one): a song carries its *raw* parent genre,
+  while the legend gives slots 1–6 to the top six by count and lists every remaining genre as a named `child`
+  of an "Other genres" group that **takes the seventh** — so a 1-song genre is visible and individually
+  spotlightable without a colour of its own. On 2026-10-01 the palette was replaced by a **searched 7-colour set that passes every gate in both modes** (worst
   CVD 9.5, normal 18.3; `components.css` holds the values and validator command) so every colour-by legend keeps all its codes (the audio colour-by menu is `acoustic.COLOUR_KEYS`: Intensity, Production,
-  Dynamics; the default is Intensity; Not coded is neutral grey and takes no palette slot); genre keeps the top-3 + Other split, now a choice and not a
-  limit. The top-N set
+  Dynamics; the default is Intensity; Not coded is neutral grey and takes no palette slot). The top-N set
   is computed **once** and shared by the legend builder and the colour assignment, so a point can never carry
   a bucket its own legend doesn't explain. Spotlight state holds raw codes, and a group toggle is tri-state
   (`aria-pressed="mixed"` when only some members are lit). **Similarity is a REGISTRY, not discovery** (`SIMILARITY`) — coordinates are

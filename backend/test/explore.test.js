@@ -337,61 +337,52 @@ test('theme colour-by via mapPayload: bucket, subs, legend order and palette fit
   assert.equal(p.colourBy.find(x => x.key === 'genre').note, undefined, 'other dimensions carry no note');
 });
 
-test('genreTopSet picks the top-N named parents and never the literal other', () => {
-  // Synthetic rows, independent of the live catalogue: metal(4) > hardcore(3) > punk(2) >
-  // folk(1). 'christian' maps to the literal 'other' parent and is given the highest count
-  // of all, to prove it is excluded from the ranking regardless of count.
-  const rows = [
-    ...Array(4).fill({ genre: 'metalcore' }),  // -> metal
-    ...Array(3).fill({ genre: 'hardcore' }),   // -> hardcore
-    ...Array(2).fill({ genre: 'punk' }),       // -> punk
-    { genre: 'folk' },                         // -> folk (outside the top 3)
-    ...Array(5).fill({ genre: 'christian' }),  // -> other (literal parent, never ranked)
-    { genre: null },                           // -> NOT_CODED
-  ];
-  const top = explore.genreTopSet(rows);
+// Synthetic rows, independent of the live catalogue: metal(7) > hardcore(6) > punk(5) >
+// hip-hop(4) > rock(3) > folk(2) > pop(1). 'christian' maps to the literal 'other' parent and is
+// given the highest count of all, to prove it is excluded from the ranking regardless of count.
+const GENRE_ROWS = [
+  ...Array(7).fill({ genre: 'metalcore' }),  // -> metal
+  ...Array(6).fill({ genre: 'hardcore' }),
+  ...Array(5).fill({ genre: 'punk' }),
+  ...Array(4).fill({ genre: 'hip-hop' }),
+  ...Array(3).fill({ genre: 'rock' }),
+  ...Array(2).fill({ genre: 'folk' }),
+  { genre: 'pop' },                          // the seventh genre: no colour of its own
+  ...Array(8).fill({ genre: 'christian' }),  // -> other (literal parent, never ranked)
+  { genre: null },                           // -> NOT_CODED
+];
+const SIX = ['metal', 'hardcore', 'punk', 'hip-hop', 'rock', 'folk'];
 
-  assert.ok(top.has('metal'));
-  assert.ok(top.has('hardcore'));
-  assert.ok(top.has('punk'));
-  assert.ok(!top.has('folk'), 'a genre outside the top 3 gets no colour slot');
+test('genreTopSet picks the six biggest named parents and never the literal other', () => {
+  const top = explore.genreTopSet(GENRE_ROWS);
+
+  assert.deepEqual([...top], SIX);
+  assert.ok(!top.has('pop'), 'a genre outside the top six gets no colour slot of its own');
   assert.ok(!top.has('other'), 'the literal other parent is never ranked, whatever its count');
   assert.ok(!top.has(explore.NOT_CODED));
-  assert.equal(top.size, 3);
 });
 
-test('the genre legend names every genre, nesting the small ones under Other genres', () => {
-  const rows = [
-    ...Array(4).fill({ genre: 'metalcore' }),
-    ...Array(3).fill({ genre: 'hardcore' }),
-    ...Array(2).fill({ genre: 'punk' }),
-    { genre: 'folk' },
-    ...Array(5).fill({ genre: 'christian' }),  // -> other
-    { genre: null },
-  ];
+test('the genre legend uses all seven colours and names every genre', () => {
   const codes = explore.legendFor(
-    { key: 'genre', label: 'Genre', source: 'genre' }, rows, explore.genreTopSet(rows));
+    { key: 'genre', label: 'Genre', source: 'genre' }, GENRE_ROWS, explore.genreTopSet(GENRE_ROWS));
 
-  // Top 3 are their own entries, in count order, with no children.
-  assert.deepEqual(codes.slice(0, 3).map(c => c.code), ['metal', 'hardcore', 'punk']);
-  assert.equal(codes[0].count, 4);
-  assert.ok(!codes[0].children, 'a top-3 genre is a leaf');
+  // Six genres of their own plus "Other genres" take the seven palette slots; Not coded is grey.
+  assert.deepEqual(codes.map(c => c.code), [...SIX, explore.OTHER_GENRES, explore.NOT_CODED]);
+  assert.equal(codes[0].count, 7);
+  assert.ok(codes.slice(0, 6).every(c => !c.children), 'a named genre is a leaf');
 
-  // Then the group, carrying its members. Its count is the sum of theirs.
-  const group = codes.find(c => c.code === explore.OTHER_GENRES);
-  assert.ok(group, 'the Other genres group exists');
+  // The group carries its members. Its count is the sum of theirs.
+  const group = codes[6];
   assert.equal(group.label, 'Other genres');
-  assert.equal(group.count, 6, 'folk(1) + other(5)');
-  assert.deepEqual(group.children.map(c => c.code), ['other', 'folk'],
+  assert.equal(group.count, 9, 'pop(1) + other(8)');
+  assert.deepEqual(group.children.map(c => c.code), ['other', 'pop'],
     'members sort by descending count');
   assert.equal(group.children[0].label, 'Unclassified genre',
     'the literal other parent is NOT labelled "Other" inside a group called "Other genres"');
-  assert.equal(group.children[1].label, 'Folk');
+  assert.equal(group.children[1].label, 'Pop');
 
   // Not coded stays its own last entry and is never swept into the group.
-  const last = codes[codes.length - 1];
-  assert.equal(last.code, explore.NOT_CODED);
-  assert.equal(last.count, 1);
+  assert.equal(codes[7].count, 1);
   assert.ok(!group.children.some(c => c.code === explore.NOT_CODED));
 });
 
@@ -416,7 +407,7 @@ test('genre colour-by via mapPayload: no-genre stays NOT_CODED, legend fits the 
   'and every song codes.genre is in its own legend', async () => {
   // This test goes through the real DB/mapPayload path, so it deliberately asserts only
   // structural properties that hold no matter what the live catalogue's genre distribution
-  // is — never "genre X is/isn't in the top 3", which the pure genreTopSet test above already
+  // is — never "genre X is/isn't in the top six", which the pure genreTopSet test above already
   // covers deterministically.
   const noGenreId = await mkSong('ZZZEXP Genre none');
   await addCoords(noGenreId);
@@ -428,10 +419,10 @@ test('genre colour-by via mapPayload: no-genre stays NOT_CODED, legend fits the 
   // This is what "in the legend" means now that small genres are named, not folded away.
   const flatCodes = genreLegend.codes.flatMap(c => [c.code, ...(c.children || []).map(ch => ch.code)]);
 
-  // At most 5 top-level entries: 3 named genres + "Other genres" + "Not coded" is the
-  // palette budget. Members nested inside "Other genres" don't count against this — the
+  // At most 8 top-level entries: 6 named genres + "Other genres" (the seven colours) + "Not
+  // coded" (grey). Members nested inside "Other genres" don't count against this — the
   // palette caps colour slots, not how many genres are named.
-  assert.ok(genreLegend.codes.length <= 5, `genre legend fits the palette, got ${topLevelCodes}`);
+  assert.ok(genreLegend.codes.length <= 8, `genre legend fits the palette, got ${topLevelCodes}`);
   assert.ok(!topLevelCodes.includes('other'),
     'the literal other parent never appears as its own TOP-LEVEL bucket');
 
