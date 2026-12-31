@@ -10,7 +10,7 @@ export const MIN_K = 0.5;
 export const MAX_K = 12;
 export const FIT_VIEW = { k: 1, tx: 0, ty: 0 };
 // How far past the plot edge the map may be pushed, as a fraction of the plot, so dots under an
-// overlay (the year strip, the toolbar) can always be moved clear of it.
+// overlay (the toolbar, the zoom buttons) can always be moved clear of it.
 export const PAN_SLACK = 0.3;
 
 // Each space is projected on its own scale (audio_2d x spans -2.9..12.3 where

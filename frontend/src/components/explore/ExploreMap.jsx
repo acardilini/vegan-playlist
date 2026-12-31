@@ -528,48 +528,73 @@ function ExploreMap() {
       )}
 
       <div className="explore-body">
-        <div className="explore-plot" ref={setPlotEl}>
-          <canvas
-            ref={setCanvasEl}
-            role="img"
-            className={gesture.isDragging ? 'explore-canvas grabbing' : 'explore-canvas'}
-            aria-label={`${dim === '3d' ? '3D map' : 'Map'} of ${data.coverage.mapped} songs positioned by ${
-              (data.spaces.find(s => s.key === space) || {}).label} similarity, coloured by ${
-              (legend || {}).label}. ${dim === '3d'
-              ? 'Arrow keys turn the view.'
-              : 'Arrow keys move the map, plus and minus zoom, 0 resets.'} Find a song in the search box to select it.`}
-            tabIndex={0}
-            onPointerDown={gesture.onPointerDown}
-            onPointerMove={onMove}
-            onPointerUp={gesture.onPointerUp}
-            onPointerLeave={() => { gesture.onPointerUp(); setHover(null); }}
-            onPointerCancel={() => { gesture.onPointerCancel(); setHover(null); }}
-            onContextMenu={dim === '3d' ? orbit.onContextMenu : undefined}
-            onKeyDown={dim === '3d' ? orbit.onKeyDown : onMapKey}
-            onClick={onClick}
-          />
-          <MapToolbar
-            dim={dim}
-            has3d={has3d}
-            onDim={(d) => setParam('dim', d === '3d' ? '3d' : null)}
-            drift={orbit.drift}
-            onDrift={orbit.setDrift}
-            dragMode={orbit.dragMode}
-            onDragMode={orbit.setDragMode}
-            reduceMotion={reduceMotion}
-          />
-          <div className="explore-sidetools">
-            <div className="explore-zoom">
-              <button type="button" aria-label="Zoom in" onClick={gesture.zoomIn}>+</button>
-              <button type="button" aria-label="Zoom out" onClick={gesture.zoomOut}>−</button>
-              <button type="button" className="explore-zoom-reset" onClick={gesture.reset}>
-                Reset
-              </button>
-            </div>
-            <OverlayToggles
-              lines={showLines}
-              onLines={(on) => setParam('lines', on ? null : '0')}
+        {/* The year bar sits under the map box, never over it: the map measures .explore-plot and fits its dots to
+            that box, so anything floating along its bottom edge would hide songs. */}
+        <div className="explore-stage">
+          <div className="explore-plot" ref={setPlotEl}>
+            <canvas
+              ref={setCanvasEl}
+              role="img"
+              className={gesture.isDragging ? 'explore-canvas grabbing' : 'explore-canvas'}
+              aria-label={`${dim === '3d' ? '3D map' : 'Map'} of ${data.coverage.mapped} songs positioned by ${
+                (data.spaces.find(s => s.key === space) || {}).label} similarity, coloured by ${
+                (legend || {}).label}. ${dim === '3d'
+                ? 'Arrow keys turn the view.'
+                : 'Arrow keys move the map, plus and minus zoom, 0 resets.'} Find a song in the search box to select it.`}
+              tabIndex={0}
+              onPointerDown={gesture.onPointerDown}
+              onPointerMove={onMove}
+              onPointerUp={gesture.onPointerUp}
+              onPointerLeave={() => { gesture.onPointerUp(); setHover(null); }}
+              onPointerCancel={() => { gesture.onPointerCancel(); setHover(null); }}
+              onContextMenu={dim === '3d' ? orbit.onContextMenu : undefined}
+              onKeyDown={dim === '3d' ? orbit.onKeyDown : onMapKey}
+              onClick={onClick}
             />
+            <MapToolbar
+              dim={dim}
+              has3d={has3d}
+              onDim={(d) => setParam('dim', d === '3d' ? '3d' : null)}
+              drift={orbit.drift}
+              onDrift={orbit.setDrift}
+              dragMode={orbit.dragMode}
+              onDragMode={orbit.setDragMode}
+              reduceMotion={reduceMotion}
+            />
+            <div className="explore-sidetools">
+              <div className="explore-zoom">
+                <button type="button" aria-label="Zoom in" onClick={gesture.zoomIn}>+</button>
+                <button type="button" aria-label="Zoom out" onClick={gesture.zoomOut}>−</button>
+                <button type="button" className="explore-zoom-reset" onClick={gesture.reset}>
+                  Reset
+                </button>
+              </div>
+              <OverlayToggles
+                lines={showLines}
+                onLines={(on) => setParam('lines', on ? null : '0')}
+              />
+            </div>
+            {hover && (
+              <div
+                className="explore-hovercard"
+                style={{
+                  left: Math.min(hover.x + 14, size.w - 190),
+                  top: Math.min(Math.max(hover.y - 10, 0), size.h - 100),
+                }}
+              >
+                <div className="explore-song-title">{hover.song.title}</div>
+                <div className="explore-song-meta">
+                  {hover.song.artist}{hover.song.year ? ` · ${hover.song.year}` : ''}
+                </div>
+                {legend && (
+                  <div className="explore-song-meta">
+                    {legend.label}: {
+                      (findLegendEntry(legend, hover.song.codes[colour]) || {}).label
+                    }
+                  </div>
+                )}
+              </div>
+            )}
           </div>
           <YearStrip
             bounds={bounds}
@@ -578,27 +603,6 @@ function ExploreMap() {
             onYear={(y) => setParam('yr', formatYear(y, bounds))}
             onFrom={(f) => setParam('yf', formatYearFrom(f, bounds))}
           />
-          {hover && (
-            <div
-              className="explore-hovercard"
-              style={{
-                left: Math.min(hover.x + 14, size.w - 190),
-                top: Math.min(Math.max(hover.y - 10, 0), size.h - 100),
-              }}
-            >
-              <div className="explore-song-title">{hover.song.title}</div>
-              <div className="explore-song-meta">
-                {hover.song.artist}{hover.song.year ? ` · ${hover.song.year}` : ''}
-              </div>
-              {legend && (
-                <div className="explore-song-meta">
-                  {legend.label}: {
-                    (findLegendEntry(legend, hover.song.codes[colour]) || {}).label
-                  }
-                </div>
-              )}
-            </div>
-          )}
         </div>
         <aside className="explore-rail">
           <p className="visually-hidden" role="status">
