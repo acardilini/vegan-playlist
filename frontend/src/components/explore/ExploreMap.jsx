@@ -528,29 +528,10 @@ function ExploreMap() {
       )}
 
       <div className="explore-body">
-        {/* The year bar sits under the map box, never over it: the map measures .explore-plot and fits its dots to
-            that box, so anything floating along its bottom edge would hide songs. */}
+        {/* The controls and the year bar have rows of their own, never over the map: the map measures .explore-plot
+            and fits its dots to that box, so anything floating on it would hide songs. */}
         <div className="explore-stage">
-          <div className="explore-plot" ref={setPlotEl}>
-            <canvas
-              ref={setCanvasEl}
-              role="img"
-              className={gesture.isDragging ? 'explore-canvas grabbing' : 'explore-canvas'}
-              aria-label={`${dim === '3d' ? '3D map' : 'Map'} of ${data.coverage.mapped} songs positioned by ${
-                (data.spaces.find(s => s.key === space) || {}).label} similarity, coloured by ${
-                (legend || {}).label}. ${dim === '3d'
-                ? 'Arrow keys turn the view.'
-                : 'Arrow keys move the map, plus and minus zoom, 0 resets.'} Find a song in the search box to select it.`}
-              tabIndex={0}
-              onPointerDown={gesture.onPointerDown}
-              onPointerMove={onMove}
-              onPointerUp={gesture.onPointerUp}
-              onPointerLeave={() => { gesture.onPointerUp(); setHover(null); }}
-              onPointerCancel={() => { gesture.onPointerCancel(); setHover(null); }}
-              onContextMenu={dim === '3d' ? orbit.onContextMenu : undefined}
-              onKeyDown={dim === '3d' ? orbit.onKeyDown : onMapKey}
-              onClick={onClick}
-            />
+          <div className="explore-controls">
             <MapToolbar
               dim={dim}
               has3d={has3d}
@@ -574,6 +555,27 @@ function ExploreMap() {
                 onLines={(on) => setParam('lines', on ? null : '0')}
               />
             </div>
+          </div>
+          <div className="explore-plot" ref={setPlotEl}>
+            <canvas
+              ref={setCanvasEl}
+              role="img"
+              className={gesture.isDragging ? 'explore-canvas grabbing' : 'explore-canvas'}
+              aria-label={`${dim === '3d' ? '3D map' : 'Map'} of ${data.coverage.mapped} songs positioned by ${
+                (data.spaces.find(s => s.key === space) || {}).label} similarity, coloured by ${
+                (legend || {}).label}. ${dim === '3d'
+                ? 'Arrow keys turn the view.'
+                : 'Arrow keys move the map, plus and minus zoom, 0 resets.'} Find a song in the search box to select it.`}
+              tabIndex={0}
+              onPointerDown={gesture.onPointerDown}
+              onPointerMove={onMove}
+              onPointerUp={gesture.onPointerUp}
+              onPointerLeave={() => { gesture.onPointerUp(); setHover(null); }}
+              onPointerCancel={() => { gesture.onPointerCancel(); setHover(null); }}
+              onContextMenu={dim === '3d' ? orbit.onContextMenu : undefined}
+              onKeyDown={dim === '3d' ? orbit.onKeyDown : onMapKey}
+              onClick={onClick}
+            />
             {hover && (
               <div
                 className="explore-hovercard"

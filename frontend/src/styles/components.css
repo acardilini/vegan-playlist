@@ -2571,7 +2571,7 @@ a.explore-card:hover { border-color: var(--border-strong); }
 
 .explore-body { display: flex; gap: var(--space-4); align-items: stretch; }
 
-/* The map box with the year bar in a row under it. */
+/* The map box with its controls in a row above it and the year bar in a row under it. */
 .explore-stage {
   flex: 1;
   min-width: 0;
@@ -2581,24 +2581,29 @@ a.explore-card:hover { border-color: var(--border-strong); }
   gap: var(--space-2);
 }
 
-/* The box the map measures and draws in; its controls float over its top edge. */
+/* The box the map measures and draws in. Nothing floats on it except the hover card. */
 .explore-plot {
   flex: 1;
   min-height: 0;
   position: relative;
 }
 
+/* The row above the map: view switches on the left, zoom and Lines on the right. It wraps on a narrow screen. */
+.explore-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
 /* Keyboard and touch get the same power as the wheel — buttons-only would take several
    clicks to reach a cluster, and wheel-only leaves both out entirely. */
 .explore-sidetools {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-1);
-  z-index: 1;
+  margin-left: auto;
 }
 
 .explore-zoom {
@@ -2614,36 +2619,9 @@ a.explore-card:hover { border-color: var(--border-strong); }
   color: var(--text-secondary);
 }
 
-/* The floating map controls, centred over the plot: a 2D | 3D pill with the camera pills (Rotate | Pan,
-   Drift) stacked under it in 3D. They leave room on the right for the zoom buttons; the camera
-   pills wrap rather than overflowing on a narrow plot. */
-.explore-maptools {
-  position: absolute;
-  top: var(--space-2);
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100% - 190px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  z-index: 1;
-}
-
-/* The camera sets sit side by side: Rotate | Pan is a choice of one, Drift is its own on/off switch. */
-.explore-maptools-row { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); }
-
-/* On a phone the centred toolbar ran under the zoom buttons (the two covered each other's targets).
-   Left-align it and keep it clear of them. */
-@media (max-width: 560px) {
-  .explore-maptools {
-    left: var(--space-2);
-    transform: none;
-    align-items: flex-start;
-    max-width: calc(100% - 150px);
-  }
-  .explore-maptools-row { justify-content: flex-start; }
-}
+/* 2D | 3D, and in 3D the camera sets beside it: Rotate | Pan is a choice of one, Drift is its own on/off switch. */
+.explore-maptools,
+.explore-maptools-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
 
 /* The year strip under the map. */
 .explore-yearstrip {
@@ -2842,7 +2820,7 @@ a.explore-card:hover { border-color: var(--border-strong); }
    the 2026-08-02 smoke; it is deliberately the same weight as the coverage line so neither
    competes with the plot. */
 .explore-space-note {
-  margin: var(--space-2) 0 0;
+  margin: var(--space-2) 0;
   color: var(--text-muted);
   font-size: 0.8rem;
 }

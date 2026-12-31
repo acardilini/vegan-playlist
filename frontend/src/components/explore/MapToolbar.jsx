@@ -1,5 +1,5 @@
-// The floating controls over the map: a pill with 2D | 3D (the top-level switch) and, in 3D, the Rotate | Pan
-// drag mode and drift under it, each in its own pill. Separate pills so the 2D|3D switch never changes width
+// The view controls above the map: a pill with 2D | 3D (the top-level switch) and, in 3D, the Rotate | Pan
+// drag mode and drift beside it, each in its own pill. Separate pills so the 2D|3D switch never changes width
 // and each pill holds one set. The Lines toggle lives with the zoom buttons (OverlayToggles).
 // Presentational only - ExploreMap owns the state and passes it down.
 function MapToolbar({
@@ -49,7 +49,7 @@ function MapToolbar({
   );
 }
 
-// The Lines on-off switch: a small pill under the zoom buttons.
+// The Lines on-off switch: a small pill beside the zoom buttons.
 export function OverlayToggles({ lines, onLines }) {
   return (
     <div className="seg" role="group" aria-label="Overlays">
