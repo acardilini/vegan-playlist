@@ -74,7 +74,7 @@ async function includeSong(db, id, { publish = false } = {}) {
 
 async function rejectSong(db, id) {
   const r = await db.query(
-    `UPDATE songs SET status='rejected', published=false, published_at=NULL, updated_at=CURRENT_TIMESTAMP
+    `UPDATE songs SET status='rejected', published=false, published_at=NULL, featured=false, updated_at=CURRENT_TIMESTAMP
      WHERE id=$1 RETURNING id, title, status, published`, [id]);
   if (r.rows.length === 0) { const e = new Error('song not found'); e.code = 'NOT_FOUND'; throw e; }
   return r.rows[0];

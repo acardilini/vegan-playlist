@@ -2160,6 +2160,8 @@ Newest first. Each entry: date · decision · why.
 
 ## Changelog
 
+- **2027-01-01 (Reject on approved songs)** - curator: two published songs should not have been approved; after Unpublish they sat in To finalise with no way to reject them. The song workbench now has **Reject** on approved songs too (published or not), using the existing reject route; rejecting also takes a song off Featured. Re-include undoes it.
+
 Newest first. What actually happened each session.
 
 - **2027-01-01 (publishing instructions in the project; World atlas decision)** - curator: make the short "update the website" doc findable in the project, not only on claude.ai, and record that the pipeline's World atlas is correct. New `UPDATE_THE_WEBSITE.md` at the top of the project (linked from the README, `PUBLISH_SNAPSHOT.md` and CLAUDE.md), without the old atlas check step; the atlas check instructions were removed from CLAUDE.md, `PUBLISH_SNAPSHOT.md`, `CURATOR_DATA_WORK.md`, the atlas request doc and the script's own message.

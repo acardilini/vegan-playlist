@@ -95,6 +95,14 @@ test('rejectSong on a published row also unpublishes', async () => {
   assert.equal(r.published, false);
 });
 
+test('rejectSong takes a featured song off Featured', async () => {
+  const id = await mkSong({ title: 'ZZZTEST Reject Featured', status: 'included', published: true });
+  await pool.query('UPDATE songs SET featured = true WHERE id = $1', [id]);
+  await staging.rejectSong(pool, id);
+  const row = (await pool.query('SELECT featured FROM songs WHERE id = $1', [id])).rows[0];
+  assert.equal(row.featured, false);
+});
+
 test('includeSong on missing id throws NOT_FOUND', async () => {
   await assert.rejects(() => staging.includeSong(pool, 999999999, {}), (e) => e.code === 'NOT_FOUND');
 });

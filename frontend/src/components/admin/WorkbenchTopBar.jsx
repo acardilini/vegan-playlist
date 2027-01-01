@@ -112,6 +112,7 @@ function WorkbenchTopBar({ wb, onAction, onPark, nav }) {
             {wb.featured ? 'Featured' : 'Feature'}
           </button>
         )}
+        {isIncluded && <button className="btn btn-secondary btn-sm" onClick={() => onAction('reject')}>Reject</button>}
         {wb.status === 'rejected' && <button className="btn btn-primary btn-sm" onClick={() => onAction('include')}>Re-include</button>}
       </div>
     </div>

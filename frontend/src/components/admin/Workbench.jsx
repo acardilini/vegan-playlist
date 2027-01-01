@@ -66,7 +66,7 @@ function Workbench() {
   }, [id]);
 
   const doAction = useCallback(async (kind) => {
-    if (kind === 'reject' && !window.confirm('Reject this song? It stays recoverable, but this clears the include decision.')) return;
+    if (kind === 'reject' && !window.confirm('Reject this song? It will not be approved or published. You can undo this with Re-include.')) return;
     const map = {
       'include': ['include', { publish: false }],
       'include-publish': ['include', { publish: true }],
